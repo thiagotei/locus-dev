@@ -1,0 +1,122 @@
+'''
+
+@author: thiago
+'''
+
+import logging, sys, os
+
+ICE_NO_OPT = 0
+ICE_OPT_VECT = 1
+ICE_OPT_LBREAK = 2
+
+class Globals:
+    
+
+    class __impl:
+        """ Implementation of the singleton interface. """
+        
+        def __init__(self, cmdoptions={}):
+            self.loggers = {}
+            
+            if 'src_files' in cmdoptions.keys():
+                self.src_filenames = cmdoptions['src_files']
+            else:
+                self.src_filenames = {}       # dictionary; keys: input source files; vals: names of output files
+
+            if 'external_command' in cmdoptions.keys():
+                self.external_command = cmdoptions['external_command']
+            else:
+                self.external_command = ''    # command line being wrapped (not processed, just passed along)
+
+            # Configure logging
+            if 'logging' in cmdoptions.keys():
+                self.logging = cmdoptions['logging']
+            else:
+                self.logging = True
+                
+            if 'logger' in cmdoptions.keys():
+                thelogger = cmdoptions.getLogger(cmdoptions['logger'])
+            else:
+                thelogger = logging.getLogger("ICE")
+                
+            if 'logfile' in cmdoptions.keys():
+                self.logfile = cmdoptions['logfile']
+            else:
+                self.logfile = 'ice_' + str(os.getpid()) + '.log'
+                thelogger.addHandler(logging.FileHandler(filename=self.logfile))
+   
+            if 'verbose' in cmdoptions.keys():
+                self.verbose = cmdoptions['verbose']
+            else:
+                self.verbose = False
+   
+            self.loggers['ICELog'] = thelogger
+            
+            # Enable debugging
+            self.debug_level = 5
+            if 'ice_DEBUG' in os.environ.keys() and os.environ['ICE_DEBUG'] == '1' or 'debug' in cmdoptions.keys(): 
+                self.debug = True
+                self.loggers['ICELog'].setLevel(logging.DEBUG)
+                if 'ICE_DEBUG_LEVEL' in os.environ.keys():
+                    self.debug_level = os.environ['ICE_DEBUG_LEVEL']
+            else: 
+                self.debug = False
+                self.loggers['ICELog'].setLevel(logging.INFO)
+                
+    __single = None
+    
+    def __init__(self, cmdoptions={}):
+        if Globals.__single is None:
+            Globals.__single = Globals.__impl(cmdoptions)
+    
+    def __call__(self):
+        return self
+
+    def __getattr__(self,attr):
+        """ Delegate access to implementation """
+        return getattr(self.__single, attr)
+
+    def __setattr__(self, attr, value):
+        """ Delegate access to implementation """
+        return setattr(self.__single, attr, value)
+
+""" 
+Various error-handling related miscellaneous
+"""
+
+def err(errmsg='',errcode=1, doexit=True):
+    sys.stderr.write(Globals().error_pre + 'ERROR: ' + errmsg + Globals().error_post + '\n')
+    Globals().loggers['ICELog'].error(errmsg + '\n' + '\n'.join(traceback.format_stack()))
+    if Globals().debug:
+        traceback.print_stack()
+    if doexit: sys.exit(errcode)
+
+def warn(msg='',end = '\n', pre='', post=''):
+    sys.stderr.write(pre + 'WARNING: ' +  msg + post + end)
+    Globals().loggers['ICELog'].warning(msg)
+
+def info(msg='', end='\n', pre='', post='', logging=True):
+    if Globals().verbose:
+        sys.stdout.write(pre + msg + post + end)
+    
+    if Globals().logging:
+        Globals().loggers['ICELog'].info(msg)
+
+def debug(msg='', name='', obj=None, end='\n', pre='', post='', logging=True, level=5):
+#    if not obj: name = ''
+#    else: name = obj.__class__.__name__
+    if Globals().debug and level <= Globals().debug_level:
+        if len(name) > 0:
+            sys.stdout.write(pre + 'DEBUG[' + name + ']:' + str(msg) + post + end)
+        else:
+            sys.stdout.write(pre + 'DEBUG:' + str(msg) + post + end)
+            
+        if logging:
+            Globals().loggers['ICELog'].debug(msg)
+        
+def exit(msg='',code=1, doexit=True,pre='',post=''): 
+    if msg != '': 
+        sys.stderr.write(pre + 'ERROR: ' + msg + post + '\n')  
+    Globals().loggers['ICELog'].error(msg)
+    if doexit: sys.exit(code)
+    
