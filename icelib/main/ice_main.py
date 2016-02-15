@@ -38,10 +38,18 @@ def run(argv):
 
     print f90files
    
-      
-    
+    # create .ice/
+    str_ice_dir = "./.ice"
+    if os.path.exists(str_ice_dir) and os.path.isdir(str_ice_dir):
+        debug("ICE dir exists.")
+    else:
+        os.makedirs(str_ice_dir)
+        debug("ICE dir created.")
+        
     # go through the files
     for srcfile in f90files:
+        has_ann = False
+        
         out_filename =  srcfile + '.ice'
         debug("Processing " + srcfile )
     
@@ -64,18 +72,22 @@ def run(argv):
         debug("code_seq %s " % code_seq )
 
         final_code = []
-        # for each annotation do the transformations
+        # for each annotationi region do the transformations
         for i in range(0, len(code_seq)):
             debug("Code section %s " % str(code_seq[i]))
-            cur_code, cur_code_line_no, is_ann = code_seq[i]
+            cur_code, cur_code_line_no, is_ann, keys = code_seq[i]
             
             if is_ann:
                 
                 debug(" --- Optimizations and Code transformation --- ")
-        
-                
-        
-                final_code.append("blah")
+                has_ann = True
+             
+                #print keys.get("block")
+                # if there is a alternative code, put it in place
+                if keys.get("altdesc"):
+                    final_code.append("blah")
+                else:
+                    final_code.append(cur_code )
             
                 debug(" --- end opt and code transf --- ")                
             else:
@@ -83,24 +95,37 @@ def run(argv):
                 
         debug(" --- end parsing annotations --- ")
         
-        debug(" --- Generate the output file --- ")
-        
-        try:
-            f = open(out_filename,'w')
-        
-            for i in range(0, len(final_code)):
-                debug("Final code " + str(i) )
+        if has_ann:
+            debug(" --- Generate the output file --- ")
             
-                debug("code " + final_code[i])
-            
-                f.write(final_code[i])
-            
-            f.close()
+            #
+            # Create a directory under .ice for each file that 
+            # will have many transformations. 
+            #
+            str_transfile_dir = str_ice_dir + "/" + os.path.splitext(srcfile)[0]
+            if os.path.exists(str_transfile_dir) and os.path.isdir(str_transfile_dir):
+                debug("Removed old " + str_transfile_dir)
+                os.rmdir(str_transfile_dir)
 
-        except:
-            sys.stderr.write("ERROR: could not open file %s to write. \n" % out_filename) 
+            try:
+                os.makedirs(str_transfile_dir)
+
+                f = open(str_transfile_dir+'/'+out_filename,'w')
+        
+                for i in range(0, len(final_code)):
+                    debug("Final code " + str(i) )
+            
+                    debug("code " + final_code[i])
+            
+                    f.write(final_code[i])
+            
+                f.close()
+
+            except:
+                sys.stderr.write("ERROR: could not open file %s to write. \n" % out_filename) 
+                sys.exit(1)
     
-    # parse line t  get the key-values and the actions
+    # DONE parse line t  get the key-values and the actions
        
     # for altdesc 
         # create a  tmp dir

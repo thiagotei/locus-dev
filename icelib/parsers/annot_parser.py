@@ -12,16 +12,19 @@ class AnnotParser:
     
     #get the XPP annotation until the end of the line
 
-    __annot_begin = r'^( |\t)*!( |\t)*@ICE ([\w=]| |\t)*\n'
-    __annot_mod_block = r'block=(\w)*'
-    __annot_mod_endblock = r'endblock'
-    __annot_mod_loop = r'data=(\w)*'
+    __annot_begin = r'^( |\t)*!( |\t)*@ICE( |\t)*(block=\w*|endblock|loop=\w*|endloop)(\w+=\w+| |\t)*\n'
+    __annot_mod_block = 'block=\w+'
+    __annot_mod_endblock = 'endblock'
+    __annot_mod_loop = 'loop=\w+'
+    __annot_mod_endloop = 'endloop'
+    __annot_mod_keys = '\w+=\w+'
 
     __annot_begin_re = re.compile(__annot_begin, flags=re.MULTILINE)    
     __annot_block_re = re.compile(__annot_mod_block, flags=re.MULTILINE)
     __annot_endblock_re = re.compile(__annot_mod_endblock, flags=re.MULTILINE)
-    __annot_loop_lbreak = re.compile(__annot_mod_loop, flags=re.MULTILINE)
-    
+    __annot_loop_re = re.compile(__annot_mod_loop, flags=re.MULTILINE)
+    __annot_endloop_re = re.compile(__annot_mod_endloop, flags=re.MULTILINE)
+    __annot_keys_re = re.compile(__annot_mod_keys, flags=re.MULTILINE) 
     
     def __init__(self):
         '''To instatiate the annotation parser '''
@@ -57,7 +60,13 @@ class AnnotParser:
     
     def parser(code, line_no = 1):        
         code_seq = []
-        
+       
+        FOUND_BLOCK = 1
+        FOUND_ENDBLOCK = 2
+        FOUND_LOOP = 3
+        FOUND_ENDLOOP = 4
+        last_ann_found = 0
+
         while True:
             
             match_obj = AnnotParser.__annot_begin_re.search(code)
@@ -66,49 +75,75 @@ class AnnotParser:
             if not match_obj:
                 debug("[parser] Couldnt find anything else ")
                 if code != '':
-                    code_seq.append((code, line_no, False))
+                    code_seq.append((code, line_no, False, None))
                 break
-            
-            #get the leading non-annotation
-            non_ann = code[:match_obj.start()]
-            non_annot_line_no = line_no
-            
-            if non_ann != '':
-                code_seq.append((non_ann, non_annot_line_no, False))
-                
-            
+
+       
             index_newl = 0
             # index_newl = code[match_obj.end():].find('\n')
             # print "index %d " % index_newl
             ann = code[match_obj.start():match_obj.end()+index_newl]
             ann_line_no = line_no + code[:match_obj.start()].count('\n')
-            
-            code_seq.append((ann, ann_line_no, True))
+
+            #parse the annotation  
+            if(AnnotParser.__annot_block_re.search(ann)):
+                debug("Found block annotation!") 
+                ann_found = FOUND_BLOCK
+                annot_keys = AnnotParser.parserAnnot(ann)
+            elif(AnnotParser.__annot_loop_re.search(ann)): 
+                debug("Found loop annotation!")
+                ann_found = FOUND_LOOP
+                annot_keys = AnnotParser.parserAnnot(ann)
+            elif(AnnotParser.__annot_endblock_re.search(ann)):
+                debug("Found endblock annotation")
+                ann_found = FOUND_ENDBLOCK
+                if last_ann_found != FOUND_BLOCK:
+                    sys.stderr.write("[AnnotParser] ERROR! Found an endblock without an block annotation!")
+                    sys.exit(1)
+            elif(AnnotParser.__annot_endloop_re.search(ann)):
+                debug("Found endbloop annotation")
+                ann_found = FOUND_ENDLOOP
+                if last_ann_found != FOUND_BLOCK:
+                    sys.stderr.write("[AnnotParser] ERROR! Found an endloop without an loop annotation!")
+                    sys.exit(1)
+ 
+            else:
+                sys.stderr.write("[AnnotParser] ERROR! Did not found any annotation!")
+                sys.exit(1)
+
+            #get the leading non-annotation if that inside a opening block
+            if ann_found == FOUND_BLOCK or ann_found == FOUND_LOOP:
+                non_ann = code[:match_obj.start()]
+                non_annot_line_no = line_no
+                
+                if non_ann != '':
+                    code_seq.append((non_ann, non_annot_line_no, False, None))
+
+                code_ann = ann
+            elif ann_found == FOUND_ENDBLOCK or ann_found == FOUND_ENDLOOP:
+                code_ann += code[:match_obj.end()]
+                code_seq.append((code_ann, ann_line_no, True, annot_keys))
             
             line_no += code[:match_obj.end()].count('\n')
             code = code[match_obj.end()+index_newl:]
+
+            last_ann_found = ann_found
         
         return code_seq
     parser = staticmethod(parser) 
 
-    # get the attributes of the annotation found
+    # get the attributes of the annotation found and form a dictionary
     def parserAnnot(annotcode):        
-        annotAttr = []
-        match_block = AnnotParser.__annot_mod_block.search(annotcode)
-        
-        if match_block:
-            debug("[parser][parserAnnot] matched block") 
-       #     name = 
-        else:
-            match_loop = AnnotParser.__annot_mod_loop.search(annotcode)
-             
-            if match_loop:
-                debug("[parser][parserAnnot] matched loop")
-            else:
-                debug("[parser][parserAnnot] matched nothing")
-
-
-               
+        annotAttr = {} 
+        matches = AnnotParser.__annot_keys_re.findall(annotcode)
+        for x in matches:
+#            print x
+            if x != '':
+                split2 = re.split('=', x)
+                key = split2[0]
+                value = split2[1]
+                annotAttr[key] = value
+        debug("[parserAnnot]" + str(annotAttr))
         return annotAttr
     parserAnnot = staticmethod(parserAnnot)
 
