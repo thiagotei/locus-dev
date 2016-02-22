@@ -4,6 +4,7 @@
 '''
 
 import argparse, sys, re
+import glob
 from icelib.parsers import annot_parser
 from icelib.util.globals import *
 from os import listdir
@@ -68,31 +69,49 @@ def run(argv):
         debug(" --- begin parsing annotations --- ")
 
         code_seq = annot_parser.AnnotParser.parser(srccode) 
-        debug("len code_seq %s " % str(len(code_seq)))
+        debug("len code_seq %d " % len(code_seq))
         debug("code_seq %s " % code_seq )
 
         final_code = []
-        # for each annotationi region do the transformations
+        
+        final_code_ann_pos = []
+        # go through the code sections and get the regions not annotated 
         for i in range(0, len(code_seq)):
-            debug("Code section %s " % str(code_seq[i]))
             cur_code, cur_code_line_no, is_ann, keys = code_seq[i]
-            
             if is_ann:
-                
-                debug(" --- Optimizations and Code transformation --- ")
                 has_ann = True
-             
-                #print keys.get("block")
-                # if there is a alternative code, put it in place
-                if keys.get("altdesc"):
-                    final_code.append("blah")
-                else:
-                    final_code.append(cur_code )
-            
-                debug(" --- end opt and code transf --- ")                
+                final_code.append([])
+                final_code_ann_pos.append(i)
             else:
-                final_code.append(cur_code)
+                final_code.append(cur_code) 
+        #################
+
+#        print "len final_ann_pos %d " % len(final_code_ann_pos)
+#        print "final_ann_pos %s " % final_code_ann_pos 
+#        print "len final_code %d" % len(final_code)
+
+        # generate different options for each transformation.
+        for j in range(0, len(final_code_ann_pos)):
+            cur_code, cur_code_line_no, is_ann, keys = code_seq[final_code_ann_pos[j]]
+            
+            ann_id = keys.get("block") if keys.get("block") else keys.get(" loop") 
+            debug(" --- Optimizations and Code transformation --- %s " % ann_id)
+            # Do altdesc transformations.
+            if keys.get("altdesc"):
+                altdesc_patt = keys.get("altdesc")
+                # append the orignal code as one of the options.
+                final_code[final_code_ann_pos[j]].append(cur_code)  
+                # append the others in the optimizations files.
+                TransfAltdesc(final_code[final_code_ann_pos[j]], altdesc_patt) 
+            # put other key actions here
+            else:
+                # if no transformation is done just add the original version.
+                final_code[final_code_ann_pos[j]].append(cur_code)
                 
+#        print "len final_code %d" % len(final_code)
+#        print final_code
+        #################
+               
         debug(" --- end parsing annotations --- ")
         
         if has_ann:
@@ -102,42 +121,84 @@ def run(argv):
             # Create a directory under .ice for each file that 
             # will have many transformations. 
             #
-            str_transfile_dir = str_ice_dir + "/" + os.path.splitext(srcfile)[0]
-            if os.path.exists(str_transfile_dir) and os.path.isdir(str_transfile_dir):
-                debug("Removed old " + str_transfile_dir)
-                os.rmdir(str_transfile_dir)
-
             try:
-                os.makedirs(str_transfile_dir)
-
-                f = open(str_transfile_dir+'/'+out_filename,'w')
-        
-                for i in range(0, len(final_code)):
-                    debug("Final code " + str(i) )
-            
-                    debug("code " + final_code[i])
-            
-                    f.write(final_code[i])
-            
-                f.close()
-
-            except:
-                sys.stderr.write("ERROR: could not open file %s to write. \n" % out_filename) 
+                str_transfile_dir = str_ice_dir + "/" + os.path.splitext(srcfile)[0]
+                if os.path.exists(str_transfile_dir) and os.path.isdir(str_transfile_dir):
+                    debug("Dir " + str_transfile_dir + " exists.")
+                else:
+                    debug("Dir " + str_transfile_dir + " created.")
+                    os.makedirs(str_transfile_dir)
+#                   os.rmdir(str_transfile_dir)
+            except Exception as e:
+                sys.stderr.write("ERROR: %s \n" % e) 
                 sys.exit(1)
+            #################
+
+
+            # generate all the combinations for the annotations and their transformations
+            comb =  genCombinations(final_code_ann_pos, final_code)   
+
+            #################
+
+            full_path = str_transfile_dir+'/'+out_filename
+
+            # write all the combinations of the output files.
+            for i,c in enumerate(comb):
+
+                file_path = full_path+'_v'+str(i)  
+                try:
+                    f = open(file_path,'w')
+                    ann_pos = 0 
+                    for i in range(0, len(final_code)):
+                        debug("Final code " + str(i) )
+
+
+                        if ann_pos < len(final_code_ann_pos) and \
+                           i == final_code_ann_pos[ann_pos]:
+                            debug("code " + final_code[i][c[ann_pos]])
+                            f.write(final_code[i][c[ann_pos]]) 
+                            ann_pos = ann_pos + 1
+                        else:
+                            debug("code " + final_code[i])
+                            f.write(final_code[i])
+
+                    f.close()
+
+                except Exception, e:
+                    sys.stderr.write("ERROR: could not open file %s to write. %s \n" % (file_path, e)) 
+                    sys.exit(1)
+            #################
     
-    # DONE parse line t  get the key-values and the actions
-       
-    # for altdesc 
-        # create a  tmp dir
-        # create a new file with the transf and put them on the tmp dir
 
-    # go to the tmp dir, compile all the version and generate diff binaries
-
-    # run the diff binaries and 
-
-    #    info ("Input source files: %s " % g.src_filenames)
-
-#def parseCmdLine(argv):
-
-
+def TransfAltdesc(transf_list, pattern):
+    # find all files with the pattern
+    files = glob.glob(pattern)
     
+    # read the files and add to the transf_list
+    print files 
+    for f in files:
+        try:
+            buf = open(f,'r')
+
+            transf_list.append(buf.read())
+            
+        except Exception as e:
+            sys.stderr.write("ERROR: could not open file %s to write. %s \n" % (full_path, e)) 
+            sys.exit(1)
+
+def genCombinations(list_pos, list_variations):
+    variations = [] 
+    # form the the arrays
+    for p in list_pos:
+        variations.append(range(0,len(list_variations[p]))) 
+
+    result = [[]]
+    for x in variations:
+        t = []
+        for y in x:
+            for i in result:
+                t.append(i+[y])
+        result = t
+    
+    debug("[genCombinations] %s " % result)
+    return result

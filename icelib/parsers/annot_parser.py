@@ -12,12 +12,17 @@ class AnnotParser:
     
     #get the XPP annotation until the end of the line
 
-    __annot_begin = r'^( |\t)*!( |\t)*@ICE( |\t)*(block=\w*|endblock|loop=\w*|endloop)(\w+=\w+| |\t)*\n'
     __annot_mod_block = 'block=\w+'
     __annot_mod_endblock = 'endblock'
     __annot_mod_loop = 'loop=\w+'
     __annot_mod_endloop = 'endloop'
-    __annot_mod_keys = '\w+=\w+'
+    __annot_mod_keys = '\w+=[\w./*]+'
+    __annot_begin = r'^[ \t]*![ \t]*@ICE[ \t]*('\
+    +__annot_mod_block+'|'\
+    +__annot_mod_endblock+'|'\
+    +__annot_mod_loop+'|'\
+    +__annot_mod_endloop+')('\
+    +__annot_mod_keys+'| |\t)*\n'
 
     __annot_begin_re = re.compile(__annot_begin, flags=re.MULTILINE)    
     __annot_block_re = re.compile(__annot_mod_block, flags=re.MULTILINE)
@@ -87,9 +92,10 @@ class AnnotParser:
 
             #parse the annotation  
             if(AnnotParser.__annot_block_re.search(ann)):
-                debug("Found block annotation!") 
+                debug("Found block annotation!" ) 
                 ann_found = FOUND_BLOCK
                 annot_keys = AnnotParser.parserAnnot(ann)
+                debug("Keys %s" % annot_keys) 
             elif(AnnotParser.__annot_loop_re.search(ann)): 
                 debug("Found loop annotation!")
                 ann_found = FOUND_LOOP
@@ -136,8 +142,9 @@ class AnnotParser:
     def parserAnnot(annotcode):        
         annotAttr = {} 
         matches = AnnotParser.__annot_keys_re.findall(annotcode)
+#        print annotcode
         for x in matches:
-#            print x
+#            print "Uow %s " % x
             if x != '':
                 split2 = re.split('=', x)
                 key = split2[0]
