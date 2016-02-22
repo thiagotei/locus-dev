@@ -145,8 +145,8 @@ def run(argv):
                     os.makedirs(str_transfile_dir)
 #                   os.rmdir(str_transfile_dir)
             except Exception as e:
-                sys.stderr.write("ERROR: %s \n" % e) 
-                sys.exit(1)
+                os.rename(srcfile+".bkp", srcfile)
+                exit(str(e),1, True)
             #################
 
 
@@ -181,8 +181,10 @@ def run(argv):
                     f.close()
 
                 except Exception, e:
-                    sys.stderr.write("ERROR: could not open file %s to write. %s \n" % (file_path, e)) 
-                    sys.exit(1)
+                    os.rename(srcfile+".bkp", srcfile)
+                    exit(str(e),1, True)
+                #    sys.stderr.write("ERROR: could not open file %s to write. %s \n" % (file_path, e)) 
+                #    sys.exit(1)
 
                 # creat a symlink for each version
                 if os.path.isfile(srcfile):
@@ -195,6 +197,7 @@ def run(argv):
                     make_proc = subprocess.check_call("Make clean all", stderr=subprocess.STDOUT,shell=True) 
 
                 except Exception as e:
+                    os.rename(srcfile+".bkp", srcfile)
                     exit(str(e),1, True)
             
                 # run the program and measure time
@@ -202,8 +205,11 @@ def run(argv):
 
             #################
        
-        # Moving back the original source.
-        os.rename(srcfile+".bkp", srcfile)
+            # Moving back the original source.
+            if os.path.isfile(srcfile):
+                os.unlink(srcfile)
+            debug("Renaming %s.bkp -> %s " % (srcfile,srcfile))
+            os.rename(srcfile+".bkp", srcfile)
 
         #################
 
