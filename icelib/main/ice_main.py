@@ -5,6 +5,7 @@
 
 import argparse, sys, re
 import glob
+import subprocess
 from icelib.parsers import annot_parser
 from icelib.util.globals import *
 from os import listdir
@@ -19,7 +20,10 @@ def run(argv):
 
     ## ##    
   #  cmdoptions = CmdLineParser().parser(argv)
-    cmdoptions['debug'] = True 
+    #cmdoptions['debug'] = True 
+    #cmdoptions['info'] = True 
+    cmdoptions['verbose'] = True
+    cmdoptions['logging'] = False
 
     ## Create the Globals module ##
     g = Globals(cmdoptions)
@@ -37,8 +41,14 @@ def run(argv):
             if suffix.lower() in ['f90', 'fpp', 'f']:
                 f90files.append(f)      
 
-    print f90files
+
+    if not len(f90files):
+        info("No f90, fpp, f files found!")
+        info("### Terminating ICE ### ")
+        return
    
+    debug("Files found %s." % f90files)
+
     # create .ice/
     str_ice_dir = "./.ice"
     if os.path.exists(str_ice_dir) and os.path.isdir(str_ice_dir):
@@ -117,11 +127,16 @@ def run(argv):
         if has_ann:
             debug(" --- Generate the output file --- ")
             
+
+
             #
             # Create a directory under .ice for each file that 
             # will have many transformations. 
             #
             try:
+                #rename the original file to use the name for the generated ones.
+                os.rename(srcfile, srcfile+".bkp")  
+
                 str_transfile_dir = str_ice_dir + "/" + os.path.splitext(srcfile)[0]
                 if os.path.exists(str_transfile_dir) and os.path.isdir(str_transfile_dir):
                     debug("Dir " + str_transfile_dir + " exists.")
@@ -144,6 +159,7 @@ def run(argv):
 
             # write all the combinations of the output files.
             for i,c in enumerate(comb):
+                info(" --- Generate combination %s --- " % c)
 
                 file_path = full_path+'_v'+str(i)  
                 try:
@@ -167,8 +183,31 @@ def run(argv):
                 except Exception, e:
                     sys.stderr.write("ERROR: could not open file %s to write. %s \n" % (file_path, e)) 
                     sys.exit(1)
+
+                # creat a symlink for each version
+                if os.path.isfile(srcfile):
+                    os.unlink(srcfile)
+                os.symlink(file_path ,srcfile)
+            
+                # run the makefile for each verstion
+                try:
+
+                    make_proc = subprocess.check_call("Make clean all", stderr=subprocess.STDOUT,shell=True) 
+
+                except Exception as e:
+                    exit(str(e),1, True)
+            
+                # run the program and measure time
+
+
             #################
-    
+       
+        # Moving back the original source.
+        os.rename(srcfile+".bkp", srcfile)
+
+        #################
+
+    info("### Terminating ICE ### " )
 
 def TransfAltdesc(transf_list, pattern):
     # find all files with the pattern

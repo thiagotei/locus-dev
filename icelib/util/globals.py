@@ -39,11 +39,12 @@ class Globals:
             else:
                 thelogger = logging.getLogger("ICE")
                 
-            if 'logfile' in cmdoptions.keys():
-                self.logfile = cmdoptions['logfile']
-            else:
-                self.logfile = 'ice_' + str(os.getpid()) + '.log'
-                thelogger.addHandler(logging.FileHandler(filename=self.logfile))
+            if self.logging:
+                if 'logfile' in cmdoptions.keys():
+                    self.logfile = cmdoptions['logfile']
+                else:
+                    self.logfile = 'ice_' + str(os.getpid()) + '.log'
+                    thelogger.addHandler(logging.FileHandler(filename=self.logfile))
    
             if 'verbose' in cmdoptions.keys():
                 self.verbose = cmdoptions['verbose']
@@ -117,6 +118,7 @@ def debug(msg='', name='', obj=None, end='\n', pre='', post='', logging=True, le
 def exit(msg='',code=1, doexit=True,pre='',post=''): 
     if msg != '': 
         sys.stderr.write(pre + 'ERROR: ' + msg + post + '\n')  
-    Globals().loggers['ICELog'].error(msg)
+    if Globals().logging:
+        Globals().loggers['ICELog'].error(msg)
     if doexit: sys.exit(code)
     
