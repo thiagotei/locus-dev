@@ -201,6 +201,13 @@ def run(argv):
                     exit(str(e),1, True)
             
                 # run the program and measure time
+                try:
+
+                    make_proc = subprocess.check_call("time ./run.sh", stderr=subprocess.STDOUT,shell=True) 
+
+                except Exception as e:
+                    os.rename(srcfile+".bkp", srcfile)
+                    exit(str(e),1, True)
 
 
             #################
