@@ -62,7 +62,7 @@ def run(argv):
         has_ann = False
         
         out_filename =  srcfile + '.ice'
-        debug("Processing " + srcfile )
+        info("Processing " + srcfile )
     
         # reading the file
         try:
@@ -125,10 +125,8 @@ def run(argv):
         debug(" --- end parsing annotations --- ")
         
         if has_ann:
-            debug(" --- Generate the output file --- ")
+            debug(" --- Generating the output file --- ")
             
-
-
             #
             # Create a directory under .ice for each file that 
             # will have many transformations. 
@@ -157,9 +155,12 @@ def run(argv):
 
             full_path = str_transfile_dir+'/'+out_filename
 
+            # save timing results of all combinations
+            timing_results = {}
+
             # write all the combinations of the output files.
             for i,c in enumerate(comb):
-                info(" --- Generate combination %s --- " % c)
+                info(" --- Generating combination %s --- " % c)
 
                 file_path = full_path+'_v'+str(i)  
                 try:
@@ -194,8 +195,15 @@ def run(argv):
                 # run the makefile for each verstion
                 try:
 
-                    make_proc = subprocess.check_call("Make clean all", stderr=subprocess.STDOUT,shell=True) 
+                    p = subprocess.Popen("Make clean all", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+                    output, error_out  = p.communicate()     
+                    
+                    debug(output)
+                    debug(error_out)
 
+                    if p.returncode:
+                        raise Exception(error_out)
+    
                 except Exception as e:
                     os.rename(srcfile+".bkp", srcfile)
                     exit(str(e),1, True)
@@ -203,12 +211,25 @@ def run(argv):
                 # run the program and measure time
                 try:
 
-                    make_proc = subprocess.check_call("time ./run.sh", stderr=subprocess.STDOUT,shell=True) 
+                    p = subprocess.Popen("time ./run.sh", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+                    output, error_out  = p.communicate()     
+
+                    debug(output)
+                    debug(error_out)
+
+                    if p.returncode:
+                        raise Exception(error_out)
+
+                    time = getTiming(error_out) 
+                    key = "" 
+                    for i in c:
+                        key = key + str(i) + " "  
+                    timing_results[key] = time
 
                 except Exception as e:
                     os.rename(srcfile+".bkp", srcfile)
                     exit(str(e),1, True)
-
+                
 
             #################
        
@@ -217,6 +238,20 @@ def run(argv):
                 os.unlink(srcfile)
             debug("Renaming %s.bkp -> %s " % (srcfile,srcfile))
             os.rename(srcfile+".bkp", srcfile)
+
+            #################
+
+
+            # print the results for this file
+            str_timing = " --- Results:  \n| Version\t|\t Time\t|\n" 
+            for k, v in timing_results.iteritems():
+                str_timing = str_timing + "| " + str(k) + "\t|\t "+str(v)+"\t|\n"      
+
+            info(str_timing) 
+
+            #################
+
+
 
         #################
 
@@ -227,7 +262,7 @@ def TransfAltdesc(transf_list, pattern):
     files = glob.glob(pattern)
     
     # read the files and add to the transf_list
-    print files 
+    debug("[TransfAltdesc] " + str(files)) 
     for f in files:
         try:
             buf = open(f,'r')
@@ -235,8 +270,7 @@ def TransfAltdesc(transf_list, pattern):
             transf_list.append(buf.read())
             
         except Exception as e:
-            sys.stderr.write("ERROR: could not open file %s to write. %s \n" % (full_path, e)) 
-            sys.exit(1)
+            exit(str(e), 1, True)
 
 def genCombinations(list_pos, list_variations):
     variations = [] 
@@ -253,4 +287,12 @@ def genCombinations(list_pos, list_variations):
         result = t
     
     debug("[genCombinations] %s " % result)
+    return result
+
+def getTiming(output):
+    m = re.split('\s*', output)
+    result = 'N/A' 
+    if m and len(m) >= 3:
+       result = m[2] 
+
     return result
