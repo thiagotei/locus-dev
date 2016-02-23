@@ -241,14 +241,13 @@ def run(argv):
 
             #################
 
-
             # print the results for this file
             str_timing = " --- Results:  \n| Version\t|\t Time\t|\n" 
-            for k, v in timing_results.iteritems():
-                str_timing = str_timing + "| " + str(k) + "\t|\t "+str(v)+"\t|\n"      
+            #for k, v in timing_results.iteritems():
+            for k in sorted(timing_results.iterkeys()):
+                str_timing = str_timing + "| " + str(k) + "\t|\t "+str(timing_results[k])+"\t|\n"      
 
             info(str_timing) 
-
             #################
 
 
