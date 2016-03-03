@@ -44,7 +44,7 @@ class CmdLineParser:
         cmdoptions['logging'] = False
         for opt, arg in opts:
             if opt in ('-s', '--srcdir'):
-                if os.path.isdir(arg) or os.path.isfile(): 
+                if os.path.isdir(arg) or os.path.isfile(arg): 
                     cmdoptions['srcdir'] = arg
                 else:
                     sys.stderr.write('Wrong option! srcdir must be a directory or a file %s\n' % arg)
