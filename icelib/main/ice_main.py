@@ -24,7 +24,7 @@ def run(argv):
     #cmdoptions['debug'] = True 
     #cmdoptions['info'] = True 
    # cmdoptions['verbose'] = True
-    #cmdoptions['logging'] = False
+    #cmdoptions['logging'] = True
 
     ## Create the Globals module ##
     g = Globals(cmdoptions)
@@ -34,13 +34,10 @@ def run(argv):
     info ("Checking folder %s " % g.srcdir)
 
     # list files in the current dir
-    if os.path.isabs(g.srcdir):
-        my_path = g.srcdir
-    else:
-        my_path = join(os.getcwd(),g.srcdir) 
+    my_path = os.getcwd()
 
     debug("My path is %s " % my_path)
-    allfiles = [ f for f in listdir(my_path) if isfile(join(my_path,f)) ]
+    allfiles = [ join(g.srcdir,f) for f in listdir(g.srcdir) if isfile(join(g.srcdir,f)) ]
     f90files = []
     for f in allfiles:
         if f.count('.') > 0:
@@ -68,7 +65,8 @@ def run(argv):
     for srcfile in f90files:
         has_ann = False
         
-        out_filename =  srcfile + '.ice'
+        out_filename =  os.path.basename(srcfile) + '.ice'
+        debug("Output file is %s" % out_filename)
         info("Processing " + srcfile )
     
         # reading the file
@@ -195,8 +193,9 @@ def run(argv):
                 #    sys.exit(1)
 
                 # creat a symlink for each version
-                if os.path.isfile(srcfile):
+                if os.path.islink(srcfile):
                     os.unlink(srcfile)
+                debug("Create a symlink %s -> %s " % (srcfile, file_path))
                 os.symlink(file_path ,srcfile)
             
                 # run the makefile for each verstion
@@ -241,7 +240,7 @@ def run(argv):
             #################
        
             # Moving back the original source.
-            if os.path.isfile(srcfile):
+            if os.path.islink(srcfile):
                 os.unlink(srcfile)
             debug("Renaming %s.bkp -> %s " % (srcfile,srcfile))
             os.rename(srcfile+".bkp", srcfile)
@@ -277,6 +276,7 @@ def TransfAltdesc(transf_list, pattern):
             
         except Exception as e:
             exit(str(e), 1, True)
+    return files
 
 def genCombinations(list_pos, list_variations):
     variations = [] 
