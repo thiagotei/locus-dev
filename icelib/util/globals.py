@@ -18,10 +18,10 @@ class Globals:
         def __init__(self, cmdoptions={}):
             self.loggers = {}
             
-            if 'src_files' in cmdoptions.keys():
-                self.src_filenames = cmdoptions['src_files']
+            if 'srcdir' in cmdoptions.keys():
+                self.srcdir = cmdoptions['srcdir']
             else:
-                self.src_filenames = {}       # dictionary; keys: input source files; vals: names of output files
+                self.srcdir = {}       # dictionary; keys: input source files; vals: names of output files
 
             if 'external_command' in cmdoptions.keys():
                 self.external_command = cmdoptions['external_command']

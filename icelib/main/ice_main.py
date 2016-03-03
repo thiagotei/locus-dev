@@ -31,9 +31,15 @@ def run(argv):
     
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
-    
+    info ("Checking folder %s " % g.srcdir)
+
     # list files in the current dir
-    my_path = os.getcwd()
+    if os.path.isabs(g.srcdir):
+        my_path = g.srcdir
+    else:
+        my_path = join(os.getcwd(),g.srcdir) 
+
+    debug("My path is %s " % my_path)
     allfiles = [ f for f in listdir(my_path) if isfile(join(my_path,f)) ]
     f90files = []
     for f in allfiles:
