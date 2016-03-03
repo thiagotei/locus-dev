@@ -6,24 +6,25 @@
 import argparse, sys, re
 import glob
 import subprocess
-from icelib.parsers import annot_parser
-from icelib.util.globals import *
 from os import listdir
 from os.path import isfile, join
+
+from icelib.parsers import annot_parser
+from icelib.util.globals import *
+from icelib.util.cmdline_parser import CmdLineParser
 
 
 def run(argv):
     
     anyfile = False
-    src_files = {} 
     cmdoptions = {}
 
     ## ##    
-  #  cmdoptions = CmdLineParser().parser(argv)
+    cmdoptions = CmdLineParser().parser(argv)
     #cmdoptions['debug'] = True 
     #cmdoptions['info'] = True 
-    cmdoptions['verbose'] = True
-    cmdoptions['logging'] = False
+   # cmdoptions['verbose'] = True
+    #cmdoptions['logging'] = False
 
     ## Create the Globals module ##
     g = Globals(cmdoptions)

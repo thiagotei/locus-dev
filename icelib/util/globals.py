@@ -55,7 +55,7 @@ class Globals:
             
             # Enable debugging
             self.debug_level = 5
-            if 'ice_DEBUG' in os.environ.keys() and os.environ['ICE_DEBUG'] == '1' or 'debug' in cmdoptions.keys(): 
+            if 'ice_DEBUG' in os.environ.keys() and os.environ['ICE_DEBUG'] == '1' or 'debug' in cmdoptions.keys() and cmdoptions['debug'] == True: 
                 self.debug = True
                 self.loggers['ICELog'].setLevel(logging.DEBUG)
                 if 'ICE_DEBUG_LEVEL' in os.environ.keys():
