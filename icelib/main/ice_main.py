@@ -117,7 +117,8 @@ def run(argv):
                 # append the orignal code as one of the options.
                 final_code[final_code_ann_pos[j]].append(cur_code)  
                 # append the others in the optimizations files.
-                TransfAltdesc(final_code[final_code_ann_pos[j]], altdesc_patt) 
+                altdesc_files = TransfAltdesc(final_code[final_code_ann_pos[j]], altdesc_patt) 
+
             # put other key actions here
             else:
                 # if no transformation is done just add the original version.
@@ -159,6 +160,15 @@ def run(argv):
             #################
 
             full_path = str_transfile_dir+'/'+out_filename
+
+            # Print the legend
+            info("----------")
+            info("Legend:")
+            info("0 Original")
+            for i, f in  enumerate(altdesc_files):
+                info("%d %s" % (i+1, f))
+                #print i+1, f   
+            info("----------")
 
             # save timing results of all combinations
             timing_results = {}
