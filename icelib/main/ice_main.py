@@ -207,14 +207,15 @@ def run(argv):
             links_opt.append( (srcfile, cur_links) ) 
 
     ########################
-    info(" --- Starting Compiling and Executing phase ---")
 
     if len(links_opt):
+
+        info(" --- Compiling and Executing phase ---")
 
         # save timing results of all combinations
         timing_results = {}
 	
-        debug("All links %s" % links_opt)
+        #debug("All links %s" % links_opt)
 
         # Gen all combinations of all links for each file.
         comb = genCombinationsV2(links_opt)
@@ -222,13 +223,11 @@ def run(argv):
         # Compile and Execute all the combinations for all files with annotations   
         for c in comb:
             
-
             # for each file with optimizations in the combinatation
             for srcfile, link  in c: 
 
-                info(" --- Compiling and combining %s %s ---" % (srcfile,
+                debug(" --- Linking %s %s ---" % (srcfile,
                                                                  link[1]) )
-                #print "UOOW links %s %s" % (link[0], link[1])
 
                 try:
                 #rename the original file to use the name for the generated ones.
@@ -241,6 +240,8 @@ def run(argv):
                     os.unlink(srcfile)
                 debug("Create a symlink %s -> %s " % (srcfile, link[0]))
                 os.symlink(link[0] ,srcfile)
+
+            info(" %s " % [ str(x1) +"" + str(x2[1])   for x1, x2 in c])
 
             # run the makefile for each verstion
             try:
@@ -272,12 +273,12 @@ def run(argv):
                     raise Exception(error_out)
 
                 time = getTiming(error_out) 
-                #key = "" 
 
-                #for p in link:
-                #    key = key + str(p[1]) + " "  
+                key = "" 
+                for s, p in c:
+                    key = key + str(p[1]) + " "  
 
-                key = str(link[1])
+                #key = str(link[1])
                 timing_results[key] = time
 
             except Exception as e:
@@ -305,8 +306,6 @@ def run(argv):
 
         info(str_timing) 
         #################
-
-
 
         #################
 
