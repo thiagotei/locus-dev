@@ -60,7 +60,10 @@ def run(argv):
     else:
         os.makedirs(str_ice_dir)
         debug("ICE dir created.")
-        
+
+    # Structure to save the linkes to all optimized version of files.    
+    links_opt = [] 
+    
     # go through the files
     for srcfile in f90files:
         has_ann = False
@@ -85,7 +88,7 @@ def run(argv):
 
         code_seq = annot_parser.AnnotParser.parser(srccode) 
         debug("len code_seq %d " % len(code_seq))
-        debug("code_seq %s " % code_seq )
+        #debug("code_seq %s " % code_seq )
 
         final_code = []
         
@@ -131,16 +134,13 @@ def run(argv):
         debug(" --- end parsing annotations --- ")
         
         if has_ann:
-            debug(" --- Generating the output file --- ")
+            debug(" --- Generating the optimzed files --- ")
             
             #
             # Create a directory under .ice for each file that 
             # will have many transformations. 
             #
             try:
-                #rename the original file to use the name for the generated ones.
-                os.rename(srcfile, srcfile+".bkp")  
-
                 str_transfile_dir = str_ice_dir + "/" + os.path.splitext(srcfile)[0]
                 if os.path.exists(str_transfile_dir) and os.path.isdir(str_transfile_dir):
                     debug("Dir " + str_transfile_dir + " exists.")
@@ -149,7 +149,7 @@ def run(argv):
                     os.makedirs(str_transfile_dir)
 #                   os.rmdir(str_transfile_dir)
             except Exception as e:
-                os.rename(srcfile+".bkp", srcfile)
+                #del os.rename(srcfile+".bkp", srcfile)
                 exit(str(e),1, True)
             #################
 
@@ -170,11 +170,10 @@ def run(argv):
                 #print i+1, f   
             info("----------")
 
-            # save timing results of all combinations
-            timing_results = {}
-
+            cur_links = []
+		
             # write all the combinations of the output files.
-            for i,c in enumerate(comb):
+            for i, c in enumerate(comb):
                 info(" --- Generating combination %s --- " % c)
 
                 file_path = full_path+'_v'+str(i)  
@@ -182,89 +181,130 @@ def run(argv):
                     f = open(file_path,'w')
                     ann_pos = 0 
                     for i in range(0, len(final_code)):
-                        debug("Final code " + str(i) )
+                        #debug("Final code " + str(i) )
 
 
                         if ann_pos < len(final_code_ann_pos) and \
                            i == final_code_ann_pos[ann_pos]:
-                            debug("code " + final_code[i][c[ann_pos]])
+                           # debug("code " + final_code[i][c[ann_pos]])
                             f.write(final_code[i][c[ann_pos]]) 
                             ann_pos = ann_pos + 1
                         else:
-                            debug("code " + final_code[i])
+                           # debug("code " + final_code[i])
                             f.write(final_code[i])
 
                     f.close()
 
                 except Exception, e:
-                    os.rename(srcfile+".bkp", srcfile)
+              #del      os.rename(srcfile+".bkp", srcfile)
                     exit(str(e),1, True)
                 #    sys.stderr.write("ERROR: could not open file %s to write. %s \n" % (file_path, e)) 
                 #    sys.exit(1)
+                cur_links.append( (file_path, c) )	
+                debug("***Append*** %s %s" % (file_path, c) )	
+
+            debug("Files generated %s %s" % (srcfile, cur_links) )
+            links_opt.append( (srcfile, cur_links) ) 
+
+    ########################
+    info(" --- Starting Compiling and Executing phase ---")
+
+    if len(links_opt):
+
+        # save timing results of all combinations
+        timing_results = {}
+	
+        debug("All links %s" % links_opt)
+
+        # Gen all combinations of all links for each file.
+        comb = genCombinationsV2(links_opt)
+    
+        # Compile and Execute all the combinations for all files with annotations   
+        for c in comb:
+            
+
+            # for each file with optimizations in the combinatation
+            for srcfile, link  in c: 
+
+                info(" --- Compiling and combining %s %s ---" % (srcfile,
+                                                                 link[1]) )
+                #print "UOOW links %s %s" % (link[0], link[1])
+
+                try:
+                #rename the original file to use the name for the generated ones.
+                    os.rename(srcfile, srcfile+".bkp")  
+                except Exception as e:
+                    exit(str(e),1, True)
 
                 # creat a symlink for each version
                 if os.path.islink(srcfile):
                     os.unlink(srcfile)
-                debug("Create a symlink %s -> %s " % (srcfile, file_path))
-                os.symlink(file_path ,srcfile)
-            
-                # run the makefile for each verstion
-                try:
+                debug("Create a symlink %s -> %s " % (srcfile, link[0]))
+                os.symlink(link[0] ,srcfile)
 
-                    p = subprocess.Popen("Make clean all", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
-                    output, error_out  = p.communicate()     
-                    
-                    debug(output)
-                    debug(error_out)
+            # run the makefile for each verstion
+            try:
 
-                    if p.returncode:
-                        raise Exception(error_out)
-    
-                except Exception as e:
-                    os.rename(srcfile+".bkp", srcfile)
-                    exit(str(e),1, True)
-            
-                # run the program and measure time
-                try:
-
-                    p = subprocess.Popen("time ./run.sh", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
-                    output, error_out  = p.communicate()     
-
-                    debug(output)
-                    debug(error_out)
-
-                    if p.returncode:
-                        raise Exception(error_out)
-
-                    time = getTiming(error_out) 
-                    key = "" 
-                    for i in c:
-                        key = key + str(i) + " "  
-                    timing_results[key] = time
-
-                except Exception as e:
-                    os.rename(srcfile+".bkp", srcfile)
-                    exit(str(e),1, True)
+                p = subprocess.Popen("Make clean all", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+                output, error_out  = p.communicate()     
                 
+                debug(output)
+                debug(error_out)
+
+                if p.returncode:
+                    raise Exception(error_out)
+
+            except Exception as e:
+                unwindRename([x[0] for x in c])
+              #del  os.rename(srcfile+".bkp", srcfile)
+                exit(str(e),1, True)
+            
+            # run the program and measure time
+            try:
+
+                p = subprocess.Popen("time ./run.sh", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+                output, error_out  = p.communicate()     
+
+                debug(output)
+                debug(error_out)
+
+                if p.returncode:
+                    raise Exception(error_out)
+
+                time = getTiming(error_out) 
+                #key = "" 
+
+                #for p in link:
+                #    key = key + str(p[1]) + " "  
+
+                key = str(link[1])
+                timing_results[key] = time
+
+            except Exception as e:
+                unwindRename([x[0] for x in c])
+                #del os.rename(srcfile+".bkp", srcfile)
+                exit(str(e),1, True)
+                    
 
             #################
        
-            # Moving back the original source.
-            if os.path.islink(srcfile):
-                os.unlink(srcfile)
-            debug("Renaming %s.bkp -> %s " % (srcfile,srcfile))
-            os.rename(srcfile+".bkp", srcfile)
+            for srcfile, link  in c: 
+                # Moving back the original source.
+                if os.path.islink(srcfile):
+                    os.unlink(srcfile)
+                debug("Renaming %s.bkp -> %s " % (srcfile,srcfile))
+                os.rename(srcfile+".bkp", srcfile)
 
             #################
 
-            # print the results for this file
-            str_timing = " --- Results:  \n| Version\t|\t Time\t|\n" 
-            #for k, v in timing_results.iteritems():
-            for k in sorted(timing_results.iterkeys()):
-                str_timing = str_timing + "| " + str(k) + "\t|\t "+str(timing_results[k])+"\t|\n"      
+        # print the results for this file
+        str_timing = " --- Results:  \n| Version\t|\t Time\t|\n" 
+        #for k, v in timing_results.iteritems():
+        for k in sorted(timing_results.iterkeys()):
+            str_timing = str_timing + "| " + str(k) + "\t|\t "+str(timing_results[k])+"\t|\n"      
 
-            info(str_timing) 
-            #################
+        info(str_timing) 
+        #################
 
 
 
@@ -287,6 +327,28 @@ def TransfAltdesc(transf_list, pattern):
         except Exception as e:
             exit(str(e), 1, True)
     return files
+
+
+def unwindRename(srcfiles):
+    for sf in srcfiles:
+        os.rename(sf+".bkp", sf)
+
+
+def genCombinationsV2(list_variations_tuples):
+
+    result = [[]]
+    for s, x in list_variations_tuples:
+        t = []
+        for y in x:
+            for i in result:
+                t.append(i+[(s,y)])
+        result = t
+    
+    debug("[genCombinationsV2] %s " % result)
+    return result
+   
+
+
 
 def genCombinations(list_pos, list_variations):
     variations = [] 
