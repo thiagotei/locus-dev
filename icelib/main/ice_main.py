@@ -6,6 +6,7 @@
 import argparse, sys, re
 import glob
 import subprocess
+import copy
 from os import listdir
 from os.path import isfile, join
 
@@ -70,7 +71,7 @@ def run(argv):
         
         out_filename =  os.path.basename(srcfile) + '.ice'
         debug("Output file is %s" % out_filename)
-        info("Processing " + srcfile )
+        info("Processing " + srcfile , pre="\n")
     
         # reading the file
         try:
@@ -108,6 +109,8 @@ def run(argv):
 #        print "final_ann_pos %s " % final_code_ann_pos 
 #        print "len final_code %d" % len(final_code)
 
+        altdesc_files = []
+    
         # generate different options for each transformation.
         for j in range(0, len(final_code_ann_pos)):
             cur_code, cur_code_line_no, is_ann, keys = code_seq[final_code_ann_pos[j]]
@@ -120,12 +123,15 @@ def run(argv):
                 # append the orignal code as one of the options.
                 final_code[final_code_ann_pos[j]].append(cur_code)  
                 # append the others in the optimizations files.
-                altdesc_files = TransfAltdesc(final_code[final_code_ann_pos[j]], altdesc_patt) 
+                altdesc_files.append(
+                    TransfAltdesc(final_code[final_code_ann_pos[j]],
+                                  altdesc_patt)) 
 
             # put other key actions here
             else:
                 # if no transformation is done just add the original version.
                 final_code[final_code_ann_pos[j]].append(cur_code)
+                altdesc_files.append([])
                 
 #        print "len final_code %d" % len(final_code)
 #        print final_code
@@ -157,24 +163,55 @@ def run(argv):
             # generate all the combinations for the annotations and their transformations
             comb =  genCombinations(final_code_ann_pos, final_code)   
 
+            # combinations with indexes according to the legend 
+            legend_comb = copy.deepcopy(comb) 
+    
             #################
 
             full_path = str_transfile_dir+'/'+out_filename
+
+            # This dictionary is for legend each altdesc file should have an unique
+            # number
+            dict_altdesc_files = {}
 
             # Print the legend
             info("----------")
             info("Legend:")
             info("0 Original")
-            for i, f in  enumerate(altdesc_files):
-                info("%d %s" % (i+1, f))
-                #print i+1, f   
-            info("----------")
+ 
+            # Create the dictionary with altdesc files and ids 
+            id = 1
+            for l in altdesc_files:
+                for f in l:
+                    if f not in dict_altdesc_files:
+                        dict_altdesc_files[f] = id
+                        info("%d %s" % (id, f))
+                        id = id + 1
+
+      #      print dict_altdesc_files
 
             cur_links = []
 		
+            info(" --- Generating combination ", end='')
+            
             # write all the combinations of the output files.
             for i, c in enumerate(comb):
-                info(" --- Generating combination %s --- " % c)
+
+                legend_c = []
+                pos = 0
+#                print "&&& c = ", c
+                for j in c:
+                    if j == 0:
+                        transl_id = 0 
+                    else:
+                        transl_id = dict_altdesc_files[altdesc_files[pos][j-1]]
+ #                       print "&&&  dic = ", altdesc_files[pos][j-1]
+
+                    legend_c.append(transl_id)
+                    pos = pos + 1 
+
+
+                info(" %s " % legend_c, end='')
 
                 file_path = full_path+'_v'+str(i)  
                 try:
@@ -182,7 +219,6 @@ def run(argv):
                     ann_pos = 0 
                     for i in range(0, len(final_code)):
                         #debug("Final code " + str(i) )
-
 
                         if ann_pos < len(final_code_ann_pos) and \
                            i == final_code_ann_pos[ann_pos]:
@@ -200,10 +236,10 @@ def run(argv):
                     exit(str(e),1, True)
                 #    sys.stderr.write("ERROR: could not open file %s to write. %s \n" % (file_path, e)) 
                 #    sys.exit(1)
-                cur_links.append( (file_path, c) )	
-                debug("***Append*** %s %s" % (file_path, c) )	
+                cur_links.append( (file_path, legend_c) )	
+                debug("***Append*** %s %s" % (file_path, legend_c) , pre='\n')	
 
-            debug("Files generated %s %s" % (srcfile, cur_links) )
+            debug("Files generated %s %s" % (srcfile, cur_links), pre='\n')
             links_opt.append( (srcfile, cur_links) ) 
 
     ########################
@@ -241,7 +277,7 @@ def run(argv):
                 debug("Create a symlink %s -> %s " % (srcfile, link[0]))
                 os.symlink(link[0] ,srcfile)
 
-            info(" %s " % [ str(x1) +"" + str(x2[1])   for x1, x2 in c])
+            info(" %s " % [ str(x1) + " " + str(x2[1])   for x1, x2 in c])
 
             # run the makefile for each verstion
             try:
