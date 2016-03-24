@@ -116,16 +116,43 @@ def run(argv):
             cur_code, cur_code_line_no, is_ann, keys = code_seq[final_code_ann_pos[j]]
             
             ann_id = keys.get("block") if keys.get("block") else keys.get(" loop") 
+
             debug(" --- Optimizations and Code transformation --- %s " % ann_id)
+
             # Do altdesc transformations.
             if keys.get("altdesc"):
+
                 altdesc_patt = keys.get("altdesc")
+
                 # append the orignal code as one of the options.
                 final_code[final_code_ann_pos[j]].append(cur_code)  
                 # append the others in the optimizations files.
                 altdesc_files.append(
                     TransfAltdesc(final_code[final_code_ann_pos[j]],
                                   altdesc_patt)) 
+
+            elif keys.get("opt") == 'runtime':
+
+                debug(" runtime annotation ")
+           
+                new_code = ""
+                for line in cur_code.splitlines():
+                    if '@ICE' in line:
+                        if ' block' in line:
+                            new_code = new_code + '! @moya jit()\n'
+                       # elif 'endblock' in line:
+                    else:
+                        new_code = new_code + line + '\n'
+
+                # append the replace code 
+                final_code[final_code_ann_pos[j]].append(new_code)  
+                altdesc_files.append([])
+
+#            elif keys.get("opt") == 'enablert':
+#                debug(" enable rt annotation ")
+
+#            elif keys.get("opt") == 'disablert':
+#                debug(" disabel rt annotation ")
 
             # put other key actions here
             else:
