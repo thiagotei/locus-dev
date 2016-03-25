@@ -55,7 +55,7 @@ def run(argv):
     debug("Files found %s." % f90files)
 
     # create .ice/
-    str_ice_dir = "./.ice"
+    str_ice_dir = my_path+"/.ice"
     if os.path.exists(str_ice_dir) and os.path.isdir(str_ice_dir):
         debug("ICE dir exists.")
     else:
@@ -71,7 +71,7 @@ def run(argv):
         
         out_filename =  os.path.basename(srcfile) + '.ice'
         debug("Output file is %s" % out_filename)
-        info("Processing " + srcfile , pre="\n")
+        info("Processing " + srcfile)
     
         # reading the file
         try:
@@ -269,6 +269,8 @@ def run(argv):
             debug("Files generated %s %s" % (srcfile, cur_links), pre='\n')
             links_opt.append( (srcfile, cur_links) ) 
 
+	    info(pre='\n')
+
     ########################
 
     if len(links_opt):
@@ -283,6 +285,8 @@ def run(argv):
         # Gen all combinations of all links for each file.
         comb = genCombinationsV2(links_opt)
     
+	# TODO do a premake run
+
         # Compile and Execute all the combinations for all files with annotations   
         for c in comb:
             
@@ -308,7 +312,6 @@ def run(argv):
 
             # run the makefile for each verstion
             try:
-
                 p = subprocess.Popen("Make clean all", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
                 output, error_out  = p.communicate()     
                 
