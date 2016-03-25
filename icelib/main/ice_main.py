@@ -275,7 +275,7 @@ def run(argv):
 
     if len(links_opt):
 
-        info(" --- Compiling and Executing phase ---")
+        info(" --- Compiling and Executing phase ---", pre="\n")
 
         # save timing results of all combinations
         timing_results = {}
