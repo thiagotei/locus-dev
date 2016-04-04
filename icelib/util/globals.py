@@ -23,6 +23,11 @@ class Globals:
             else:
                 self.srcdir = {}       # dictionary; keys: input source files; vals: names of output files
 
+            if 'tuningfile' in cmdoptions.keys():
+                self.tfile = cmdoptions['tuningfile']
+            else:
+                self.tfile = {}       
+
             if 'external_command' in cmdoptions.keys():
                 self.external_command = cmdoptions['external_command']
             else:

@@ -6,6 +6,7 @@
 import argparse, sys, re
 import glob
 import subprocess
+import yaml
 import copy
 from os import listdir
 from os.path import isfile, join
@@ -33,6 +34,36 @@ def run(argv):
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
     info ("Checking folder %s " % g.srcdir)
+
+    ## Read the tuning file ##
+    #tuning_file_name = '1st.yaml'
+    tuningMap = {}
+
+    tuning_file_name = g.tfile
+
+    if tuning_file_name:
+        try:
+            tuning_file = open(tuning_file_name)
+            info("Using tuning file %s " % tuning_file_name) 
+            tuningMap = yaml.safe_load(tuning_file)
+
+        except Exception, e:
+             exit(str(e),1, True)
+    
+    premakecmd = ''     
+    if 'premakecmd' in tuningMap:
+        premakecmd = tuningMap['premakecmd']
+    info("premakecmd = %s" % premakecmd)
+    
+    makecmd = 'make'
+    if 'makecmd' in tuningMap:
+        makecmd = tuningMap['makecmd']
+    info("makecmd = %s" % makecmd)
+
+    runcmd = './run.sh'
+    if 'runcmd' in tuningMap:
+        runcmd = tuningMap['runcmd']
+    info("runcmd = %s" % runcmd)
 
     # list files in the current dir
     my_path = os.getcwd()
@@ -113,11 +144,18 @@ def run(argv):
     
         # generate different options for each transformation.
         for j in range(0, len(final_code_ann_pos)):
-            cur_code, cur_code_line_no, is_ann, keys = code_seq[final_code_ann_pos[j]]
+            cur_code, cur_code_line_no, is_ann, keys_ann = code_seq[final_code_ann_pos[j]]
             
-            ann_id = keys.get("block") if keys.get("block") else keys.get(" loop") 
+            ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop") 
 
             debug(" --- Optimizations and Code transformation --- %s " % ann_id)
+
+            # Priority to the tuning file than to the annotations key words
+            if ann_id in tuningMap:
+                keys = tuningMap[ann_id]
+                debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
+            else:
+                keys = keys_ann
 
             # Do altdesc transformations.
             if keys.get("altdesc"):
@@ -285,7 +323,19 @@ def run(argv):
         # Gen all combinations of all links for each file.
         comb = genCombinationsV2(links_opt)
     
-	# TODO do a premake run
+	    # do a premake run
+        if premakecmd: 
+            try:
+                #rename the original file to use the name for the generated ones.
+                p = subprocess.Popen(premakecmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+                output, error_out  = p.communicate()
+
+                debug(output)
+                debug(error_out)
+
+            except Exception as e:
+                exit(str(e),1, True)
+
 
         # Compile and Execute all the combinations for all files with annotations   
         for c in comb:
@@ -312,7 +362,7 @@ def run(argv):
 
             # run the makefile for each verstion
             try:
-                p = subprocess.Popen("Make clean all", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+                p = subprocess.Popen(makecmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
                 output, error_out  = p.communicate()     
                 
                 debug(output)
@@ -329,7 +379,7 @@ def run(argv):
             # run the program and measure time
             try:
 
-                p = subprocess.Popen("time ./run.sh", shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+                p = subprocess.Popen(runcmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
                 output, error_out  = p.communicate()     
 
                 debug(output)
