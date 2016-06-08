@@ -70,6 +70,7 @@ class AnnotParser:
         FOUND_ENDBLOCK = 2
         FOUND_LOOP = 3
         FOUND_ENDLOOP = 4
+      #  FOUND_KEY = 5
         last_ann_found = 0
 
         while True:
@@ -104,17 +105,21 @@ class AnnotParser:
                 debug("Found endblock annotation")
                 ann_found = FOUND_ENDBLOCK
                 if last_ann_found != FOUND_BLOCK:
-                    sys.stderr.write("[AnnotParser] ERROR! Found an endblock without an block annotation!")
+                    sys.stderr.write("[AnnotParser] ERROR! Found an endblock without an block annotation!\n")
                     sys.exit(1)
             elif(AnnotParser.__annot_endloop_re.search(ann)):
                 debug("Found endbloop annotation")
                 ann_found = FOUND_ENDLOOP
                 if last_ann_found != FOUND_BLOCK:
-                    sys.stderr.write("[AnnotParser] ERROR! Found an endloop without an loop annotation!")
+                    sys.stderr.write("[AnnotParser] ERROR! Found an endloop without an loop annotation\n!")
                     sys.exit(1)
  
+         #   elif(AnnotParser.__annot_keys_re.search(ann)):
+         #       debug("Found a key annotation")
+         #       ann_found = FOUND_KEY
             else:
-                sys.stderr.write("[AnnotParser] ERROR! Did not found any annotation!")
+                sys.stderr.write("[AnnotParser] ERROR! Did not found any annotation!\n")
+                sys.stderr.flush()
                 sys.exit(1)
 
             #get the leading non-annotation if that inside a opening block
@@ -129,6 +134,7 @@ class AnnotParser:
             elif ann_found == FOUND_ENDBLOCK or ann_found == FOUND_ENDLOOP:
                 code_ann += code[:match_obj.end()]
                 code_seq.append((code_ann, ann_line_no, True, annot_keys))
+
             
             line_no += code[:match_obj.end()].count('\n')
             code = code[match_obj.end()+index_newl:]

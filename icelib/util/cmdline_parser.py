@@ -13,8 +13,9 @@ Usage: %s [options]
 
 Options:
     -s, --srcdir Dir with source files, default is .
-    -d, --debug Enable debugging output
-    -v, --verbose Print extra information
+    -d, --debug Enable debugging output.
+    -v, --verbose Print extra information.
+    -t, --tuningfile Specifies the tuning file.
      
 ''' % os.path.basename(sys.argv[0])
 

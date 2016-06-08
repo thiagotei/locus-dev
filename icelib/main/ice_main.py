@@ -12,6 +12,7 @@ from os import listdir
 from os.path import isfile, join
 
 from icelib.parsers import annot_parser
+from icelib.parsers import imp_annot_parser
 from icelib.util.globals import *
 from icelib.util.cmdline_parser import CmdLineParser
 
@@ -118,7 +119,16 @@ def run(argv):
          # get annotation
         debug(" --- begin parsing annotations --- ")
 
-        code_seq = annot_parser.AnnotParser.parser(srccode) 
+        # Parse imperative annotations (i.e. vectorize pragmas, jit begin)
+        debug(" ---- parsing imperative annotations ---- ")
+        code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode)
+        
+        debug("code_imp %s " % code_imp)
+        
+        # Parse nonimperative annotations (i.e. those on the tunning file)
+        debug(" ---- parsing nonimperative annotations ---- ")
+        code_seq = annot_parser.AnnotParser.parser(code_imp) 
+
         debug("len code_seq %d " % len(code_seq))
         #debug("code_seq %s " % code_seq )
 
@@ -135,6 +145,7 @@ def run(argv):
             else:
                 final_code.append(cur_code) 
         #################
+
 
 #        print "len final_ann_pos %d " % len(final_code_ann_pos)
 #        print "final_ann_pos %s " % final_code_ann_pos 
@@ -171,20 +182,21 @@ def run(argv):
 
             elif keys.get("opt") == 'runtime':
 
-                debug(" runtime annotation ")
+                debug("opt runtime annotation ")
            
                 new_code = ""
                 for line in cur_code.splitlines():
                     if '@ICE' in line:
                         if ' block' in line:
-                            new_code = new_code + '! @moya jit()\n'
+                            new_code = new_code + '!$moya specialize\n'
                        # elif 'endblock' in line:
                     else:
                         new_code = new_code + line + '\n'
 
                 # append the replace code 
+                final_code[final_code_ann_pos[j]].append(cur_code)  
                 final_code[final_code_ann_pos[j]].append(new_code)  
-                altdesc_files.append([])
+                altdesc_files.append(['Runtime'])
 
 #            elif keys.get("opt") == 'enablert':
 #                debug(" enable rt annotation ")
@@ -202,8 +214,17 @@ def run(argv):
 #        print final_code
         #################
                
-        debug(" --- end parsing annotations --- ")
+        debug(" --- end parsing annotations --- %s " % has_ann)
         
+        # Fixing the final_code_ann_pos when there are only 
+        # imperative annotations on the source code.
+        if has_ann and len(final_code_ann_pos) == 0:
+            final_code_ann_pos.append(0)
+            cur_code = final_code[0]
+            final_code = []
+            final_code.append([cur_code])
+        #################
+    
         if has_ann:
             debug(" --- Generating the optimzed files --- ")
             
