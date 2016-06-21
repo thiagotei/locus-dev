@@ -71,20 +71,22 @@ def run(argv):
 
     debug("My path is %s " % my_path)
     allfiles = [ join(g.srcdir,f) for f in listdir(g.srcdir) if isfile(join(g.srcdir,f)) ]
-    f90files = []
+    codefiles = []
     for f in allfiles:
         if f.count('.') > 0:
             suffix = f[f.rfind('.')+1]
             if suffix.lower() in ['f90', 'fpp', 'f']:
-                f90files.append(f)      
+                codefiles.append((f,ICE_CODEFILE_F))      
+            elif suffix.lower() in ['c', 'cc', 'cxx', 'h', 'hh']:
+                codefiles.append((f,ICE_CODEFILE_C))
 
 
-    if not len(f90files):
-        info("No f90, fpp, f files found!")
+    if not len(codefiles):
+        info("No f90, fpp, f, c, cc, cxx, h, hh files found!")
         info("### Terminating ICE ### ")
         return
    
-    debug("Files found %s." % f90files)
+    debug("Files found %s." % codefiles)
 
     # create .ice/
     str_ice_dir = my_path+"/.ice"
@@ -98,7 +100,7 @@ def run(argv):
     links_opt = [] 
     
     # go through the files
-    for srcfile in f90files:
+    for srcfile, typefile in codefiles:
         has_ann = False
         
         out_filename =  os.path.basename(srcfile) + '.ice'
@@ -121,13 +123,14 @@ def run(argv):
 
         # Parse imperative annotations (i.e. vectorize pragmas, jit begin)
         debug(" ---- parsing imperative annotations ---- ")
-        code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode)
+        code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode,
+                                                                   typefile)
         
         debug("code_imp %s " % code_imp)
         
         # Parse nonimperative annotations (i.e. those on the tunning file)
         debug(" ---- parsing nonimperative annotations ---- ")
-        code_seq = annot_parser.AnnotParser.parser(code_imp) 
+        code_seq = annot_parser.AnnotParser.parser(code_imp, typefile) 
 
         debug("len code_seq %d " % len(code_seq))
         #debug("code_seq %s " % code_seq )
@@ -233,7 +236,7 @@ def run(argv):
             # will have many transformations. 
             #
             try:
-                str_transfile_dir = str_ice_dir + "/" + os.path.splitext(srcfile)[0]
+                str_transfile_dir = str_ice_dir + "/" + srcfile
                 if os.path.exists(str_transfile_dir) and os.path.isdir(str_transfile_dir):
                     debug("Dir " + str_transfile_dir + " exists.")
                 else:

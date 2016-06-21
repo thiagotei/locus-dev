@@ -13,12 +13,15 @@ class ImpAnnotParser:
     #get the XPP annotation until the end of the line
 
     __annot_mod_rt = 'runtime=\w+'
-    __annot_main = r'^[ \t]*![ \t]*@ICE[ \t]*('\
+    __annot_main_f = r'^[ \t]*![ \t]*@ICE[ \t]*('\
+    +__annot_mod_rt+')[ \t]*\n'
+    __annot_main_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
     +__annot_mod_rt+')[ \t]*\n'
     __annot_mod_rt_b = 'runtime=begin'
     __annot_mod_rt_e = 'runtime=end'
 
-    __annot_main_re = re.compile(__annot_main, flags=re.MULTILINE)    
+    __annot_main_f_re = re.compile(__annot_main_f, flags=re.MULTILINE)    
+    __annot_main_c_re = re.compile(__annot_main_c, flags=re.MULTILINE)    
     __annot_rt_re   = re.compile(__annot_mod_rt, flags=re.MULTILINE)    
     __annot_rt_b_re = re.compile(__annot_mod_rt_b, flags=re.MULTILINE) 
     __annot_rt_e_re = re.compile(__annot_mod_rt_e, flags=re.MULTILINE) 
@@ -39,13 +42,15 @@ class ImpAnnotParser:
     
     #---------------------------------------------
     
-    def parser(code):        
+    def parser(code, typefile):        
         code_seq = ""
         has_ann = False
 
         while True:
-            
-            match_obj = ImpAnnotParser.__annot_main_re.search(code)
+            if typefile == ICE_CODEFILE_C: 
+                match_obj = ImpAnnotParser.__annot_main_c_re.search(code)
+            elif typefile == ICE_CODEFILE_F:
+                match_obj = ImpAnnotParser.__annot_main_f_re.search(code)
             
             # If could not find the annotation stop parsing this file.
             if not match_obj:

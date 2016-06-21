@@ -9,6 +9,9 @@ ICE_NO_OPT = 0
 ICE_OPT_VECT = 1
 ICE_OPT_LBREAK = 2
 
+ICE_CODEFILE_C = 0
+ICE_CODEFILE_F = 1
+
 class Globals:
     
 

@@ -17,14 +17,22 @@ class AnnotParser:
     __annot_mod_loop = 'loop=\w+'
     __annot_mod_endloop = 'endloop'
     __annot_mod_keys = '\w+=[\w./*]+'
-    __annot_begin = r'^[ \t]*![ \t]*@ICE[ \t]*('\
+    __annot_begin_f = r'^[ \t]*![ \t]*@ICE[ \t]*('\
     +__annot_mod_block+'|'\
     +__annot_mod_endblock+'|'\
     +__annot_mod_loop+'|'\
     +__annot_mod_endloop+')('\
     +__annot_mod_keys+'| |\t)*\n'
 
-    __annot_begin_re = re.compile(__annot_begin, flags=re.MULTILINE)    
+    __annot_begin_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
+    +__annot_mod_block+'|'\
+    +__annot_mod_endblock+'|'\
+    +__annot_mod_loop+'|'\
+    +__annot_mod_endloop+')('\
+    +__annot_mod_keys+'| |\t)*\n'
+
+    __annot_begin_f_re = re.compile(__annot_begin_f, flags=re.MULTILINE)    
+    __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)    
     __annot_block_re = re.compile(__annot_mod_block, flags=re.MULTILINE)
     __annot_endblock_re = re.compile(__annot_mod_endblock, flags=re.MULTILINE)
     __annot_loop_re = re.compile(__annot_mod_loop, flags=re.MULTILINE)
@@ -63,7 +71,7 @@ class AnnotParser:
     getAnnotVecRE = staticmethod(getAnnotVecRE)
     #---------------------------------------------
     
-    def parser(code, line_no = 1):        
+    def parser(code, typefile, line_no = 1):        
         code_seq = []
        
         FOUND_BLOCK = 1
@@ -74,8 +82,10 @@ class AnnotParser:
         last_ann_found = 0
 
         while True:
-            
-            match_obj = AnnotParser.__annot_begin_re.search(code)
+            if typefile == ICE_CODEFILE_C:
+                match_obj = AnnotParser.__annot_begin_c_re.search(code)
+            elif typefile == ICE_CODEFILE_F:
+                match_obj = AnnotParser.__annot_begin_f_re.search(code)
             
             # If could not find the annotation stop parsing this file.
             if not match_obj:
