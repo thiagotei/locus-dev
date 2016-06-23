@@ -71,11 +71,17 @@ class ImpAnnotParser:
             # Replace the imperative annotation
             if   (ImpAnnotParser.__annot_rt_b_re.search(ann)):
                 debug("Found runtime begin imp annotation") 
-                code_seq = code_seq + '!$moya jit\n'
+                if typefile == ICE_CODEFILE_C:
+                   code_seq = code_seq + '#pragma moya jit\n{\n'
+                elif typefile == ICE_CODEFILE_F:
+                   code_seq = code_seq + '!$moya jit\n'
 
             elif (ImpAnnotParser.__annot_rt_e_re.search(ann)):
                 debug("Found runtime end imp annotation") 
-                code_seq = code_seq + '!$moya end jit\n'
+                if typefile == ICE_CODEFILE_C:
+                    code_seq = code_seq + '}\n'
+                elif typefile == ICE_CODEFILE_F:
+                    code_seq = code_seq + '!$moya end jit\n'
              
             code = code[match_obj.end()+index_newl:]
 
