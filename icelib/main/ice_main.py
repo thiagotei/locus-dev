@@ -191,7 +191,10 @@ def run(argv):
                 for line in cur_code.splitlines():
                     if '@ICE' in line:
                         if ' block' in line:
-                            new_code = new_code + '!$moya specialize\n'
+                            if typefile == ICE_CODEFILE_F:
+                               new_code = new_code + '!$moya specialize\n'
+                            elif typefile == ICE_CODEFILE_C:
+                               new_code = new_code + '#pragma moya specialize\n'
                        # elif 'endblock' in line:
                     else:
                         new_code = new_code + line + '\n'
