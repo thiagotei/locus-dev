@@ -50,18 +50,17 @@ def run(argv):
 
         except Exception, e:
              exit(str(e),1, True)
-# TODO change it to prebuildcmd    
+
     prebuildcmd = ''     
     if 'prebuildcmd' in tuningMap:
         prebuildcmd = tuningMap['prebuildcmd']
     info("prebuildcmd = %s" % prebuildcmd)
-#TODO change to compcmd    
+
     compcmd = 'make'
     if 'compcmd' in tuningMap:
         compcmd = tuningMap['compcmd']
     info("compcmd = %s" % compcmd)
 
-#TODO this is will be part of the tuning file when tuning available
     runcmd = './run.sh'
     if 'runcmd' in tuningMap:
         runcmd = tuningMap['runcmd']
@@ -137,8 +136,6 @@ def run(argv):
         debug("len code_seq %d " % len(code_seq))
         #debug("code_seq %s " % code_seq )
 
-        print code_seq
-
         final_code = []
         
         final_code_ann_pos = []
@@ -185,7 +182,6 @@ def run(argv):
                     # add the alternative description to the final code.  
                     final_code[final_code_ann_pos[j]] = ReadAltDesc(altdesc_patt) 
 
-                    print final_code
                     applied_key = True 
                     debug(" Applied Altdesc")
 
@@ -211,7 +207,6 @@ def run(argv):
             if applied_key == False:
                 # if no transformation is done just add the original version.
                 final_code[final_code_ann_pos[j]] = cur_code
-                print final_code
                 debug(" Applied Nothing")
                         
                 
