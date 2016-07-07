@@ -140,9 +140,10 @@ class AnnotParser:
                 if non_ann != '':
                     code_seq.append((non_ann, non_annot_line_no, False, None))
 
-                code_ann = ann
+                #code_ann = ann
+                code_ann = ""
             elif ann_found == FOUND_ENDBLOCK or ann_found == FOUND_ENDLOOP:
-                code_ann += code[:match_obj.end()]
+                code_ann += code[:match_obj.start()]
                 code_seq.append((code_ann, ann_line_no, True, annot_keys))
 
             
