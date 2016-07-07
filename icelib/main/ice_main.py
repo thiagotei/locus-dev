@@ -173,19 +173,22 @@ def run(argv):
             else:
                 keys = keys_ann
 
+            applied_key = False
+
             for k, v in keys.iteritems():
                 # Do altdesc transformations.
-                #if keys.get("altdesc"):
                 if k == 'altdesc':
 
-                    altdesc_patt = keys.get("altdesc")
+                    altdesc_patt = v
 
                     # open the altdesc file
                     # add the alternative description to the final code.  
                     final_code[final_code_ann_pos[j]] = ReadAltDesc(altdesc_patt) 
 
+                    print final_code
+                    applied_key = True 
                     debug(" Applied Altdesc")
-                #elif keys.get("opt") == 'runtime':
+
                 elif k == 'opt' and v == 'runtime':
 
                     debug("opt runtime annotation ")
@@ -199,12 +202,18 @@ def run(argv):
 
                     # append the replace code 
                     final_code[final_code_ann_pos[j]] = new_code 
+                    applied_key = True 
                     debug(" Applied Runtime")
 
+
                 # put other key actions here
-                else:
-                    # if no transformation is done just add the original version.
-                    final_code[final_code_ann_pos[j]] = cur_code
+
+            if applied_key == False:
+                # if no transformation is done just add the original version.
+                final_code[final_code_ann_pos[j]] = cur_code
+                print final_code
+                debug(" Applied Nothing")
+                        
                 
 #        print "len final_code %d" % len(final_code)
 #        print final_code
