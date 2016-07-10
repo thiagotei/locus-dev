@@ -69,37 +69,27 @@ def run(argv):
     # list files in the current dir
     my_path = os.getcwd()
 
-#Only do this if there is no file or set of files specified
-    debug("My path is %s " % my_path)
-    allfiles = [ join(g.srcdir,f) for f in listdir(g.srcdir) if isfile(join(g.srcdir,f)) ]
-    codefiles = []
-    for f in allfiles:
-        if f.count('.') > 0:
-            suffix = f[f.rfind('.')+1]
-            if suffix.lower() in ['f90', 'fpp', 'f']:
-                codefiles.append((f,ICE_CODEFILE_F))      
-            elif suffix.lower() in ['c', 'cc', 'cxx', 'h', 'hh']:
-                codefiles.append((f,ICE_CODEFILE_C))
+    #Only get all files in g.src_dir if there is no file or set of files specified
+    if g.srcfiles: 
+        codefiles = g.srcfiles
+    else:
+        debug("My path is %s " % my_path)
+        allfiles = [ join(g.src_dir,f) for f in listdir(g.src_dir) if isfile(join(g.src_dir,f)) ]
+        for f in allfiles:
+            if f.count('.') > 0:
+                suffix = f[f.rfind('.')+1]
+                if suffix.lower() in ['f90', 'fpp', 'f']:
+                    codefiles.append((f,ICE_CODEFILE_F))      
+                elif suffix.lower() in ['c', 'cc', 'cxx', 'h', 'hh']:
+                    codefiles.append((f,ICE_CODEFILE_C))
 
-
-    if not len(codefiles):
+    if not codefiles:
         info("No f90, fpp, f, c, cc, cxx, h, hh files found!")
         info("### Terminating ICE ### ")
         return
    
     debug("Files found %s." % codefiles)
 
-    # create .ice/
-    str_ice_dir = my_path+"/.ice"
-    if os.path.exists(str_ice_dir) and os.path.isdir(str_ice_dir):
-        debug("ICE dir exists.")
-    else:
-        os.makedirs(str_ice_dir)
-        debug("ICE dir created.")
-
-    # Structure to save the linkes to all optimized version of files.    
-    links_opt = [] 
-    
     # go through the files
     for srcfile, typefile in codefiles:
         has_ann = False
@@ -219,37 +209,26 @@ def run(argv):
         if has_ann:
             debug(" --- Generating the optimzed file --- ")
             
-            #
-            # Use this to make a backup of the original file. That's it.
-            # print the created on the place of the old one.
-#             try:
-#                 str_transfile_dir = str_ice_dir + "/" + srcfile
-#                 if os.path.exists(str_transfile_dir) and os.path.isdir(str_transfile_dir):
-#                     debug("Dir " + str_transfile_dir + " exists.")
-#                 else:
-#                     debug("Dir " + str_transfile_dir + " created.")
-#                     os.makedirs(str_transfile_dir)
-# #                   os.rmdir(str_transfile_dir)
-#             except Exception as e:
-#                 #del os.rename(srcfile+".bkp", srcfile)
-#                 exit(str(e),1, True)
-            #################
-
             try:
-                #file_path = str_transfile_dir+'/'+bkp_filename 
-                file_path = srcfile+'.bkp' 
+                if g.outres:
+                   #TODO print everything 
+                    for i in final_code:
+                        sys.stdout.write(i);
+                else:
+                    #file_path = str_transfile_dir+'/'+bkp_filename 
+                    file_path = srcfile+'.bkp' 
 
-                # rename the original file to use the name for the generated ones.
-                os.rename(srcfile, file_path)  
-                    
-                # write the generated file
-                f = open(srcfile,'w')
-                ann_pos = 0 
-                for i in range(0, len(final_code)):
-                    #debug("Final code " + str(i) )
-                    # debug("code " + final_code[i])
-                    f.write(final_code[i])
-                f.close()
+                    # rename the original file to use the name for the generated ones.
+                    os.rename(srcfile, file_path)  
+                        
+                    # write the generated file
+                    f = open(srcfile,'w')
+                    ann_pos = 0 
+                    for i in range(0, len(final_code)):
+                        #debug("Final code " + str(i) )
+                        # debug("code " + final_code[i])
+                        f.write(final_code[i])
+                    f.close()
 
             except Exception, e:
                 exit(str(e),1, True)

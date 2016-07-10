@@ -21,15 +21,25 @@ class Globals:
         def __init__(self, cmdoptions={}):
             self.loggers = {}
             
-            if 'srcdir' in cmdoptions.keys():
-                self.srcdir = cmdoptions['srcdir']
+            if 'src_dir' in cmdoptions.keys():
+                self.srcdir = cmdoptions['src_dir']
             else:
-                self.srcdir = {}       # dictionary; keys: input source files; vals: names of output files
+                self.srcdir = []       # dictionary; keys: input source files; vals: names of output files
+            
+            if 'outres' in cmdoptions.keys():
+                self.outres = cmdoptions['outres']
+            else:
+                self.outres = False 
+
+            if 'src_files' in cmdoptions.keys():
+                self.srcfiles = cmdoptions['src_files']
+            else:
+                self.srcfiles = []
 
             if 'tuningfile' in cmdoptions.keys():
                 self.tfile = cmdoptions['tuningfile']
             else:
-                self.tfile = {}       
+                self.tfile = []       
 
             if 'external_command' in cmdoptions.keys():
                 self.external_command = cmdoptions['external_command']
