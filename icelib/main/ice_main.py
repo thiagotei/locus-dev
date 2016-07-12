@@ -155,49 +155,61 @@ def run(argv):
 
             # Priority to the tuning file than to the annotations key words
             if ann_id in tuningMap:
-                keys = tuningMap[ann_id]
+                keys = copy.deepcopy(tuningMap[ann_id])
                 debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
             else:
-                keys = keys_ann
+                keys = copy.deepcopy(keys_ann)
 
             applied_key = False
+            final_code[final_code_ann_pos[j]] = cur_code
 
-            for k, v in keys.iteritems():
+            # Go over a copy of the keys and 
+            # remove the keys as they are applied.
+            # This is done to give precedence 
+            # to altdesc over the others annotations.
+            while keys:
                 # Do altdesc transformations.
-                if k == 'altdesc':
+                if 'altdesc' in keys:
 
-                    altdesc_patt = v
+                    altdesc_patt = keys['altdesc']
 
                     # open the altdesc file
                     # add the alternative description to the final code.  
                     final_code[final_code_ann_pos[j]] = ReadAltDesc(altdesc_patt) 
 
                     applied_key = True 
+
+                    del keys['altdesc']
                     debug(" Applied Altdesc")
 
-                elif k == 'opt' and v == 'runtime':
+                elif 'runtime' in keys: 
 
-                    debug("opt runtime annotation ")
+                    debug(" runtime annotation ")
                
                     new_code = ""
                     if typefile == ICE_CODEFILE_F:
                             new_code = new_code + '!$moya specialize\n'
                     elif typefile == ICE_CODEFILE_C:
                             new_code = new_code + '#pragma moya specialize\n'
-                    new_code = new_code + cur_code
+                    new_code = new_code + final_code[final_code_ann_pos[j]]
 
                     # append the replace code 
                     final_code[final_code_ann_pos[j]] = new_code 
+
                     applied_key = True 
+
+                    del keys['runtime']
                     debug(" Applied Runtime")
 
+                else:
+                    break
 
                 # put other key actions here
 
-            if applied_key == False:
+           # if applied_key == False:
                 # if no transformation is done just add the original version.
-                final_code[final_code_ann_pos[j]] = cur_code
-                debug(" Applied Nothing")
+           #     final_code[final_code_ann_pos[j]] = cur_code
+           #     debug(" Applied Nothing")
                         
                 
 #        print "len final_code %d" % len(final_code)
