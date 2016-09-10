@@ -15,7 +15,7 @@ from icelib.parsers import annot_parser
 from icelib.parsers import imp_annot_parser
 from icelib.util.globals import *
 from icelib.util.cmdline_parser import CmdLineParser
-
+from icelib.transfs.transforms import Transforms
 
 def run(argv):
     
@@ -40,6 +40,8 @@ def run(argv):
     #tuning_file_name = '1st.yaml'
     tuningMap = {}
 
+#TODO parse the tuning file and extract if it has an tuning, and all the
+#structure   
     tuning_file_name = g.tfile
 
     if tuning_file_name:
@@ -65,6 +67,7 @@ def run(argv):
     if 'runcmd' in tuningMap:
         runcmd = tuningMap['runcmd']
     info("runcmd = %s" % runcmd)
+#TODO put all this in a class of tuning file parsed
 
     # list files in the current dir
     my_path = os.getcwd()
@@ -73,8 +76,9 @@ def run(argv):
     if g.srcfiles: 
         codefiles = g.srcfiles
     else:
+        codefiles = []
         debug("My path is %s " % my_path)
-        allfiles = [ join(g.src_dir,f) for f in listdir(g.src_dir) if isfile(join(g.src_dir,f)) ]
+        allfiles = [ join(g.srcdir,f) for f in listdir(g.srcdir) if isfile(join(g.srcdir,f)) ]
         for f in allfiles:
             if f.count('.') > 0:
                 suffix = f[f.rfind('.')+1]
@@ -151,6 +155,7 @@ def run(argv):
             
             ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop") 
 
+# TODO call the transf class and apply everything from the tuning file
             debug(" --- Optimizations and Code transformation --- %s " % ann_id)
 
             # Priority to the tuning file than to the annotations key words
@@ -163,46 +168,54 @@ def run(argv):
             applied_key = False
             final_code[final_code_ann_pos[j]] = cur_code
 
+            t = Transforms(10)
+            print keys
+            for k, v in keys.iteritems(): 
+                ret_aa = t.applyTransf(k, v, typefile, final_code[final_code_ann_pos[j]])
+                final_code[final_code_ann_pos[j]] = ret_aa
+                debug("Ret applyTransf %s key %s val %s" %(ret_aa, k, v))
+
             # Go over a copy of the keys and 
             # remove the keys as they are applied.
             # This is done to give precedence 
             # to altdesc over the others annotations.
-            while keys:
-                # Do altdesc transformations.
-                if 'altdesc' in keys:
-
-                    altdesc_patt = keys['altdesc']
-
-                    # open the altdesc file
-                    # add the alternative description to the final code.  
-                    final_code[final_code_ann_pos[j]] = ReadAltDesc(altdesc_patt) 
-
-                    applied_key = True 
-
-                    del keys['altdesc']
-                    debug(" Applied Altdesc")
-
-                elif 'runtime' in keys: 
-
-                    debug(" runtime annotation ")
-               
-                    new_code = ""
-                    if typefile == ICE_CODEFILE_F:
-                            new_code = new_code + '!$moya specialize\n'
-                    elif typefile == ICE_CODEFILE_C:
-                            new_code = new_code + '#pragma moya specialize\n'
-                    new_code = new_code + final_code[final_code_ann_pos[j]]
-
-                    # append the replace code 
-                    final_code[final_code_ann_pos[j]] = new_code 
-
-                    applied_key = True 
-
-                    del keys['runtime']
-                    debug(" Applied Runtime")
-
-                else:
-                    break
+#            while keys:
+#                
+#                 # Do altdesc transformations.
+#                if 'altdesc' in keys:
+#
+#                    altdesc_patt = keys['altdesc']
+#
+#                    # open the altdesc file
+#                    # add the alternative description to the final code.  
+#                    final_code[final_code_ann_pos[j]] = ReadAltDesc(altdesc_patt) 
+#
+#                    applied_key = True 
+#
+#                    del keys['altdesc']
+#                    debug(" Applied Altdesc")
+#
+#                elif 'runtime' in keys: 
+#
+#                    debug(" runtime annotation ")
+#               
+#                    new_code = ""
+#                    if typefile == ICE_CODEFILE_F:
+#                            new_code = new_code + '!$moya specialize\n'
+#                    elif typefile == ICE_CODEFILE_C:
+#                            new_code = new_code + '#pragma moya specialize\n'
+#                    new_code = new_code + final_code[final_code_ann_pos[j]]
+#
+#                    # append the replace code 
+#                    final_code[final_code_ann_pos[j]] = new_code 
+#
+#                    applied_key = True 
+#
+#                    del keys['runtime']
+#                    debug(" Applied Runtime")
+#
+#                else:
+#                    break
 
                 # put other key actions here
 
