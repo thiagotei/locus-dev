@@ -4,6 +4,7 @@
 '''
 
 #import logging, sys, os
+import copy
 from icelib.util.globals import *
 
 class Transforms:
@@ -12,10 +13,11 @@ class Transforms:
     __transf_altdesc = 'altdesc'
     __transf_runtime = 'runtime'
 
-    def __init__(self, i):
-        print "Transfs"
-        self.i = i
-        #pass           
+    def __init__(self):
+#        print "Transfs"
+#        self.i = i
+        debug("[Transforms] Init")
+#        pass           
 
     def applyTransf(self, key, val, typefile, code_section):
         debug("[applyTransf] key %s " % (key))
@@ -24,6 +26,21 @@ class Transforms:
             ret = Transforms.applyAltdesc(code_section, val)
         elif key == Transforms.__transf_runtime:
             ret = Transforms.applyRuntime(code_section, typefile)
+        return ret
+
+    def applyAllTransfs(self, tuning_map, typefile, code_section):
+        keys_map = copy.deepcopy(tuning_map)
+        ret = code_section
+        while keys_map:
+            if Transforms.__transf_altdesc in keys_map:
+                val = keys_map[Transforms.__transf_altdesc]
+                ret = Transforms.applyAltdesc(ret, val) 
+                del keys_map[Transforms.__transf_altdesc]
+            elif Transforms.__transf_runtime in keys_map:
+                ret = Transforms.applyRuntime(ret, typefile)
+                del keys_map[Transforms.__transf_runtime]
+            else:
+                break
         return ret
 
     @staticmethod

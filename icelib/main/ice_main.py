@@ -160,20 +160,24 @@ def run(argv):
 
             # Priority to the tuning file than to the annotations key words
             if ann_id in tuningMap:
-                keys = copy.deepcopy(tuningMap[ann_id])
+                #keys_map = copy.deepcopy(tuningMap[ann_id])
+                keys_map = tuningMap[ann_id]
                 debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
             else:
-                keys = copy.deepcopy(keys_ann)
+                #keys_map = copy.deepcopy(keys_ann)
+                keys_map = keys_ann
 
             applied_key = False
             final_code[final_code_ann_pos[j]] = cur_code
 
-            t = Transforms(10)
+            t = Transforms()
             print keys
-            for k, v in keys.iteritems(): 
-                ret_aa = t.applyTransf(k, v, typefile, final_code[final_code_ann_pos[j]])
-                final_code[final_code_ann_pos[j]] = ret_aa
-                debug("Ret applyTransf %s key %s val %s" %(ret_aa, k, v))
+            final_code[final_code_ann_pos[j]] = t.applyAllTransfs(keys_map, typefile, final_code[final_code_ann_pos[j]])
+
+#            for k, v in keys.iteritems(): 
+#                ret_aa = t.applyTransf(k, v, typefile, final_code[final_code_ann_pos[j]])
+#                final_code[final_code_ann_pos[j]] = ret_aa
+#                debug("Ret applyTransf %s key %s val %s" %(ret_aa, k, v))
 
             # Go over a copy of the keys and 
             # remove the keys as they are applied.
