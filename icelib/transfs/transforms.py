@@ -28,6 +28,10 @@ class Transforms:
             ret = Transforms.applyRuntime(code_section, typefile)
         return ret
 
+    # Go over a copy of the keys and 
+    # remove the keys as they are applied.
+    # This is done to give precedence 
+    # to altdesc over the others annotations.
     def applyAllTransfs(self, tuning_map, typefile, code_section):
         keys_map = copy.deepcopy(tuning_map)
         ret = code_section

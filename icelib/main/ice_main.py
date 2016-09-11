@@ -160,74 +160,16 @@ def run(argv):
 
             # Priority to the tuning file than to the annotations key words
             if ann_id in tuningMap:
-                #keys_map = copy.deepcopy(tuningMap[ann_id])
                 keys_map = tuningMap[ann_id]
                 debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
             else:
-                #keys_map = copy.deepcopy(keys_ann)
                 keys_map = keys_ann
 
             applied_key = False
             final_code[final_code_ann_pos[j]] = cur_code
 
             t = Transforms()
-            print keys
             final_code[final_code_ann_pos[j]] = t.applyAllTransfs(keys_map, typefile, final_code[final_code_ann_pos[j]])
-
-#            for k, v in keys.iteritems(): 
-#                ret_aa = t.applyTransf(k, v, typefile, final_code[final_code_ann_pos[j]])
-#                final_code[final_code_ann_pos[j]] = ret_aa
-#                debug("Ret applyTransf %s key %s val %s" %(ret_aa, k, v))
-
-            # Go over a copy of the keys and 
-            # remove the keys as they are applied.
-            # This is done to give precedence 
-            # to altdesc over the others annotations.
-#            while keys:
-#                
-#                 # Do altdesc transformations.
-#                if 'altdesc' in keys:
-#
-#                    altdesc_patt = keys['altdesc']
-#
-#                    # open the altdesc file
-#                    # add the alternative description to the final code.  
-#                    final_code[final_code_ann_pos[j]] = ReadAltDesc(altdesc_patt) 
-#
-#                    applied_key = True 
-#
-#                    del keys['altdesc']
-#                    debug(" Applied Altdesc")
-#
-#                elif 'runtime' in keys: 
-#
-#                    debug(" runtime annotation ")
-#               
-#                    new_code = ""
-#                    if typefile == ICE_CODEFILE_F:
-#                            new_code = new_code + '!$moya specialize\n'
-#                    elif typefile == ICE_CODEFILE_C:
-#                            new_code = new_code + '#pragma moya specialize\n'
-#                    new_code = new_code + final_code[final_code_ann_pos[j]]
-#
-#                    # append the replace code 
-#                    final_code[final_code_ann_pos[j]] = new_code 
-#
-#                    applied_key = True 
-#
-#                    del keys['runtime']
-#                    debug(" Applied Runtime")
-#
-#                else:
-#                    break
-
-                # put other key actions here
-
-           # if applied_key == False:
-                # if no transformation is done just add the original version.
-           #     final_code[final_code_ann_pos[j]] = cur_code
-           #     debug(" Applied Nothing")
-                        
                 
 #        print "len final_code %d" % len(final_code)
 #        print final_code
