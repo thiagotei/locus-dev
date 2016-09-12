@@ -13,6 +13,7 @@ from os.path import isfile, join
 
 from icelib.parsers import annot_parser
 from icelib.parsers import imp_annot_parser
+from icelib.parsers.tuning_parser import TuningParser
 from icelib.util.globals import *
 from icelib.util.cmdline_parser import CmdLineParser
 #from icelib.transfs.transforms import Transforms
@@ -38,38 +39,8 @@ def run(argv):
     info ("Checking folder %s " % g.srcdir)
 
     ## Read the tuning file ##
-    #tuning_file_name = '1st.yaml'
-    tuningMap = {}
-
-#TODO parse the tuning file and extract if it has an tuning, and all the
-#structure   
-    tuning_file_name = g.tfile
-
-    if tuning_file_name:
-        try:
-            tuning_file = open(tuning_file_name)
-            info("Using tuning file %s " % tuning_file_name) 
-            tuningMap = yaml.safe_load(tuning_file)
-
-        except Exception, e:
-             exit(str(e),1, True)
-
-    prebuildcmd = ''     
-    if 'prebuildcmd' in tuningMap:
-        prebuildcmd = tuningMap['prebuildcmd']
-    info("prebuildcmd = %s" % prebuildcmd)
-
-    compcmd = 'make'
-    if 'compcmd' in tuningMap:
-        compcmd = tuningMap['compcmd']
-    info("compcmd = %s" % compcmd)
-
-    runcmd = './run.sh'
-    if 'runcmd' in tuningMap:
-        runcmd = tuningMap['runcmd']
-    info("runcmd = %s" % runcmd)
-#TODO put all this in a class of tuning file parsed
-
+    tp = TuningParser(g.tfile)
+    
     # list files in the current dir
     my_path = os.getcwd()
 
@@ -131,7 +102,7 @@ def run(argv):
         debug("len code_seq %d " % len(code_seq))
         #debug("code_seq %s " % code_seq )
 
-        GenCode.genCode(tuningMap, code_seq, srcfile, typefile, g.outres)
+        GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres)
 
 
     info("### Terminating ICE ### " )
