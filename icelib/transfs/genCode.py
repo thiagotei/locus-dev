@@ -37,7 +37,6 @@ class GenCode:
 
             ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
 
-# TODO call the transf class and apply everything from the tuning file
             debug(" --- Optimizations and Code transformation --- %s " % ann_id)
 
             # Priority to the tuning file than to the annotations key words
