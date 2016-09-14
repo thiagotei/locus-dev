@@ -41,6 +41,8 @@ def run(argv):
     ## Read the tuning file ##
     tp = TuningParser(g.tfile)
     
+    tp.getTuningCombinations()
+
     # list files in the current dir
     my_path = os.getcwd()
 
@@ -65,6 +67,9 @@ def run(argv):
         return
    
     debug("Files found %s." % codefiles)
+
+    #TODO put an extra loop and do each tuning combination for all files mentioned
+    # Idea is get the tags used by the input files 
 
     # go through the files
     for srcfile, typefile in codefiles:
