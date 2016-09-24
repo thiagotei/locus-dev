@@ -21,6 +21,7 @@ class GenCode:
         final_code = []
         final_code_ann_pos = []
 
+        # TODO merge the two following loops and create a routine for it?
         # go through the code sections and get the regions not annotated
         for idx, code in enumerate(code_seq):
             cur_code, cur_code_line_no, is_ann, keys = code

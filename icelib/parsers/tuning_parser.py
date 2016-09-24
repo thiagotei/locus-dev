@@ -7,6 +7,7 @@ import yaml
 import glob
 import copy
 from icelib.util.globals import *
+from icelib.util.comb import Combs
 
 class TuningParser:
     """Parser the tuning file"""
@@ -54,7 +55,7 @@ class TuningParser:
         dict_of_tuning_variations = {} 
         
         for k, v in self.__tuning_map.iteritems():
-            print "%s -> %s" % (k,v)       
+            #print "%s -> %s" % (k,v)       
 
             # Check if the value of the key is empty.
             if v is None:
@@ -65,7 +66,7 @@ class TuningParser:
 
             dict_of_tuning_variations[k] = []
             if 'altdesc' in v:
-                print "Oh yes!!"
+            #    print "Oh yes!!"
                 # gen everything
                 files = glob.glob(v['altdesc']) 
 
@@ -80,3 +81,76 @@ class TuningParser:
         print dict_of_tuning_variations  
         return dict_of_tuning_variations        
             
+    def getTuningCombinations(self, ann_map):
+#        list_annot_names = ['runtime', 'altdesc']
+        list_variants = []
+        list_final_maps = []
+	index_rt = 0
+	index_altdes = 0
+
+        #if 'altdesc' in ann_map:
+        #    list_altdesc_variants = glob.glob(v)
+
+        # Generate a combination of all variants of runtime keyword 
+        if 'runtime' in ann_map:
+            # None on the list means to disregard runtime,
+            # the '' means use runtime, but do not add any value
+            # to runtime key
+            l_rt = [None, '']
+            list_variants.append(l_rt)
+	    index_altdes = 1
+
+        # Generate a combination of all variants of altdesc keyword 
+        if 'altdesc' in ann_map:
+            l_ad = glob.glob(ann_map['altdesc'])
+            list_variants.append([None]+l_ad)
+
+	# Gen all the combinations for the current ann_map
+	combs = Combs.genCombinations(list_variants)
+	
+	for i_comb in combs:
+		ann_map_new = copy.deepcopy(ann_map)	 
+		if 'runtime' in ann_map:
+		    if i_comb[index_rt] == None:
+			    del ann_map_new['runtime']	
+		    elif i_comb[index_rt] == '':
+			    ann_map_new['runtime'] = None	
+
+		if 'altdesc' in ann_map:	
+		    if i_comb[index_altdes] == None:
+			    del ann_map_new['altdesc']
+		    else:
+			    ann_map_new['altdesc'] = i_comb[1]
+
+		# Save it to return
+		list_final_maps.append(ann_map_new)
+
+	return list_final_maps  
+	
+        # Generate one list for each annotation in block/loop from 
+        # tuning file and later generate a list of combinations of
+        # all annotation.
+#        for k, v in ann_map.iteritems():
+#            print "%s -> %s" % (k,v)       
+#
+#            # Check if the value of the key is empty.
+#            if v is None:
+#                continue
+#
+#            if 'altdesc' == k:
+#                print "Oh yes!!"
+#                # gen everything
+#                files = glob.glob(v) 
+#
+#                for f in files:
+#                    #v_new = copy.deepcopy(v)
+#                    v_new['altdesc'] = f   
+#                    dict_tuning_variations.append(v_new)
+#            else:
+#                dict_tuning_variations.append(v)
+#                   
+#        dict_tuning_variations = [] 
+        #print "----------"
+        #print dict_of_tuning_variations  
+#        return list_final_maps 
+ 
