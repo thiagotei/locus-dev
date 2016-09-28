@@ -69,125 +69,155 @@ def run(argv):
    
     debug("Files found %s." % codefiles)
 
-    # The tuning space is divided per annotation
-    tuning_space = {}
-
-    # go through the files
-    for srcfile, typefile in codefiles:
-        has_ann = False
+    # If tuning: on on the tuning file try to use an autotuner (i.e. OpenTuner)
+    # or traverse the whole optimization space. 
+    if tp.getTuningOption():
         
-        bkp_filename =  os.path.basename(srcfile) + '.bkp'
-        debug("Backup file is %s" % bkp_filename, pre='\n')
-        info("Processing " + srcfile)
-    
-        # reading the file
-        try:
-            f = open(srcfile, 'r')
-            srccode = f.read()
-            f.close()
-        except:
-            sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
-            sys.exit(1)
+        # The tuning space is divided per annotation
+        tuning_space = {}
+        size_tuning_space = 0
 
-        debug(" --- finished reading source file : " + srcfile + " --- ")
-
-         # get annotation
-        debug(" --- begin parsing annotations --- ")
-
-        # Parse imperative annotations (i.e. vectorize pragmas, jit begin)
-        debug(" ---- parsing imperative annotations ---- ")
-        code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode,
-                                                                   typefile)
-        
-        debug("code_imp %s " % code_imp)
-        
-        # Parse nonimperative annotations (i.e. those on the tunning file)
-        debug(" ---- parsing nonimperative annotations ---- ")
-        code_seq = annot_parser.AnnotParser.parser(code_imp, typefile) 
-
-        debug("len code_seq %d " % len(code_seq))
-
-        ann_ids = returnAllAnnots(code_seq) 
-
-        for a_id in ann_ids:
-            if a_id in tuning_space:
-                sys.stderr.write("\x1B[00;31m" + "ERROR: loop/block %s duplicated " % a_id)
-                sys.exit(1)
-            else:
-                tf_map = tp.getTuningMap()
-                if a_id in tf_map:
-                    ann_map = tf_map[a_id]  
-                    # Gen all variations of the ann tuning map
-                    tuning_space[a_id] = tp.getTuningCombinations(ann_map) 
-
-    info("Tuning space generated.")
-    debug("Tuning Space: %s " % tuning_space)
-    
-    # Generate the combinations of tuning maps of all annotations.
-    # The tuning_space has them separted per annotation.
-    allcombs = []
-    for k, v in tuning_space.iteritems():
-        allcombs.append(v)
-    allcombs = Combs.genCombinations(allcombs)
-
-    debug("Combs of annotations: %s " % allcombs )
-    
-##########
-# TODO should we have the gencode here?
-
-# External loop get combination from all the ones available, go through the
-# files and execute it. If there are multiple auto-tuning is activated.
-# Otherwise, nothing is done.
-    for i_c in allcombs:
-        i_annot = 0
-        cur_map = {}
-        for k,v in tuning_space.iteritems(): 
-            cur_map[k] = i_c[i_annot] 
-            i_annot = i_annot + 1
-
-        debug("Current map %s" % cur_map)
-
-        # Go through the combinations and get on tuning map to be generated.
         # go through the files
         for srcfile, typefile in codefiles:
-            has_ann = False
             
-            bkp_filename =  os.path.basename(srcfile) + '.bkp'
-            debug("Backup file is %s" % bkp_filename, pre='\n')
-            info("Processing " + srcfile)
+            code_seq = parseSourceFile(srcfile, typefile)
+
+            ann_ids = returnAllAnnots(code_seq) 
+
+            for a_id in ann_ids:
+                if a_id in tuning_space:
+                    sys.stderr.write("\x1B[00;31m" + "ERROR: loop/block %s duplicated " % a_id)
+                    sys.exit(1)
+                else:
+                    tf_map = tp.getTuningMap()
+                    if a_id in tf_map:
+                        ann_map = tf_map[a_id]  
+                        # Gen all variations of the ann tuning map
+                        tuning_space[a_id] = tp.getTuningCombinations(ann_map) 
+                        size_tuning_space = size_tuning_space + len(tuning_space[a_id]) 
+
+        info("Tuning space generated. Size %d ." % size_tuning_space)
+        debug("Tuning Space: %s " % tuning_space)
+
+        #
+        #
+        # if traverse all space
+        #
+        #
+
+        # Generate the combinations of tuning maps of all annotations.
+        # The tuning_space has them separted per annotation.
+        allcombs = []
+        for k, v in tuning_space.iteritems():
+            allcombs.append(v)
+        allcombs = Combs.genCombinations(allcombs)
+
+        debug("Combs of annotations: %s " % allcombs )
         
-            # reading the file
-            try:
-                f = open(srcfile, 'r')
-                srccode = f.read()
-                f.close()
-            except:
-                sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
-                sys.exit(1)
+        ##########
+        # if tuning variable is not on just send the tuning file to the genCode.
+        # It is up to the guys to see check if it is going to work.
 
-            debug(" --- finished reading source file : " + srcfile + " --- ")
+        # External loop get combination from all the ones available, go through the
+        # files and execute it. If there are multiple auto-tuning is activated.
+        # Otherwise, nothing is done.
 
-             # get annotation
-            debug(" --- begin parsing annotations --- ")
+        # Check if the goal is to only output the result. 
+	if tp.getPrebuildCmd() and not g.outres:
+            callCmd(tp.getPrebuildCmd())
+             
+        for i_c in allcombs:
+            i_annot = 0
+            cur_map = {}
+            for k,v in tuning_space.iteritems(): 
+                cur_map[k] = i_c[i_annot] 
+                i_annot = i_annot + 1
 
-            # Parse imperative annotations (i.e. vectorize pragmas, jit begin)
-            debug(" ---- parsing imperative annotations ---- ")
-            code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode,
-                                                                       typefile)
-            
-            debug("code_imp %s " % code_imp)
-            
-            # Parse nonimperative annotations (i.e. those on the tunning file)
-            debug(" ---- parsing nonimperative annotations ---- ")
-            code_seq = annot_parser.AnnotParser.parser(code_imp, typefile) 
+            debug("Current map %s" % cur_map)
 
-            debug("len code_seq %d " % len(code_seq))
-            #debug("code_seq %s " % code_seq )
+            # Go through the combinations and get on tuning map to be generated.
+            # go through the files
+            for srcfile, typefile in codefiles:
 
-            #GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres)
-            GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres)
+                code_seq = parseSourceFile(srcfile, typefile)
+
+                GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres)
+
+	    if tp.getCompCmd() and not g.outres:
+                callCmd(tp.getCompCmd())
+
+	    if tp.getRunCmd() and not g.outres:
+                callCmd(tp.getRunCmd())
+
+        #
+        #
+        #elif Use optenuter:
+        #
+        #
+
+    else:
+
+        for srcfile, typefile in codefiles:
+
+            code_seq = parseSourceFile(srcfile, typefile)
+
+            GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres)
 
     info("### Terminating ICE ### " )
+
+
+def callCmd(cmd):
+    try:
+		#rename the original file to use the name for the generated ones.
+        p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+        output, error_out  = p.communicate()
+
+        debug(output)
+        debug(error_out)
+
+    except Exception as e:
+        exit(str(e),1, True)
+
+
+# Read and parse the file
+def parseSourceFile(srcfile, typefile):
+    has_ann = False
+    
+    bkp_filename =  os.path.basename(srcfile) + '.bkp'
+    debug("Backup file is %s" % bkp_filename, pre='\n')
+    info("Processing " + srcfile)
+
+    # reading the file
+    try:
+        f = open(srcfile, 'r')
+        srccode = f.read()
+        f.close()
+    except:
+        sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
+        sys.exit(1)
+
+    debug(" --- finished reading source file : " + srcfile + " --- ")
+
+     # get annotation
+    debug(" --- begin parsing annotations --- ")
+
+    # Parse imperative annotations (i.e. vectorize pragmas, jit begin)
+    debug(" ---- parsing imperative annotations ---- ")
+    code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode,
+                                                               typefile)
+    
+    debug("code_imp %s " % code_imp)
+    
+    # Parse nonimperative annotations (i.e. those on the tunning file)
+    debug(" ---- parsing nonimperative annotations ---- ")
+    code_seq = annot_parser.AnnotParser.parser(code_imp, typefile) 
+
+    debug("len code_seq %d " % len(code_seq))
+    #debug("code_seq %s " % code_seq )
+
+    return code_seq
+
+
 
 def returnAllAnnots(code_seq):
     ann_ids = [] 
@@ -199,53 +229,53 @@ def returnAllAnnots(code_seq):
 
     return ann_ids
 
-def TransfAltdesc(transf_list, pattern):
-    # find all files with the pattern
-    files = glob.glob(pattern)
-    
-    # read the files and add to the transf_list
-    debug("[TransfAltdesc] " + str(files)) 
-    for f in files:
-        try:
-            buf = open(f,'r')
-
-            transf_list.append(buf.read())
-            
-        except Exception as e:
-            exit(str(e), 1, True)
-    return files
-
-def ReadAltDesc(f):
-    try:
-        buf = open(f, 'r')
-        ret = buf.read()
-    except Exception as e:
-        exit(str(e), 1, True)
-       
-    return ret
-
-def unwindRename(srcfiles):
-    for sf in srcfiles:
-        os.rename(sf+".bkp", sf)
-
-def genCombinationsV2(list_variations_tuples):
-
-    result = [[]]
-    for s, x in list_variations_tuples:
-        t = []
-        for y in x:
-            for i in result:
-                t.append(i+[(s,y)])
-        result = t
-    
-    debug("[genCombinationsV2] %s " % result)
-    return result
-   
-
-def getTiming(output):
-    m = re.split('\s*', output)
-    result = 'N/A' 
-    if m and len(m) >= 3:
-       result = m[2] 
-
-    return result
+#def TransfAltdesc(transf_list, pattern):
+#    # find all files with the pattern
+#    files = glob.glob(pattern)
+#    
+#    # read the files and add to the transf_list
+#    debug("[TransfAltdesc] " + str(files)) 
+#    for f in files:
+#        try:
+#            buf = open(f,'r')
+#
+#            transf_list.append(buf.read())
+#            
+#        except Exception as e:
+#            exit(str(e), 1, True)
+#    return files
+#
+#def ReadAltDesc(f):
+#    try:
+#        buf = open(f, 'r')
+#        ret = buf.read()
+#    except Exception as e:
+#        exit(str(e), 1, True)
+#       
+#    return ret
+#
+#def unwindRename(srcfiles):
+#    for sf in srcfiles:
+#        os.rename(sf+".bkp", sf)
+#
+#def genCombinationsV2(list_variations_tuples):
+#
+#    result = [[]]
+#    for s, x in list_variations_tuples:
+#        t = []
+#        for y in x:
+#            for i in result:
+#                t.append(i+[(s,y)])
+#        result = t
+#    
+#    debug("[genCombinationsV2] %s " % result)
+#    return result
+#   
+#
+#def getTiming(output):
+#    m = re.split('\s*', output)
+#    result = 'N/A' 
+#    if m and len(m) >= 3:
+#       result = m[2] 
+#
+#    return result

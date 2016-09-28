@@ -17,6 +17,7 @@ class TuningParser:
         self.__prebuildcmd = ''
         self.__compcmd     = ''
         self.__runcmd      = ''
+        self.__tuning      = ''
     
         if tuning_file_name:
             try:
@@ -39,6 +40,10 @@ class TuningParser:
             self.__runcmd = self.__tuning_map['runcmd']
         info("runcmd = %s" % self.__runcmd)
 
+        if 'tuning' in self.__tuning_map:
+            self.__tuning = self.__tuning_map['tuning']
+        info("tuning = %s" % self.__tuning)
+
     def getTuningMap(self):
         return self.__tuning_map
     
@@ -50,6 +55,9 @@ class TuningParser:
 
     def getRunCmd(self):
         return self.__runcmd
+    
+    def getTuningOption(self):
+        return  self.__tuning
 
     def getTuningCombinations(self):
         dict_of_tuning_variations = {} 
