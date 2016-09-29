@@ -97,6 +97,7 @@ def run(argv):
                         size_tuning_space = size_tuning_space + len(tuning_space[a_id]) 
 
         info("Tuning space generated. Size %d ." % size_tuning_space)
+            # TODO run
         debug("Tuning Space: %s " % tuning_space)
 
         #
@@ -126,6 +127,9 @@ def run(argv):
 	if tp.getPrebuildCmd() and not g.outres:
             callCmd(tp.getPrebuildCmd())
              
+        # Save the return of all combinations
+        resultMetrics = []
+
         for i_c in allcombs:
             i_annot = 0
             cur_map = {}
@@ -135,20 +139,42 @@ def run(argv):
 
             debug("Current map %s" % cur_map)
 
+            undoList = []
+
             # Go through the combinations and get on tuning map to be generated.
             # go through the files
             for srcfile, typefile in codefiles:
 
                 code_seq = parseSourceFile(srcfile, typefile)
 
-                GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres)
+                res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres)
+
+                if res is not None:
+                    undoList.append(res) 
 
 	    if tp.getCompCmd() and not g.outres:
                 callCmd(tp.getCompCmd())
 
 	    if tp.getRunCmd() and not g.outres:
-                callCmd(tp.getRunCmd())
+                metric = callCmd(tp.getRunCmd())
+                # For these tests the metric is got throuhg the unix time
+                # command and the
+                # result needs to be parsed.
+                metric = getTiming(metric)
+                resultMetrics.append(metric)
 
+            # Move the files changed to an original state
+            if not g.outres:
+                debug("undoList after each run: %s" % undoList) 
+                for ud in undoList:
+                    unwindRename(ud[1], ud[0])
+                
+        
+        info("Best configuration and time: %s -> %s" %
+             (allcombs[resultMetrics.index(min(resultMetrics))],
+              min(resultMetrics) ))
+
+            
         #
         #
         #elif Use optenuter:
@@ -175,9 +201,13 @@ def callCmd(cmd):
         debug(output)
         debug(error_out)
 
+        if p.returncode:
+            raise Exception(error_out)
+
     except Exception as e:
         exit(str(e),1, True)
 
+    return error_out
 
 # Read and parse the file
 def parseSourceFile(srcfile, typefile):
@@ -217,7 +247,12 @@ def parseSourceFile(srcfile, typefile):
 
     return code_seq
 
+def unwindRename(nameOrig, nameTarget):
+    try:
+        os.rename(nameOrig, nameTarget)
 
+    except Exception, e:
+        exit(str(e),1,True)
 
 def returnAllAnnots(code_seq):
     ann_ids = [] 
@@ -271,11 +306,11 @@ def returnAllAnnots(code_seq):
 #    debug("[genCombinationsV2] %s " % result)
 #    return result
 #   
-#
-#def getTiming(output):
-#    m = re.split('\s*', output)
-#    result = 'N/A' 
-#    if m and len(m) >= 3:
-#       result = m[2] 
-#
-#    return result
+
+def getTiming(output):
+    m = re.split('\s*', output)
+    result = 'N/A' 
+    if m and len(m) >= 3:
+       result = m[2] 
+
+    return result

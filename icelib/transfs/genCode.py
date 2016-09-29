@@ -20,6 +20,7 @@ class GenCode:
         
         final_code = []
         final_code_ann_pos = []
+        has_ann = False
 
         # TODO merge the two following loops and create a routine for it?
         # go through the code sections and get the regions not annotated
@@ -59,6 +60,8 @@ class GenCode:
 
         debug(" --- end parsing annotations --- %s " % has_ann)
 
+        undoRename = None
+
         if has_ann:
             debug(" --- Generating the optimzed file --- ")
 
@@ -73,6 +76,8 @@ class GenCode:
                     # rename the original file to use the name for the generated ones.
                     os.rename(srcfile, file_path)
 
+                    undoRename = (srcfile, file_path)
+
                     # write the generated file
                     f = open(srcfile,'w')
                     ann_pos = 0
@@ -85,5 +90,7 @@ class GenCode:
             except Exception, e:
                 exit(str(e),1, True)
 
-        debug("[genCode] Finish")
+        debug("[genCode] Finish %s" % (undoRename,))
+
+        return undoRename
  
