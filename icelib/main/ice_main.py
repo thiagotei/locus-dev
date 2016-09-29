@@ -152,8 +152,8 @@ def run(argv):
                 if res is not None:
                     undoList.append(res) 
 
-	    if tp.getCompCmd() and not g.outres:
-                callCmd(tp.getCompCmd())
+	    if tp.getBuildCmd() and not g.outres:
+                callCmd(tp.getBuildCmd())
 
 	    if tp.getRunCmd() and not g.outres:
                 metric = callCmd(tp.getRunCmd())

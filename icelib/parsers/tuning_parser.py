@@ -15,7 +15,7 @@ class TuningParser:
     def __init__(self, tuning_file_name):
         debug("[TuningParser] Init")
         self.__prebuildcmd = ''
-        self.__compcmd     = ''
+        self.__buildcmd     = ''
         self.__runcmd      = ''
         self.__tuning      = ''
     
@@ -32,9 +32,9 @@ class TuningParser:
             self.__prebuildcmd = self.__tuning_map['prebuildcmd']
         info("prebuildcmd = %s" % self.__prebuildcmd)
 
-        if 'compcmd' in self.__tuning_map:
-            self.__compcmd = self.__tuning_map['compcmd']
-        info("compcmd = %s" % self.__compcmd) 
+        if 'buildcmd' in self.__tuning_map:
+            self.__buildcmd = self.__tuning_map['buildcmd']
+        info("buildcmd = %s" % self.__buildcmd) 
 
         if 'runcmd' in self.__tuning_map:
             self.__runcmd = self.__tuning_map['runcmd']
@@ -50,8 +50,8 @@ class TuningParser:
     def getPrebuildCmd(self):
         return self.__prebuildcmd
     
-    def getCompCmd(self):
-        return self.__compcmd
+    def getBuildCmd(self):
+        return self.__buildcmd
 
     def getRunCmd(self):
         return self.__runcmd
@@ -69,7 +69,7 @@ class TuningParser:
             if v is None:
                 continue
             
-            if k == 'prebuildcmd' or k == 'compcmd' or k == 'runcmd' or k == 'compilers': 
+            if k == 'prebuildcmd' or k == 'buildcmd' or k == 'runcmd' or k == 'compilers': 
                 continue
 
             dict_of_tuning_variations[k] = []
