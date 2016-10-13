@@ -18,44 +18,75 @@ class GenCode:
     def genCode(tuningMap, code_seq, srcfile, typefile, outres):
         debug("[genCode] Start")
         
-        final_code = []
-        final_code_ann_pos = []
+	transf_block_code = []
         has_ann = False
 
-        # TODO merge the two following loops and create a routine for it?
-        # go through the code sections and get the regions not annotated
+        # go through the code sections and transform the BLOCK annotated regions 
+	# BLOCK annotations have precedence
         for idx, code in enumerate(code_seq):
-            cur_code, cur_code_line_no, is_ann, keys = code
-            if is_ann:
+            cur_code, cur_code_line_no, is_ann, keys_ann = code
+            if is_ann and keys_ann.get("block"):
                 has_ann = True
-                final_code.append("")
-                final_code_ann_pos.append(idx)
-            else:
-                final_code.append(cur_code)
-        #################       
             
-        for idx in final_code_ann_pos:
-            cur_code, cur_code_line_no, is_ann, keys_ann = code_seq[idx]
+                #ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
+		ann_id = key_ann.get("block")
 
-            ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
+                debug(" --- Block transformation --- %s " % ann_id)
 
-            debug(" --- Optimizations and Code transformation --- %s " % ann_id)
+                # Priority to the tuning file than to the annotations key words
+                if ann_id in tuningMap:
+                   keys_map = tuningMap[ann_id]
+                   debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
+                else:
+                   keys_map = keys_ann
 
-            # Priority to the tuning file than to the annotations key words
-            if ann_id in tuningMap:
-                keys_map = tuningMap[ann_id]
-                debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
+		transf_block_code.append(cur_code)	
+
+                t = Transforms()
+		t_tuple = (t.applyBlockTransfs(keys_map, typefile, transf_block_code[idx]), cur_code_line_no, is_ann, keys_ann) 
+                transf_block_code[idx] = t_tuple
+
             else:
-                keys_map = keys_ann
+                transf_block_code.append((cur_code, cur_code_line_no, is_ann, keys_ann))
 
-            applied_key = False
-            final_code[idx] = cur_code
+        transf_loop_code = transf_block_code
+		
+	# Apply loop transformations 
+	check = True 
+	while check:
+  	   # go through the code sections and transform the LOOP annotated regions 
+	   has_loop = False
+           for idx, code in enumerate(transf_loop_code):
+               loop_section, cur_code_line_no, is_ann, keys_ann = code
+               print "final code %d" % (idx) 
+	       print loop_section
+               if is_ann and keys_ann.get("loop"):
+                  has_ann = True
+                  has_loop = True 
+                  #ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
+		  ann_id = keys_ann.get("loop")
 
-            t = Transforms()
-            final_code[idx] = t.applyAllTransfs(keys_map, typefile, final_code[idx])
+                  debug(" --- Loop transformation --- %s " % ann_id)
 
-#        print "len final_code %d" % len(final_code)
-#        print final_code
+                  # Priority to the tuning file than to the annotations key words
+                  if ann_id in tuningMap:
+                     keys_map = tuningMap[ann_id]
+                     debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
+                  else:
+                     keys_map = keys_ann
+
+                  t = Transforms()
+		  #transf_loop_code = t.applyLoopTransfs(keys_map, typefile, loop_section, transf_loop_code)
+		  transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code)
+                  print "loop ann found "
+                  break
+            
+           if not has_loop:
+              check = False
+              print "*** It wiil stop the outer loop transformation."
+	
+#        print "len transf_loop_code %d" % len(transf_loop_code)
+#        print transf_loop_code
         #################
 
         debug(" --- end parsing annotations --- %s " % has_ann)
@@ -64,6 +95,10 @@ class GenCode:
 
         if has_ann:
             debug(" --- Generating the optimzed file --- ")
+ 
+            # final code must be extracted from the tuples.  
+            final_code = [c[0] for c in transf_loop_code] 
+            print final_code
 
             try:
                 if outres:

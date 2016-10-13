@@ -118,9 +118,9 @@ class AnnotParser:
                     sys.stderr.write("[AnnotParser] ERROR! Found an endblock without an block annotation!\n")
                     sys.exit(1)
             elif(AnnotParser.__annot_endloop_re.search(ann)):
-                debug("Found endbloop annotation")
+                debug("Found endloop annotation")
                 ann_found = FOUND_ENDLOOP
-                if last_ann_found != FOUND_BLOCK:
+                if last_ann_found != FOUND_LOOP:
                     sys.stderr.write("[AnnotParser] ERROR! Found an endloop without an loop annotation\n!")
                     sys.exit(1)
  

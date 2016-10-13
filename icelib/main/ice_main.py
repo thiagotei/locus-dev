@@ -4,10 +4,10 @@
 '''
 
 import argparse, sys, re
-import glob
-import subprocess
-import yaml
-import copy
+#import glob
+#import subprocess
+#import yaml
+#import copy
 from os import listdir
 from os.path import isfile, join
 
@@ -19,6 +19,8 @@ from icelib.util.cmdline_parser import CmdLineParser
 #from icelib.transfs.transforms import Transforms
 from icelib.transfs.genCode import GenCode  
 from icelib.util.comb import Combs
+from icelib.util.cmds import Commands
+from icelib.util.readinput import ReadInput
 
 def run(argv):
     
@@ -80,7 +82,7 @@ def run(argv):
         # go through the files
         for srcfile, typefile in codefiles:
             
-            code_seq = parseSourceFile(srcfile, typefile)
+            code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
             ann_ids = returnAllAnnots(code_seq) 
 
@@ -125,7 +127,7 @@ def run(argv):
 
         # Check if the goal is to only output the result. 
 	if tp.getPrebuildCmd() and not g.outres:
-            callCmd(tp.getPrebuildCmd())
+            Commands.callCmd(tp.getPrebuildCmd())
              
         # Save the return of all combinations
         resultMetrics = []
@@ -145,7 +147,7 @@ def run(argv):
             # go through the files
             for srcfile, typefile in codefiles:
 
-                code_seq = parseSourceFile(srcfile, typefile)
+                code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
                 res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres)
 
@@ -185,67 +187,67 @@ def run(argv):
 
         for srcfile, typefile in codefiles:
 
-            code_seq = parseSourceFile(srcfile, typefile)
+            code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
             GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres)
 
     info("### Terminating ICE ### " )
 
 
-def callCmd(cmd):
-    try:
-		#rename the original file to use the name for the generated ones.
-        p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
-        output, error_out  = p.communicate()
+#def callCmd(cmd):
+#    try:
+#		#rename the original file to use the name for the generated ones.
+#        p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+#        output, error_out  = p.communicate()
+#
+#        debug(output)
+#        debug(error_out)
+#
+#        if p.returncode:
+#            raise Exception(error_out)
+#
+#    except Exception as e:
+#        exit(str(e),1, True)
+#
+#    return error_out
 
-        debug(output)
-        debug(error_out)
-
-        if p.returncode:
-            raise Exception(error_out)
-
-    except Exception as e:
-        exit(str(e),1, True)
-
-    return error_out
-
-# Read and parse the file
-def parseSourceFile(srcfile, typefile):
-    has_ann = False
-    
-    bkp_filename =  os.path.basename(srcfile) + '.bkp'
-    debug("Backup file is %s" % bkp_filename, pre='\n')
-    info("Processing " + srcfile)
-
-    # reading the file
-    try:
-        f = open(srcfile, 'r')
-        srccode = f.read()
-        f.close()
-    except:
-        sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
-        sys.exit(1)
-
-    debug(" --- finished reading source file : " + srcfile + " --- ")
-
-     # get annotation
-    debug(" --- begin parsing annotations --- ")
-
-    # Parse imperative annotations (i.e. vectorize pragmas, jit begin)
-    debug(" ---- parsing imperative annotations ---- ")
-    code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode,
-                                                               typefile)
-    
-    debug("code_imp %s " % code_imp)
-    
-    # Parse nonimperative annotations (i.e. those on the tunning file)
-    debug(" ---- parsing nonimperative annotations ---- ")
-    code_seq = annot_parser.AnnotParser.parser(code_imp, typefile) 
-
-    debug("len code_seq %d " % len(code_seq))
-    #debug("code_seq %s " % code_seq )
-
-    return code_seq
+## Read and parse the file
+#def parseSourceFile(srcfile, typefile):
+#    has_ann = False
+#    
+#    bkp_filename =  os.path.basename(srcfile) + '.bkp'
+#    debug("Backup file is %s" % bkp_filename, pre='\n')
+#    info("Processing " + srcfile)
+#
+#    # reading the file
+#    try:
+#        f = open(srcfile, 'r')
+#        srccode = f.read()
+#        f.close()
+#    except:
+#        sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
+#        sys.exit(1)
+#
+#    debug(" --- finished reading source file : " + srcfile + " --- ")
+#
+#     # get annotation
+#    debug(" --- begin parsing annotations --- ")
+#
+#    # Parse imperative annotations (i.e. vectorize pragmas, jit begin)
+#    debug(" ---- parsing imperative annotations ---- ")
+#    code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode,
+#                                                               typefile)
+#    
+#    debug("code_imp %s " % code_imp)
+#    
+#    # Parse nonimperative annotations (i.e. those on the tunning file)
+#    debug(" ---- parsing nonimperative annotations ---- ")
+#    code_seq = annot_parser.AnnotParser.parser(code_imp, typefile) 
+#
+#    debug("len code_seq %d " % len(code_seq))
+#    #debug("code_seq %s " % code_seq )
+#
+#    return code_seq
 
 def unwindRename(nameOrig, nameTarget):
     try:
@@ -263,49 +265,6 @@ def returnAllAnnots(code_seq):
             ann_ids.append(a_id)
 
     return ann_ids
-
-#def TransfAltdesc(transf_list, pattern):
-#    # find all files with the pattern
-#    files = glob.glob(pattern)
-#    
-#    # read the files and add to the transf_list
-#    debug("[TransfAltdesc] " + str(files)) 
-#    for f in files:
-#        try:
-#            buf = open(f,'r')
-#
-#            transf_list.append(buf.read())
-#            
-#        except Exception as e:
-#            exit(str(e), 1, True)
-#    return files
-#
-#def ReadAltDesc(f):
-#    try:
-#        buf = open(f, 'r')
-#        ret = buf.read()
-#    except Exception as e:
-#        exit(str(e), 1, True)
-#       
-#    return ret
-#
-#def unwindRename(srcfiles):
-#    for sf in srcfiles:
-#        os.rename(sf+".bkp", sf)
-#
-#def genCombinationsV2(list_variations_tuples):
-#
-#    result = [[]]
-#    for s, x in list_variations_tuples:
-#        t = []
-#        for y in x:
-#            for i in result:
-#                t.append(i+[(s,y)])
-#        result = t
-#    
-#    debug("[genCombinationsV2] %s " % result)
-#    return result
-#   
 
 def getTiming(output):
     m = re.split('\s*', output)

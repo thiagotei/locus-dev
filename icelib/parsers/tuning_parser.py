@@ -18,6 +18,7 @@ class TuningParser:
         self.__buildcmd     = ''
         self.__runcmd      = ''
         self.__tuning      = ''
+	self.__tuning_map  = None
     
         if tuning_file_name:
             try:
