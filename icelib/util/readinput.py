@@ -6,6 +6,7 @@ import os
 
 from icelib.parsers import annot_parser
 from icelib.parsers import imp_annot_parser
+from icelib.parsers.transf_parser import TransfParser 
 from icelib.util.globals import *
  
 class ReadInput:
@@ -18,9 +19,10 @@ class ReadInput:
 	def parseSourceFile(srcfile, typefile):
 	    has_ann = False
 
-	    bkp_filename =  os.path.basename(srcfile) + '.bkp'
-	    debug("Backup file is %s" % bkp_filename, pre='\n')
-	    info("Processing " + srcfile)
+            #TODO why this backup is here? Should remove it!
+	    #bkp_filename =  os.path.basename(srcfile) + '.bkp'
+	    #debug("Backup file is %s" % bkp_filename, pre='\n')
+	    info("Parsing " + srcfile)
 
 	    # reading the file
 	    try:
@@ -50,6 +52,35 @@ class ReadInput:
 	    debug(" ---- END parsing nonimperative annotations ---- ")
 
 	    debug("len code_seq %d " % len(code_seq))
+	    #debug("code_seq %s " % code_seq )
+
+	    return code_seq
+
+	# Read and parse the file
+	@staticmethod
+	def parseTransfFile(srcfile, typefile):
+	    has_ann = False
+
+	    info("[parseTransfFile] Parsing " + srcfile)
+
+	    # reading the file
+	    try:
+		f = open(srcfile, 'r')
+		srccode = f.read()
+		f.close()
+	    except:
+		sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
+		sys.exit(1)
+
+	    debug(" --- finished reading transformed file : " + srcfile + " --- ")
+
+	    debug(" --- begin parsing transformed file --- ")
+
+	    # Parse trasnformed file (i.e. those on the tunning file)
+	    code_seq = TransfParser.parse(srccode, typefile)
+	    debug(" ---- END parsing trasformed file  ---- ")
+
+	    #debug("len code_seq %d " % len(code_seq))
 	    #debug("code_seq %s " % code_seq )
 
 	    return code_seq

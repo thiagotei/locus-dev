@@ -58,8 +58,7 @@ class GenCode:
 	   has_loop = False
            for idx, code in enumerate(transf_loop_code):
                loop_section, cur_code_line_no, is_ann, keys_ann = code
-               print "final code %d" % (idx) 
-	       print loop_section
+
                if is_ann and keys_ann.get("loop"):
                   has_ann = True
                   has_loop = True 
@@ -78,7 +77,6 @@ class GenCode:
                   t = Transforms()
 		  #transf_loop_code = t.applyLoopTransfs(keys_map, typefile, loop_section, transf_loop_code)
 		  transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code)
-                  print "loop ann found "
                   break
             
            if not has_loop:
@@ -98,7 +96,6 @@ class GenCode:
  
             # final code must be extracted from the tuples.  
             final_code = [c[0] for c in transf_loop_code] 
-            print final_code
 
             try:
                 if outres:
