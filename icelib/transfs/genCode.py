@@ -81,7 +81,6 @@ class GenCode:
             
            if not has_loop:
               check = False
-              print "*** It wiil stop the outer loop transformation."
 	
 #        print "len transf_loop_code %d" % len(transf_loop_code)
 #        print transf_loop_code
@@ -91,36 +90,35 @@ class GenCode:
 
         undoRename = None
 
-        if has_ann:
-            debug(" --- Generating the optimzed file --- ")
+        debug(" --- Generating the optimzed file --- ")
  
-            # final code must be extracted from the tuples.  
-            final_code = [c[0] for c in transf_loop_code] 
+        # final code must be extracted from the tuples.  
+        final_code = [c[0] for c in transf_loop_code] 
 
-            try:
-                if outres:
-                    for i in final_code:
-                        sys.stdout.write(i);
-                else:
-                    #file_path = str_transfile_dir+'/'+bkp_filename
-                    file_path = srcfile+'.bkp'
+        try:
+            if outres:
+                for i in final_code:
+                    sys.stdout.write(i);
+            elif has_ann:
+                #file_path = str_transfile_dir+'/'+bkp_filename
+                file_path = srcfile+'.bkp'
 
-                    # rename the original file to use the name for the generated ones.
-                    os.rename(srcfile, file_path)
+                # rename the original file to use the name for the generated ones.
+                os.rename(srcfile, file_path)
 
-                    undoRename = (srcfile, file_path)
+                undoRename = (srcfile, file_path)
 
-                    # write the generated file
-                    f = open(srcfile,'w')
-                    ann_pos = 0
-                    for i in range(0, len(final_code)):
-                        #debug("Final code " + str(i) )
-                        # debug("code " + final_code[i])
-                        f.write(final_code[i])
-                    f.close()
+                # write the generated file
+                f = open(srcfile,'w')
+                ann_pos = 0
+                for i in range(0, len(final_code)):
+                    #debug("Final code " + str(i) )
+                    # debug("code " + final_code[i])
+                    f.write(final_code[i])
+                f.close()
 
-            except Exception, e:
-                exit(str(e),1, True)
+        except Exception, e:
+            exit(str(e),1, True)
 
         debug("[genCode] Finish %s" % (undoRename,))
 

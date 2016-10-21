@@ -48,9 +48,6 @@ class TransfParser:
                 if not match_obj:
                    match_obj = TransfParser.__annot_end_f_re.search(code)
             
-            print "Blash !!"
-            print match_obj
-
             # If could not find the annotation stop parsing this file.
             if not match_obj:
                 debug("[TransfParser] Couldnt find anything else ")

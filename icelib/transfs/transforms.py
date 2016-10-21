@@ -61,8 +61,6 @@ class Transforms:
 	keys_map = copy.deepcopy(tuning_map)
         code_local = copy.deepcopy(code) 
 
-        print "** Blah Blah **"
-        print code
 	ret = code	
 
 	while keys_map:
@@ -90,9 +88,6 @@ class Transforms:
                # on the same loop, see the same keys.
                ret[loop_idx] = (ret[loop_idx][0], ret[loop_idx][1], ret[loop_idx][2] , keys_ann) 
 	
-	       print "#########"
-               print ret 		
-
 	       del keys_map[Transforms.__loop_interchange]
             else:
                 break
