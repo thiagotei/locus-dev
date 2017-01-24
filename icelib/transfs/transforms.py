@@ -65,58 +65,12 @@ class Transforms:
 
 	while keys_map:
 	    if Transforms.__loop_interchange in keys_map:
-	       # change the loop section 
-      #         loop, cur_code_line_no, is_ann, keys_ann = code_local[loop_idx]
-      #         code_local[loop_idx] = (Transforms.applyLoopAnnot(loop, typefile, 'uiuc_interchange 3 3'), cur_code_line_no, is_ann, keys_ann)	
-		
-	       # print out the file
-		# TODO get the filename
-       #        file_name = 'blahbleh.c'
-       #        file_dir = '/g/g92/thiago/ICE/ice'
-       #        l = [item[0] for item in code_local]
-	       
-       #        Transforms.printCodeWithLoopAnnot(l, file_dir+'/'+file_name)
-            
-       #        # run the loop interchange
-       #        Commands.callCmd('~/ICE/ice/rose/loopInterchange/loopInterchange '+file_dir+'/'+file_name  )
-	       
-               # read it back and parse  it again in sechtions
-               #ret = ReadInput.parseSourceFile(file_dir+'/rose_'+file_name, typefile) 
- #              ret = ReadInput.parseTransfFile(file_dir+'/rose_'+file_name, typefile) 
-               # put back the keys in the structure of the transformed code.
-               # this is done to the next loop transformations 
-               # on the same loop, see the same keys.
-  #             ret[loop_idx] = (ret[loop_idx][0], ret[loop_idx][1], ret[loop_idx][2] , keys_ann) 
-	
 #	       del keys_map[Transforms.__loop_interchange]
-               ret = RoseUIUC.loopInterchange(keys_map, type_file, loop_idx, code_local)
+               ret = RoseUiuc.loopInterchange(keys_map, typefile, loop_idx, code_local, Transforms.__loop_interchange)
 
 	    if Transforms.__loop_unroll in keys_map:
-#               loop, cur_code_line_no, is_ann, keys_ann = code_local[loop_idx]
-#               code_local[loop_idx] = (Transforms.applyLoopAnnot(loop, typefile, 'uiuc_unroll 4 '), cur_code_line_no, is_ann, keys_ann)	
-#		
-#	       # print out the file
-#		# TODO get the filename
-#               file_name = 'blahbleh.c'
-#               file_dir = '/g/g92/thiago/ICE/ice'
-#               l = [item[0] for item in code_local]
-#	       
-#               Transforms.printCodeWithLoopAnnot(l, file_dir+'/'+file_name)
-#            
-#               # run the loop interchange
-#               Commands.callCmd('~/ICE/ice/rose/loopInterchange/loopUnroll '+file_dir+'/'+file_name  )
-#	       
-#               # read it back and parse  it again in sechtions
-#               #ret = ReadInput.parseSourceFile(file_dir+'/rose_'+file_name, typefile) 
-#               ret = ReadInput.parseTransfFile(file_dir+'/rose_'+file_name, typefile) 
-#               # put back the keys in the structure of the transformed code.
-#               # this is done to the next loop transformations 
-#               # on the same loop, see the same keys.
-#               ret[loop_idx] = (ret[loop_idx][0], ret[loop_idx][1], ret[loop_idx][2] , keys_ann) 
-#
 #	       del keys_map[Transforms.__loop_unroll]
-
-               ret = RoseUiuc.loopUnroll(keys_map, type_file, loop_idx, code_local)
+               ret = RoseUiuc.loopUnroll(keys_map, typefile, loop_idx, code_local, Transforms.__loop_unroll)
 
             else:
                 break

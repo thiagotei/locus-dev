@@ -23,21 +23,21 @@ class RoseUiuc(Tools):
         debug("Init the RoseUiuc tools")
 
     @staticmethod
-    def loopInterchange(self, keys_map,type_file, loop_idx, code_local):
+    def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange):
         
         debug("[RoseUiuc] loopInterchange")
-
-	return transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange 3 3', __tool_dir+'loopInterchange/loopInterchange', Transforms.__loop_interchange)
+        print keys_map
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange 3 3', __tool_dir+'/loopInterchange/loopInterchange', key_to_interchange)
           
     @staticmethod
-    def loopUnroll(self, keys_map,type_file, loop_idx, code_local):
+    def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll):
 
         debug("[RoseUiuc] loopUnroll")
 
-	return transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll 3 2', __tool_dir+'loopUnroll/loopUnroll', Transforms.__loop_unroll)
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll 3 2', __tool_dir+'/loopUnroll/loopUnroll', key_to_unroll)
 
     @staticmethod
-    def transform(self, keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude):
+    def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude):
         debug("[RoseUiuc] transform")
 
         # change the loop section 
