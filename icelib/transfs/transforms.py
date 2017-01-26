@@ -16,6 +16,7 @@ class Transforms:
     __transf_altdesc = 'altdesc'
     __transf_runtime = 'runtime'
     __loop_interchange = 'interchange'
+    __loop_unroll = 'unroll'
 
     def __init__(self):
 #        print "Transfs"

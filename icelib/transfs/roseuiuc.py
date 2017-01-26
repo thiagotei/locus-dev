@@ -3,6 +3,8 @@
 @author: thiago
 '''
 
+import os
+
 from icelib.util.globals import *
 from icelib.util.cmds import Commands 
 from icelib.util.readinput import ReadInput
@@ -23,18 +25,27 @@ class RoseUiuc(Tools):
         debug("Init the RoseUiuc tools")
 
     @staticmethod
+    def toolPath(name):
+        """Returns the absolute path of the binary based on the transformation necessary. """
+	relative_tools_path = os.path.dirname(__file__)+'/'+RoseUiuc.__tool_dir+'/'+name+'/'+name
+	abs_tools_path = os.path.abspath(relative_tools_path)
+	return abs_tools_path
+
+    @staticmethod
     def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange):
         
         debug("[RoseUiuc] loopInterchange")
         print keys_map
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange 3 3', __tool_dir+'/loopInterchange/loopInterchange', key_to_interchange)
+
+	debug(RoseUiuc.toolPath('loopInterchange'))
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange 3 3', RoseUiuc.toolPath('loopInterchange'), key_to_interchange)
           
     @staticmethod
     def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll):
 
         debug("[RoseUiuc] loopUnroll")
 
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll 3 2', __tool_dir+'/loopUnroll/loopUnroll', key_to_unroll)
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll 3 2', RoseUiuc.toolPath('loopUnroll'), key_to_unroll)
 
     @staticmethod
     def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude):
@@ -42,22 +53,22 @@ class RoseUiuc(Tools):
 
         # change the loop section 
         loop, cur_code_line_no, is_ann, keys_ann = code_local[loop_idx]
-        code_local[loop_idx] = (RoseUiuc.applyLoopAnnot(loop, typefile, annot_to_add), cur_code_line_no, is_ann, keys_ann)
+        code_local[loop_idx] = (RoseUiuc.applyLoopAnnot(loop, type_file, annot_to_add), cur_code_line_no, is_ann, keys_ann)
 
         l = [item[0] for item in code_local]
 
 	if type_file == ICE_CODEFILE_C:
-            file_name = __tmp_file_name+__tmp_file_extension_c 
+            file_name = RoseUiuc.__tmp_file_name+'.'+RoseUiuc.__tmp_file_extension_c 
         elif type_file == ICE_CODEFILE_F:
-            file_name = __tmp_file_name+__tmp_file_extension_f     
+            file_name = RoseUiuc.__tmp_file_name+'.'+RoseUiuc.__tmp_file_extension_f     
 
-        RoseUiuc.printCodeWithLoopAnnot(l, __file_dir+'/'+file_name)
+        RoseUiuc.printCodeWithLoopAnnot(l, RoseUiuc.__file_dir+'/'+file_name)
 
         # run the loop interchange
-        Commands.callCmd(binary_path+' '+__file_dir+'/'+file_name  )
+        Commands.callCmd(binary_path+' '+RoseUiuc.__file_dir+'/'+file_name  )
 
         # read it back and parse  it again in sechtions
-        ret = ReadInput.parseTransfFile(__file_dir+'/rose_'+file_name, typefile)
+        ret = ReadInput.parseTransfFile(RoseUiuc.__file_dir+'/rose_'+file_name, type_file)
         # put back the keys in the structure of the transformed code.
         # this is done to the next loop transformations 
         # on the same loop, see the same keys.
