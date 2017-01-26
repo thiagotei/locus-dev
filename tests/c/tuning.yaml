@@ -2,6 +2,10 @@
 mm15:
    interchange:
       loop: 3
-      combination: 3
+      combination: 4
+
+   unroll:
+      loop: 3
+      factor: 2
 ...
 

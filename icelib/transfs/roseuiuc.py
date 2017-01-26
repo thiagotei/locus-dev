@@ -35,17 +35,46 @@ class RoseUiuc(Tools):
     def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange):
         
         debug("[RoseUiuc] loopInterchange")
-        print keys_map
+
+	if keys_map and  'interchange' in keys_map:
+           interchange_keys_map = keys_map.get('interchange')
+
+           if interchange_keys_map and 'loop' in interchange_keys_map:
+               loop = keys_map.get('interchange').get('loop')
+           else:
+               exit("[RoseUiuc] not found loop parameter on interchange transformation.",1, True) 
+
+           if interchange_keys_map and 'combination' in keys_map.get('interchange'):
+               comb = keys_map.get('interchange').get('combination')
+           else:
+               exit("[RoseUiuc] not found combination parameter on interchange transformation.",1, True) 
+        else:
+            exit("[RoseUiuc] not found interchange on the keys.",1, True) 
 
 	debug(RoseUiuc.toolPath('loopInterchange'))
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange 3 3', RoseUiuc.toolPath('loopInterchange'), key_to_interchange)
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopInterchange'), key_to_interchange)
           
     @staticmethod
     def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll):
 
         debug("[RoseUiuc] loopUnroll")
 
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll 3 2', RoseUiuc.toolPath('loopUnroll'), key_to_unroll)
+	if keys_map and  'unroll' in keys_map:
+           unroll_keys_map = keys_map.get('unroll')
+
+           if unroll_keys_map and 'loop' in unroll_keys_map:
+               loop = unroll_keys_map.get('loop')
+           else:
+               exit("[RoseUiuc] not found loop parameter on unroll transformation.",1, True) 
+
+           if unroll_keys_map and 'factor' in keys_map.get('unroll'):
+               factor = unroll_keys_map.get('factor')
+           else:
+               exit("[RoseUiuc] not found factor parameter on unroll transformation.",1, True) 
+        else:
+            exit("[RoseUiuc] not found unroll on the keys.",1, True) 
+
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll '+str(factor)+' '+str(loop), RoseUiuc.toolPath('loopUnroll'), key_to_unroll)
 
     @staticmethod
     def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude):
