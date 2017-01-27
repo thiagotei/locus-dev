@@ -59,28 +59,27 @@ class Transforms:
     #   code: the list of the tuple referring to the whole source code
     #
     def applyLoopTransfs(self, tuning_map, typefile, loop_idx, code):
+        debug("Started applyLoopTransfs\n " ) 
 	keys_map = copy.deepcopy(tuning_map)
         code_local = copy.deepcopy(code) 
 
-	ret = code	
-
 	while keys_map:
-	    if Transforms.__loop_interchange in keys_map:
-#	       del keys_map[Transforms.__loop_interchange]
-               ret = RoseUiuc.loopInterchange(keys_map, typefile, loop_idx, code_local, Transforms.__loop_interchange)
+           if Transforms.__loop_interchange in keys_map:
+               code_local = RoseUiuc.loopInterchange(keys_map, typefile, loop_idx, code_local, Transforms.__loop_interchange)
 
-	    if Transforms.__loop_unroll in keys_map:
-#	       del keys_map[Transforms.__loop_unroll]
-               ret = RoseUiuc.loopUnroll(keys_map, typefile, loop_idx, code_local, Transforms.__loop_unroll)
+           elif Transforms.__loop_unroll in keys_map:
+               code_local = RoseUiuc.loopUnroll(keys_map, typefile, loop_idx, code_local, Transforms.__loop_unroll)
 
-            else:
-                break
+           else:
+               break
+
+           debug("[Transforms][applyLoopTransfs] while... %s" % (code_local) )
 
 	# This loop is over, then remove all 
         # the keys and annotations from this loop tuple.
-        ret[loop_idx] = (ret[loop_idx][0], ret[loop_idx][1], False, None) 
+        code_local[loop_idx] = (code_local[loop_idx][0], code_local[loop_idx][1], False, None) 
 
-	return ret
+	return code_local
 	
     @staticmethod
     def applyAltdesc(code_section, val):

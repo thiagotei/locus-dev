@@ -52,7 +52,7 @@ class RoseUiuc(Tools):
             exit("[RoseUiuc] not found interchange on the keys.",1, True) 
 
 	debug(RoseUiuc.toolPath('loopInterchange'))
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopInterchange'), key_to_interchange)
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange')
           
     @staticmethod
     def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll):
@@ -74,10 +74,10 @@ class RoseUiuc(Tools):
         else:
             exit("[RoseUiuc] not found unroll on the keys.",1, True) 
 
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll '+str(factor)+' '+str(loop), RoseUiuc.toolPath('loopUnroll'), key_to_unroll)
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll '+str(factor)+' '+str(loop), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll')
 
     @staticmethod
-    def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude):
+    def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name):
         debug("[RoseUiuc] transform")
 
         # change the loop section 
@@ -87,9 +87,9 @@ class RoseUiuc(Tools):
         l = [item[0] for item in code_local]
 
 	if type_file == ICE_CODEFILE_C:
-            file_name = RoseUiuc.__tmp_file_name+'.'+RoseUiuc.__tmp_file_extension_c 
+            file_name = RoseUiuc.__tmp_file_name+'-'+tmp_file_name+'.'+RoseUiuc.__tmp_file_extension_c 
         elif type_file == ICE_CODEFILE_F:
-            file_name = RoseUiuc.__tmp_file_name+'.'+RoseUiuc.__tmp_file_extension_f     
+            file_name = RoseUiuc.__tmp_file_name+'-'+tmp_file_name+'.'+RoseUiuc.__tmp_file_extension_f     
 
         RoseUiuc.printCodeWithLoopAnnot(l, RoseUiuc.__file_dir+'/'+file_name)
 
@@ -104,12 +104,15 @@ class RoseUiuc(Tools):
         ret[loop_idx] = (ret[loop_idx][0], ret[loop_idx][1], ret[loop_idx][2] , keys_ann)
 
         del keys_map[key_to_exclude]
+        debug("[RoseUiuc][transform] final keys %s " % (keys_map))
+
+	debug("[RoseUiuc][transform] return %s" % (ret))
         
         return ret
 
     @staticmethod
     def printCodeWithLoopAnnot(code, filename):
-        debug("Started printing code with Loop annot: %s \n" % (filename))
+        debug("Started printing code with Loop annot: %s \n%s\n" % (filename,code))
 
         try:
            f = open(filename, 'w')

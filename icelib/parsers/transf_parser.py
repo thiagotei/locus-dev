@@ -64,10 +64,10 @@ class TransfParser:
 
             #parse the annotation  
             if(TransfParser.__annot_transf_re.search(ann)):
-                debug("[TransfParser] Found uiuc annotation!" )
+                debug("[TransfParser] Found uiuc open annotation!" )
                 ann_found = FOUND_BLOCK
             elif(TransfParser.__annot_transf_end_re.search(ann)):
-                debug("[TransfParser] Found uiuc annotation!")
+                debug("[TransfParser] Found uiuc close annotation!")
                 ann_found = FOUND_ENDBLOCK
 
             else:

@@ -33,23 +33,23 @@ class ReadInput:
 		sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
 		sys.exit(1)
 
-	    debug(" --- finished reading source file : " + srcfile + " --- ")
+	    debug("[ReadInput][parseSourceFile] finished reading source file : " + srcfile + " --- ")
 
 	     # get annotation
-	    debug(" --- begin parsing annotations --- ")
+	    debug("[ReadInput][parseSourceFile] begin parsing annotations --- ")
 
 	    # Parse imperative annotations (i.e. vectorize pragmas, jit begin)
-	    debug(" ---- parsing imperative annotations ---- ")
+	    debug("[ReadInput][parseSourceFile] parsing imperative annotations ---- ")
 	    code_imp, has_ann = imp_annot_parser.ImpAnnotParser.parser(srccode,
 								       typefile)
-	    debug(" ---- END parsing imperative annotations ---- ")
+	    debug("[ReadInput][parseSourceFile] END parsing imperative annotations ---- ")
 
 	    debug("code_imp %s " % code_imp)
 
 	    # Parse nonimperative annotations (i.e. those on the tunning file)
-	    debug(" ---- parsing nonimperative annotations ---- ")
+	    debug("[ReadInput][parseSourceFile] parsing nonimperative annotations ---- ")
 	    code_seq = annot_parser.AnnotParser.parser(code_imp, typefile)
-	    debug(" ---- END parsing nonimperative annotations ---- ")
+	    debug("[ReadInput][parseSourceFile] END parsing nonimperative annotations ---- ")
 
 	    debug("len code_seq %d " % len(code_seq))
 	    #debug("code_seq %s " % code_seq )
@@ -72,13 +72,13 @@ class ReadInput:
 		sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
 		sys.exit(1)
 
-	    debug(" --- finished reading transformed file : " + srcfile + " --- ")
+	    debug("[ReadInput][parseTransfFile] finished reading transformed file : " + srcfile + " --- ")
 
-	    debug(" --- begin parsing transformed file --- ")
+	    debug("[ReadInput][parseTransfFile] begin parsing transformed file --- ")
 
 	    # Parse trasnformed file (i.e. those on the tunning file)
 	    code_seq = TransfParser.parse(srccode, typefile)
-	    debug(" ---- END parsing trasformed file  ---- ")
+	    debug("[ReadInput][parseTransfFile] END parsing trasformed file  ---- ")
 
 	    #debug("len code_seq %d " % len(code_seq))
 	    #debug("code_seq %s " % code_seq )
