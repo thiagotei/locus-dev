@@ -34,7 +34,7 @@ class GenCode:
                 debug(" --- Block transformation --- %s " % ann_id)
 
                 # Priority to the tuning file than to the annotations key words
-                if ann_id in tuningMap:
+                if tuningMap and ann_id in tuningMap:
                    keys_map = tuningMap[ann_id]
                    debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
                 else:
@@ -52,6 +52,7 @@ class GenCode:
         transf_loop_code = transf_block_code
 		
 	# Apply loop transformations 
+	# TODO check this loop and see if it works with multiple annotated loops in the same file!!! Why there is a break? why the external loop check?
 	check = True 
 	while check:
   	   # go through the code sections and transform the LOOP annotated regions 
@@ -68,7 +69,7 @@ class GenCode:
                   debug(" --- Loop transformation --- %s " % ann_id)
 
                   # Priority to the tuning file than to the annotations key words
-                  if ann_id in tuningMap:
+                  if tuningMap and ann_id in tuningMap:
                      keys_map = tuningMap[ann_id]
                      debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
                   else:
