@@ -72,12 +72,16 @@ class Globals:
             self.loggers['ICELog'] = thelogger
             
             # Enable debugging
-            self.debug_level = 5
-            if 'ice_DEBUG' in os.environ.keys() and os.environ['ICE_DEBUG'] == '1' or 'debug' in cmdoptions.keys() and cmdoptions['debug'] == True: 
+            if 'ice_DEBUG' in os.environ.keys() and os.environ['ICE_DEBUG'] == '1' or 'debug' in cmdoptions.keys(): 
                 self.debug = True
                 self.loggers['ICELog'].setLevel(logging.DEBUG)
-                if 'ICE_DEBUG_LEVEL' in os.environ.keys():
+                if 'debug' in cmdoptions.keys():
+                    self.debug_level = cmdoptions['debug']
+                elif 'ICE_DEBUG_LEVEL' in os.environ.keys():
                     self.debug_level = os.environ['ICE_DEBUG_LEVEL']
+                else:
+                    self.debug_level = 5
+             
             else: 
                 self.debug = False
                 self.loggers['ICELog'].setLevel(logging.INFO)
@@ -130,7 +134,7 @@ def debug(msg='', name='', obj=None, end='\n', pre='', post='', logging=True, le
         else:
             sys.stdout.write(pre + 'DEBUG:' + str(msg) + post + end)
             
-        if logging:
+        if Globals().logging:
             Globals().loggers['ICELog'].debug(msg)
         
 def exit(msg='',code=1, doexit=True,pre='',post=''): 
