@@ -5,20 +5,29 @@
 
 import os, sys, getopt
 
-from globals import ICE_CODEFILE_F,ICE_CODEFILE_C
+from globals import ICE_CODEFILE_F,ICE_CODEFILE_C,exit
 
 # the usage message
 USAGE_MSG = '''
-Description: compile shell for ICE
+Description: ICE
 
-Usage: %s [options] [srcfiles ...] 
+Usage: %s [-t <file>] [-s /path/to/dir] [-E] [-d <level>] [-v] [srcfiles ...] 
 
 Options:
-    -t, --tuningfile Specifies the tuning file.
-    -s, --srcdir Only enable when no srcfiles are provided. Dir with source files, default is .
-    -E, --outres Output the results to stdout.
-    -d, --debug Enable debugging output.
-    -v, --verbose Print extra information.
+    -t, --tuningfile <file> 
+             Specifies the tuning file.
+
+    -s, --srcdir <path>
+             Only enable when no srcfiles are provided. Dir with source files, default is .
+
+    -E, --outres 
+             Output the results to stdout.
+
+    -d, --debug <level>
+             Enable debugging level output. Min level 1 and max 5. Default is max.
+
+    -v, --verbose 
+             Print extra information.
 
 obs: when --srdir or srcfiles are provided try to process all files
 in the current directory. 
@@ -37,13 +46,11 @@ class CmdLineParser:
         srcfiles = []
         
         try:
-            opts, remainder = getopt.getopt(argv[1:], 's:Edvt:', 
+            opts, remainder = getopt.getopt(argv[1:], 's:Ed:vt:', 
                                        ['srcdir', 'outres' ,  'debug', 'verbose','tuningfile'])
             
         except Exception, e:
-            sys.stderr.write('ICE command-line error: %s' % e)
-            sys.stderr.write(USAGE_MSG + '\n')
-            sys.exit(1)
+            exit('ICE command-line error: %s\n%s\n'%(e, USAGE_MSG))
         
         cmdoptions['src_dir'] = '.'
         cmdoptions['debug'] = False
@@ -57,12 +64,16 @@ class CmdLineParser:
                 if os.path.isdir(arg) or os.path.isfile(arg): 
                     cmdoptions['src_dir'] = arg
                 else:
-                    sys.stderr.write('Wrong option! srcdir must be a directory or a file %s\n' % arg)
-                    sys.exit(1)
+                    exit('Wrong option! srcdir must be a directory or a file %s\n' % arg)
                     
             elif opt in ('-d', '--debug'):
-                cmdoptions['debug'] = True   
-                
+                if arg >= 1 or arg <= 5:
+                    cmdoptions['debug'] = arg   
+                else:
+                    cmdoptions['debug'] = 5 
+    
+                #print "[cmdparser] debug "+cmdoptions['debug']
+
             elif opt in ('-v', '--verbose'):
                 cmdoptions['verbose'] = True
 
@@ -70,8 +81,7 @@ class CmdLineParser:
                 if os.path.isfile(arg):
                     cmdoptions['tuningfile'] = arg    
                 else:
-                    sys.stderr.write('Incorrect parameteri %s! tuningfile must be valid file.\n' % arg)
-                    sys.exit(1)
+                    exit('Incorrect parameteri %s! tuningfile must be valid file.\n' % arg)
 
             elif opt in ('-E','--outres'):
                 cmdoptions['outres'] = True
