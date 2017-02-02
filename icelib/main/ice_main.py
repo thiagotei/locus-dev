@@ -157,10 +157,10 @@ def run(argv):
                     undoList.append(res) 
 
 	    if tp.getBuildCmd() and not g.outres:
-                callCmd(tp.getBuildCmd())
+                Commands.callCmd(tp.getBuildCmd())
 
 	    if tp.getRunCmd() and not g.outres:
-                metric = callCmd(tp.getRunCmd())
+                metric = Commands.callCmd(tp.getRunCmd())
                 # For these tests the metric is got throuhg the unix time
                 # command and the
                 # result needs to be parsed.
