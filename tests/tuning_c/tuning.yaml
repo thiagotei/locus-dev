@@ -1,0 +1,23 @@
+---
+
+# Built command before compilation
+prebuildcmd: 
+
+# Compilation command before tests
+buildcmd: gcc -Wall mm.c -o mm
+
+#Command call for each test
+runcmd: time ./mm 
+
+tuning: on
+
+mm15:
+   interchange:
+      loop: 3
+      combination: 4
+
+   unroll:
+      loop: 3
+      factor: 2
+...
+
