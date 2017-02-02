@@ -16,7 +16,7 @@ class GenCode:
 
     @staticmethod
     def genCode(tuningMap, code_seq, srcfile, typefile, outres):
-        debug("[genCode] Start")
+        debug("[genCode] Start", level=1)
         
 	transf_block_code = []
         has_ann = False
@@ -31,12 +31,12 @@ class GenCode:
                 #ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
 		ann_id = key_ann.get("block")
 
-                debug(" --- Block transformation --- %s " % ann_id)
+                debug(" --- Block transformation --- %s " % ann_id, level=2)
 
                 # Priority to the tuning file than to the annotations key words
                 if tuningMap and ann_id in tuningMap:
                    keys_map = tuningMap[ann_id]
-                   debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
+                   debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), level=3 )
                 else:
                    keys_map = keys_ann
 
@@ -66,12 +66,12 @@ class GenCode:
                   #ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
 		  ann_id = keys_ann.get("loop")
 
-                  debug(" --- Loop transformation --- %s " % ann_id)
+                  debug(" --- Loop transformation --- %s " % ann_id, level=2)
 
                   # Priority to the tuning file than to the annotations key words
                   if tuningMap and ann_id in tuningMap:
                      keys_map = tuningMap[ann_id]
-                     debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]) )
+                     debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), level=3)
                   else:
                      keys_map = keys_ann
 
@@ -87,11 +87,11 @@ class GenCode:
 #        print transf_loop_code
         #################
 
-        debug(" --- end parsing annotations --- %s " % has_ann)
+        debug(" --- end parsing annotations --- %s " % has_ann, level=2)
 
         undoRename = None
 
-        debug(" --- Generating the optimzed file --- ")
+        debug(" --- Generating the optimzed file --- ", level=2)
  
         # final code must be extracted from the tuples.  
         final_code = [c[0] for c in transf_loop_code] 
@@ -121,7 +121,7 @@ class GenCode:
         except Exception, e:
             exit(str(e),1, True)
 
-        debug("[genCode] Finish %s" % (undoRename,))
+        debug("[genCode] Finish %s" % (undoRename,), level=1)
 
         return undoRename
  
