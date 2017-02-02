@@ -37,6 +37,8 @@ def run(argv):
     ## Create the Globals module ##
     g = Globals(cmdoptions)
     
+    debug(" command options: " % cmdoptions,'ice_main', level=5)
+
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
     info ("Checking folder %s " % g.srcdir)

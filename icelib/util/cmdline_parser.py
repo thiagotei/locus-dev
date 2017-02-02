@@ -5,7 +5,7 @@
 
 import os, sys, getopt
 
-from globals import ICE_CODEFILE_F,ICE_CODEFILE_C,exit
+from globals import ICE_CODEFILE_F,ICE_CODEFILE_C,exit,debug
 
 # the usage message
 USAGE_MSG = '''
@@ -68,7 +68,7 @@ class CmdLineParser:
                     
             elif opt in ('-d', '--debug'):
                 if arg >= 1 or arg <= 5:
-                    cmdoptions['debug'] = arg   
+                    cmdoptions['debug'] = int(arg)   
                 else:
                     cmdoptions['debug'] = 5 
     
@@ -95,5 +95,5 @@ class CmdLineParser:
                     srcfiles.append((r, ICE_CODEFILE_C))
 
         cmdoptions['src_files'] = srcfiles
-           
+
         return cmdoptions

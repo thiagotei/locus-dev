@@ -20,7 +20,7 @@ class Globals:
         
         def __init__(self, cmdoptions={}):
             self.loggers = {}
-            
+           
             if 'src_dir' in cmdoptions.keys():
                 self.srcdir = cmdoptions['src_dir']
             else:
