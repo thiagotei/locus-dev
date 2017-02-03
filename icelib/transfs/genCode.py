@@ -28,8 +28,7 @@ class GenCode:
             if is_ann and keys_ann.get("block"):
                 has_ann = True
             
-                #ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
-		ann_id = key_ann.get("block")
+		ann_id = keys_ann.get("block")
 
                 debug(" --- Block transformation --- %s " % ann_id, level=2)
 
