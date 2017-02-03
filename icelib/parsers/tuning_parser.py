@@ -116,7 +116,7 @@ class TuningParser:
 
 	# Gen all the combinations for the current ann_map
 	combs = Combs.genCombinations(list_variants)
-	
+        debug('combs: %s'% (combs),name='TuningParser',level=3)
 	for i_comb in combs:
 		ann_map_new = copy.deepcopy(ann_map)	 
 		if 'runtime' in ann_map:
@@ -129,7 +129,7 @@ class TuningParser:
 		    if i_comb[index_altdes] == None:
 			    del ann_map_new['altdesc']
 		    else:
-			    ann_map_new['altdesc'] = i_comb[1]
+			    ann_map_new['altdesc'] = i_comb[index_altdes]
 
 		# Save it to return
 		list_final_maps.append(ann_map_new)
