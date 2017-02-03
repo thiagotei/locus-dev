@@ -1,0 +1,7 @@
+---
+tuning: on
+buildcmd: rm -f a.out; g++ main.cpp
+runcmd: time ./a.out
+Loop:
+  altdesc: /g/g19/kress3/ice/runs/simple/opt/*.cpp
+...
