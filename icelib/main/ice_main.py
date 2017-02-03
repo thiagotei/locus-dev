@@ -102,7 +102,7 @@ def run(argv):
 
         info("Tuning space generated. Size %d ." % size_tuning_space)
             # TODO run
-        debug("Tuning Space: %s " % tuning_space)
+        debug("Tuning Space: %s " % tuning_space, level=3)
 
         #
         #
@@ -141,7 +141,7 @@ def run(argv):
                 cur_map[k] = i_c[i_annot] 
                 i_annot = i_annot + 1
 
-            debug("Current map %s" % cur_map)
+            debug("Current map %s" % cur_map, level=3)
 
             undoList = []
 
