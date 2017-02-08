@@ -3,6 +3,7 @@
 @author: thiago
 '''
 
+import string
 import yaml
 import glob
 import copy
@@ -90,12 +91,23 @@ class TuningParser:
         print dict_of_tuning_variations  
         return dict_of_tuning_variations        
             
+    @staticmethod
+    def parseIntRange(inp):
+	if float(inp).is_integer():
+	    list_values = [inp]
+	else:
+            list_range = string.split(input_str, "..") 
+	    list_values = range(int(list_range[0]),int(list_range[1])+1)
+
+	return list_values
+
     def getTuningCombinations(self, ann_map):
 #        list_annot_names = ['runtime', 'altdesc']
         list_variants = []
         list_final_maps = []
 	index_rt = 0
 	index_altdes = 0
+	index_unroll = 0
 
         #if 'altdesc' in ann_map:
         #    list_altdesc_variants = glob.glob(v)
@@ -108,11 +120,21 @@ class TuningParser:
             l_rt = [None, '']
             list_variants.append(l_rt)
 	    index_altdes = 1
+	    index_unroll = 1
 
         # Generate a combination of all variants of altdesc keyword 
         if 'altdesc' in ann_map:
             l_ad = glob.glob(ann_map['altdesc'])
             list_variants.append([None]+l_ad)
+	    index_unroll = 2
+
+	if 'unroll' in ann_map:
+	    l_unroll = TuningParser.parseIntRange(ann_map['unroll']['factor']) 
+	    list_variants.append(l_unroll)
+
+	#if 'interchange' in ann_map:
+
+	debug('variants: %s'% (list_variants), name='TuningParser',level=4)
 
 	# Gen all the combinations for the current ann_map
 	combs = Combs.genCombinations(list_variants)
@@ -131,6 +153,13 @@ class TuningParser:
 			    del ann_map_new['altdesc']
 		    else:
 			    ann_map_new['altdesc'] = i_comb[index_altdes]
+
+		if 'unroll' in ann_map:
+		    if i_comb[index_unroll] == None:
+			    del ann_map_new['unroll']
+		    else:
+			    #ann_map_new['unroll'] = {'loop' : i_comb[index_unroll], 'factor' : ann_map_new['unroll'][''] } 
+			    ann_map_new['unroll']['factor'] = i_comb[index_unroll] 
 
 		# Save it to return
 		list_final_maps.append(ann_map_new)
