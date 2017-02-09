@@ -37,7 +37,7 @@ def run(argv):
     ## Create the Globals module ##
     g = Globals(cmdoptions)
     
-    debug(" command options: " % cmdoptions,'ice_main', level=5)
+    debug(" command options: " % cmdoptions,'ice_main', level=2)
 
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
@@ -172,8 +172,15 @@ def run(argv):
                 debug("undoList after each run: %s" % undoList) 
                 for ud in undoList:
                     unwindRename(ud[1], ud[0])
-                
-        
+
+
+	# Show the n best configurations, default 10
+	if g.results > 0:
+	    results_tuple_sorted = sorted(zip(resultMetrics,allcombs))
+       	    info("Configuration Results:") 
+	    for t in results_tuple_sorted[:g.results]:
+       	        info(" {} -> {}".format(t[1],t[0])) 
+
         info("Best configuration and time: %s -> %s" %
              (allcombs[resultMetrics.index(min(resultMetrics))],
               min(resultMetrics) ))

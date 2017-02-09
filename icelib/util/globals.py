@@ -31,6 +31,11 @@ class Globals:
             else:
                 self.outres = False 
 
+            if 'results' in cmdoptions.keys():
+		self.results = cmdoptions['results']
+            else:
+		self.results = 0
+
             if 'src_files' in cmdoptions.keys():
                 self.srcfiles = cmdoptions['src_files']
             else:

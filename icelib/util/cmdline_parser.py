@@ -29,6 +29,11 @@ Options:
     -v, --verbose 
              Print extra information.
 
+    -r, --results <n>
+             Number of the sorted results to print out from
+	     the tuning process (tuning must be activated on
+	     the tuning file). Default is 0.
+
 obs: when --srdir or srcfiles are provided try to process all files
 in the current directory. 
      
@@ -46,8 +51,8 @@ class CmdLineParser:
         srcfiles = []
         
         try:
-            opts, remainder = getopt.getopt(argv[1:], 's:Ed:vt:', 
-                                       ['srcdir', 'outres' ,  'debug', 'verbose','tuningfile'])
+	    opts, remainder = getopt.getopt(argv[1:], 's:Ed:vt:r:', 
+                                       ['srcdir', 'outres' ,  'debug', 'verbose','tuningfile','results'])
             
         except Exception, e:
             exit('ICE command-line error: %s\n%s\n'%(e, USAGE_MSG))
@@ -58,6 +63,7 @@ class CmdLineParser:
         cmdoptions['logging'] = False
         cmdoptions['tuningfile'] = ''
         cmdoptions['outres'] = False
+	cmdoptions['results'] = 0
 
         for opt, arg in opts:
             if opt in ('-s', '--srcdir'):
@@ -81,10 +87,16 @@ class CmdLineParser:
                 if os.path.isfile(arg):
                     cmdoptions['tuningfile'] = arg    
                 else:
-                    exit('Incorrect parameteri %s! tuningfile must be valid file.\n' % arg)
+                    exit('Incorrect parameter %s! tuningfile must be valid file.\n' % arg)
 
             elif opt in ('-E','--outres'):
                 cmdoptions['outres'] = True
+
+	    elif opt in ('-r','--results'):
+		if arg >= 0:
+		   cmdoptions['results'] = int(arg)
+		else:
+		   exit('Incorrect value %s! Tuning results to be printed out cannot be lower than 0.'.format(arg))
 
         for r in remainder:
             if r.count('.') > 0:

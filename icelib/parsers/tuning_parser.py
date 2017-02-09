@@ -93,10 +93,10 @@ class TuningParser:
             
     @staticmethod
     def parseIntRange(inp):
-	if float(inp).is_integer():
+	if isinstance(inp,int): 
 	    list_values = [inp]
 	else:
-            list_range = string.split(input_str, "..") 
+            list_range = string.split(inp, "..") 
 	    list_values = range(int(list_range[0]),int(list_range[1])+1)
 
 	return list_values
