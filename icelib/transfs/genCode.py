@@ -15,7 +15,7 @@ class GenCode:
         debug("[GenCode] Init")
 
     @staticmethod
-    def genCode(tuningMap, code_seq, srcfile, typefile, outres):
+    def genCode(tuningMap, code_seq, srcfile, typefile, outres, comb_ind):
         debug("[genCode] Start", level=1)
         
 	transf_block_code = []
@@ -30,12 +30,12 @@ class GenCode:
             
 		ann_id = keys_ann.get("block")
 
-                debug(" --- Block transformation --- %s " % ann_id, level=2)
+                debug(" --- Block transformation --- %s " % ann_id, name='genCode', level=2)
 
                 # Priority to the tuning file than to the annotations key words
                 if tuningMap and ann_id in tuningMap:
                    keys_map = tuningMap[ann_id]
-                   debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), level=3 )
+                   debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), name='genCode', level=3 )
                 else:
                    keys_map = keys_ann
 
@@ -50,6 +50,10 @@ class GenCode:
 
         transf_loop_code = transf_block_code
 		
+	# Global counter of loop transformations implemented. It's more for debug purposes.
+	# For instance, the tmp files used for transfoming codes use it.
+	transf_loop_id = 0
+
 	# Apply loop transformations 
 	# TODO check this loop and see if it works with multiple annotated loops in the same file!!! Why there is a break? why the external loop check?
 	check = True 
@@ -65,18 +69,17 @@ class GenCode:
                   #ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
 		  ann_id = keys_ann.get("loop")
 
-                  debug(" --- Loop transformation --- %s " % ann_id, level=2)
+                  debug(" --- Loop transformation --- %s " % ann_id, name='genCode', level=2)
 
                   # Priority to the tuning file than to the annotations key words
                   if tuningMap and ann_id in tuningMap:
                      keys_map = tuningMap[ann_id]
-                     debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), level=3)
+                     debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), name='genCode', level=3)
                   else:
                      keys_map = keys_ann
 
                   t = Transforms()
-		  #transf_loop_code = t.applyLoopTransfs(keys_map, typefile, loop_section, transf_loop_code)
-		  transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code)
+		  transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
                   break
             
            if not has_loop:
@@ -86,11 +89,11 @@ class GenCode:
 #        print transf_loop_code
         #################
 
-        debug(" --- end parsing annotations --- %s " % has_ann, level=2)
+        debug(" --- end transforming annotated code --- %s " % has_ann, name='genCode',level=2)
 
         undoRename = None
 
-        debug(" --- Generating the optimzed file --- ", level=2)
+        debug(" --- Printing out the optimzed file --- ", name='genCode', level=2)
  
         # final code must be extracted from the tuples.  
         final_code = [c[0] for c in transf_loop_code] 
@@ -120,6 +123,7 @@ class GenCode:
         except Exception, e:
             exit(str(e),1, True)
 
+        debug(" --- end printing out the optimzed file --- ", name='genCode', level=2)
         debug("[genCode] Finish %s" % (undoRename,), level=1)
 
         return undoRename

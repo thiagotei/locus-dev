@@ -32,7 +32,7 @@ class RoseUiuc(Tools):
 	return abs_tools_path
 
     @staticmethod
-    def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange):
+    def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange, comb_ind, transf_id):
         
         debug("[RoseUiuc] loopInterchange")
 
@@ -52,10 +52,10 @@ class RoseUiuc(Tools):
             exit("[RoseUiuc] not found interchange on the keys.",1, True) 
 
 	debug(RoseUiuc.toolPath('loopInterchange'))
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange')
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange', comb_ind, transf_id)
           
     @staticmethod
-    def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll):
+    def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll, comb_ind, transf_id):
 
         debug("[RoseUiuc] loopUnroll")
 
@@ -74,10 +74,10 @@ class RoseUiuc(Tools):
         else:
             exit("[RoseUiuc] not found unroll on the keys.",1, True) 
 
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll '+str(factor)+' '+str(loop), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll')
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll '+str(factor)+' '+str(loop), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll', comb_ind, transf_id)
 
     @staticmethod
-    def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name):
+    def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name, comb_ind, transf_id):
         debug("[RoseUiuc] transform")
 
         # change the loop section 
@@ -86,10 +86,12 @@ class RoseUiuc(Tools):
 
         l = [item[0] for item in code_local]
 
+        file_name = RoseUiuc.__tmp_file_name+'-'+tmp_file_name+'-comb-'+str(comb_ind)+'-'+str(transf_id)
+
 	if type_file == ICE_CODEFILE_C:
-            file_name = RoseUiuc.__tmp_file_name+'-'+tmp_file_name+'.'+RoseUiuc.__tmp_file_extension_c 
+            file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_c 
         elif type_file == ICE_CODEFILE_F:
-            file_name = RoseUiuc.__tmp_file_name+'-'+tmp_file_name+'.'+RoseUiuc.__tmp_file_extension_f     
+            file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_f     
 
         RoseUiuc.printCodeWithLoopAnnot(l, RoseUiuc.__file_dir+'/'+file_name)
 
@@ -98,6 +100,19 @@ class RoseUiuc(Tools):
 
         # read it back and parse  it again in sechtions
         ret = ReadInput.parseTransfFile(RoseUiuc.__file_dir+'/rose_'+file_name, type_file)
+
+	# remove the two temporary files, unless it is debug mode
+	if Globals().debug and 3 <= Globals().debug_level:
+	    try:
+	       # remove the tmp file input for rose
+	       os.remove(RoseUiuc.__file_dir+'/'+file_name)
+
+	       # remove the file tmp output of rose already read and parsed.
+	       os.remove(RoseUiuc.__file_dir+'/rose_'+file_name)
+
+	    except Exception, e:
+	       exit("[RoseUiuc][transform] "+str(e))
+
         # put back the keys in the structure of the transformed code.
         # this is done to the next loop transformations 
         # on the same loop, see the same keys.

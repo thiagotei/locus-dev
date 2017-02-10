@@ -133,6 +133,8 @@ def run(argv):
              
         # Save the return of all combinations
         resultMetrics = []
+   
+	comb_ind = 0
 
         for i_c in allcombs:
             i_annot = 0
@@ -151,7 +153,7 @@ def run(argv):
 
                 code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
-                res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres)
+                res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres, comb_ind)
 
                 if res is not None:
                     undoList.append(res) 
@@ -173,6 +175,7 @@ def run(argv):
                 for ud in undoList:
                     unwindRename(ud[1], ud[0])
 
+            comb_ind = comb_ind + 1
 
 	# Show the n best configurations, default 10
 	if g.results > 0:

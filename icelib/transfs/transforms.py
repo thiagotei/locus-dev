@@ -20,7 +20,6 @@ class Transforms:
 
     def __init__(self):
 #        print "Transfs"
-#        self.i = i
         debug("[Transforms] Init")
 #        pass           
 
@@ -58,22 +57,24 @@ class Transforms:
     #   loop: is the tuple referring to the loop part of the code  
     #   code: the list of the tuple referring to the whole source code
     #
-    def applyLoopTransfs(self, tuning_map, typefile, loop_idx, code):
+    def applyLoopTransfs(self, tuning_map, typefile, loop_idx, code, comb_ind, loop_transf_id):
         debug("Started applyLoopTransfs\n " ) 
 	keys_map = copy.deepcopy(tuning_map)
         code_local = copy.deepcopy(code) 
 
 	while keys_map:
            if Transforms.__loop_interchange in keys_map:
-               code_local = RoseUiuc.loopInterchange(keys_map, typefile, loop_idx, code_local, Transforms.__loop_interchange)
+               code_local = RoseUiuc.loopInterchange(keys_map, typefile, loop_idx, code_local, Transforms.__loop_interchange, comb_ind, loop_transf_id )
 
            elif Transforms.__loop_unroll in keys_map:
-               code_local = RoseUiuc.loopUnroll(keys_map, typefile, loop_idx, code_local, Transforms.__loop_unroll)
+               code_local = RoseUiuc.loopUnroll(keys_map, typefile, loop_idx, code_local, Transforms.__loop_unroll, comb_ind, loop_transf_id)
 
            else:
                break
 
+	   loop_transf_id = loop_transf_id + 1   
            debug("[Transforms][applyLoopTransfs] while... %s" % (code_local) )
+
 
 	# This loop is over, then remove all 
         # the keys and annotations from this loop tuple.
