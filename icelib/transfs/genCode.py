@@ -16,7 +16,7 @@ class GenCode:
 
     @staticmethod
     def genCode(tuningMap, code_seq, srcfile, typefile, outres, comb_ind):
-        debug("[genCode] Start", level=1)
+        debug("Start - comb ind {}".format(comb_ind), name='genCode', level=1)
         
 	transf_block_code = []
         has_ann = False
@@ -124,7 +124,7 @@ class GenCode:
             exit(str(e),1, True)
 
         debug(" --- end printing out the optimzed file --- ", name='genCode', level=2)
-        debug("[genCode] Finish %s" % (undoRename,), level=1)
+        debug("Finish comb ind {}. {}".format(comb_ind,(undoRename,)), name='genCode', level=1)
 
         return undoRename
  

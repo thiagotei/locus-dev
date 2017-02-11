@@ -108,6 +108,7 @@ class TuningParser:
 	index_rt = 0
 	index_altdes = 0
 	index_unroll = 0
+	index_interchange = 0
 
         #if 'altdesc' in ann_map:
         #    list_altdesc_variants = glob.glob(v)
@@ -121,18 +122,22 @@ class TuningParser:
             list_variants.append(l_rt)
 	    index_altdes = 1
 	    index_unroll = 1
+	    index_interchange = 1
 
         # Generate a combination of all variants of altdesc keyword 
         if 'altdesc' in ann_map:
             l_ad = glob.glob(ann_map['altdesc'])
             list_variants.append([None]+l_ad)
-	    index_unroll = 2
+	    index_unroll = index_unroll + 1
+	    index_interchange = index_interchange + 1
 
 	if 'unroll' in ann_map:
 	    l_unroll = TuningParser.parseIntRange(ann_map['unroll']['factor']) 
-	    list_variants.append(l_unroll)
+	    list_variants.append([None]+l_unroll)
+	    index_interchange = index_interchange + 1
 
-	#if 'interchange' in ann_map:
+	if 'interchange' in ann_map:
+	    list_variants.append([None, ''])
 
 	debug('variants: %s'% (list_variants), name='TuningParser',level=4)
 
@@ -158,8 +163,11 @@ class TuningParser:
 		    if i_comb[index_unroll] == None:
 			    del ann_map_new['unroll']
 		    else:
-			    #ann_map_new['unroll'] = {'loop' : i_comb[index_unroll], 'factor' : ann_map_new['unroll'][''] } 
 			    ann_map_new['unroll']['factor'] = i_comb[index_unroll] 
+
+		if 'interchange' in ann_map:
+			if i_comb[index_interchange] == None:
+				del ann_map_new['interchange']
 
 		# Save it to return
 		list_final_maps.append(ann_map_new)

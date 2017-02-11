@@ -143,7 +143,7 @@ def run(argv):
                 cur_map[k] = i_c[i_annot] 
                 i_annot = i_annot + 1
 
-            debug("Current map %s" % cur_map, level=3)
+            debug("Current map %s".format(cur_map), name='main', level=3)
 
             undoList = []
 
