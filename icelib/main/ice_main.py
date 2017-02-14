@@ -167,7 +167,7 @@ def run(argv):
                 # For these tests the metric is got throuhg the unix time
                 # command and the
                 # result needs to be parsed.
-                metric = getTiming(metric)
+                metric = getTiming(std, error)
                 #metric = getTimingMatMul(std, error)
                 resultMetrics.append(metric)
 
