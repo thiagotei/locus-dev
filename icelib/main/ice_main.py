@@ -143,7 +143,7 @@ def run(argv):
                 cur_map[k] = i_c[i_annot] 
                 i_annot = i_annot + 1
 
-            debug("Current map %s".format(cur_map), name='main', level=3)
+            debug("Current map {}".format(cur_map), name='main', level=3)
 
             undoList = []
 
@@ -162,11 +162,13 @@ def run(argv):
                 Commands.callCmd(tp.getBuildCmd())
 
 	    if tp.getRunCmd() and not g.outres:
-                metric = Commands.callCmd(tp.getRunCmd())
+                std, error = Commands.callCmd(tp.getRunCmd())
+		debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main", level=4)
                 # For these tests the metric is got throuhg the unix time
                 # command and the
                 # result needs to be parsed.
                 metric = getTiming(metric)
+                #metric = getTimingMatMul(std, error)
                 resultMetrics.append(metric)
 
             # Move the files changed to an original state
@@ -223,10 +225,23 @@ def returnAllAnnots(code_seq):
 
     return ann_ids
 
-def getTiming(output):
-    m = re.split('\s*', output)
+def getTiming(std, error):
+    m = re.split('\s*', error)
     result = 'N/A' 
     if m and len(m) >= 3:
        result = m[2] 
 
     return result
+
+def getTimingMatMul(std, error):
+    r = re.search('.*Time.*',std)
+    m = []
+    if r:
+       m = re.split('\s*', r.group()) 
+    result = 'N/A'
+    if m and len(m) >= 3:
+       result = m[2]
+
+    return result
+
+

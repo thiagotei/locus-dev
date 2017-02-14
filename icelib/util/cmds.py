@@ -27,4 +27,4 @@ class Commands:
 	    except Exception as e:
 		exit(str(e),1, True)
 
-	    return error_out
+	    return (output,error_out)
