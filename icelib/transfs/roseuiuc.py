@@ -102,7 +102,8 @@ class RoseUiuc(Tools):
         ret = ReadInput.parseTransfFile(RoseUiuc.__file_dir+'/rose_'+file_name, type_file)
 
 	# remove the two temporary files, unless it is debug mode
-	if Globals().debug and 3 <= Globals().debug_level:
+	if Globals().debug and Globals().debug_level < 3:
+	    debug("Removing tmp files", name='RoseUiuc', level=1)
 	    try:
 	       # remove the tmp file input for rose
 	       os.remove(RoseUiuc.__file_dir+'/'+file_name)
