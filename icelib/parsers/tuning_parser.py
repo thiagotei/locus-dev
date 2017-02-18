@@ -109,6 +109,8 @@ class TuningParser:
 	index_altdes = 0
 	index_unroll = 0
 	index_interchange = 0
+	index_stripmine = 0
+	index_tiling = 0
 
         #if 'altdesc' in ann_map:
         #    list_altdesc_variants = glob.glob(v)
@@ -123,6 +125,8 @@ class TuningParser:
 	    index_altdes = 1
 	    index_unroll = 1
 	    index_interchange = 1
+	    index_stripmine = 1
+	    index_tiling = 1
 
         # Generate a combination of all variants of altdesc keyword 
         if 'altdesc' in ann_map:
@@ -130,14 +134,44 @@ class TuningParser:
             list_variants.append([None]+l_ad)
 	    index_unroll = index_unroll + 1
 	    index_interchange = index_interchange + 1
+	    index_stripmine = index_stripmine+ 1
+	    index_tiling = index_tiling + 1
 
 	if 'unroll' in ann_map:
-	    l_unroll = TuningParser.parseIntRange(ann_map['unroll']['factor']) 
-	    list_variants.append([None]+l_unroll)
+	    if 'factor' in ann_map['unroll'] and 'loop' in ann_map['unroll']:  
+	        l_unroll = TuningParser.parseIntRange(ann_map['unroll']['factor']) 
+	        list_variants.append([None]+l_unroll)
+	    else:
+	        error("Tuning file wrong format! Unroll should have a factor and loop field.")	
+		
 	    index_interchange = index_interchange + 1
+	    index_stripmine = index_stripmine+ 1
+	    index_tiling = index_tiling + 1
 
 	if 'interchange' in ann_map:
-	    list_variants.append([None, ''])
+	    if 'order' in ann_map['interchange']:  
+	        list_variants.append([None]+str(ann_map['interchange']['order']))
+	    else:
+	        error("Tuning file wrong format! Interchange should have a order field.")	
+
+	    index_stripmine = index_stripmine+ 1
+	    index_tiling = index_tiling + 1
+
+	if 'stripmine' in ann_map:
+	    if 'factor' in ann_map['stripmine'] and 'loop' in ann_map['stripmine']:  
+	        l_stripmine = TuningParser.parseIntRange(ann_map['stripmine']['factor']) 
+	        list_variants.append([None]+l_stripmine )
+	    else:
+	        error("Tuning file wrong format! StripMine should have a factor and loop field.")	
+
+	    index_tiling = index_tiling + 1
+
+	if 'tiling' in ann_map:
+	    if 'factor' in ann_map['tiling'] and 'loop' in ann_map['tiling']:  
+	        l_tiling = TuningParser.parseIntRange(ann_map['tiling']['factor']) 
+	        list_variants.append([None]+l_tiling )
+	    else:
+	        error("Tuning file wrong format! Tiling should have a factor and loop field.")		    
 
 	debug('variants: %s'% (list_variants), name='TuningParser',level=4)
 
@@ -168,6 +202,18 @@ class TuningParser:
 		if 'interchange' in ann_map:
 			if i_comb[index_interchange] == None:
 				del ann_map_new['interchange']
+
+		if 'stripmine' in ann_map:
+		    if i_comb[index_unroll] == None:
+			    del ann_map_new['stripmine']
+		    else:
+			    ann_map_new['stripmine']['factor'] = i_comb[index_stripmine] 
+
+		if 'tiling' in ann_map:
+		    if i_comb[index_unroll] == None:
+			    del ann_map_new['tiling']
+		    else:
+			    ann_map_new['tiling']['factor'] = i_comb[index_tiling] 
 
 		# Save it to return
 		list_final_maps.append(ann_map_new)
