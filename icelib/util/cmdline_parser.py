@@ -25,6 +25,7 @@ Options:
 
     -d, --debug <level>
              Enable debugging level output. Min level 1 and max 5. Default is max.
+	     Level above 2 will leave the temporary transformed files.
 
     -v, --verbose 
              Print extra information.
