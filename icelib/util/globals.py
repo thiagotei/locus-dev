@@ -124,7 +124,7 @@ def warn(msg='',end = '\n', pre='', post=''):
     Globals().loggers['ICELog'].warning(msg)
 
 def info(msg='', end='\n', pre='', post='', logging=True):
-    if Globals().verbose:
+    if Globals().verbose or Globals().debug:
         sys.stdout.write(pre + msg + post + end)
     
     if Globals().logging:
