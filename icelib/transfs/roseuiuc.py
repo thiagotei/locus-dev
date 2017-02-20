@@ -32,6 +32,52 @@ class RoseUiuc(Tools):
 	return abs_tools_path
 
     @staticmethod
+    def loopStripMine(keys_map,type_file, loop_idx, code_local, key_to_stripmine, comb_ind, transf_id):
+        
+        debug("[RoseUiuc] loopStripMine")
+
+	if keys_map and  'stripmine' in keys_map:
+           stripmine_keys_map = keys_map.get('stripmine')
+
+           if stripmine_keys_map and 'loop' in stripmine_keys_map:
+               loop = keys_map.get('stripmine').get('loop')
+           else:
+               exit("[RoseUiuc] not found loop parameter on stripmine transformation.",1, True) 
+
+           if stripmine_keys_map and 'factor' in keys_map.get('stripmine'):
+               factor = keys_map.get('stripmine').get('factor')
+           else:
+               exit("[RoseUiuc] not found combination parameter on stripmine transformation.",1, True) 
+        else:
+            exit("[RoseUiuc] not found stripmine on the keys.",1, True) 
+
+	debug(RoseUiuc.toolPath('loopStripMine'))
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_stripmine '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopStripMine'), key_to_stripmine, 'stripmine', comb_ind, transf_id)
+
+    @staticmethod
+    def loopTiling(keys_map,type_file, loop_idx, code_local, key_to_tiling, comb_ind, transf_id):
+        
+        debug("[RoseUiuc] loopTiling")
+
+	if keys_map and  'tiling' in keys_map:
+           tiling_keys_map = keys_map.get('tiling')
+
+           if tiling_keys_map and 'loop' in tiling_keys_map:
+               loop = keys_map.get('tiling').get('loop')
+           else:
+               exit("[RoseUiuc] not found loop parameter on tiling transformation.",1, True) 
+
+           if tiling_keys_map and 'factor' in keys_map.get('tiling'):
+               factor = keys_map.get('tiling').get('factor')
+           else:
+               exit("[RoseUiuc] not found combination parameter on tiling transformation.",1, True) 
+        else:
+            exit("[RoseUiuc] not found tiling on the keys.",1, True) 
+
+	debug(RoseUiuc.toolPath('loopTiling'))
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
+
+    @staticmethod
     def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange, comb_ind, transf_id):
         
         debug("[RoseUiuc] loopInterchange")

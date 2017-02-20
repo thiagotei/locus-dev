@@ -17,6 +17,8 @@ class Transforms:
     __transf_runtime = 'runtime'
     __loop_interchange = 'interchange'
     __loop_unroll = 'unroll'
+    __loop_stripmine = 'stripmine'
+    __loop_tiling = 'tiling'
 
     def __init__(self):
 #        print "Transfs"
@@ -68,7 +70,10 @@ class Transforms:
 
            elif Transforms.__loop_unroll in keys_map:
                code_local = RoseUiuc.loopUnroll(keys_map, typefile, loop_idx, code_local, Transforms.__loop_unroll, comb_ind, loop_transf_id)
-
+	   elif Transforms.__loop_stripmine in keys_map:
+	       code_local = RoseUiuc.loopStripMine(keys_map, typefile, loop_idx, code_local, Transforms.__loop_stripmine, comb_ind, loop_transf_id);
+	   elif Transforms.__loop_tiling in keys_map:
+               code_local = RoseUiuc.loopTiling(keys_map, typefile, loop_idx, code_local, Transforms.__loop_tiling, comb_ind, loop_transf_id)
            else:
                break
 
