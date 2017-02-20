@@ -55,7 +55,7 @@ class Globals:
             if 'logging' in cmdoptions.keys():
                 self.logging = cmdoptions['logging']
             else:
-                self.logging = True
+                self.logging = False 
                 
             if 'logger' in cmdoptions.keys():
                 thelogger = cmdoptions.getLogger(cmdoptions['logger'])
