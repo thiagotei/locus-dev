@@ -52,7 +52,7 @@ class RoseUiuc(Tools):
             exit("[RoseUiuc] not found stripmine on the keys.",1, True) 
 
 	debug(RoseUiuc.toolPath('loopStripMine'))
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_stripmine '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopStripMine'), key_to_stripmine, 'stripmine', comb_ind, transf_id)
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_stripmine '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopStripMine'), key_to_stripmine, 'stripmine', comb_ind, transf_id)
 
     @staticmethod
     def loopTiling(keys_map,type_file, loop_idx, code_local, key_to_tiling, comb_ind, transf_id):
@@ -85,20 +85,16 @@ class RoseUiuc(Tools):
 	if keys_map and  'interchange' in keys_map:
            interchange_keys_map = keys_map.get('interchange')
 
-           if interchange_keys_map and 'loop' in interchange_keys_map:
-               loop = keys_map.get('interchange').get('loop')
+           if interchange_keys_map and 'order' in interchange_keys_map:
+               loop = keys_map.get('interchange').get('order')
            else:
                exit("[RoseUiuc] not found loop parameter on interchange transformation.",1, True) 
 
-           if interchange_keys_map and 'combination' in keys_map.get('interchange'):
-               comb = keys_map.get('interchange').get('combination')
-           else:
-               exit("[RoseUiuc] not found combination parameter on interchange transformation.",1, True) 
         else:
             exit("[RoseUiuc] not found interchange on the keys.",1, True) 
 
 	debug(RoseUiuc.toolPath('loopInterchange'))
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange', comb_ind, transf_id)
+	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(order), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange', comb_ind, transf_id)
           
     @staticmethod
     def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll, comb_ind, transf_id):
