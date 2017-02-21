@@ -3,7 +3,7 @@
 @author: thiago
 '''
 
-import logging, sys, os
+import logging, sys, os, traceback
 
 ICE_NO_OPT = 0
 ICE_OPT_VECT = 1
@@ -112,15 +112,17 @@ class Globals:
 Various error-handling related miscellaneous
 """
 
-def err(errmsg='',errcode=1, doexit=True):
-    sys.stderr.write(Globals().error_pre + 'ERROR: ' + errmsg + Globals().error_post + '\n')
-    Globals().loggers['ICELog'].error(errmsg + '\n' + '\n'.join(traceback.format_stack()))
-    if Globals().debug:
-        traceback.print_stack()
+def err(errmsg='',errcode=1, doexit=True, pre='', post=''):
+    sys.stdout.write(pre + 'ERROR: ' + errmsg + post + '\n')
+    sys.stdout.flush()
+    if Globals().logging:
+        Globals().loggers['ICELog'].error(errmsg + '\n' + '\n'.join(traceback.format_stack()))
+#    if Globals().debug:
+#        traceback.print_stack()
     if doexit: sys.exit(errcode)
 
 def warn(msg='',end = '\n', pre='', post=''):
-    sys.stderr.write(pre + 'WARNING: ' +  msg + post + end)
+    sys.stdout.write(pre + 'WARNING: ' +  msg + post + end)
     Globals().loggers['ICELog'].warning(msg)
 
 def info(msg='', end='\n', pre='', post='', logging=True):
@@ -143,8 +145,8 @@ def debug(msg='', name='', obj=None, end='\n', pre='', post='', logging=True, le
             Globals().loggers['ICELog'].debug(msg)
         
 def exit(msg='',code=1, doexit=True,pre='',post=''): 
-    if msg != '': 
-        sys.stderr.write(pre + 'ERROR: ' + msg + post + '\n')  
+    sys.stdout.write(pre + 'ERROR: ' + msg + post + '\n')  
+    sys.stdout.flush()
     if Globals().logging:
         Globals().loggers['ICELog'].error(msg)
     if doexit: sys.exit(code)

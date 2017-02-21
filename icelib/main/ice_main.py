@@ -36,8 +36,7 @@ def run(argv):
 
     ## Create the Globals module ##
     g = Globals(cmdoptions)
-    
-    debug(" command options: " % cmdoptions,'ice_main', level=2)
+    debug(" command options: {0}".format(cmdoptions),'ice_main', level=2)
 
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
@@ -128,13 +127,13 @@ def run(argv):
         # Otherwise, nothing is done.
 
         # Check if the goal is to only output the result. 
-	if tp.getPrebuildCmd() and not g.outres:
+        if tp.getPrebuildCmd() and not g.outres:
             Commands.callCmd(tp.getPrebuildCmd())
              
         # Save the return of all combinations
         resultMetrics = []
    
-	comb_ind = 0
+        comb_ind = 0
 
         for i_c in allcombs:
             i_annot = 0
@@ -157,13 +156,13 @@ def run(argv):
 
                 if res is not None:
                     undoList.append(res) 
-
-	    if tp.getBuildCmd() and not g.outres:
+                    
+            if tp.getBuildCmd() and not g.outres:
                 Commands.callCmd(tp.getBuildCmd())
 
-	    if tp.getRunCmd() and not g.outres:
+            if tp.getRunCmd() and not g.outres:
                 std, error = Commands.callCmd(tp.getRunCmd())
-		debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main", level=4)
+                debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main", level=4)
                 # For these tests the metric is got throuhg the unix time
                 # command and the
                 # result needs to be parsed.
@@ -173,24 +172,49 @@ def run(argv):
 
             # Move the files changed to an original state
             if not g.outres:
-                debug("undoList after each run: %s" % undoList) 
+                debug("undoList after each run: %s" % undoList, name="ice_main", level=3) 
                 for ud in undoList:
                     unwindRename(ud[1], ud[0])
 
             comb_ind = comb_ind + 1
 
-	# Show the n best configurations, default 10
-	if g.results > 0:
-	    results_tuple_sorted = sorted(zip(resultMetrics,allcombs))
-       	    info("Configuration Results:") 
-	    for t in results_tuple_sorted[:g.results]:
-       	        info(" {} -> {}".format(t[1],t[0])) 
+        # Show the n best configurations, default 10
+        if g.results > 0 and len(resultMetrics) > 0:
+            if len(resultMetrics) != len(allcombs):
+                exit("list of combs and results have different size.", name='ice_main')                                    
 
-        info("Best configuration and time: %s -> %s" %
-             (allcombs[resultMetrics.index(min(resultMetrics))],
-              min(resultMetrics) ))
+            inds = range(len(resultMetrics))
+            results_tuple_sorted = sorted(zip(resultMetrics,allcombs,inds))
+            info("Configuration Results:") 
+            for t in results_tuple_sorted[:g.results]:
+                info("{} {} -> {}".format(t[2],t[1],t[0])) 
 
-            
+            info("Best configuration and time: {0[2]} {0[1]} -> {0[0]}".format(results_tuple_sorted[0]))
+
+            g.graph = True        
+            if g.graph:
+                try:
+                    import matplotlib.pyplot as plt
+                    import numpy as np
+                    N = len ( resultMetrics )
+                    x = np.arange(1, N+1) 
+                    labels = [ str(s-1) for s in x ]
+                    y = resultMetrics
+                    width = 0.8
+                    plt.title('Results '+str(os.getpid()))
+                    plt.xlabel('Code Variations')
+                    plt.ylabel('Execution Time')
+                    plt.xticks(x + width/2.0, labels)
+                    bar = plt.bar(x, y, width)
+                    plt.ticklabel_format(axis='y',style='sci',useOffset=False)
+
+                    graph_filename = './results_graph_'+str(os.getpid())+'.png'
+                    plt.savefig(graph_filename, format="png" )
+                    info("Generated graph is at "+graph_filename)
+
+                except Exception, e:
+                    err(str(e),1,True)
+
         #
         #
         #elif Use optenuter:
@@ -229,7 +253,7 @@ def getTiming(std, error):
     m = re.split('\s*', error)
     result = 'N/A' 
     if m and len(m) >= 3:
-       result = m[2] 
+       result = float(m[2]) 
 
     return result
 
@@ -240,8 +264,16 @@ def getTimingMatMul(std, error):
        m = re.split('\s*', r.group()) 
     result = 'N/A'
     if m and len(m) >= 3:
-       result = m[2]
+       result = float(m[2])
 
     return result
 
+
+def module_exists(module_name):
+    try:
+        __import__(module_name)
+    except ImportError:
+        return False
+    else:
+        return True
 

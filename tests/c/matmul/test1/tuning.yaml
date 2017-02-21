@@ -1,0 +1,27 @@
+---
+
+# Built command before compilation
+prebuildcmd: 
+
+# Compilation command before tests
+buildcmd: make realclean;  make 
+
+#Command call for each test
+runcmd: ./mmc 
+
+tuning: on
+
+matmul:
+        #   interchange:
+        #  loop: 3
+        # combination: 4
+
+        #   unroll:
+        #   loop: 4
+        # factor: 2..3
+   stripmine:
+      loop: 4
+      factor: 2..3
+
+...
+
