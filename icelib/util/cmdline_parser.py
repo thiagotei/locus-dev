@@ -5,7 +5,7 @@
 
 import os, sys, getopt
 
-from globals import ICE_CODEFILE_F,ICE_CODEFILE_C,exit,debug
+from globals import ICE_CODEFILE_F,ICE_CODEFILE_C,exit
 
 # the usage message
 USAGE_MSG = '''
@@ -15,25 +15,29 @@ Usage: %s [-t <file>] [-s /path/to/dir] [-E] [-d <level>] [-v] [srcfiles ...]
 
 Options:
     -t, --tuningfile <file> 
-             Specifies the tuning file.
+            Specifies the tuning file.
 
     -s, --srcdir <path>
-             Only enable when no srcfiles are provided. Dir with source files, default is .
+            Only enable when no srcfiles are provided. Dir with source files, default is .
 
     -E, --outres 
-             Output the results to stdout.
+            Output the results to stdout.
 
     -d, --debug <level>
-             Enable debugging level output. Min level 1 and max 5. Default is max.
-	     Level above 2 will leave the temporary transformed files.
+            Enable debugging level output. Min level 1 and max 5. Default is max.
+	    Level above 2 will leave the temporary transformed files.
 
     -v, --verbose 
-             Print extra information.
+            Print extra information.
 
     -r, --results <n>
-             Number of the sorted results to print out from
-	     the tuning process (tuning must be activated on
-	     the tuning file). Default is 0.
+            Number of the sorted results to print out from
+	    the tuning process (tuning must be activated on
+	    the tuning file). Default is 0.
+
+    -g, --graph 
+            Generate a graph with ALL the results. It is ONLY
+        activated if the --results option is also used.
 
 obs: when --srdir or srcfiles are provided try to process all files
 in the current directory. 
@@ -52,8 +56,8 @@ class CmdLineParser:
         srcfiles = []
         
         try:
-	    opts, remainder = getopt.getopt(argv[1:], 's:Ed:vt:r:', 
-                                       ['srcdir', 'outres' ,  'debug', 'verbose','tuningfile','results'])
+	    opts, remainder = getopt.getopt(argv[1:], 's:Ed:vt:r:g', 
+                                       ['srcdir', 'outres',  'debug', 'verbose', 'tuningfile', 'results', 'graph'])
             
         except Exception, e:
             exit('ICE command-line error: %s\n%s\n'%(e, USAGE_MSG))
@@ -64,7 +68,8 @@ class CmdLineParser:
         cmdoptions['logging'] = False
         cmdoptions['tuningfile'] = ''
         cmdoptions['outres'] = False
-	cmdoptions['results'] = 0
+        cmdoptions['results'] = 0
+        cmdoptions['graph'] = False
 
         for opt, arg in opts:
             if opt in ('-s', '--srcdir'):
@@ -93,11 +98,18 @@ class CmdLineParser:
             elif opt in ('-E','--outres'):
                 cmdoptions['outres'] = True
 
-	    elif opt in ('-r','--results'):
-		if arg >= 0:
-		   cmdoptions['results'] = int(arg)
-		else:
-		   exit('Incorrect value %s! Tuning results to be printed out cannot be lower than 0.'.format(arg))
+    	    elif opt in ('-r','--results'):
+	        	if arg >= 0:
+		            cmdoptions['results'] = int(arg)
+		        else:
+		            exit('Incorrect value %s! Tuning results to be printed out cannot be lower than 0.'.format(arg))
+
+    	    elif opt in ('-g','--graph'):
+                cmdoptions['graph'] = True
+
+        #Warn if graph true and results not, there is no graph then:
+        if cmdoptions['graph'] == True and cmdoptions['results'] == False:
+            sys.stdout.write('WARNING [' + 'CmdLineParser' + ']: ' +  "Graph will not be generated, results must be used.\n") 
 
         for r in remainder:
             if r.count('.') > 0:

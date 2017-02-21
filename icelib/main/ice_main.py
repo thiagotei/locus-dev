@@ -191,9 +191,10 @@ def run(argv):
 
             info("Best configuration and time: {0[2]} {0[1]} -> {0[0]}".format(results_tuple_sorted[0]))
 
-            g.graph = True        
             if g.graph:
                 try:
+                    import matplotlib as mpl
+                    mpl.use('Agg') # this is used to not be dependent on X to gen graphs
                     import matplotlib.pyplot as plt
                     import numpy as np
 

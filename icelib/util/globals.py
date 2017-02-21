@@ -32,9 +32,14 @@ class Globals:
                 self.outres = False 
 
             if 'results' in cmdoptions.keys():
-		self.results = cmdoptions['results']
+                self.results = cmdoptions['results']
             else:
-		self.results = 0
+                self.results = 0
+
+            if 'graph' in cmdoptions.keys():
+                self.graph = cmdoptions['graph']
+            else:
+                self.graph = False
 
             if 'src_files' in cmdoptions.keys():
                 self.srcfiles = cmdoptions['src_files']
@@ -113,7 +118,7 @@ Various error-handling related miscellaneous
 """
 
 def err(errmsg='',errcode=1, doexit=True, pre='', post=''):
-    sys.stdout.write(pre + 'ERROR: ' + errmsg + post + '\n')
+    sys.stdout.write(pre + 'ERROR : ' + errmsg + post + '\n')
     sys.stdout.flush()
     if Globals().logging:
         Globals().loggers['ICELog'].error(errmsg + '\n' + '\n'.join(traceback.format_stack()))
@@ -123,9 +128,9 @@ def err(errmsg='',errcode=1, doexit=True, pre='', post=''):
 
 def warn(msg='', name='', end = '\n', pre='', post=''):
     if len(name) > 0:
-        sys.stdout.write(pre + 'WARNING[' + name + ']: ' + str(msg) + post + end)
+        sys.stdout.write(pre + 'WARNING [' + name + ']: ' + str(msg) + post + end)
     else:
-        sys.stdout.write(pre + 'WARNING: ' +  str(msg) + post + end)
+        sys.stdout.write(pre + 'WARNING : ' +  str(msg) + post + end)
 
     if Globals().logging:
         Globals().loggers['ICELog'].warning(msg)
@@ -142,9 +147,9 @@ def debug(msg='', name='', obj=None, end='\n', pre='', post='', logging=True, le
 #    else: name = obj.__class__.__name__
     if Globals().debug and level <= Globals().debug_level:
         if len(name) > 0:
-            sys.stdout.write(pre + 'DEBUG[' + name + ']:' + str(msg) + post + end)
+            sys.stdout.write(pre + 'DEBUG [' + name + ']:' + str(msg) + post + end)
         else:
-            sys.stdout.write(pre + 'DEBUG:' + str(msg) + post + end)
+            sys.stdout.write(pre + 'DEBUG :' + str(msg) + post + end)
             
         if Globals().logging:
             Globals().loggers['ICELog'].debug(msg)
