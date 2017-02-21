@@ -229,7 +229,7 @@ def run(argv):
 
             code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
-            GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres)
+            GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres, 0)
 
     info("### Terminating ICE ### " )
 

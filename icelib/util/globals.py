@@ -117,9 +117,14 @@ class Globals:
 Various error-handling related miscellaneous
 """
 
-def err(errmsg='',errcode=1, doexit=True, pre='', post=''):
-    sys.stdout.write(pre + 'ERROR : ' + errmsg + post + '\n')
-    sys.stdout.flush()
+def err(errmsg='', name='', errcode=1, doexit=True, pre='', post=''):
+    if len(name) > 0:
+        sys.stdout.write(pre + 'ERROR [' + name + ']: ' + str(errmsg) + post + '\n')
+        sys.stdout.flush()
+    else:
+        sys.stdout.write(pre + 'ERROR : ' + str(errmsg) + post + '\n')
+        sys.stdout.flush()
+
     if Globals().logging:
         Globals().loggers['ICELog'].error(errmsg + '\n' + '\n'.join(traceback.format_stack()))
 #    if Globals().debug:
