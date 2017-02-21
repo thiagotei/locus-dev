@@ -121,9 +121,14 @@ def err(errmsg='',errcode=1, doexit=True, pre='', post=''):
 #        traceback.print_stack()
     if doexit: sys.exit(errcode)
 
-def warn(msg='',end = '\n', pre='', post=''):
-    sys.stdout.write(pre + 'WARNING: ' +  msg + post + end)
-    Globals().loggers['ICELog'].warning(msg)
+def warn(msg='', name='', end = '\n', pre='', post=''):
+    if len(name) > 0:
+        sys.stdout.write(pre + 'WARNING[' + name + ']: ' + str(msg) + post + end)
+    else:
+        sys.stdout.write(pre + 'WARNING: ' +  str(msg) + post + end)
+
+    if Globals().logging:
+        Globals().loggers['ICELog'].warning(msg)
 
 def info(msg='', end='\n', pre='', post='', logging=True):
     if Globals().verbose or Globals().debug:

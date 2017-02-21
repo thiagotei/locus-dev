@@ -166,8 +166,8 @@ def run(argv):
                 # For these tests the metric is got throuhg the unix time
                 # command and the
                 # result needs to be parsed.
-                metric = getTiming(std, error)
-                #metric = getTimingMatMul(std, error)
+                #metric = getTiming(std, error)
+                metric = getTimingMatMul(std, error)
                 resultMetrics.append(metric)
 
             # Move the files changed to an original state
@@ -196,24 +196,25 @@ def run(argv):
                 try:
                     import matplotlib.pyplot as plt
                     import numpy as np
+
                     N = len ( resultMetrics )
                     x = np.arange(1, N+1) 
                     labels = [ str(s-1) for s in x ]
                     y = resultMetrics
                     width = 0.8
                     plt.title('Results '+str(os.getpid()))
+                    plt.ticklabel_format(axis='y',style='sci',useOffset=False)
                     plt.xlabel('Code Variations')
                     plt.ylabel('Execution Time')
                     plt.xticks(x + width/2.0, labels)
                     bar = plt.bar(x, y, width)
-                    plt.ticklabel_format(axis='y',style='sci',useOffset=False)
 
                     graph_filename = './results_graph_'+str(os.getpid())+'.png'
                     plt.savefig(graph_filename, format="png" )
                     info("Generated graph is at "+graph_filename)
 
                 except Exception, e:
-                    err(str(e),1,True)
+                    warn("Could not perform graph generation! "+str(e),name='ice_main')
 
         #
         #
