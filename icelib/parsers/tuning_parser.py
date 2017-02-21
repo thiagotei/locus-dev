@@ -24,7 +24,7 @@ class TuningParser:
         if tuning_file_name:
             try:
                 tuning_file = open(tuning_file_name)
-                info("Using tuning file %s " % tuning_file_name) 
+                info("Using tuning file: %s " % tuning_file_name) 
                 self.__tuning_map = yaml.safe_load(tuning_file)
 
             except Exception, e:

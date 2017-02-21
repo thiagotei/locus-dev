@@ -19,10 +19,7 @@ class ReadInput:
 	def parseSourceFile(srcfile, typefile):
 	    has_ann = False
 
-            #TODO why this backup is here? Should remove it!
-	    #bkp_filename =  os.path.basename(srcfile) + '.bkp'
-	    #debug("Backup file is %s" % bkp_filename, pre='\n')
-	    info("Parsing " + srcfile)
+	    debug("Parsing " + srcfile, name="parseSourceFile", level=1)
 
 	    # reading the file
 	    try:
@@ -61,7 +58,7 @@ class ReadInput:
 	def parseTransfFile(srcfile, typefile):
 	    has_ann = False
 
-	    info("[parseTransfFile] Parsing " + srcfile)
+	    debug("Parsing " + srcfile, name="parseTransfFile", level=1)
 
 	    # reading the file
 	    try:

@@ -40,7 +40,7 @@ def run(argv):
 
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
-    info ("Checking folder %s " % g.srcdir)
+    info ("Checking folder \"%s\" " % g.srcdir)
 
     ## Read the tuning file ##
     tp = TuningParser(g.tfile)
@@ -55,7 +55,7 @@ def run(argv):
         codefiles = g.srcfiles
     else:
         codefiles = []
-        debug("My path is %s " % my_path)
+        debug("My path is %s " % my_path, name="ice_main", level=2)
         allfiles = [ join(g.srcdir,f) for f in listdir(g.srcdir) if isfile(join(g.srcdir,f)) ]
         for f in allfiles:
             if f.count('.') > 0:
@@ -70,7 +70,7 @@ def run(argv):
         info("### Terminating ICE ### ")
         return
    
-    debug("Files found %s." % codefiles)
+    debug("Files found %s." % codefiles, level=2)
 
     # If tuning: on on the tuning file try to use an autotuner (i.e. OpenTuner)
     # or traverse the whole optimization space. 
