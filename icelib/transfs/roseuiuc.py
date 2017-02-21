@@ -27,16 +27,16 @@ class RoseUiuc(Tools):
     @staticmethod
     def toolPath(name):
         """Returns the absolute path of the binary based on the transformation necessary. """
-	relative_tools_path = os.path.dirname(__file__)+'/'+RoseUiuc.__tool_dir+'/'+name+'/'+name
-	abs_tools_path = os.path.abspath(relative_tools_path)
-	return abs_tools_path
+        relative_tools_path = os.path.dirname(__file__)+'/'+RoseUiuc.__tool_dir+'/'+name+'/'+name
+        abs_tools_path = os.path.abspath(relative_tools_path)
+        return abs_tools_path
 
     @staticmethod
     def loopStripMine(keys_map,type_file, loop_idx, code_local, key_to_stripmine, comb_ind, transf_id):
         
         debug("[RoseUiuc] loopStripMine")
 
-	if keys_map and  'stripmine' in keys_map:
+        if keys_map and  'stripmine' in keys_map:
            stripmine_keys_map = keys_map.get('stripmine')
 
            if stripmine_keys_map and 'loop' in stripmine_keys_map:
@@ -51,15 +51,15 @@ class RoseUiuc(Tools):
         else:
             exit("[RoseUiuc] not found stripmine on the keys.",1, True) 
 
-	debug(RoseUiuc.toolPath('loopStripMine'))
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_stripmine '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopStripMine'), key_to_stripmine, 'stripmine', comb_ind, transf_id)
+        debug(RoseUiuc.toolPath('loopStripMine'))
+        return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_stripmine '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopStripMine'), key_to_stripmine, 'stripmine', comb_ind, transf_id)
 
     @staticmethod
     def loopTiling(keys_map,type_file, loop_idx, code_local, key_to_tiling, comb_ind, transf_id):
         
         debug("[RoseUiuc] loopTiling")
 
-	if keys_map and  'tiling' in keys_map:
+        if keys_map and  'tiling' in keys_map:
            tiling_keys_map = keys_map.get('tiling')
 
            if tiling_keys_map and 'loop' in tiling_keys_map:
@@ -74,34 +74,34 @@ class RoseUiuc(Tools):
         else:
             exit("[RoseUiuc] not found tiling on the keys.",1, True) 
 
-	debug(RoseUiuc.toolPath('loopTiling'))
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
+        debug(RoseUiuc.toolPath('loopTiling'))
+        return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
 
     @staticmethod
     def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange, comb_ind, transf_id):
         
         debug("[RoseUiuc] loopInterchange")
 
-	if keys_map and  'interchange' in keys_map:
+        if keys_map and  'interchange' in keys_map:
            interchange_keys_map = keys_map.get('interchange')
 
            if interchange_keys_map and 'order' in interchange_keys_map:
-               loop = keys_map.get('interchange').get('order')
+               order = keys_map.get('interchange').get('order')
            else:
                exit("[RoseUiuc] not found loop parameter on interchange transformation.",1, True) 
 
         else:
             exit("[RoseUiuc] not found interchange on the keys.",1, True) 
 
-	debug(RoseUiuc.toolPath('loopInterchange'))
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(order), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange', comb_ind, transf_id)
+        debug(RoseUiuc.toolPath('loopInterchange'))
+        return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_interchange '+str(order), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange', comb_ind, transf_id)
           
     @staticmethod
     def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll, comb_ind, transf_id):
 
         debug("[RoseUiuc] loopUnroll")
 
-	if keys_map and  'unroll' in keys_map:
+        if keys_map and  'unroll' in keys_map:
            unroll_keys_map = keys_map.get('unroll')
 
            if unroll_keys_map and 'loop' in unroll_keys_map:
@@ -116,7 +116,7 @@ class RoseUiuc(Tools):
         else:
             exit("[RoseUiuc] not found unroll on the keys.",1, True) 
 
-	return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll '+str(factor)+' '+str(loop), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll', comb_ind, transf_id)
+        return RoseUiuc.transform(keys_map, type_file, loop_idx, code_local, 'uiuc_unroll '+str(factor)+' '+str(loop), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll', comb_ind, transf_id)
 
     @staticmethod
     def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name, comb_ind, transf_id):
@@ -130,7 +130,7 @@ class RoseUiuc(Tools):
 
         file_name = RoseUiuc.__tmp_file_name+'-'+tmp_file_name+'-comb-'+str(comb_ind)+'-'+str(transf_id)
 
-	if type_file == ICE_CODEFILE_C:
+        if type_file == ICE_CODEFILE_C:
             file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_c 
         elif type_file == ICE_CODEFILE_F:
             file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_f     
@@ -143,18 +143,18 @@ class RoseUiuc(Tools):
         # read it back and parse  it again in sechtions
         ret = ReadInput.parseTransfFile(RoseUiuc.__file_dir+'/rose_'+file_name, type_file)
 
-	# remove the two temporary files, unless it is debug mode
-	if Globals().debug and Globals().debug_level < 3:
-	    debug("Removing tmp files", name='RoseUiuc', level=1)
-	    try:
-	       # remove the tmp file input for rose
-	       os.remove(RoseUiuc.__file_dir+'/'+file_name)
+        # remove the two temporary files, unless it is debug mode
+        if Globals().debug and Globals().debug_level < 3:
+            debug("Removing tmp files", name='RoseUiuc', level=1)
+            try:
+               # remove the tmp file input for rose
+               os.remove(RoseUiuc.__file_dir+'/'+file_name)
 
-	       # remove the file tmp output of rose already read and parsed.
-	       os.remove(RoseUiuc.__file_dir+'/rose_'+file_name)
+               # remove the file tmp output of rose already read and parsed.
+               os.remove(RoseUiuc.__file_dir+'/rose_'+file_name)
 
-	    except Exception, e:
-	       exit("[RoseUiuc][transform] "+str(e))
+            except Exception, e:
+               exit("[RoseUiuc][transform] "+str(e))
 
         # put back the keys in the structure of the transformed code.
         # this is done to the next loop transformations 
@@ -164,7 +164,7 @@ class RoseUiuc(Tools):
         del keys_map[key_to_exclude]
         debug("[RoseUiuc][transform] final keys %s " % (keys_map))
 
-	debug("[RoseUiuc][transform] return %s" % (ret))
+        debug("[RoseUiuc][transform] return %s" % (ret))
         
         return ret
 

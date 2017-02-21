@@ -37,6 +37,8 @@ class TransfParser:
         
         FOUND_BLOCK = 1  
         FOUND_ENDBLOCK = 2
+
+        already_found_block = False
     
         while True:
             if typefile == ICE_CODEFILE_C:
@@ -84,9 +86,13 @@ class TransfParser:
                 if non_ann != '':
                     code_seq.append((non_ann, non_annot_line_no, False, None))
 
+                already_found_block = True
                 #code_ann = ann
                 code_ann = ""
             elif ann_found == FOUND_ENDBLOCK:
+                if not already_found_block:
+                    err("Found an end block without finding the start of the block!", name="TransfParser")
+
                 code_ann += code[:match_obj.start()]
                 code_seq.append((code_ann, ann_line_no, True, None))
 
