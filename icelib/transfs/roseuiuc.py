@@ -140,9 +140,9 @@ class RoseUiuc(Tools):
         # run the loop interchange
         std, error = Commands.callCmd(binary_path+' '+RoseUiuc.__file_dir+'/'+file_name  )
 
-        debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="RoseUiuc/transform", level=3)
+        debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="RoseUiuc/transform", level=4)
 
-        if error != "" and Globals().debug and Globals().debug_level < 3:
+        if error != "" and Globals().debug and Globals().debug_level < 4:
             warn("running the roseuiuc returned error msg! -->\n{}\n----".format(error), name="RoseUiuc/transform")
 
         # read it back and parse  it again in sechtions

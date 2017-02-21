@@ -204,13 +204,13 @@ class TuningParser:
                     del ann_map_new['interchange']
 
             if 'stripmine' in ann_map:
-                if i_comb[index_unroll] == None:
+                if i_comb[index_stripmine] == None:
                     del ann_map_new['stripmine']
                 else:
                     ann_map_new['stripmine']['factor'] = i_comb[index_stripmine] 
 
             if 'tiling' in ann_map:
-                if i_comb[index_unroll] == None:
+                if i_comb[index_tiling] == None:
                     del ann_map_new['tiling']
                 else:
                     ann_map_new['tiling']['factor'] = i_comb[index_tiling] 
