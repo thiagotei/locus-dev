@@ -120,7 +120,7 @@ class RoseUiuc(Tools):
 
     @staticmethod
     def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name, comb_ind, transf_id):
-        debug("[RoseUiuc] transform", level=1)
+        debug(" start", name="RoseUiuc/transform", level=1)
 
         # change the loop section 
         loop, cur_code_line_no, is_ann, keys_ann = code_local[loop_idx]
@@ -170,7 +170,7 @@ class RoseUiuc(Tools):
         debug("[RoseUiuc/transform] final keys %s " % (keys_map))
 
         debug("[RoseUiuc/transform] return %s" % (ret), level=5)
-        debug("[RoseUiuc/transform] end", level=1)
+        debug(" end", name="RoseUiuc/transform", level=1)
         
         return ret
 
