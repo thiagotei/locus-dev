@@ -12,7 +12,7 @@ class TransfParser:
     __annot_transf_end = 'endlooptransformation'
 
     
-    __annot_begin_c = r'^[ \t]*#pragma[ \t]+'+__annot_transf+'[ \t\w]*\n'
+    __annot_begin_c = r'^[ \t]*#pragma[ \t]+'+__annot_transf+'[ \t\w,]*\n'
     __annot_end_c = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'
 
     __annot_begin_f = r'^[ \t]*#pragma[ \t]+'+__annot_transf+'[ \t]*\n'

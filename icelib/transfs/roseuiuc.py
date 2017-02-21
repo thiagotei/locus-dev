@@ -120,7 +120,7 @@ class RoseUiuc(Tools):
 
     @staticmethod
     def transform(keys_map, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name, comb_ind, transf_id):
-        debug("[RoseUiuc] transform")
+        debug("[RoseUiuc] transform", level=1)
 
         # change the loop section 
         loop, cur_code_line_no, is_ann, keys_ann = code_local[loop_idx]
@@ -138,7 +138,12 @@ class RoseUiuc(Tools):
         RoseUiuc.printCodeWithLoopAnnot(l, RoseUiuc.__file_dir+'/'+file_name)
 
         # run the loop interchange
-        Commands.callCmd(binary_path+' '+RoseUiuc.__file_dir+'/'+file_name  )
+        std, error = Commands.callCmd(binary_path+' '+RoseUiuc.__file_dir+'/'+file_name  )
+
+        debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="RoseUiuc/transform", level=3)
+
+        if error != "" and Globals().debug and Globals().debug_level < 3:
+            warn("running the roseuiuc returned error msg! -->\n{}\n----".format(error), name="RoseUiuc/transform")
 
         # read it back and parse  it again in sechtions
         ret = ReadInput.parseTransfFile(RoseUiuc.__file_dir+'/rose_'+file_name, type_file)
@@ -154,7 +159,7 @@ class RoseUiuc(Tools):
                os.remove(RoseUiuc.__file_dir+'/rose_'+file_name)
 
             except Exception, e:
-               exit("[RoseUiuc][transform] "+str(e))
+               exit("[RoseUiuc/transform] "+str(e))
 
         # put back the keys in the structure of the transformed code.
         # this is done to the next loop transformations 
@@ -162,9 +167,10 @@ class RoseUiuc(Tools):
         ret[loop_idx] = (ret[loop_idx][0], ret[loop_idx][1], ret[loop_idx][2] , keys_ann)
 
         del keys_map[key_to_exclude]
-        debug("[RoseUiuc][transform] final keys %s " % (keys_map))
+        debug("[RoseUiuc/transform] final keys %s " % (keys_map))
 
-        debug("[RoseUiuc][transform] return %s" % (ret))
+        debug("[RoseUiuc/transform] return %s" % (ret), level=5)
+        debug("[RoseUiuc/transform] end", level=1)
         
         return ret
 
