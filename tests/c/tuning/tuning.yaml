@@ -18,6 +18,7 @@ mm15:
 
    unroll:
       loop: 3
-      factor: 2
+      #factor: 2..4
+      factor: 4
 ...
 
