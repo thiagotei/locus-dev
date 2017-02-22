@@ -95,6 +95,28 @@ class Globals:
             else: 
                 self.debug = False
                 self.loggers['ICELog'].setLevel(logging.INFO)
+
+            if 'tfunc' in cmdoptions.keys() and cmdoptions['tfunc'] != '':
+                self.useExternalTimingFunc = True
+                # Split the tfunc <modulename>:<funcname>
+                import re
+                r = re.split(':',cmdoptions['tfunc'])
+                if len(r) != 2:
+                    err("Wrong format - {} - for the timing <file:function>!".format(cmdoptions['tfunc']), name="globals/init")
+
+                self.externalTimingModulePath = r[0] 
+                self.externalTimingFunc = r[1]
+
+                if not os.path.isfile(self.externalTimingModulePath):
+                    err('File - {} - to the timing function is not valid!\n'.format(self.externalTimingModulePath))
+
+                if self.debug and 4 <= self.debug_level:
+                    sys.stdout.write("DEBUG [globals/init] timing file {} and function {}.\n".format(self.externalTimingModulePath,self.externalTimingFunc))
+            else:
+                self.useExternalTimingFunc = False
+                self.externalTimingModulePath = '' 
+                self.externalTimingFunc = ''
+
                 
     __single = None
     

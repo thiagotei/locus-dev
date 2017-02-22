@@ -39,6 +39,10 @@ Options:
             Generate a graph with ALL the results. It is ONLY
         activated if the --results option is also used.
 
+    -f, --tfunc <pathtofile>:<funcname>
+            Accepts user-made function to parse the output of the
+        execution in order to sort the best combinations for the chosen metric.
+
 obs: when --srdir or srcfiles are provided try to process all files
 in the current directory. 
      
@@ -56,8 +60,8 @@ class CmdLineParser:
         srcfiles = []
         
         try:
-	    opts, remainder = getopt.getopt(argv[1:], 's:Ed:vt:r:g', 
-                                       ['srcdir', 'outres',  'debug', 'verbose', 'tuningfile', 'results', 'graph'])
+            opts, remainder = getopt.getopt(argv[1:], 's:Ed:vt:r:gf:', 
+                                       ['srcdir', 'outres',  'debug', 'verbose', 'tuningfile', 'results', 'graph', 'tfunc' ])
             
         except Exception, e:
             exit('ICE command-line error: %s\n%s\n'%(e, USAGE_MSG))
@@ -70,6 +74,7 @@ class CmdLineParser:
         cmdoptions['outres'] = False
         cmdoptions['results'] = 0
         cmdoptions['graph'] = False
+        cmdoptions['tfunc'] = ''
 
         for opt, arg in opts:
             if opt in ('-s', '--srcdir'):
@@ -106,6 +111,9 @@ class CmdLineParser:
 
     	    elif opt in ('-g','--graph'):
                 cmdoptions['graph'] = True
+
+            elif opt in ('-f','--tfunc'):
+                cmdoptions['tfunc'] = arg
 
         #Warn if graph true and results not, there is no graph then:
         if cmdoptions['graph'] == True and cmdoptions['results'] == False:

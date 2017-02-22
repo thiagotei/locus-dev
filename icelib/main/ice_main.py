@@ -70,7 +70,7 @@ def run(argv):
         info("### Terminating ICE ### ")
         return
    
-    debug("Files found %s." % codefiles, level=2)
+    debug("Files found %s." % codefiles, name="ice_main", level=2)
 
     # If tuning: on on the tuning file try to use an autotuner (i.e. OpenTuner)
     # or traverse the whole optimization space. 
@@ -130,6 +130,11 @@ def run(argv):
         if tp.getPrebuildCmd() and not g.outres:
             Commands.callCmd(tp.getPrebuildCmd())
              
+        if (g.useExternalTimingFunc and  
+            module_exists(g.externalTimingModulePath) and 
+            function_exists(g.externalTimingModulePath, g.externalTimingFunc)):
+            info("Using timing function {} from file {}.".format(g.externalTimingFunc,g.externalTimingModulePath))
+
         # Save the return of all combinations
         resultMetrics = []
    
@@ -163,11 +168,18 @@ def run(argv):
             if tp.getRunCmd() and not g.outres:
                 std, error = Commands.callCmd(tp.getRunCmd())
                 debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main", level=4)
-                # For these tests the metric is got throuhg the unix time
-                # command and the
-                # result needs to be parsed.
-                #metric = getTiming(std, error)
-                metric = getTimingMatMul(std, error)
+
+                # Load the function to parse metric (timing) results accordingly to the user's output.
+                # Examples are shown in the end of this file.
+                if g.useExternalTimingFunc and module_exists(g.externalTimingModulePath) and function_exists(g.externalTimingModulePath, g.externalTimingFunc):
+                    import imp
+                    timing_module = imp.load_source("",g.externalTimingModulePath)
+                    timing_func = getattr(timing_module, g.externalTimingFunc)
+                    metric = timing_func(std, err)   
+                else:
+                    # Default is to parse output of Unix time command. 
+                    metric = getTiming(std, error)
+
                 resultMetrics.append(metric)
 
             # Move the files changed to an original state
@@ -270,11 +282,23 @@ def getTimingMatMul(std, error):
 
     return result
 
-
-def module_exists(module_name):
+def module_exists(pathname):
     try:
-        __import__(module_name)
-    except ImportError:
+        import imp
+        imp.load_source("", pathname)
+    except ImportError, e:
+        err(e, name="ice_main/module_exists")
+        return False
+    else:
+        return True
+
+def function_exists(pathname, func_name):
+    try:
+        import imp
+        mod = imp.load_source("", pathname)
+        getattr(mod, func_name)
+    except AttributeError, e:
+        err(e, name="ice_main/function_exists")
         return False
     else:
         return True
