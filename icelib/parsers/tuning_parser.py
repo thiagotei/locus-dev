@@ -14,7 +14,7 @@ class TuningParser:
     """Parser the tuning file"""
 
     def __init__(self, tuning_file_name):
-        debug("[TuningParser] Init")
+        debug(" Init - {}".format(tuning_file_name), name="TuningParser", level=1)
         self.__prebuildcmd = ''
         self.__buildcmd     = ''
         self.__runcmd      = ''
@@ -29,22 +29,23 @@ class TuningParser:
 
             except Exception, e:
                 exit(str(e),1,True)
+        
+        if self.__tuning_map:
+            if 'prebuildcmd' in self.__tuning_map:
+                self.__prebuildcmd = self.__tuning_map['prebuildcmd']
+            info("prebuildcmd = %s" % self.__prebuildcmd)
 
-        if 'prebuildcmd' in self.__tuning_map:
-            self.__prebuildcmd = self.__tuning_map['prebuildcmd']
-        info("prebuildcmd = %s" % self.__prebuildcmd)
+            if 'buildcmd' in self.__tuning_map:
+                self.__buildcmd = self.__tuning_map['buildcmd']
+            info("buildcmd = %s" % self.__buildcmd) 
 
-        if 'buildcmd' in self.__tuning_map:
-            self.__buildcmd = self.__tuning_map['buildcmd']
-        info("buildcmd = %s" % self.__buildcmd) 
+            if 'runcmd' in self.__tuning_map:
+                self.__runcmd = self.__tuning_map['runcmd']
+            info("runcmd = %s" % self.__runcmd)
 
-        if 'runcmd' in self.__tuning_map:
-            self.__runcmd = self.__tuning_map['runcmd']
-        info("runcmd = %s" % self.__runcmd)
-
-        if 'tuning' in self.__tuning_map:
-            self.__tuning = self.__tuning_map['tuning']
-        info("tuning = %s" % self.__tuning)
+            if 'tuning' in self.__tuning_map:
+                self.__tuning = self.__tuning_map['tuning']
+            info("tuning = %s" % self.__tuning)
 
     def getTuningMap(self):
         return self.__tuning_map
