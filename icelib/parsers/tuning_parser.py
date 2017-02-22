@@ -30,21 +30,21 @@ class TuningParser:
             except Exception, e:
                 exit(str(e),1,True)
 
-	    if 'prebuildcmd' in self.__tuning_map:
-		self.__prebuildcmd = self.__tuning_map['prebuildcmd']
-	    info("prebuildcmd = %s" % self.__prebuildcmd)
+        if 'prebuildcmd' in self.__tuning_map:
+            self.__prebuildcmd = self.__tuning_map['prebuildcmd']
+        info("prebuildcmd = %s" % self.__prebuildcmd)
 
-	    if 'buildcmd' in self.__tuning_map:
-		self.__buildcmd = self.__tuning_map['buildcmd']
-	    info("buildcmd = %s" % self.__buildcmd) 
+        if 'buildcmd' in self.__tuning_map:
+            self.__buildcmd = self.__tuning_map['buildcmd']
+        info("buildcmd = %s" % self.__buildcmd) 
 
-	    if 'runcmd' in self.__tuning_map:
-	        self.__runcmd = self.__tuning_map['runcmd']
-	    info("runcmd = %s" % self.__runcmd)
+        if 'runcmd' in self.__tuning_map:
+            self.__runcmd = self.__tuning_map['runcmd']
+        info("runcmd = %s" % self.__runcmd)
 
-	    if 'tuning' in self.__tuning_map:
-		self.__tuning = self.__tuning_map['tuning']
-	    info("tuning = %s" % self.__tuning)
+        if 'tuning' in self.__tuning_map:
+            self.__tuning = self.__tuning_map['tuning']
+        info("tuning = %s" % self.__tuning)
 
     def getTuningMap(self):
         return self.__tuning_map
@@ -93,24 +93,39 @@ class TuningParser:
             
     @staticmethod
     def parseIntRange(inp):
-    	if isinstance(inp,int): 
-	        list_values = [inp]
+        if isinstance(inp,int): 
+            list_values = [inp]
         else:
             list_range = string.split(inp, "..")
             list_values = range(int(list_range[0]),int(list_range[1])+1)
 
-	    return list_values
+        debug("{}".format(list_values),name="TuningParser/parseIntRange", level=4)
 
-    def getTuningCombinations(self, ann_map):
+        return list_values
+
+    def getTuningCombinations(self, ann_map, atLeastOnce=True):
 #        list_annot_names = ['runtime', 'altdesc']
+        
+        #
+        # atLeastOnce defines if the combinations generated will
+        # have the permutations of 0 or more for each transformation or 
+        # 1 or more. 1 or more means that each transformations appear at least once
+        # in each map. atLeastOnce as True will generate less combinations than
+        # atLeastOnce as False.
+        #
+        if atLeastOnce:
+            extra = []
+        else:
+            extra = [None]
+
         list_variants = []
         list_final_maps = []
-    	index_rt = 0
+        index_rt = 0
         index_altdes = 0
-    	index_unroll = 0
-    	index_interchange = 0
-    	index_stripmine = 0
-    	index_tiling = 0
+        index_unroll = 0
+        index_interchange = 0
+        index_stripmine = 0
+        index_tiling = 0
 
         #if 'altdesc' in ann_map:
         #    list_altdesc_variants = glob.glob(v)
@@ -120,7 +135,7 @@ class TuningParser:
             # None on the list means to disregard runtime,
             # the '' means use runtime, but do not add any value
             # to runtime key
-            l_rt = [None, '']
+            l_rt = extra+['']
             list_variants.append(l_rt)
             index_altdes = 1
             index_unroll = 1
@@ -131,7 +146,7 @@ class TuningParser:
         # Generate a combination of all variants of altdesc keyword 
         if 'altdesc' in ann_map:
             l_ad = glob.glob(ann_map['altdesc'])
-            list_variants.append([None]+l_ad)
+            list_variants.append(extra+l_ad)
             index_unroll = index_unroll + 1
             index_interchange = index_interchange + 1
             index_stripmine = index_stripmine+ 1
@@ -140,9 +155,9 @@ class TuningParser:
         if 'unroll' in ann_map:
             if 'factor' in ann_map['unroll'] and 'loop' in ann_map['unroll']:  
                 l_unroll = TuningParser.parseIntRange(ann_map['unroll']['factor']) 
-                list_variants.append([None]+l_unroll)
+                list_variants.append(extra+l_unrol)
             else:
-                error("Tuning file wrong format! Unroll should have a factor and loop field.")	
+                error("Tuning file wrong format! Unroll should have a factor and loop field.")  
             
             index_interchange = index_interchange + 1
             index_stripmine = index_stripmine+ 1
@@ -150,9 +165,9 @@ class TuningParser:
 
         if 'interchange' in ann_map:
             if 'order' in ann_map['interchange']:  
-                list_variants.append([None]+[str(ann_map['interchange']['order'])])
+                list_variants.append(extra+[str(ann_map['interchange']['order'])])
             else:
-                err("Tuning file wrong format! Interchange should have a order field.")	
+                err("Tuning file wrong format! Interchange should have a order field.") 
 
             index_stripmine = index_stripmine+ 1
             index_tiling = index_tiling + 1
@@ -160,18 +175,18 @@ class TuningParser:
         if 'stripmine' in ann_map:
             if 'factor' in ann_map['stripmine'] and 'loop' in ann_map['stripmine']:  
                 l_stripmine = TuningParser.parseIntRange(ann_map['stripmine']['factor']) 
-                list_variants.append([None]+l_stripmine )
+                list_variants.append(extra+l_stripmine )
             else:
-                error("Tuning file wrong format! StripMine should have a factor and loop field.")	
+                error("Tuning file wrong format! StripMine should have a factor and loop field.")   
 
             index_tiling = index_tiling + 1
 
         if 'tiling' in ann_map:
             if 'factor' in ann_map['tiling'] and 'loop' in ann_map['tiling']:  
                 l_tiling = TuningParser.parseIntRange(ann_map['tiling']['factor']) 
-                list_variants.append([None]+l_tiling )
+                list_variants.append(extra+l_tiling )
             else:
-                error("Tuning file wrong format! Tiling should have a factor and loop field.")		    
+                error("Tuning file wrong format! Tiling should have a factor and loop field.")          
 
         debug('variants: %s'% (list_variants), name='TuningParser',level=4)
 
@@ -180,14 +195,14 @@ class TuningParser:
         debug('combs: %s'% (combs),name='TuningParser',level=4)
 
         for i_comb in combs:
-            ann_map_new = copy.deepcopy(ann_map)	 
+            ann_map_new = copy.deepcopy(ann_map)     
             if 'runtime' in ann_map:
                 if i_comb[index_rt] == None:
-                    del ann_map_new['runtime']	
+                    del ann_map_new['runtime']  
                 elif i_comb[index_rt] == '':
-                    ann_map_new['runtime'] = None	
+                    ann_map_new['runtime'] = None   
 
-            if 'altdesc' in ann_map:	
+            if 'altdesc' in ann_map:    
                 if i_comb[index_altdes] == None:
                     del ann_map_new['altdesc']
                 else:
@@ -219,7 +234,7 @@ class TuningParser:
             list_final_maps.append(ann_map_new)
 
         return list_final_maps  
-	
+    
         # Generate one list for each annotation in block/loop from 
         # tuning file and later generate a list of combinations of
         # all annotation.
