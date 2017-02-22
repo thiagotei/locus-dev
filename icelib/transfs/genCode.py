@@ -18,17 +18,18 @@ class GenCode:
     def genCode(tuningMap, code_seq, srcfile, typefile, outres, comb_ind):
         debug("Start - comb ind {}".format(comb_ind), name='genCode', level=1)
         
-	transf_block_code = []
-        has_ann = False
+        transf_block_code = []
+        has_ann_blk = False
+        has_ann_loop = False
 
         # go through the code sections and transform the BLOCK annotated regions 
-	# BLOCK annotations have precedence
+        # BLOCK annotations have precedence
         for idx, code in enumerate(code_seq):
             cur_code, cur_code_line_no, is_ann, keys_ann = code
             if is_ann and keys_ann.get("block"):
-                has_ann = True
-            
-		ann_id = keys_ann.get("block")
+                has_ann_blk = True
+        
+                ann_id = keys_ann.get("block")
 
                 debug(" --- Block transformation --- %s " % ann_id, name='genCode', level=2)
 
@@ -39,57 +40,59 @@ class GenCode:
                 else:
                    keys_map = keys_ann
 
-		transf_block_code.append(cur_code)	
+                transf_block_code.append(cur_code)  
 
                 t = Transforms()
-		t_tuple = (t.applyBlockTransfs(keys_map, typefile, transf_block_code[idx]), cur_code_line_no, is_ann, keys_ann) 
+                t_tuple = (t.applyBlockTransfs(keys_map, typefile, transf_block_code[idx]), cur_code_line_no, is_ann, keys_ann) 
                 transf_block_code[idx] = t_tuple
 
             else:
                 transf_block_code.append((cur_code, cur_code_line_no, is_ann, keys_ann))
 
         transf_loop_code = transf_block_code
-		
-	# Global counter of loop transformations implemented. It's more for debug purposes.
-	# For instance, the tmp files used for transfoming codes use it.
-	transf_loop_id = 0
+        
+        # Global counter of loop transformations implemented. It's more for debug purposes.
+        # For instance, the tmp files used for transfoming codes use it.
+        transf_loop_id = 0
 
-	# Apply loop transformations 
-	# TODO check this loop and see if it works with multiple annotated loops in the same file!!! Why there is a break? why the external loop check?
-	check = True 
-	while check:
-  	   # go through the code sections and transform the LOOP annotated regions 
-	   has_loop = False
-           for idx, code in enumerate(transf_loop_code):
-               loop_section, cur_code_line_no, is_ann, keys_ann = code
+        # Apply loop transformations 
+        # TODO check this loop and see if it works with multiple annotated loops in the same file!!! Why there is a break? why the external loop check?
+        # TODO why run transf if no key has been found! Avoid this the output file even when 
+        # there is no keys_map reprints the file without the annotations!
+        check = True 
+        while check:
+            # go through the code sections and transform the LOOP annotated regions 
+            ann_loop_last_iter = False
+            for idx, code in enumerate(transf_loop_code):
+                loop_section, cur_code_line_no, is_ann, keys_ann = code
 
-               if is_ann and keys_ann.get("loop"):
-                  has_ann = True
-                  has_loop = True 
-                  #ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
-		  ann_id = keys_ann.get("loop")
+                if is_ann and keys_ann.get("loop"):
+                    has_ann_loop = True
+                    ann_loop_last_iter = True 
+                    #ann_id = keys_ann.get("block") if keys_ann.get("block") else keys_ann.get("loop")
+                    ann_id = keys_ann.get("loop")
 
-                  debug(" --- Loop transformation --- %s " % ann_id, name='genCode', level=2)
+                    debug(" --- Loop transformation --- %s " % ann_id, name='genCode', level=2)
 
-                  # Priority to the tuning file than to the annotations key words
-                  if tuningMap and ann_id in tuningMap:
-                     keys_map = tuningMap[ann_id]
-                     debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), name='genCode', level=3)
-                  else:
-                     keys_map = keys_ann
+                    # Priority to the tuning file than to the annotations key words
+                    if tuningMap and ann_id in tuningMap:
+                        keys_map = tuningMap[ann_id]
+                        debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), name='genCode', level=3)
+                    else:
+                        keys_map = keys_ann
 
-                  t = Transforms()
-		  transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
-                  break
+                    t = Transforms()
+                    transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
+                    break
             
-           if not has_loop:
-              check = False
-	
+            if not ann_loop_last_iter:
+                check = False
+    
 #        print "len transf_loop_code %d" % len(transf_loop_code)
 #        print transf_loop_code
         #################
 
-        debug(" --- end transforming annotated code --- %s " % has_ann, name='genCode',level=2)
+        debug(" --- end transforming annotated code --- BlockAnn: {} LoopAnn: {} ".format(has_ann_blk, has_ann_loop), name='genCode',level=2)
 
         undoRename = None
 
@@ -102,7 +105,7 @@ class GenCode:
             if outres:
                 for i in final_code:
                     sys.stdout.write(i);
-            elif has_ann:
+            elif has_ann_blk or has_ann_loop:
                 #file_path = str_transfile_dir+'/'+bkp_filename
                 file_path = srcfile+'.bkp'
 
