@@ -158,7 +158,7 @@ class TuningParser:
                 l_unroll = TuningParser.parseIntRange(ann_map['unroll']['factor']) 
                 list_variants.append(extra+l_unrol)
             else:
-                error("Tuning file wrong format! Unroll should have a factor and loop field.")  
+                err("Tuning file wrong format! Unroll should have a factor and loop field.")  
             
             index_interchange = index_interchange + 1
             index_stripmine = index_stripmine+ 1
@@ -178,7 +178,7 @@ class TuningParser:
                 l_stripmine = TuningParser.parseIntRange(ann_map['stripmine']['factor']) 
                 list_variants.append(extra+l_stripmine )
             else:
-                error("Tuning file wrong format! StripMine should have a factor and loop field.")   
+                err("Tuning file wrong format! StripMine should have a factor and loop field.")   
 
             index_tiling = index_tiling + 1
 
@@ -187,7 +187,7 @@ class TuningParser:
                 l_tiling = TuningParser.parseIntRange(ann_map['tiling']['factor']) 
                 list_variants.append(extra+l_tiling )
             else:
-                error("Tuning file wrong format! Tiling should have a factor and loop field.")          
+                err("Tuning file wrong format! Tiling should have a factor and loop field.")          
 
         debug('variants: %s'% (list_variants), name='TuningParser',level=4)
 
