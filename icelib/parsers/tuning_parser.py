@@ -136,7 +136,7 @@ class TuningParser:
             elif 'unroll' in i_ann:
                 if 'factor' in i_ann['unroll'] and 'loop' in i_ann['unroll']:  
                     l_unroll = TuningParser.parseIntRange(i_ann['unroll']['factor']) 
-                    list_variants.append(extra+l_unrol)
+                    list_variants.append(extra+l_unroll)
                 else:
                     err("Tuning file wrong format! Unroll should have a factor and loop field.")  
 

@@ -96,7 +96,7 @@ def run(argv):
                     if a_id in tf_map:
                         ann_map = tf_map[a_id]  
                         # Gen all variations of the ann tuning map
-                        tuning_space[a_id] = tp.getTuningCombinations(ann_map, False) 
+                        tuning_space[a_id] = tp.getTuningCombinations(ann_map, True) 
                         size_tuning_space = size_tuning_space + len(tuning_space[a_id]) 
 
         info("Tuning space generated. Size %d ." % size_tuning_space)
@@ -116,7 +116,7 @@ def run(argv):
             allcombs.append(v)
         allcombs = Combs.genCombinations(allcombs)
 
-        debug("Combs of annotations: %s " % allcombs )
+        debug("Combs of annotations: %s " % allcombs , name="ice_main", level=3)
         
         ##########
         # if tuning variable is not on just send the tuning file to the genCode.
@@ -147,7 +147,7 @@ def run(argv):
                 cur_map[k] = i_c[i_annot] 
                 i_annot = i_annot + 1
 
-            debug("Current map {}".format(cur_map), name='main', level=3)
+            debug("Current map {}".format(cur_map), name='ice_main', level=3)
 
             undoList = []
 

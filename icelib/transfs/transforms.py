@@ -37,56 +37,58 @@ class Transforms:
     # remove the keys as they are applied.
     # This is done to give precedence 
     # to altdesc over the others annotations.
-    def applyBlockTransfs(self, tuning_map, typefile, code_section):
-        keys_map = copy.deepcopy(tuning_map)
+    # Obs: keys_map is a list of dictionaries. Each dict is a transformation that can
+    # be of the same type. Example: [{'altdesc':'/path/to/file'}, {'stripmine': {'loop': 3, 'factor': 3}}, {'interchange': {'order': '1,3,0,2,4'}}] 
+    def applyBlockTransfs(self, keys_map, typefile, code_section):
         ret = code_section
-        while keys_map:
-            if Transforms.__transf_altdesc in keys_map:
-                val = keys_map[Transforms.__transf_altdesc]
+
+        for k in keys_map:
+            if Transforms.__transf_altdesc in k:
+                val = k[Transforms.__transf_altdesc]
                 ret = Transforms.applyAltdesc(ret, val) 
-                del keys_map[Transforms.__transf_altdesc]
-            elif Transforms.__transf_runtime in keys_map:
+            elif Transforms.__transf_runtime in k:
                 ret = Transforms.applyRuntime(ret, typefile)
-                del keys_map[Transforms.__transf_runtime]
-#	    elif Transforms.__loop_interchange in keys_map:
-#		ret = Transforms.applyInterchange(ret, typefile)
-#		del keys_map[Transforms.__loop_interchange]
             else:
                 break
+
         return ret
 
     # Parameters
     #   loop: is the tuple referring to the loop part of the code  
     #   code: the list of the tuple referring to the whole source code
-    #
-    def applyLoopTransfs(self, tuning_map, typefile, loop_idx, code, comb_ind, loop_transf_id):
+    #   keys_map: is a list of dictionaries. Each dict is a transformation that can
+    # be of the same type. Example: [{'altdesc':'/path/to/file'}, {'stripmine': {'loop': 3, 'factor': 3}}, {'interchange': {'order': '1,3,0,2,4'}}] 
+    def applyLoopTransfs(self, keys_map, typefile, loop_idx, code, comb_ind, loop_transf_id):
         debug("Started applyLoopTransfs\n " ) 
-	keys_map = copy.deepcopy(tuning_map)
         code_local = copy.deepcopy(code) 
 
-	while keys_map:
-           if Transforms.__loop_interchange in keys_map:
-               code_local = RoseUiuc.loopInterchange(keys_map, typefile, loop_idx, code_local, Transforms.__loop_interchange, comb_ind, loop_transf_id )
+        for k in keys_map:
+            if Transforms.__loop_interchange in k:
+                val = k[Transforms.__loop_interchange] 
+                code_local = RoseUiuc.loopInterchange(val, typefile, loop_idx, code_local, Transforms.__loop_interchange, comb_ind, loop_transf_id )
 
-           elif Transforms.__loop_unroll in keys_map:
-               code_local = RoseUiuc.loopUnroll(keys_map, typefile, loop_idx, code_local, Transforms.__loop_unroll, comb_ind, loop_transf_id)
-	   elif Transforms.__loop_stripmine in keys_map:
-	       code_local = RoseUiuc.loopStripMine(keys_map, typefile, loop_idx, code_local, Transforms.__loop_stripmine, comb_ind, loop_transf_id);
-	   elif Transforms.__loop_tiling in keys_map:
-               code_local = RoseUiuc.loopTiling(keys_map, typefile, loop_idx, code_local, Transforms.__loop_tiling, comb_ind, loop_transf_id)
-           else:
-               break
+            elif Transforms.__loop_unroll in k:
+                val = k[Transforms.__loop_unroll] 
+                code_local = RoseUiuc.loopUnroll(val, typefile, loop_idx, code_local, Transforms.__loop_unroll, comb_ind, loop_transf_id)
+            elif Transforms.__loop_stripmine in k:
+                val = k[Transforms.__loop_stripmine] 
+                code_local = RoseUiuc.loopStripMine(val, typefile, loop_idx, code_local, Transforms.__loop_stripmine, comb_ind, loop_transf_id);
+            elif Transforms.__loop_tiling in k:
+                val = k[Transforms.__loop_tiling] 
+                code_local = RoseUiuc.loopTiling(val, typefile, loop_idx, code_local, Transforms.__loop_tiling, comb_ind, loop_transf_id)
+            else:
+                break
 
-	   loop_transf_id = loop_transf_id + 1   
-           debug("[Transforms][applyLoopTransfs] while... %s" % (code_local) )
+            loop_transf_id = loop_transf_id + 1   
+            debug("[Transforms][applyLoopTransfs] while... %s" % (code_local) )
 
 
-	# This loop is over, then remove all 
+        # This loop is over, then remove all 
         # the keys and annotations from this loop tuple.
         code_local[loop_idx] = (code_local[loop_idx][0], code_local[loop_idx][1], False, None) 
 
-	return code_local
-	
+        return code_local
+    
     @staticmethod
     def applyAltdesc(code_section, val):
         debug("Started applyAltdesc\n %s " % (code_section)) 
