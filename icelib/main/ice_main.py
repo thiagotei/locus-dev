@@ -40,7 +40,7 @@ def run(argv):
 
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
-    info ("Checking folder \"%s\" " % g.srcdir)
+    info ("Checking folder \"%s\" " % g.srcdir, date=True)
 
     ## Read the tuning file ##
     tp = TuningParser(g.tfile)
@@ -181,6 +181,7 @@ def run(argv):
                     metric = getTiming(std, error)
 
                 resultMetrics.append(metric)
+                info(" Result metric {} .".format(metric),date=True)
 
             # Move the files changed to an original state
             if not g.outres:
@@ -244,7 +245,7 @@ def run(argv):
 
             GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres, 0)
 
-    info("### Terminating ICE ### " )
+    info("### Terminating ICE ### " , date=True)
 
 
 def unwindRename(nameOrig, nameTarget):

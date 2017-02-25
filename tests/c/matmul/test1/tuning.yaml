@@ -12,12 +12,12 @@ runcmd: ./mmc
 tuning: on
 
 matmul:
-   interchange:
+   - interchange:
       order: 0,3,2,1
         #   unroll:
         #   loop: 4
         # factor: 2..3
-   stripmine:
+   - stripmine:
       loop: 4
       factor: 3..5
 
