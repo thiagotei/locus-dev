@@ -215,6 +215,7 @@ def run(argv):
                     labels = [ str(s-1) for s in x ]
                     y = resultMetrics
                     width = 0.8
+                    plt.xticks(rotation=90)
                     plt.title('Results '+str(os.getpid()))
                     plt.ticklabel_format(axis='y',style='sci',useOffset=False)
                     plt.xlabel('Code Variations')

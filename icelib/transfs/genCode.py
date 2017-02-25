@@ -75,19 +75,20 @@ class GenCode:
                 loop_section, cur_code_line_no, is_ann, keys_ann = code
 
                 if is_ann and keys_ann.get("loop"):
-                    ann_loop_last_iter = True 
                     ann_id = keys_ann.get("loop")
 
                     debug(" --- Loop transformation --- %s " % ann_id, name='genCode', level=2)
 
                     # Priority to the tuning file than to the annotations key words
                     if tuningMap and ann_id in tuningMap:
+                        ann_loop_last_iter = True 
                         has_ann_loop = True
                         keys_map = tuningMap[ann_id]
                         debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), name='genCode', level=3)
                         
                         t = Transforms()
                         transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
+                    
                         break
 
                     # For now, Not using keywords on the annotation anymore
