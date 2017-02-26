@@ -37,7 +37,7 @@ class RoseUiuc(Tools):
     @staticmethod
     def loopStripMine(keys_map,type_file, loop_idx, code_local, key_to_stripmine, comb_ind, transf_id):
         
-        debug("[RoseUiuc] loopStripMine")
+#        debug("init ", name='RoseUiuc/loopStripMine', level=2)
 
         if keys_map and 'loop' in keys_map:
             loop = keys_map.get('loop')
@@ -49,6 +49,7 @@ class RoseUiuc(Tools):
         else:
             exit("[RoseUiuc] not found combination parameter on stripmine transformation.",1, True) 
 
+        debug(" loop {} factor {}".format(loop,factor), name='RoseUiuc/loopStripMine', level=2)
         debug(RoseUiuc.toolPath('loopStripMine'))
         return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_stripmine '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopStripMine'), key_to_stripmine, 'stripmine', comb_ind, transf_id)
 
@@ -58,7 +59,7 @@ class RoseUiuc(Tools):
     @staticmethod
     def loopTiling(keys_map,type_file, loop_idx, code_local, key_to_tiling, comb_ind, transf_id):
         
-        debug("[RoseUiuc] loopTiling")
+#        debug("init ", name='RoseUiuc/loopTiling', level=2)
 
         if keys_map and 'loop' in keys_map:
             loop = keys_map.get('loop')
@@ -70,6 +71,7 @@ class RoseUiuc(Tools):
         else:
             exit("[RoseUiuc] not found combination parameter on tiling transformation.",1, True) 
 
+        debug(" loop {} factor {}".format(loop,factor), name='RoseUiuc/loopTiling', level=2)
         debug(RoseUiuc.toolPath('loopTiling'))
         return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
 
@@ -79,13 +81,14 @@ class RoseUiuc(Tools):
     @staticmethod
     def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange, comb_ind, transf_id):
         
-        debug("[RoseUiuc] loopInterchange")
+#        debug("init ", name='RoseUiuc/loopInterchange', level=2)
 
         if keys_map and 'order' in keys_map:
             order = keys_map.get('order')
         else:
             exit("[RoseUiuc] not found loop parameter on interchange transformation.",1, True) 
 
+        debug(" order {}".format(order), name='RoseUiuc/loopInterchange', level=2)
         debug(RoseUiuc.toolPath('loopInterchange'))
         return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_interchange '+str(order), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange', comb_ind, transf_id)
           
@@ -95,7 +98,7 @@ class RoseUiuc(Tools):
     @staticmethod
     def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll, comb_ind, transf_id):
 
-        debug("[RoseUiuc] loopUnroll")
+#        debug("init ", name='RoseUiuc/loopUnroll', level=2)
 
         if keys_map and 'loop' in keys_map:
             loop = keys_map.get('loop')
@@ -107,8 +110,9 @@ class RoseUiuc(Tools):
         else:
             exit("[RoseUiuc] not found factor parameter on unroll transformation.",1, True) 
 
+        debug(" loop {} factor {}".format(loop,factor), name='RoseUiuc/loopUnroll', level=2)
         debug(RoseUiuc.toolPath('loopUnroll'))
-        return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_unroll '+str(factor)+' '+str(loop), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll', comb_ind, transf_id)
+        return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_unroll '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll', comb_ind, transf_id)
 
     @staticmethod
     def transform(type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name, comb_ind, transf_id):
