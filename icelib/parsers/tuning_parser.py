@@ -105,6 +105,95 @@ class TuningParser:
         return list_values
 
     def getTuningCombinations(self, ann_map, atLeastOnce=True):
+        #
+        # atLeastOnce defines if the combinations generated will
+        # have the permutations of 0 or more for each transformation or 
+        # 1 or more. 1 or more means that each transformations appear at least once
+        # in each map. atLeastOnce as True will generate less combinations than
+        # atLeastOnce as False.
+        #
+        if atLeastOnce:
+            extra = []
+        else:
+            extra = [None]
+
+        list_variants = []
+        list_final_maps = []
+        
+        debug("ann_map: {}".format(ann_map), name="TuningParser/genComb", level=5)
+
+        # go over the transformations and generate all variations possible for each case
+        for i_ann in ann_map:
+            
+            if 'runtime' in i_ann:
+                l_rt = extra+['']
+                list_variants.append(l_rt)
+
+            elif 'altdesc' in i_ann:
+                l_ad = glob.glob(i_ann['altdesc'])
+                list_variants.append(extra+l_ad)
+
+            elif 'unroll' in i_ann:
+                if 'factor' in i_ann['unroll'] and 'loop' in i_ann['unroll']:  
+                    l_unroll = TuningParser.parseIntRange(i_ann['unroll']['factor']) 
+                    list_variants.append(extra+l_unroll)
+                else:
+                    err("Tuning file wrong format! Unroll should have a factor and loop field.")  
+
+            elif 'interchange' in i_ann:
+                if 'order' in i_ann['interchange']:  
+                    list_variants.append(extra+[str(i_ann['interchange']['order'])])
+                else:
+                    err("Tuning file wrong format! Interchange should have a order field.") 
+
+            elif 'stripmine' in i_ann:
+                if 'factor' in i_ann['stripmine'] and 'loop' in i_ann['stripmine']:  
+                    l_stripmine = TuningParser.parseIntRange(i_ann['stripmine']['factor']) 
+                    list_variants.append(extra+l_stripmine )
+                else:
+                    err("Tuning file wrong format! StripMine should have a factor and loop field.")   
+
+            elif 'tiling' in i_ann:
+                if 'factor' in i_ann['tiling'] and 'loop' in i_ann['tiling']:  
+                    l_tiling = TuningParser.parseIntRange(i_ann['tiling']['factor']) 
+                    list_variants.append(extra+l_tiling )
+                else:
+                    err("Tuning file wrong format! Tiling should have a factor and loop field.")          
+
+        debug('variants: %s'% (list_variants), name='TuningParser',level=4)
+
+        # Gen all the combinations for the current ann_map
+        combs = Combs.genCombinations(list_variants)
+        debug('combs: %s'% (combs),name='TuningParser',level=4)
+
+        # Go over the combinations and generate new mappings
+        for i_comb in combs:
+            ann_map_new = []
+            for c, a in zip(i_comb,ann_map):
+                if c != None:  
+                    a_new = copy.deepcopy(a)
+                    if 'runtime' in a_new:
+                        a_new['runtime'] = None
+                    elif 'altdesc' in a_new:
+                        a_new['altdesc'] = c
+                    elif 'unroll' in a_new:
+                        a_new['unroll']['factor'] = c
+                    elif 'interchange' in a_new:
+                        a_new['interchange']['order'] = c 
+                    elif 'stripmine' in a_new:
+                        a_new['stripmine']['factor'] = c
+                    elif 'tiling' in a_new:
+                        a_new['tiling']['factor'] = c
+
+                    ann_map_new.append(a_new)  
+
+            # Save it to return
+            list_final_maps.append(ann_map_new)
+
+        return list_final_maps
+
+
+    def getTuningCombinationsOld(self, ann_map, atLeastOnce=True):
 #        list_annot_names = ['runtime', 'altdesc']
         
         #

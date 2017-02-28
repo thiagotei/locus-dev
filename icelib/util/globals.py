@@ -4,6 +4,7 @@
 '''
 
 import logging, sys, os, traceback
+from datetime import datetime
 
 ICE_NO_OPT = 0
 ICE_OPT_VECT = 1
@@ -162,16 +163,22 @@ def warn(msg='', name='', end = '\n', pre='', post=''):
     if Globals().logging:
         Globals().loggers['ICELog'].warning(msg)
 
-def info(msg='', end='\n', pre='', post='', logging=True):
+def info(msg='', end='\n', pre='', post='', logging=True, date=False):
+    if date:
+        pre = datetime.now().strftime('%Y-%m-%d %H:%M:%S') + " " + pre
+
     if Globals().verbose or Globals().debug:
         sys.stdout.write(pre + msg + post + end)
     
     if Globals().logging:
         Globals().loggers['ICELog'].info(msg)
 
-def debug(msg='', name='', obj=None, end='\n', pre='', post='', logging=True, level=5):
+def debug(msg='', name='', obj=None, end='\n', pre='', post='', logging=True, level=5, date=False):
 #    if not obj: name = ''
 #    else: name = obj.__class__.__name__
+    if date:
+        pre = datetime.now().strftime('%Y-%m-%d %H:%M:%S') + " " + pre
+
     if Globals().debug and level <= Globals().debug_level:
         if len(name) > 0:
             sys.stdout.write(pre + 'DEBUG [' + name + ']:' + str(msg) + post + end)

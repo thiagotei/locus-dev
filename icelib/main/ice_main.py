@@ -40,7 +40,7 @@ def run(argv):
 
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
-    info ("Checking folder \"%s\" " % g.srcdir)
+    info ("Checking folder \"%s\" " % g.srcdir, date=True)
 
     ## Read the tuning file ##
     tp = TuningParser(g.tfile)
@@ -96,11 +96,11 @@ def run(argv):
                     if a_id in tf_map:
                         ann_map = tf_map[a_id]  
                         # Gen all variations of the ann tuning map
-                        tuning_space[a_id] = tp.getTuningCombinations(ann_map) 
+                        tuning_space[a_id] = tp.getTuningCombinations(ann_map, True) 
                         size_tuning_space = size_tuning_space + len(tuning_space[a_id]) 
 
         info("Tuning space generated. Size %d ." % size_tuning_space)
-            # TODO run
+
         debug("Tuning Space: %s " % tuning_space, level=3)
 
         #
@@ -116,7 +116,7 @@ def run(argv):
             allcombs.append(v)
         allcombs = Combs.genCombinations(allcombs)
 
-        debug("Combs of annotations: %s " % allcombs )
+        debug("Combs of annotations: %s " % allcombs , name="ice_main", level=3)
         
         ##########
         # if tuning variable is not on just send the tuning file to the genCode.
@@ -147,7 +147,7 @@ def run(argv):
                 cur_map[k] = i_c[i_annot] 
                 i_annot = i_annot + 1
 
-            debug("Current map {}".format(cur_map), name='main', level=3)
+            debug("Current map {}".format(cur_map), name='ice_main', level=3)
 
             undoList = []
 
@@ -181,6 +181,7 @@ def run(argv):
                     metric = getTiming(std, error)
 
                 resultMetrics.append(metric)
+                info(" Result metric {} .".format(metric),date=True)
 
             # Move the files changed to an original state
             if not g.outres:
@@ -215,6 +216,7 @@ def run(argv):
                     labels = [ str(s-1) for s in x ]
                     y = resultMetrics
                     width = 0.8
+                    plt.xticks(rotation=90)
                     plt.title('Results '+str(os.getpid()))
                     plt.ticklabel_format(axis='y',style='sci',useOffset=False)
                     plt.xlabel('Code Variations')
@@ -243,7 +245,7 @@ def run(argv):
 
             GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres, 0)
 
-    info("### Terminating ICE ### " )
+    info("### Terminating ICE ### " , date=True)
 
 
 def unwindRename(nameOrig, nameTarget):
