@@ -50,13 +50,13 @@ class Globals:
             ### stdout.
             ### If Inplace and Suffix are passed, the Suffix is selected.
             ###
-            if 'inplace' in cmdoptions.keys():
+            if 'inplace' in cmdoptions.keys() and cmdoptions['inplace']:
                 self.inplace = cmdoptions['inplace']
                 self.outputmode = ICE_OUTPUT_MODE_INPLACE
             else:
                 self.inplace = False 
 
-            if 'suffix_iced_files' in cmdoptions.keys():
+            if 'suffix_iced_files' in cmdoptions.keys() and cmdoptions['suffix_iced_files'] != '':
                 self.suffixres = cmdoptions['suffix_iced_files']
                 self.outputmode = ICE_OUTPUT_MODE_FILESUFFIX
             else:
@@ -111,7 +111,6 @@ class Globals:
             # Enable debugging
             if 'ice_DEBUG' in os.environ.keys() and os.environ['ICE_DEBUG'] == '1' or \
                     'debug' in cmdoptions.keys() and cmdoptions['debug'] == True: 
-                print "Found debug"
                 self.debug = True
                 self.loggers['ICELog'].setLevel(logging.DEBUG)
                 if 'debug' in cmdoptions.keys():

@@ -42,6 +42,8 @@ def run(argv):
     info ("###    ICE - Illinois Coding Environment    ###")
     info ("Checking folder \"%s\" " % g.srcdir, date=True)
 
+    print "Output mode ", Globals().stringOutputMode()
+
     ## Read the tuning file ##
     tp = TuningParser(g.tfile)
     

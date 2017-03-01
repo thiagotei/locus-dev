@@ -84,7 +84,7 @@ class CmdLineParser:
         cmdoptions['logging'] = False
         cmdoptions['tuningfile'] = ''
         cmdoptions['inplace'] = False # if the results will be applied inplace. If selected all the outres, file_rese and suffix are supressed
-        cmdoptions['suffix_iced_files'] = '_ice' # spits the result in an file with the same name as origina plus a suffix. 
+        cmdoptions['suffix_iced_files'] = '' # spits the result in an file with the same name as origina plus a suffix. 
         cmdoptions['results'] = 0 # The number of tuning results to print
         cmdoptions['graph'] = False
         cmdoptions['tfunc'] = ''
