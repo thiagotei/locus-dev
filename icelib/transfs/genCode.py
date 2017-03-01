@@ -3,6 +3,7 @@
 @author: thiago
 '''
 
+import string
 
 from icelib.util.globals import *
 from icelib.transfs.transforms import Transforms
@@ -21,7 +22,7 @@ class GenCode:
     # Example of tuning_map received here with loop ids, matmul and matmulRepeat:
     # {'matmul': [{'stripmine': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}], 'matmulRepeat': [{'unroll': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}]}
     @staticmethod
-    def genCode(tuningMap, code_seq, srcfile, typefile, outres, comb_ind):
+    def genCode(tuningMap, code_seq, srcfilename, typefile, outputmode, comb_ind):
         debug("Start - comb ind {}".format(comb_ind), name='genCode', level=1, date=True)
         
         transf_block_code = []
@@ -112,20 +113,42 @@ class GenCode:
         final_code = [c[0] for c in transf_loop_code] 
 
         try:
-            if outres:
+            if outputmode == ICE_OUTPUT_MODE_STDOUT:
                 for i in final_code:
                     sys.stdout.write(i);
             elif has_ann_blk or has_ann_loop:
-                #file_path = str_transfile_dir+'/'+bkp_filename
-                file_path = srcfile+'.bkp'
 
-                # rename the original file to use the name for the generated ones.
-                os.rename(srcfile, file_path)
+                finalSrcFileName = 'undefined' 
 
-                undoRename = (srcfile, file_path)
+                if outputmode == ICE_OUTPUT_MODE_INPLACE: 
+
+                    finalSrcFileName = srcfilename
+
+                    #file_path = str_transfile_dir+'/'+bkp_filename
+                    file_path = finalSrcFileName+'.bkp'
+
+                    # rename the original file to use the name for the generated ones.
+                    os.rename(finalSrcFileName, file_path)
+
+                    undoRename = (finalSrcFileName, file_path)
+
+                elif outputmode == ICE_OUTPUT_MODE_FILESUFFIX:
+                    # This mode printsi out all the transformed files in new files 
+                    # with the specified suffix.
+
+                    # Break the string of filename in two by the last dot as separator.
+                    # uiuc.matmul.c will return ['uiuc.matmul','c']
+                    broke_str = string.rsplit(srcfilename,'.',1)
+                    if len(broke_str) == 2:
+                        finalSrcFileName = broke_str[0] + Globals().suffixinfo + "." + broke_str[1]  
+                    else:
+                        finalSrcFileName = finalSrcFileName + Globals().suffixinfo
+                    
+                else:
+                    err("Output mode incorrect - {} - !".format(Globals().stringOutputMode()), name='genCode')
 
                 # write the generated file
-                f = open(srcfile,'w')
+                f = open(finalSrcFileName,'w')
                 ann_pos = 0
                 for i in range(0, len(final_code)):
                     #debug("Final code " + str(i) )
@@ -137,7 +160,7 @@ class GenCode:
             exit(str(e),1, True)
 
         debug(" --- end printing out the optimzed file --- ", name='genCode', level=2)
-        debug("Finish comb ind {}. {}".format(comb_ind,(undoRename,)), name='genCode', level=1, date=True)
+        debug("Finish comb ind {}. output mode {}, undo list {}".format(comb_ind, Globals().stringOutputMode() ,(undoRename,)), name='genCode', level=1, date=True)
 
         return undoRename
  

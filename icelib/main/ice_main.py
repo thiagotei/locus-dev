@@ -127,7 +127,7 @@ def run(argv):
         # Otherwise, nothing is done.
 
         # Check if the goal is to only output the result. 
-        if tp.getPrebuildCmd() and not g.outres:
+        if tp.getPrebuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
             Commands.callCmd(tp.getPrebuildCmd())
              
         if (g.useExternalTimingFunc and  
@@ -157,15 +157,15 @@ def run(argv):
 
                 code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
-                res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres, comb_ind)
+                res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outputmode, comb_ind)
 
                 if res is not None:
                     undoList.append(res) 
                     
-            if tp.getBuildCmd() and not g.outres:
+            if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
                 Commands.callCmd(tp.getBuildCmd())
 
-            if tp.getRunCmd() and not g.outres:
+            if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
                 std, error = Commands.callCmd(tp.getRunCmd())
                 debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main", level=4)
 
@@ -184,7 +184,7 @@ def run(argv):
                 info(" Result metric {} .".format(metric),date=True)
 
             # Move the files changed to an original state
-            if not g.outres:
+            if g.outputmode != ICE_OUTPUT_MODE_STDOUT:
                 debug("undoList after each run: %s" % undoList, name="ice_main", level=3) 
                 for ud in undoList:
                     unwindRename(ud[1], ud[0])
@@ -224,7 +224,7 @@ def run(argv):
                     plt.xticks(x + width/2.0, labels)
                     bar = plt.bar(x, y, width)
 
-                    graph_filename = './results_graph_'+str(os.getpid())+'.png'
+                    graph_filename = './results_graph_'+Globals().suffixinfo+'.png'
                     plt.savefig(graph_filename, format="png" )
                     info("Generated graph is at "+graph_filename)
 
@@ -243,7 +243,7 @@ def run(argv):
 
             code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
-            GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres, 0)
+            GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outputmode, 0)
 
     info("### Terminating ICE ### " , date=True)
 
