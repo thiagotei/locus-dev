@@ -13,7 +13,12 @@ Description: ICE
 
 Usage: %s [-t <file>] [-s /path/to/dir] [-i] [-u <suffix to iced files>] [-d <level>] [-v] [-r <n>] [-g] [-f <>:<>] [-a <>] [srcfiles ...] 
 
-The results are by default printed on the stdout. They can be performed in place or in a new file with a given suffix.
+The code optimization are by default printed on the stdout. 
+They can be performed in place 
+or in a new file with a given suffix.
+To use auto-tuning the output mode must be in place or 
+in a new file with suffix (in the latter the compilation must be aware
+of the new file names).
 
 Options:
     -t, --tuningfile <file> 

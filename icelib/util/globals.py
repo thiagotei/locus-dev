@@ -32,7 +32,7 @@ class Globals:
             if 'suffix_info' in cmdoptions.keys():
                 self.suffixinfo = cmdoptions['suffix_info']
             else:
-                self.suffixinfo =  str(os.getpid())
+                self.suffixinfo = str(os.getpid())
 
             if 'src_dir' in cmdoptions.keys():
                 self.srcdir = cmdoptions['src_dir']
@@ -110,7 +110,7 @@ class Globals:
             
             # Enable debugging
             if 'ice_DEBUG' in os.environ.keys() and os.environ['ICE_DEBUG'] == '1' or \
-                    'debug' in cmdoptions.keys() and cmdoptions['debug'] == True: 
+                    'debug' in cmdoptions.keys() and cmdoptions['debug'] != False: 
                 self.debug = True
                 self.loggers['ICELog'].setLevel(logging.DEBUG)
                 if 'debug' in cmdoptions.keys():

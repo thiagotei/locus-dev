@@ -140,10 +140,12 @@ class GenCode:
                     # uiuc.matmul.c will return ['uiuc.matmul','c']
                     broke_str = string.rsplit(srcfilename,'.',1)
                     if len(broke_str) == 2:
-                        finalSrcFileName = broke_str[0] + Globals().suffixinfo + "." + broke_str[1]  
+                        finalSrcFileName = broke_str[0] + Globals().suffixres + "." + broke_str[1]  
                     else:
-                        finalSrcFileName = finalSrcFileName + Globals().suffixinfo
+                        finalSrcFileName = finalSrcFileName + Globals().suffixres
                     
+                    debug("Output mode suffix - file name will be {} with suffix - {} -.".format(finalSrcFileName, Globals().suffixres), name='genCode', level=2)
+
                 else:
                     err("Output mode incorrect - {} - !".format(Globals().stringOutputMode()), name='genCode')
 
