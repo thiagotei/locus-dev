@@ -41,8 +41,9 @@ def run(argv):
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
     info ("Checking folder \"%s\" " % g.srcdir, date=True)
+    info ("Output mode {} .".format(Globals().stringOutputMode()))
 
-    print "Output mode ", Globals().stringOutputMode()
+    debug("Suffix info {} . ".format(Globals().suffixinfo), level=1)
 
     ## Read the tuning file ##
     tp = TuningParser(g.tfile)

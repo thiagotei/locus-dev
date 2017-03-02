@@ -89,11 +89,11 @@ class CmdLineParser:
         cmdoptions['logging'] = False
         cmdoptions['tuningfile'] = ''
         cmdoptions['inplace'] = False # if the results will be applied inplace. If selected all the outres, file_rese and suffix are supressed
-        cmdoptions['suffix_iced_files'] = '' # spits the result in an file with the same name as origina plus a suffix. 
-        cmdoptions['results'] = 0 # The number of tuning results to print
+        cmdoptions['suffix_iced_files'] = False # spits the result in an file with the same name as origina plus a suffix. 
+        cmdoptions['results'] = False # The number of tuning results to print
         cmdoptions['graph'] = False
         cmdoptions['tfunc'] = ''
-        cmdoptions['suffix_info'] = '' # sufix to be used by ice to output stuff, i.e. graph name, log name.
+        cmdoptions['suffix_info'] = False # sufix to be used by ice to output stuff, i.e. graph name, log name.
 
         for opt, arg in opts:
             if opt in ('-s', '--srcdir'):
