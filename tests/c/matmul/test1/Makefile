@@ -7,11 +7,14 @@ CC = gcc
 # Make sure you use optimization - it can make a big business
 CFLAGS = -Wall -O2
 
-EXECS = mmc
+EXECS = mmc mmc_thiago
 
 all-redirect: $(EXECS)
 
 mmc: mmc.o dummy.o mysecond.o
+	$(CC) -o $@ $(CFLAGS) $^ 
+
+mmc_thiago: mmc_thiago.o dummy.o mysecond.o
 	$(CC) -o $@ $(CFLAGS) $^ 
 
 .c.o:

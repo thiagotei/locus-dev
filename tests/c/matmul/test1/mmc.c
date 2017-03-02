@@ -1,12 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define matSize 10 
+#define matSize 10
 #define maxTest 10
 
-/* Row-major order (Same as Fortran). */
+/* Column-major order (Same as Fortran). */
 //#define ind(i,j) (j)*matSize+i
-/* Column-makor order. */
+/* Row-makor order. */
 #define ind(i,j) (i)*matSize+j
 
 /* Statically allocate the matrices.  This can improve the compiler's
@@ -34,6 +34,26 @@ int main(int argc, char *argv[])
 
     tLoop = 1.0e10;
 #pragma @ICE loop=matmul
+    for (tests=0; tests<maxTest; tests++) {
+	tStart = mysecond();
+	for (i=0; i<matSize; i++)
+	    for (j=0; j<matSize; j++) {
+		sum = 0.0;
+		for (k=0; k<matSize; k++)
+		    sum += matA[ind(i,k)] * matB[ind(k,j)];
+		matC[ind(i,j)] = sum;
+	    }
+	tEnd = mysecond();
+	t = tEnd - tStart;
+	dummy(matA, matB, matC);
+	if (t < tLoop) tLoop = t;
+	if (matC[ind(0,0)] < 0) {
+	    fprintf(stderr, "Failed matC sign test\n");
+	}
+    }
+#pragma @ICE endloop
+
+#pragma @ICE loop=matmulRepeat
     for (tests=0; tests<maxTest; tests++) {
 	tStart = mysecond();
 	for (i=0; i<matSize; i++)
