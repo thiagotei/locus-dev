@@ -91,7 +91,7 @@ class Transforms:
     
     @staticmethod
     def applyAltdesc(code_section, val):
-        debug("Started applyAltdesc\n %s " % (code_section)) 
+        debug(" {} by\n->\n{}".format(val,code_section), name="applyAltdesc", level=4) 
         return Transforms.ReadAltDesc(val)
 
     @staticmethod
@@ -112,6 +112,7 @@ class Transforms:
             buf = open(f, 'r')
             ret = buf.read()
             buf.close()
+            debug("{}:\n->\n{}".format(f,ret), name="readAltdesc", level=4) 
         except Exception as e:
             exit(str(e), 1, True)
            

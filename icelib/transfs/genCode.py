@@ -161,7 +161,7 @@ class GenCode:
         except Exception, e:
             exit(str(e),1, True)
 
-        debug(" --- end printing out the optimzed file --- ", name='genCode', level=2)
+        debug(" --- end printing out the optmized file --- ", name='genCode', level=2)
         debug("Finish comb ind {}. output mode {}, undo list {}".format(comb_ind, Globals().stringOutputMode() ,(undoRename,)), name='genCode', level=1, date=True)
 
         return undoRename

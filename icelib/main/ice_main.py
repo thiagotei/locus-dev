@@ -178,7 +178,7 @@ def run(argv):
                     import imp
                     timing_module = imp.load_source("",g.externalTimingModulePath)
                     timing_func = getattr(timing_module, g.externalTimingFunc)
-                    metric = timing_func(std, err)   
+                    metric = timing_func(std, error)   
                 else:
                     # Default is to parse output of Unix time command. 
                     metric = getTiming(std, error)
@@ -232,7 +232,7 @@ def run(argv):
                     info("Generated graph is at "+graph_filename)
 
                 except Exception, e:
-                    warn("Could not perform graph generation! "+str(e),name='ice_main')
+                    warn("Could not generate graph! "+str(e),name='ice_main')
 
         #
         #
@@ -269,10 +269,13 @@ def returnAllAnnots(code_seq):
     return ann_ids
 
 def getTiming(std, error):
-    m = re.split('\s*', error)
-    result = 'N/A' 
-    if m and len(m) >= 3:
-       result = float(m[2]) 
+    try:
+        m = re.split('\s*', error)
+        result = 'N/A' 
+        if m and len(m) >= 3:
+           result = float(m[2]) 
+    except Exception, e:
+        err(e, name="ice_main/getTiming")
 
     return result
 
@@ -294,6 +297,8 @@ def module_exists(pathname):
     except ImportError, e:
         err(e, name="ice_main/module_exists")
         return False
+    except Exception, e:
+        err(e, name="ice_main/module_exists")
     else:
         return True
 
@@ -305,6 +310,8 @@ def function_exists(pathname, func_name):
     except AttributeError, e:
         err(e, name="ice_main/function_exists")
         return False
+    except Exception, e:
+        err(e, name="ice_main/module_exists")
     else:
         return True
 
