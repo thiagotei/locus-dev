@@ -92,8 +92,8 @@ def run(argv):
 
             for a_id in ann_ids:
                 if a_id in tuning_space:
-                    sys.stderr.write("\x1B[00;31m" + "ERROR: loop/block %s duplicated " % a_id)
-                    sys.exit(1)
+                    err("loop/block {} duplicated.".format(a_id),name="ice_main")
+                    #sys.stderr.write("\x1B[00;31m" + "ERROR: loop/block %s duplicated \n" % a_id)
                 else:
                     tf_map = tp.getTuningMap()
                     if a_id in tf_map:
