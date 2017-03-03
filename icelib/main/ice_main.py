@@ -43,7 +43,7 @@ def run(argv):
     info ("Checking folder \"%s\" " % g.srcdir, date=True)
     info ("Output mode {} .".format(Globals().stringOutputMode()))
 
-    debug("Suffix info {} . ".format(Globals().suffixinfo), level=1)
+    info ("Suffix info {} . ".format(Globals().suffixinfo))
 
     ## Read the tuning file ##
     tp = TuningParser(g.tfile)
@@ -187,7 +187,7 @@ def run(argv):
                 info(" Result metric {} .".format(metric),date=True)
 
             # Move the files changed to an original state
-            if g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+            if g.outputmode == ICE_OUTPUT_MODE_INPLACE:
                 debug("undoList after each run: %s" % undoList, name="ice_main", level=3) 
                 for ud in undoList:
                     unwindRename(ud[1], ud[0])

@@ -59,7 +59,7 @@ class Transforms:
     #   keys_map: is a list of dictionaries. Each dict is a transformation that can
     # be of the same type. Example: [{'altdesc':'/path/to/file'}, {'stripmine': {'loop': 3, 'factor': 3}}, {'interchange': {'order': '1,3,0,2,4'}}] 
     def applyLoopTransfs(self, keys_map, typefile, loop_idx, code, comb_ind, loop_transf_id):
-        debug("Started applyLoopTransfs\n " ) 
+        debug("Started", name="Transforms/applyLoopTransfs", level=1) 
         code_local = copy.deepcopy(code) 
 
         for k in keys_map:
@@ -70,24 +70,22 @@ class Transforms:
             elif Transforms.__loop_unroll in k:
                 val = k[Transforms.__loop_unroll] 
                 code_local = RoseUiuc.loopUnroll(val, typefile, loop_idx, code_local, Transforms.__loop_unroll, comb_ind, loop_transf_id)
+
             elif Transforms.__loop_stripmine in k:
                 val = k[Transforms.__loop_stripmine] 
                 code_local = RoseUiuc.loopStripMine(val, typefile, loop_idx, code_local, Transforms.__loop_stripmine, comb_ind, loop_transf_id);
             elif Transforms.__loop_tiling in k:
                 val = k[Transforms.__loop_tiling] 
                 code_local = RoseUiuc.loopTiling(val, typefile, loop_idx, code_local, Transforms.__loop_tiling, comb_ind, loop_transf_id)
+
             else:
-                break
+                debug("found key - {} - not for loop".format(k), name="Transforms/applyLoopTransfs", level=3)
+                #break
 
+            debug("loop index {} while...\n->\n{}".format(loop_transf_id,code_local), name="Transforms/applyLoopTransfs", level=5)
             loop_transf_id = loop_transf_id + 1   
-            debug("[Transforms][applyLoopTransfs] while... %s" % (code_local) )
 
-
-        # This loop is over, then remove all 
-        # the keys and annotations from this loop tuple.
-        code_local[loop_idx] = (code_local[loop_idx][0], code_local[loop_idx][1], False, None) 
-
-        return code_local
+        return code_local, loop_transf_id
     
     @staticmethod
     def applyAltdesc(code_section, val):

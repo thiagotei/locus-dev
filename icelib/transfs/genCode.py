@@ -67,7 +67,14 @@ class GenCode:
         transf_loop_id = 0
 
         # Apply loop transformations 
-        # TODO check this loop and see if it works with multiple annotated loops in the same file!!! Why there is a break? why the external loop check? I think this is beacause I was planning to apply multiple loop trasnformations in the same loop, but this is carried out by the applyLoopTransfs. Why there is break after the transf?.
+        # The following loop is complicated because it needs to deal with n transfromations in m different code regions.
+        # The file are modified in all these transformations, however the structure should remain the same. That is
+        # why for every set of transformations in ith section and re-reads it, and parse it again. But the annotations should all
+        # be left in the same order.
+        # Loops that already finished their optimizations
+        # Avoiding redoing 
+        last_loop_code_opt = -1
+
         check = True 
         while check:
             # go through the code sections and transform the LOOP annotated regions 
@@ -75,10 +82,15 @@ class GenCode:
             for idx, code in enumerate(transf_loop_code):
                 loop_section, cur_code_line_no, is_ann, keys_ann = code
 
-                if is_ann and keys_ann.get("loop"):
+                debug("comb {} {} idx {}".format(comb_ind, transf_loop_id, idx),name='genCode', level=3)
+                debug("->\n{}".format(code),name='genCode', level=5)
+
+                if idx > last_loop_code_opt and \
+                    is_ann and \
+                    keys_ann.get("loop"):
                     ann_id = keys_ann.get("loop")
 
-                    debug(" --- Loop transformation --- %s " % ann_id, name='genCode', level=2)
+                    debug(" --- Loop transformation --- {}  comb {} {}".format(ann_id, comb_ind, transf_loop_id), name='genCode', level=2)
 
                     # Priority to the tuning file than to the annotations key words
                     if tuningMap and ann_id in tuningMap:
@@ -88,14 +100,15 @@ class GenCode:
                         debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), name='genCode', level=3)
                         
                         t = Transforms()
-                        transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
+                        transf_loop_code, transf_loop_id = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
+                        last_loop_code_opt = idx
                     
                         break
 
                     # For now, Not using keywords on the annotation anymore
                     #else:
                     #    keys_map = keys_ann
-            
+                    #
             if not ann_loop_last_iter:
                 check = False
     
