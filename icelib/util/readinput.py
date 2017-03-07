@@ -27,7 +27,7 @@ class ReadInput:
             srccode = f.read()
             f.close()
         except:
-            sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
+            sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s\n" % srcfile)
             sys.exit(1)
 
         debug("[ReadInput][parseSourceFile] finished reading source file : " + srcfile + " --- ")
@@ -66,7 +66,7 @@ class ReadInput:
             srccode = f.read()
             f.close()
         except:
-            sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s " % srcfile)
+            sys.stderr.write("\x1B[00;31m" + "ERROR: could not open and read the file %s \n" % srcfile)
             sys.exit(1)
 
         debug("[ReadInput][parseTransfFile] finished reading transformed file : " + srcfile + " --- ")
