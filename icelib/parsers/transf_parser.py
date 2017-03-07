@@ -18,8 +18,8 @@ class TransfParser:
     __annot_transf_begin_c = r''+__annot_transf+'[ \t\w,.]*\n'
     __annot_transf_end_c = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'
 
-    __annot_transf_begin_f = r'^[ \t]*$![ \t]+'+__annot_transf+'[ \t\w,.]*\n'
-    __annot_transf_end_f = r'^[ \t]*![ \t]+'+__annot_transf_end+'[ \t]*\n'
+    __annot_transf_begin_f = r'\$[ \t]+'+__annot_transf+'[ \t\w,.]*'
+    __annot_transf_end_f = r''+__annot_transf_end+'[ \t]*'
 
    
     __annot_mod_block = 'block=\w+'
@@ -27,18 +27,18 @@ class TransfParser:
     __annot_mod_loop = 'loop=\w+'
     __annot_mod_endloop = 'endloop'
     __annot_mod_keys = '\w+=[\w./*]+'
-    __annot_begin_f = r'('+__annot_base_f+'('\
-    +'@ICE[ \t]*('\
+    __annot_begin_f = r''+__annot_base_f+'(('\
+    +'@ICE[ \t]+('\
     +__annot_mod_block+'|'\
     +__annot_mod_endblock+'|'\
     +__annot_mod_loop+'|'\
-    +__annot_mod_endloop+')('\
-    +__annot_mod_keys+'| |\t)*\n)|'\
+    +__annot_mod_endloop+')[ \t]*([ \t]+'\
+    +__annot_mod_keys+')*)|'\
     +__annot_transf_begin_f+'|'\
-    +__annot_transf_end_f+')'
+    +__annot_transf_end_f+')\n'
 
     __annot_begin_c = r'('+__annot_base_c+'('\
-    +'@ICE[ \t]*('\
+    +'@ICE[ \t]+('\
     +__annot_mod_block+'|'\
     +__annot_mod_endblock+'|'\
     +__annot_mod_loop+'|'\
@@ -74,13 +74,16 @@ class TransfParser:
     def parse(code, typefile, line_no=1):
         code_seq = []
         
+        FOUND_NOTHING = 0
         FOUND_TRANSF_BLOCK = 1  
         FOUND_TRANSF_ENDBLOCK = 2
         FOUND_BLOCK = 3
         FOUND_ENDBLOCK = 4
         FOUND_LOOP = 5
         FOUND_ENDLOOP = 6
-
+        
+        last_ann_found =  FOUND_NOTHING
+    
         while True:
             if typefile == ICE_CODEFILE_C:
                 match_obj = TransfParser.__annot_begin_c_re.search(code)
