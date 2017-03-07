@@ -1,8 +1,8 @@
 ---
 tuning: on
 buildcmd: rm -f a.out; g++ main.cpp
-runcmd: time ./a.out
+runcmd: time -p ./a.out
 Loop:
   #runtime:
-  altdesc: ./*.txt
+    - altdesc: ./*.opt
 ...

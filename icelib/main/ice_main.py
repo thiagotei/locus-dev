@@ -41,6 +41,9 @@ def run(argv):
     ## show values ##
     info ("###    ICE - Illinois Coding Environment    ###")
     info ("Checking folder \"%s\" " % g.srcdir, date=True)
+    info ("Output mode {} .".format(Globals().stringOutputMode()))
+
+    info ("Suffix info {} . ".format(Globals().suffixinfo))
 
     ## Read the tuning file ##
     tp = TuningParser(g.tfile)
@@ -89,8 +92,8 @@ def run(argv):
 
             for a_id in ann_ids:
                 if a_id in tuning_space:
-                    sys.stderr.write("\x1B[00;31m" + "ERROR: loop/block %s duplicated " % a_id)
-                    sys.exit(1)
+                    err("loop/block {} duplicated.".format(a_id),name="ice_main")
+                    #sys.stderr.write("\x1B[00;31m" + "ERROR: loop/block %s duplicated \n" % a_id)
                 else:
                     tf_map = tp.getTuningMap()
                     if a_id in tf_map:
@@ -127,7 +130,7 @@ def run(argv):
         # Otherwise, nothing is done.
 
         # Check if the goal is to only output the result. 
-        if tp.getPrebuildCmd() and not g.outres:
+        if tp.getPrebuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
             Commands.callCmd(tp.getPrebuildCmd())
              
         if (g.useExternalTimingFunc and  
@@ -157,15 +160,15 @@ def run(argv):
 
                 code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
-                res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outres, comb_ind)
+                res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outputmode, comb_ind)
 
                 if res is not None:
                     undoList.append(res) 
                     
-            if tp.getBuildCmd() and not g.outres:
+            if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
                 Commands.callCmd(tp.getBuildCmd())
 
-            if tp.getRunCmd() and not g.outres:
+            if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
                 std, error = Commands.callCmd(tp.getRunCmd())
                 debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main", level=4)
 
@@ -175,7 +178,7 @@ def run(argv):
                     import imp
                     timing_module = imp.load_source("",g.externalTimingModulePath)
                     timing_func = getattr(timing_module, g.externalTimingFunc)
-                    metric = timing_func(std, err)   
+                    metric = timing_func(std, error)   
                 else:
                     # Default is to parse output of Unix time command. 
                     metric = getTiming(std, error)
@@ -184,7 +187,7 @@ def run(argv):
                 info(" Result metric {} .".format(metric),date=True)
 
             # Move the files changed to an original state
-            if not g.outres:
+            if g.outputmode == ICE_OUTPUT_MODE_INPLACE:
                 debug("undoList after each run: %s" % undoList, name="ice_main", level=3) 
                 for ud in undoList:
                     unwindRename(ud[1], ud[0])
@@ -224,12 +227,12 @@ def run(argv):
                     plt.xticks(x + width/2.0, labels)
                     bar = plt.bar(x, y, width)
 
-                    graph_filename = './results_graph_'+str(os.getpid())+'.png'
+                    graph_filename = './results_graph_'+Globals().suffixinfo+'.png'
                     plt.savefig(graph_filename, format="png" )
                     info("Generated graph is at "+graph_filename)
 
                 except Exception, e:
-                    warn("Could not perform graph generation! "+str(e),name='ice_main')
+                    warn("Could not generate graph! "+str(e),name='ice_main')
 
         #
         #
@@ -243,7 +246,7 @@ def run(argv):
 
             code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
-            GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outres, 0)
+            GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outputmode, 0)
 
     info("### Terminating ICE ### " , date=True)
 
@@ -266,10 +269,13 @@ def returnAllAnnots(code_seq):
     return ann_ids
 
 def getTiming(std, error):
-    m = re.split('\s*', error)
-    result = 'N/A' 
-    if m and len(m) >= 3:
-       result = float(m[2]) 
+    try:
+        m = re.split('\s*', error)
+        result = 'N/A' 
+        if m and len(m) >= 3:
+           result = float(m[2]) 
+    except Exception, e:
+        err(e, name="ice_main/getTiming")
 
     return result
 
@@ -291,6 +297,8 @@ def module_exists(pathname):
     except ImportError, e:
         err(e, name="ice_main/module_exists")
         return False
+    except Exception, e:
+        err(e, name="ice_main/module_exists")
     else:
         return True
 
@@ -302,6 +310,8 @@ def function_exists(pathname, func_name):
     except AttributeError, e:
         err(e, name="ice_main/function_exists")
         return False
+    except Exception, e:
+        err(e, name="ice_main/module_exists")
     else:
         return True
 

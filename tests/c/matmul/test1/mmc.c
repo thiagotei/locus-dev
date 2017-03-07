@@ -1,12 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define matSize 10 
+#define matSize 10
 #define maxTest 10
 
-/* Row-major order (Same as Fortran). */
+/* Column-major order (Same as Fortran). */
 //#define ind(i,j) (j)*matSize+i
-/* Column-makor order. */
+/* Row-makor order. */
 #define ind(i,j) (i)*matSize+j
 
 /* Statically allocate the matrices.  This can improve the compiler's
@@ -19,7 +19,7 @@ void dummy(double *a, double *b, double *c);
 
 int main(int argc, char *argv[])
 {
-    double sum, tStart, tEnd, tLoop, rate, t;
+    double tStart, tEnd, tLoop, rate, t;
     int    i, j, k, tests;
 
     /* Initialize the matrics */
@@ -38,10 +38,27 @@ int main(int argc, char *argv[])
 	tStart = mysecond();
 	for (i=0; i<matSize; i++)
 	    for (j=0; j<matSize; j++) {
-		sum = 0.0;
 		for (k=0; k<matSize; k++)
-		    sum += matA[ind(i,k)] * matB[ind(k,j)];
-		matC[ind(i,j)] = sum;
+		    matC[ind(i,j)]+= matA[ind(i,k)] * matB[ind(k,j)];
+	    }
+	tEnd = mysecond();
+	t = tEnd - tStart;
+	dummy(matA, matB, matC);
+	if (t < tLoop) tLoop = t;
+	if (matC[ind(0,0)] < 0) {
+	    fprintf(stderr, "Failed matC sign test\n");
+	}
+    }
+#pragma @ICE endloop
+        
+    int    i2, j2, k2, tests2;
+#pragma @ICE loop=matmulRepeat
+    for (tests2=0; tests2<maxTest; tests2++) {
+	tStart = mysecond();
+	for (i2=0; i2<matSize; i2++)
+	    for (j2=0; j2<matSize; j2++) {
+		for (k2=0; k2<matSize; k2++)
+		    matC[ind(i2,j2)] += matA[ind(i2,k2)] * matB[ind(k2,j2)];
 	    }
 	tEnd = mysecond();
 	t = tEnd - tStart;

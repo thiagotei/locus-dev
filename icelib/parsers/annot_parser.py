@@ -128,7 +128,7 @@ class AnnotParser:
          #       debug("Found a key annotation")
          #       ann_found = FOUND_KEY
             else:
-                sys.stderr.write("[AnnotParser] ERROR! Did not found any annotation!\n")
+                sys.stderr.write("[AnnotParser] ERROR! Did not find any annotation!\n")
                 sys.stderr.flush()
                 sys.exit(1)
 

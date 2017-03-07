@@ -3,6 +3,7 @@
 @author: thiago
 '''
 
+import string
 
 from icelib.util.globals import *
 from icelib.transfs.transforms import Transforms
@@ -21,7 +22,7 @@ class GenCode:
     # Example of tuning_map received here with loop ids, matmul and matmulRepeat:
     # {'matmul': [{'stripmine': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}], 'matmulRepeat': [{'unroll': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}]}
     @staticmethod
-    def genCode(tuningMap, code_seq, srcfile, typefile, outres, comb_ind):
+    def genCode(tuningMap, code_seq, srcfilename, typefile, outputmode, comb_ind):
         debug("Start - comb ind {}".format(comb_ind), name='genCode', level=1, date=True)
         
         transf_block_code = []
@@ -66,7 +67,14 @@ class GenCode:
         transf_loop_id = 0
 
         # Apply loop transformations 
-        # TODO check this loop and see if it works with multiple annotated loops in the same file!!! Why there is a break? why the external loop check? I think this is beacause I was planning to apply multiple loop trasnformations in the same loop, but this is carried out by the applyLoopTransfs. Why there is break after the transf?.
+        # The following loop is complicated because it needs to deal with n transfromations in m different code regions.
+        # The file are modified in all these transformations, however the structure should remain the same. That is
+        # why for every set of transformations in ith section and re-reads it, and parse it again. But the annotations should all
+        # be left in the same order.
+        # Loops that already finished their optimizations
+        # Avoiding redoing 
+        last_loop_code_opt = -1
+
         check = True 
         while check:
             # go through the code sections and transform the LOOP annotated regions 
@@ -74,10 +82,15 @@ class GenCode:
             for idx, code in enumerate(transf_loop_code):
                 loop_section, cur_code_line_no, is_ann, keys_ann = code
 
-                if is_ann and keys_ann.get("loop"):
+                debug("comb {} {} idx {}".format(comb_ind, transf_loop_id, idx),name='genCode', level=3)
+                debug("->\n{}".format(code),name='genCode', level=5)
+
+                if idx > last_loop_code_opt and \
+                    is_ann and \
+                    keys_ann.get("loop"):
                     ann_id = keys_ann.get("loop")
 
-                    debug(" --- Loop transformation --- %s " % ann_id, name='genCode', level=2)
+                    debug(" --- Loop transformation --- {}  comb {} {}".format(ann_id, comb_ind, transf_loop_id), name='genCode', level=2)
 
                     # Priority to the tuning file than to the annotations key words
                     if tuningMap and ann_id in tuningMap:
@@ -87,14 +100,15 @@ class GenCode:
                         debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), name='genCode', level=3)
                         
                         t = Transforms()
-                        transf_loop_code = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
+                        transf_loop_code, transf_loop_id = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
+                        last_loop_code_opt = idx
                     
                         break
 
                     # For now, Not using keywords on the annotation anymore
                     #else:
                     #    keys_map = keys_ann
-            
+                    #
             if not ann_loop_last_iter:
                 check = False
     
@@ -112,20 +126,44 @@ class GenCode:
         final_code = [c[0] for c in transf_loop_code] 
 
         try:
-            if outres:
+            if outputmode == ICE_OUTPUT_MODE_STDOUT:
                 for i in final_code:
                     sys.stdout.write(i);
             elif has_ann_blk or has_ann_loop:
-                #file_path = str_transfile_dir+'/'+bkp_filename
-                file_path = srcfile+'.bkp'
 
-                # rename the original file to use the name for the generated ones.
-                os.rename(srcfile, file_path)
+                finalSrcFileName = 'undefined' 
 
-                undoRename = (srcfile, file_path)
+                if outputmode == ICE_OUTPUT_MODE_INPLACE: 
+
+                    finalSrcFileName = srcfilename
+
+                    #file_path = str_transfile_dir+'/'+bkp_filename
+                    file_path = finalSrcFileName+'.bkp'
+
+                    # rename the original file to use the name for the generated ones.
+                    os.rename(finalSrcFileName, file_path)
+
+                    undoRename = (finalSrcFileName, file_path)
+
+                elif outputmode == ICE_OUTPUT_MODE_FILESUFFIX:
+                    # This mode printsi out all the transformed files in new files 
+                    # with the specified suffix.
+
+                    # Break the string of filename in two by the last dot as separator.
+                    # uiuc.matmul.c will return ['uiuc.matmul','c']
+                    broke_str = string.rsplit(srcfilename,'.',1)
+                    if len(broke_str) == 2:
+                        finalSrcFileName = broke_str[0] + Globals().suffixres + "." + broke_str[1]  
+                    else:
+                        finalSrcFileName = finalSrcFileName + Globals().suffixres
+                    
+                    debug("Output mode suffix - file name will be {} with suffix - {} -.".format(finalSrcFileName, Globals().suffixres), name='genCode', level=2)
+
+                else:
+                    err("Output mode incorrect - {} - !".format(Globals().stringOutputMode()), name='genCode')
 
                 # write the generated file
-                f = open(srcfile,'w')
+                f = open(finalSrcFileName,'w')
                 ann_pos = 0
                 for i in range(0, len(final_code)):
                     #debug("Final code " + str(i) )
@@ -136,8 +174,8 @@ class GenCode:
         except Exception, e:
             exit(str(e),1, True)
 
-        debug(" --- end printing out the optimzed file --- ", name='genCode', level=2)
-        debug("Finish comb ind {}. {}".format(comb_ind,(undoRename,)), name='genCode', level=1, date=True)
+        debug(" --- end printing out the optmized file --- ", name='genCode', level=2)
+        debug("Finish comb ind {}. output mode {}, undo list {}".format(comb_ind, Globals().stringOutputMode() ,(undoRename,)), name='genCode', level=1, date=True)
 
         return undoRename
  

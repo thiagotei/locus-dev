@@ -16,7 +16,7 @@ class RoseUiuc(Tools):
     """
   
     __file_dir = "." 
-    __tmp_file_name = "tmp_rose_output"
+    __tmp_file_name = "tmp"
     __tmp_file_extension_f = "f90"
     __tmp_file_extension_c = "c"
     __tool_dir = "../tools/rose"
@@ -116,22 +116,23 @@ class RoseUiuc(Tools):
 
     @staticmethod
     def transform(type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name, comb_ind, transf_id):
-        debug(" start", name="RoseUiuc/transform", level=1)
+        debug("start comb {} {}".format(comb_ind, transf_id), name="RoseUiuc/transform", level=1)
 
         # change the loop section 
         loop, cur_code_line_no, is_ann, keys_ann = code_local[loop_idx]
         code_local[loop_idx] = (RoseUiuc.applyLoopAnnot(loop, type_file, annot_to_add), cur_code_line_no, is_ann, keys_ann)
 
-        l = [item[0] for item in code_local]
+        #l = [item[0] for item in code_local]
 
-        file_name = RoseUiuc.__tmp_file_name+'-'+tmp_file_name+'-comb-'+str(comb_ind)+'-'+str(transf_id)
+        file_name = RoseUiuc.__tmp_file_name+'-'+Globals().suffixinfo+'-comb-'+str(comb_ind)+'-'+str(transf_id)+'-'+tmp_file_name
 
         if type_file == ICE_CODEFILE_C:
             file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_c 
         elif type_file == ICE_CODEFILE_F:
             file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_f     
 
-        RoseUiuc.printCodeWithLoopAnnot(l, RoseUiuc.__file_dir+'/'+file_name)
+        #RoseUiuc.printCodeWithLoopAnnot(l, RoseUiuc.__file_dir+'/'+file_name)
+        RoseUiuc.printCodeWithLoopAnnot(code_local, loop_idx, type_file, RoseUiuc.__file_dir+'/'+file_name)
 
         # run the loop interchange
         std, error = Commands.callCmd(binary_path+' '+RoseUiuc.__file_dir+'/'+file_name  )
@@ -144,8 +145,13 @@ class RoseUiuc(Tools):
         # read it back and parse  it again in sechtions
         ret = ReadInput.parseTransfFile(RoseUiuc.__file_dir+'/rose_'+file_name, type_file)
 
+        if len(ret) != len(code_local): 
+            err("comb {} {} - The parsed code resulting from the transformation has wrong length: {}, should be {}.".format(comb_ind, transf_id, len(ret), len(code_local)), name="RoseUiuc/transform")
+
         # remove the two temporary files, unless it is debug mode
-        if Globals().debug and Globals().debug_level < 3:
+        if not Globals().debug or \
+            Globals().debug and Globals().debug_level < 3:
+
             debug("Removing tmp files", name='RoseUiuc', level=1)
             try:
                # remove the tmp file input for rose
@@ -162,14 +168,49 @@ class RoseUiuc(Tools):
         # on the same loop, see the same keys.
         ret[loop_idx] = (ret[loop_idx][0], ret[loop_idx][1], ret[loop_idx][2] , keys_ann)
 
-        debug("[RoseUiuc/transform] return %s" % (ret), level=5)
+        debug("return {}".format(ret), name="RoseUiuc/transform", level=5)
         debug(" end", name="RoseUiuc/transform", level=1)
         
         return ret
 
     @staticmethod
-    def printCodeWithLoopAnnot(code, filename):
-        debug("Started printing code with Loop annot: %s \n%s\n" % (filename,code))
+    def printCodeWithLoopAnnot(code_seq, loop_idx, type_file, filename):
+        debug("Init {}\n{}\n".format(filename,code_seq), name="RoseUiuc/printCodeWithLoopAnnot", level=5)
+
+        code = []
+        # Make sure that the ICE annotations on the other code parts do not get messed up.
+        for idx, c in enumerate(code_seq):
+            # TODO remove print idx," ", c 
+            if idx == loop_idx:
+                code.append(c[0])  
+            else:
+                orig_code, cur_code_line_no, is_ann, keys_ann = c
+                if is_ann:
+                    annot_id = '' # annot_id has loop=id or block=id 
+                    end_annot = ''
+
+                    if 'loop' in keys_ann:
+                        annot_id = 'loop='+keys_ann['loop'] 
+                        end_annot = 'endloop'
+                    elif 'block' in keys_ann: 
+                        annot_id = 'block='+keys_ann['block'] 
+                        end_annot = 'endblock'
+
+                    if type_file == ICE_CODEFILE_F:
+                        pre_code = '! @ICE '+annot_id+'\n' 
+                        post_code = '! @ICE '+end_annot+'\n' 
+                    elif type_file == ICE_CODEFILE_C:
+                        pre_code = '#pragma @ICE '+annot_id+'\n'  
+                        post_code = '#pragma @ICE '+end_annot+'\n'
+                    else:
+                        err("Error type file not identified", name="RoseUiuc/printCodeWithLoopAnnot")
+
+                    newcode = pre_code+orig_code+post_code
+                    code.append(newcode) 
+                else:
+                    code.append(orig_code)
+
+        debug("code reconstruction:\n->\n{}".format(code), name="RoseUiuc/printCodeWithLoopAnnot", level=5)
 
         try:
            f = open(filename, 'w')
@@ -181,12 +222,12 @@ class RoseUiuc(Tools):
         except Exception, e:
            exit("printCodeWithLoopAnnot "+ str(e),1, True)
 
-        debug("End printCodeWithLoopAnnot\n")
+        debug("End",  name="printCodeWithLoopAnnot", level=5)
 
 
     @staticmethod
     def applyLoopAnnot(code_section, typefile, val):
-        debug("Started applyLoopAnnot\n %s " % (code_section))
+        debug("Init\n %s " % (code_section),name="applyLoopAnnot", level=5 )
 
         new_code = ""
         if typefile == ICE_CODEFILE_F:
