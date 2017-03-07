@@ -7,9 +7,9 @@ prebuildcmd:
 buildcmd: make realclean;  make 
 
 #Command call for each test
-runcmd: ./mmc 
+runcmd: ./mm_thiago 
 
-tuning: off
+tuning: on
 
 matmul_former:
     - interchange:

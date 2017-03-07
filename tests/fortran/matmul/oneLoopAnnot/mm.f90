@@ -27,11 +27,9 @@
          tStart = mysecond()
          do i=1,matSize
             do j=1,matSize
-               sum = 0.0
                do k=1,matSize
-                  sum = sum + matA(i,k)*matB(k,j)
+                  matC(i,j) = matC(i,j) + matA(i,k)*matB(k,j)
                enddo
-               matC(i,j) = sum
             enddo
          enddo
          tEnd = mysecond()

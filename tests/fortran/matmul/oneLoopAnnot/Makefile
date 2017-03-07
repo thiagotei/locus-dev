@@ -9,11 +9,14 @@ FC = gfortran
 CFLAGS = -Wall -O2
 FFLAGS = -Wall -O2
 
-EXECS = mm
+EXECS = mm mm_thiago
 
 all-redirect: $(EXECS)
 
 mm: mm.o dummyf.o mysecond.o
+	$(FC) -o $@ $(FFLAGS) $^ 
+
+mm_thiago: mm_thiago.o dummyf.o mysecond.o
 	$(FC) -o $@ $(FFLAGS) $^ 
 
 mmc: mmc.o dummy.o mysecond.o
@@ -23,7 +26,9 @@ mmc: mmc.o dummy.o mysecond.o
 	$(CC) -c $(CFLAGS) $<
 .f.o:
 	$(FC) -c $(FCFLAGS) $<
-
+#.f90.o:
+%.o: %.f90
+	$(FC) -c $(FCFLAGS) $<
 clean:
 	rm -f *.o
 

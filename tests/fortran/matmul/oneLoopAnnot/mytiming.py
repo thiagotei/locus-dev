@@ -6,7 +6,6 @@ def getTimingMatMul(std, error):
         m = []
         if r:
             m = re.split('\s*', r.group())
-            print m
         result = 'N/A'
         if m and len(m) >= 4:
             result = float(m[3])
