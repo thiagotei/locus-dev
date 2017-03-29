@@ -98,35 +98,65 @@ class Transforms:
         debug("Started applyRuntime\n %s " % (code_section)) 
         new_code = ""
 
-        use_specialize = False
+        #If nothing is provided just moya specialize
+        use_specialize = True 
         extras_specialize = ""
-        if 'ignore' in keys_map:
-            ignore_val = keys_map['ignore']
-            extras_specialize = "ignore("+str(ignore_val)+")"
-            use_specialize = True 
-
-        if 'max' in keys_map:
-            max_val = keys_map['max']
-            extras_specialize = extras_specialize +  " " + "max("+str(max_val)+")" 
-            use_specialize = True 
-
         use_declare = False
         extras_declare = ""        
-        if 'allocator' in keys_map:
-            #allocator_val = keys_map['allocator']
-            allocator_val = "allocator"
-            extras_declare = allocator_val
-            use_declare = True
+        if keys_map:
+            if 'ignore' in keys_map:
+                if keys_map['ignore']:
+                    ignore_val = keys_map['ignore']
+                    if ignore_val == None:
+                        err("ignore should provide arguments in Tuning file!", name="Tranforms")  
+                    extras_specialize = "ignore("+str(ignore_val)+")"
+                    use_specialize = True 
+                else:
+                    err("ignore should provide arguments in Tuning file!", name="Tranforms")  
 
-        if 'memsafe' in keys_map:
-            memsafe_val = "memsafe"
-            extras_declare = extras_declare + " " + memsafe_val
-            use_declare = True
+            if 'max' in keys_map:
+                if keys_map['max']:
+                    max_val = keys_map['max']
+                    if max_val == None: 
+                        err("max should provide a number in Tuning file!", name="Tranforms")  
+                    extras_specialize = extras_specialize +  " " + "max("+str(max_val)+")" 
+                    use_specialize = True 
+                else:
+                    err("max should provide a number in Tuning file!", name="Tranforms")  
 
-        if 'noanalyze' in keys_map:
-            noanalyze_val = "noanalyze"
-            extras_declare = extras_declare + " " + noanalyze_val 
-            use_declare = True
+            if 'allocator' in keys_map:
+                allocator_val = "allocator"
+                if keys_map['allocator']:
+                    if keys_map['allocator'] == None:
+                        err("allocator should provide True or False in Tuning file!", name="Tranforms")  
+                    if keys_map['allocator'] == True:
+                        extras_declare = allocator_val
+                        use_declare = True
+                else:
+                    err("allocator should provide True or False in Tuning file!", name="Tranforms")  
+
+            if 'memsafe' in keys_map:
+                memsafe_val = "memsafe"
+                if keys_map['memsafe']: 
+                    if keys_map['memsafe'] == None:
+                        err("memsafe should provide True or False in Tuning file!", name="Tranforms")  
+                    if keys_map['memsafe'] == True:
+                        extras_declare = extras_declare + " " + memsafe_val
+                        use_declare = True
+                else:
+                    err("memsafe should provide True or False in Tuning file!", name="Tranforms")  
+
+            if 'noanalyze' in keys_map:
+                noanalyze_val = "noanalyze"
+                if keys_map['noanalyze']: 
+                    if keys_map['noanalyze'] == None:
+                        err("noanalyze should provide True or False in Tuning file!", name="Tranforms")  
+                    if keys_map['noanalyze'] == True:
+                        extras_declare = extras_declare + " " + noanalyze_val 
+                        use_declare = True
+                else:
+                    err("noanalyze should provide True or False in Tuning file!", name="Tranforms")  
+
 
         if typefile == ICE_CODEFILE_F:
             if use_specialize:
