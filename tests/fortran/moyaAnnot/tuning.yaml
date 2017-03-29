@@ -1,0 +1,11 @@
+---
+
+sc1:
+    - runtime:
+        ignore: arg1, arg2
+        max: 10
+        allocator:
+        memsafe:
+        noanalyze:
+
+...

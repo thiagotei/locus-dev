@@ -47,7 +47,8 @@ class Transforms:
                 val = k[Transforms.__transf_altdesc]
                 ret = Transforms.applyAltdesc(ret, val) 
             elif Transforms.__transf_runtime in k:
-                ret = Transforms.applyRuntime(ret, typefile)
+                val = k[Transforms.__transf_runtime]
+                ret = Transforms.applyRuntime(ret, typefile, val)
             else:
                 break
 
@@ -93,13 +94,52 @@ class Transforms:
         return Transforms.ReadAltDesc(val)
 
     @staticmethod
-    def applyRuntime(code_section, typefile):
+    def applyRuntime(code_section, typefile, keys_map):
         debug("Started applyRuntime\n %s " % (code_section)) 
         new_code = ""
+
+        use_specialize = False
+        extras_specialize = ""
+        if 'ignore' in keys_map:
+            ignore_val = keys_map['ignore']
+            extras_specialize = "ignore("+str(ignore_val)+")"
+            use_specialize = True 
+
+        if 'max' in keys_map:
+            max_val = keys_map['max']
+            extras_specialize = extras_specialize +  " " + "max("+str(max_val)+")" 
+            use_specialize = True 
+
+        use_declare = False
+        extras_declare = ""        
+        if 'allocator' in keys_map:
+            #allocator_val = keys_map['allocator']
+            allocator_val = "allocator"
+            extras_declare = allocator_val
+            use_declare = True
+
+        if 'memsafe' in keys_map:
+            memsafe_val = "memsafe"
+            extras_declare = extras_declare + " " + memsafe_val
+            use_declare = True
+
+        if 'noanalyze' in keys_map:
+            noanalyze_val = "noanalyze"
+            extras_declare = extras_declare + " " + noanalyze_val 
+            use_declare = True
+
         if typefile == ICE_CODEFILE_F:
-            new_code = new_code + '!$moya specialize\n'
+            if use_specialize:
+                new_code = new_code + '!$moya specialize '+extras_specialize+'\n'
+            if use_declare:
+                new_code = new_code + '!$moya declare '+extras_declare+'\n'
+
         elif typefile == ICE_CODEFILE_C:
-            new_code = new_code + '#pragma moya specialize\n'
+            if use_specialize:
+                new_code = new_code + '#pragma moya specialize '+extras_specialize+'\n'
+            if use_declare:
+                new_code = new_code + '#pragma moya declare '+extras_declare+'\n'
+
         new_code = new_code + code_section 
         return new_code
         #return "applyRuntime very crazy!"
