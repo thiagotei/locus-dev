@@ -119,7 +119,7 @@ class CmdLineParser:
                 else:
                     exit('Incorrect parameter %s! tuningfile must be valid file.\n' % arg)
 
-            elif opt in ('-i','inplace'):
+            elif opt in ('-i','--inplace'):
                 cmdoptions['inplace'] = True 
 
             elif opt in ('-u','--suffix'):
