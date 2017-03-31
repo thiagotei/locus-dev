@@ -131,6 +131,7 @@ class Transforms:
                         err("allocator should provide True or False in Tuning file!", name="Tranforms")  
                     if keys_map['allocator'] == True:
                         extras_declare = allocator_val
+                        use_specialize = False
                         use_declare = True
                 else:
                     err("allocator should provide True or False in Tuning file!", name="Tranforms")  
@@ -142,6 +143,7 @@ class Transforms:
                         err("memsafe should provide True or False in Tuning file!", name="Tranforms")  
                     if keys_map['memsafe'] == True:
                         extras_declare = extras_declare + " " + memsafe_val
+                        use_specialize = False
                         use_declare = True
                 else:
                     err("memsafe should provide True or False in Tuning file!", name="Tranforms")  
@@ -153,6 +155,7 @@ class Transforms:
                         err("noanalyze should provide True or False in Tuning file!", name="Tranforms")  
                     if keys_map['noanalyze'] == True:
                         extras_declare = extras_declare + " " + noanalyze_val 
+                        use_specialize = False
                         use_declare = True
                 else:
                     err("noanalyze should provide True or False in Tuning file!", name="Tranforms")  
