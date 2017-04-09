@@ -100,10 +100,12 @@ class GenCode:
                         debug("Found %s in tuningMap = %s. " % (ann_id, tuningMap[ann_id]), name='genCode', level=3)
                         
                         t = Transforms()
-                        transf_loop_code, transf_loop_id = t.applyLoopTransfs(keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
+                        transf_loop_code, transf_loop_id = t.applyLoopTransfs(srcfilename, keys_map, typefile, idx, transf_loop_code, comb_ind, transf_loop_id)
                         last_loop_code_opt = idx
                     
                         break
+                    else:
+                        warn("Found annotation {} but no match on the optimization file.".format(ann_id), name='genCode')
 
                     # For now, Not using keywords on the annotation anymore
                     #else:

@@ -35,7 +35,7 @@ class RoseUiuc(Tools):
     #   keys_map: receive the parameteros for the transformation:
     #       Example: {'loop': 3, 'factor': 3}
     @staticmethod
-    def loopStripMine(keys_map,type_file, loop_idx, code_local, key_to_stripmine, comb_ind, transf_id):
+    def loopStripMine(srcfilename, keys_map,type_file, loop_idx, code_local, key_to_stripmine, comb_ind, transf_id):
         
 #        debug("init ", name='RoseUiuc/loopStripMine', level=2)
 
@@ -51,13 +51,13 @@ class RoseUiuc(Tools):
 
         debug(" loop {} factor {}".format(loop,factor), name='RoseUiuc/loopStripMine', level=2)
         debug(RoseUiuc.toolPath('loopStripMine'))
-        return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_stripmine '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopStripMine'), key_to_stripmine, 'stripmine', comb_ind, transf_id)
+        return RoseUiuc.transform(srcfilename, type_file, loop_idx, code_local, 'uiuc_stripmine '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopStripMine'), key_to_stripmine, 'stripmine', comb_ind, transf_id)
 
     # Parameters:
     #   keys_map: receive the parameteros for the transformation:
     #       Example: {'loop': 3, 'factor': 3}
     @staticmethod
-    def loopTiling(keys_map,type_file, loop_idx, code_local, key_to_tiling, comb_ind, transf_id):
+    def loopTiling(srcfilename, keys_map,type_file, loop_idx, code_local, key_to_tiling, comb_ind, transf_id):
         
 #        debug("init ", name='RoseUiuc/loopTiling', level=2)
 
@@ -73,13 +73,13 @@ class RoseUiuc(Tools):
 
         debug(" loop {} factor {}".format(loop,factor), name='RoseUiuc/loopTiling', level=2)
         debug(RoseUiuc.toolPath('loopTiling'))
-        return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
+        return RoseUiuc.transform(srcfilename, type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
 
     # Parameters:
     #   keys_map: receive the parameteros for the transformation:
     #       Example: {'loop': 3, 'factor': 3}
     @staticmethod
-    def loopInterchange(keys_map,type_file, loop_idx, code_local, key_to_interchange, comb_ind, transf_id):
+    def loopInterchange(srcfilename, keys_map,type_file, loop_idx, code_local, key_to_interchange, comb_ind, transf_id):
         
 #        debug("init ", name='RoseUiuc/loopInterchange', level=2)
 
@@ -90,13 +90,13 @@ class RoseUiuc(Tools):
 
         debug(" order {}".format(order), name='RoseUiuc/loopInterchange', level=2)
         debug(RoseUiuc.toolPath('loopInterchange'))
-        return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_interchange '+str(order), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange', comb_ind, transf_id)
+        return RoseUiuc.transform(srcfilename, type_file, loop_idx, code_local, 'uiuc_interchange '+str(order), RoseUiuc.toolPath('loopInterchange'), key_to_interchange, 'interchange', comb_ind, transf_id)
           
     # Parameters:
     #   keys_map: receive the parameteros for the transformation:
     #       Example: {'loop': 3, 'factor': 3}
     @staticmethod
-    def loopUnroll(keys_map,type_file, loop_idx, code_local, key_to_unroll, comb_ind, transf_id):
+    def loopUnroll(srcfilename, keys_map,type_file, loop_idx, code_local, key_to_unroll, comb_ind, transf_id):
 
 #        debug("init ", name='RoseUiuc/loopUnroll', level=2)
 
@@ -112,10 +112,10 @@ class RoseUiuc(Tools):
 
         debug(" loop {} factor {}".format(loop,factor), name='RoseUiuc/loopUnroll', level=2)
         debug(RoseUiuc.toolPath('loopUnroll'))
-        return RoseUiuc.transform(type_file, loop_idx, code_local, 'uiuc_unroll '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll', comb_ind, transf_id)
+        return RoseUiuc.transform(srcfilename, type_file, loop_idx, code_local, 'uiuc_unroll '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopUnroll'), key_to_unroll, 'unroll', comb_ind, transf_id)
 
     @staticmethod
-    def transform(type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name, comb_ind, transf_id):
+    def transform(srcfilename, type_file, loop_idx, code_local, annot_to_add, binary_path, key_to_exclude, tmp_file_name, comb_ind, transf_id):
         debug("start comb {} {}".format(comb_ind, transf_id), name="RoseUiuc/transform", level=1)
 
         # change the loop section 
@@ -134,8 +134,16 @@ class RoseUiuc(Tools):
         #RoseUiuc.printCodeWithLoopAnnot(l, RoseUiuc.__file_dir+'/'+file_name)
         RoseUiuc.printCodeWithLoopAnnot(code_local, loop_idx, type_file, RoseUiuc.__file_dir+'/'+file_name)
 
+        # Look for .dep file
+        # If it exists use it appended to rose command
+        depcontent = RoseUiuc.readContent(srcfilename, '.dep') 
+
+        str_command = binary_path+' '+depcontent+' '+RoseUiuc.__file_dir+'/'+file_name
+
+        debug("calling rose: {}".format(str_command), name="RoseUiuc/transform", level=1)
+
         # run the loop interchange
-        std, error = Commands.callCmd(binary_path+' '+RoseUiuc.__file_dir+'/'+file_name  )
+        std, error = Commands.callCmd(str_command)
 
         debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="RoseUiuc/transform", level=4)
 
@@ -244,4 +252,21 @@ class RoseUiuc(Tools):
 
         return new_code
 
+    @staticmethod
+    def readContent(srcfilename, extension):
+        debug("Init {} {} .".format(srcfilename, extension), name="readContent", level=3)
+        
+        result = "" 
 
+        # Extract srcfilename without the extension
+        basename = os.path.splitext(srcfilename)[0]
+
+        # Add the extension given
+        newname = basename + extension
+        
+        # Open it to read
+        with open(newname, 'r') as infile:
+            for line in infile:
+                result = result + line
+    
+        return result.strip() 

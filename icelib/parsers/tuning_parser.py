@@ -104,6 +104,17 @@ class TuningParser:
 
         return list_values
 
+    @staticmethod
+    def parseInterchangeRange(inp):
+        if inp:
+            list_orders = string.split(inp, ";")
+        else:
+            list_orders = [inp]
+             
+        debug("{}".format(list_orders),name="TuningParser/parseInterchangeRange", level=2)
+
+        return list_orders
+
     def getTuningCombinations(self, ann_map, atLeastOnce=True):
         #
         # atLeastOnce defines if the combinations generated will
@@ -142,7 +153,9 @@ class TuningParser:
 
             elif 'interchange' in i_ann:
                 if 'order' in i_ann['interchange']:  
-                    list_variants.append(extra+[str(i_ann['interchange']['order'])])
+                    #list_variants.append(extra+[str(i_ann['interchange']['order'])])
+                    l_interchange = TuningParser.parseInterchangeRange(i_ann['interchange']['order'])
+                    list_variants.append(extra+l_interchange)
                 else:
                     err("Tuning file wrong format! Interchange should have a order field.") 
 

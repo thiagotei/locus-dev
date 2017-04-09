@@ -59,25 +59,25 @@ class Transforms:
     #   code: the list of the tuple referring to the whole source code
     #   keys_map: is a list of dictionaries. Each dict is a transformation that can
     # be of the same type. Example: [{'altdesc':'/path/to/file'}, {'stripmine': {'loop': 3, 'factor': 3}}, {'interchange': {'order': '1,3,0,2,4'}}] 
-    def applyLoopTransfs(self, keys_map, typefile, loop_idx, code, comb_ind, loop_transf_id):
+    def applyLoopTransfs(self, srcfilename, keys_map, typefile, loop_idx, code, comb_ind, loop_transf_id):
         debug("Started", name="Transforms/applyLoopTransfs", level=1) 
         code_local = copy.deepcopy(code) 
 
         for k in keys_map:
             if Transforms.__loop_interchange in k:
                 val = k[Transforms.__loop_interchange] 
-                code_local = RoseUiuc.loopInterchange(val, typefile, loop_idx, code_local, Transforms.__loop_interchange, comb_ind, loop_transf_id )
+                code_local = RoseUiuc.loopInterchange(srcfilename, val, typefile, loop_idx, code_local, Transforms.__loop_interchange, comb_ind, loop_transf_id )
 
             elif Transforms.__loop_unroll in k:
                 val = k[Transforms.__loop_unroll] 
-                code_local = RoseUiuc.loopUnroll(val, typefile, loop_idx, code_local, Transforms.__loop_unroll, comb_ind, loop_transf_id)
+                code_local = RoseUiuc.loopUnroll(srcfilename, val, typefile, loop_idx, code_local, Transforms.__loop_unroll, comb_ind, loop_transf_id)
 
             elif Transforms.__loop_stripmine in k:
                 val = k[Transforms.__loop_stripmine] 
-                code_local = RoseUiuc.loopStripMine(val, typefile, loop_idx, code_local, Transforms.__loop_stripmine, comb_ind, loop_transf_id);
+                code_local = RoseUiuc.loopStripMine(srcfilename, val, typefile, loop_idx, code_local, Transforms.__loop_stripmine, comb_ind, loop_transf_id);
             elif Transforms.__loop_tiling in k:
                 val = k[Transforms.__loop_tiling] 
-                code_local = RoseUiuc.loopTiling(val, typefile, loop_idx, code_local, Transforms.__loop_tiling, comb_ind, loop_transf_id)
+                code_local = RoseUiuc.loopTiling(srcfilename, val, typefile, loop_idx, code_local, Transforms.__loop_tiling, comb_ind, loop_transf_id)
 
             else:
                 debug("found key - {} - not for loop".format(k), name="Transforms/applyLoopTransfs", level=3)

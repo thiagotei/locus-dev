@@ -99,7 +99,8 @@ def run(argv):
                     if a_id in tf_map:
                         ann_map = tf_map[a_id]  
                         # Gen all variations of the ann tuning map
-                        tuning_space[a_id] = tp.getTuningCombinations(ann_map, True) 
+                        tuning_space[a_id] = tp.getTuningCombinations(ann_map, False) 
+                        #tuning_space[a_id] = tp.getTuningCombinations(ann_map, True) 
                         size_tuning_space = size_tuning_space + len(tuning_space[a_id]) 
 
         info("Tuning space generated. Size %d ." % size_tuning_space)
