@@ -18,15 +18,6 @@ void stencil3d(double *A, double *B,
                             A[ADDR(i,(j+1),k,y,z)] + A[ADDR(i,(j-1),k,y,z)] +
                             A[ADDR(i,j,(k+1),y,z)] + A[ADDR(i,j,(k-1),y,z)]
                     );
-#ifdef DEBUG_IT
-                    printf("A[%d %d %d %d] %lf ", i, j, k,  ADDR(i,j,k,y,z),A[ADDR(i,j,k,y,z)]);
-                    printf("A[%d %d %d %d] %lf ", i+1, j, k,  ADDR((i+1),j,k,y,z),A[ADDR((i+1),j,k,y,z)]);
-                    printf("A[%d %d %d %d] %lf ", i-1, j, k,  ADDR((i-1),j,k,y,z),A[ADDR((i-1),j,k,y,z)]);
-                    printf("A[%d %d %d %d] %lf ", i, j+1, k,  ADDR(i,(j+1),k,y,z),A[ADDR(i,(j+1),k,y,z)]);
-                    printf("A[%d %d %d %d] %lf ", i, j-1, k,  ADDR(i,(j-1),k,y,z),A[ADDR(i,(j-1),k,y,z)]);
-                    printf("A[%d %d %d %d] %lf ", i, j, k+1,  ADDR(i,j,(k+1),y,z),A[ADDR(i,j,(k+1),y,z)]);
-                    printf("A[%d %d %d %d] %lf \n", i, j, k-1,ADDR(i,j,(k-1),y,z),A[ADDR(i,j,(k-1),y,z)]);
-#endif
                 }
             }
         }
