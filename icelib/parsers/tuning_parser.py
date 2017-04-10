@@ -20,6 +20,7 @@ class TuningParser:
         self.__runcmd      = ''
         self.__tuning      = ''
         self.__tuning_map  = None
+        self.__atLeastOnce    = False
     
         if tuning_file_name:
             try:
@@ -46,6 +47,14 @@ class TuningParser:
             if 'tuning' in self.__tuning_map:
                 self.__tuning = self.__tuning_map['tuning']
             info("tuning = %s" % self.__tuning)
+
+            # FIXME: temporary variable this should be using the star!!!
+            if 'atLeastOnce' in self.__tuning_map:
+                self.__atLeastOnce = self.__tuning_map['atLeastOnce']
+            info("atLeastOnce = %s" % self.__atLeastOnce)
+
+    def getAtLeastOnce(self):
+        return self.__atLeastOnce
 
     def getTuningMap(self):
         return self.__tuning_map
@@ -108,6 +117,7 @@ class TuningParser:
     def parseInterchangeRange(inp):
         if inp:
             list_orders = string.split(inp, ";")
+            list_orders = filter(None, list_orders) 
         else:
             list_orders = [inp]
              
