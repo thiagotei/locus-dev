@@ -263,10 +263,12 @@ class RoseUiuc(Tools):
 
         # Add the extension given
         newname = basename + extension
-        
-        # Open it to read
-        with open(newname, 'r') as infile:
-            for line in infile:
-                result = result + line
+        try: 
+            # Open it to read
+            with open(newname, 'r') as infile:
+                for line in infile:
+                    result = result + line
+        except IOError:
+            warn("File - {} - not found! Maybe it wasn't necessary.".format(newname), name="roseuiuc/readContent") 
     
         return result.strip() 

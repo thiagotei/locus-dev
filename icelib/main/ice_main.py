@@ -171,6 +171,10 @@ def run(argv):
 
             if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
                 std, error = Commands.callCmd(tp.getRunCmd())
+
+                if error != "" and Globals().debug and Globals().debug_level < 4:
+                    warn("running the runcmd - {} - returned error msg! -->\n{}\n----".format(tp.getRunCmd(),error), name="ice_main")
+
                 debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main", level=4)
 
                 # Load the function to parse metric (timing) results accordingly to the user's output.
