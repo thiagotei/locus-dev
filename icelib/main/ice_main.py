@@ -120,6 +120,8 @@ def run(argv):
             allcombs.append(v)
         allcombs = Combs.genCombinations(allcombs)
 
+        info("Combinations of the tuning space size: {} .".format(len(allcombs)))
+
         debug("Combs of annotations: %s " % allcombs , name="ice_main", level=3)
         
         ##########
