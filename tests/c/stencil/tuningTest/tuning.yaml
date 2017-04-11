@@ -7,7 +7,7 @@ prebuildcmd:
 buildcmd: make realclean;  make 
 
 #Command call for each test
-runcmd: ./sten3d 1024 20  
+runcmd: ./sten3d 1024 1 
 
 tuning: on
 
