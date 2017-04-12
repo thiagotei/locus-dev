@@ -49,7 +49,7 @@ class GenCode:
                     transf_block_code.append((t.applyBlockTransfs(keys_map, typefile, cur_code), cur_code_line_no, is_ann, keys_ann)) 
                 else:
                     # If the tuning file does not have the annotation id, does nothing.
-                    debug("Not found {} in tuningMap!".format(ann_id), name='genCode', level=3 )
+                    warn("Found annotation {} but no match on the optimization file.".format(ann_id), name='genCode')
                     transf_block_code.append((cur_code, cur_code_line_no, is_ann, keys_ann))
 
 
@@ -82,7 +82,7 @@ class GenCode:
             for idx, code in enumerate(transf_loop_code):
                 loop_section, cur_code_line_no, is_ann, keys_ann = code
 
-                debug("comb {} {} idx {}".format(comb_ind, transf_loop_id, idx),name='genCode', level=3)
+                debug("comb {}: transf_loop_id {} idx {}".format(comb_ind, transf_loop_id, idx),name='genCode', level=4)
                 debug("->\n{}".format(code),name='genCode', level=5)
 
                 if idx > last_loop_code_opt and \
@@ -90,7 +90,7 @@ class GenCode:
                     keys_ann.get("loop"):
                     ann_id = keys_ann.get("loop")
 
-                    debug(" --- Loop transformation --- {}  comb {} {}".format(ann_id, comb_ind, transf_loop_id), name='genCode', level=2)
+                    debug(" --- Loop transformation --- {} comb {} {}".format(ann_id, comb_ind, transf_loop_id), name='genCode', level=2)
 
                     # Priority to the tuning file than to the annotations key words
                     if tuningMap and ann_id in tuningMap:

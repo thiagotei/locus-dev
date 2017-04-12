@@ -5,6 +5,7 @@
 
 #import logging, sys, os
 import copy
+import re
 from icelib.util.globals import *
 from icelib.util.cmds import Commands
 from icelib.util.readinput import ReadInput
@@ -42,12 +43,20 @@ class Transforms:
     def applyBlockTransfs(self, keys_map, typefile, code_section):
         ret = code_section
 
-        for k in keys_map:
-            if Transforms.__transf_altdesc in k:
-                val = k[Transforms.__transf_altdesc]
+        # For now just fix it
+        #
+        for i_k in keys_map:
+            
+            key = i_k.keys()[0]
+
+            #TODO after the search space data structure is improved, this [*+?] should be an attribute and not still in key. 
+            k = re.sub(r'(\*|\+)\s*$', '', key)
+
+            if Transforms.__transf_altdesc == k:
+                val = i_k[key]
                 ret = Transforms.applyAltdesc(ret, val) 
-            elif Transforms.__transf_runtime in k:
-                val = k[Transforms.__transf_runtime]
+            elif Transforms.__transf_runtime == k:
+                val = i_k[key]
                 ret = Transforms.applyRuntime(ret, typefile, val)
             else:
                 break
@@ -63,20 +72,26 @@ class Transforms:
         debug("Started", name="Transforms/applyLoopTransfs", level=1) 
         code_local = copy.deepcopy(code) 
 
-        for k in keys_map:
-            if Transforms.__loop_interchange in k:
-                val = k[Transforms.__loop_interchange] 
+        for i_k in keys_map:
+
+            key = i_k.keys()[0]
+
+            #TODO after the search space data structure is improved, this [*+?] should be an attribute and not still in key. 
+            k = re.sub(r'(\*|\+)\s*$', '', key)
+
+            if Transforms.__loop_interchange == k:
+                val = i_k[key] 
                 code_local = RoseUiuc.loopInterchange(srcfilename, val, typefile, loop_idx, code_local, Transforms.__loop_interchange, comb_ind, loop_transf_id )
 
-            elif Transforms.__loop_unroll in k:
-                val = k[Transforms.__loop_unroll] 
+            elif Transforms.__loop_unroll == k:
+                val = i_k[key] 
                 code_local = RoseUiuc.loopUnroll(srcfilename, val, typefile, loop_idx, code_local, Transforms.__loop_unroll, comb_ind, loop_transf_id)
 
-            elif Transforms.__loop_stripmine in k:
-                val = k[Transforms.__loop_stripmine] 
+            elif Transforms.__loop_stripmine == k:
+                val = i_k[key] 
                 code_local = RoseUiuc.loopStripMine(srcfilename, val, typefile, loop_idx, code_local, Transforms.__loop_stripmine, comb_ind, loop_transf_id);
-            elif Transforms.__loop_tiling in k:
-                val = k[Transforms.__loop_tiling] 
+            elif Transforms.__loop_tiling == k:
+                val = i_k[key] 
                 code_local = RoseUiuc.loopTiling(srcfilename, val, typefile, loop_idx, code_local, Transforms.__loop_tiling, comb_ind, loop_transf_id)
 
             else:
@@ -95,7 +110,10 @@ class Transforms:
 
     @staticmethod
     def applyRuntime(code_section, typefile, keys_map):
-        debug("Started applyRuntime\n %s " % (code_section)) 
+        debug("Started", name="applyRuntime", level=2) 
+
+        debug("code_section:\n {} ".format(code_section)) 
+
         new_code = ""
 
         #If nothing is provided just moya specialize
@@ -166,7 +184,7 @@ class Transforms:
                 new_code = new_code + '!$moya specialize '+extras_specialize+'\n'
             if use_declare:
                 new_code = new_code + '!$moya declare '+extras_declare+'\n'
-
+#TODO make declare become a new annotation and add to the code, and add 
         elif typefile == ICE_CODEFILE_C:
             if use_specialize:
                 new_code = new_code + '#pragma moya specialize '+extras_specialize+'\n'
@@ -174,6 +192,7 @@ class Transforms:
                 new_code = new_code + '#pragma moya declare '+extras_declare+'\n'
 
         new_code = new_code + code_section 
+        debug("Finish", name="applyRuntime", level=2) 
         return new_code
         #return "applyRuntime very crazy!"
 
