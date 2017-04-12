@@ -48,15 +48,7 @@ class TuningParser:
                 self.__tuning = self.__tuning_map['tuning']
             info("tuning = %s" % self.__tuning)
 
-            # FIXME: temporary variable this should be using the star!!!
-            if 'atLeastOnce' in self.__tuning_map:
-                self.__atLeastOnce = self.__tuning_map['atLeastOnce']
-            info("atLeastOnce = %s" % self.__atLeastOnce)
-
-    def getAtLeastOnce(self):
-        return self.__atLeastOnce
-
-    def getTuningMap(self):
+     def getTuningMap(self):
         return self.__tuning_map
     
     def getPrebuildCmd(self):
@@ -71,36 +63,6 @@ class TuningParser:
     def getTuningOption(self):
         return  self.__tuning
 
-    def getTuningCombinations(self):
-        dict_of_tuning_variations = {} 
-        
-        for k, v in self.__tuning_map.iteritems():
-            #print "%s -> %s" % (k,v)       
-
-            # Check if the value of the key is empty.
-            if v is None:
-                continue
-            
-            if k == 'prebuildcmd' or k == 'buildcmd' or k == 'runcmd' or k == 'compilers': 
-                continue
-
-            dict_of_tuning_variations[k] = []
-            if 'altdesc' in v:
-            #    print "Oh yes!!"
-                # gen everything
-                files = glob.glob(v['altdesc']) 
-
-                for f in files:
-                    v_new = copy.deepcopy(v)
-                    v_new['altdesc'] = f   
-                    dict_of_tuning_variations[k].append(v_new)
-            else:
-                dict_of_tuning_variations[k].append(v)
-                   
-        print "----------"
-        print dict_of_tuning_variations  
-        return dict_of_tuning_variations        
-            
     @staticmethod
     def parseIntRange(inp):
         if isinstance(inp,int): 
@@ -125,7 +87,8 @@ class TuningParser:
 
         return list_orders
 
-    def getTuningCombinations(self, ann_map, atLeastOnce=True):
+    @staticmethod
+    def getTuningCombinations(ann_map):
 
         # The default so far is *. It generates all permutations of 0 or more if none is give.
         extra = []
@@ -139,6 +102,8 @@ class TuningParser:
         for i_i_ann in ann_map:
             
             i_ann = i_i_ann
+            
+            justFirstVariation = False
 
             # The use of * or + defines if the combinations generated will
             # have the permutations of 0 or more for each transformation or 
@@ -151,11 +116,16 @@ class TuningParser:
                 if match.groups(2) == '*':
                     extra = []
                     debug("Found a star! {}".format(match.groups), name="TuningParser/genComb", level=3)
-                elif match.groups(3) == '+':
+                elif match.groups(2) == '+':
                     extra = [None]
                     debug("Found a plus! {}".format(match.groups), name="TuningParser/genComb", level=3)
+                elif match.groups(2) == '?':
+                    extra = []
+                    justFirstVariation = True
+                    debug("Found a question mark! {}".format(match.groups), name="TuningParser/genComb", level=3)
 
-            debug("Extar is {} .".format(extra), name="TuningParser/genComb", level=3)
+
+            debug("Extra is {} .".format(extra), name="TuningParser/genComb", level=3)
 
             if 'runtime' in i_ann:
                 l_rt = extra+['']
@@ -163,12 +133,18 @@ class TuningParser:
 
             elif 'altdesc' in i_ann:
                 l_ad = glob.glob(i_ann['altdesc'])
-                list_variants.append(extra+l_ad)
+                if justFirstVariation and l_ad:
+                    list_variants.append(extra+l_ad[0])
+                else:
+                    list_variants.append(extra+l_ad)
 
             elif 'unroll' in i_ann:
                 if 'factor' in i_ann['unroll'] and 'loop' in i_ann['unroll']:  
                     l_unroll = TuningParser.parseIntRange(i_ann['unroll']['factor']) 
-                    list_variants.append(extra+l_unroll)
+                    if justFirstVariation and l_unroll:
+                        list_variants.append(extra+l_unroll[0])
+                    else:
+                        list_variants.append(extra+l_unroll)
                 else:
                     err("Tuning file wrong format! Unroll should have a factor and loop field.")  
 
@@ -176,21 +152,30 @@ class TuningParser:
                 if 'order' in i_ann['interchange']:  
                     #list_variants.append(extra+[str(i_ann['interchange']['order'])])
                     l_interchange = TuningParser.parseInterchangeRange(i_ann['interchange']['order'])
-                    list_variants.append(extra+l_interchange)
+                    if justFirstVariation and l_interchange:
+                        list_variants.append(extra+l_interchange[0])
+                    else:
+                        list_variants.append(extra+l_interchange)
                 else:
                     err("Tuning file wrong format! Interchange should have a order field.") 
 
             elif 'stripmine' in i_ann:
                 if 'factor' in i_ann['stripmine'] and 'loop' in i_ann['stripmine']:  
                     l_stripmine = TuningParser.parseIntRange(i_ann['stripmine']['factor']) 
-                    list_variants.append(extra+l_stripmine )
+                    if justFirstVariation and l_stripmine:
+                        list_variants.append(extra+l_stripmine[0])
+                    else:
+                        list_variants.append(extra+l_stripmine)
                 else:
                     err("Tuning file wrong format! StripMine should have a factor and loop field.")   
 
             elif 'tiling' in i_ann:
                 if 'factor' in i_ann['tiling'] and 'loop' in i_ann['tiling']:  
                     l_tiling = TuningParser.parseIntRange(i_ann['tiling']['factor']) 
-                    list_variants.append(extra+l_tiling )
+                    if justFirstVariation and l_tiling:
+                        list_variants.append(extra+l_tiling[0])
+                    else:
+                        list_variants.append(extra+l_tiling )
                 else:
                     err("Tuning file wrong format! Tiling should have a factor and loop field.")          
 
