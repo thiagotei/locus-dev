@@ -181,6 +181,12 @@ class TuningParser:
 
         debug('variants: %s'% (list_variants), name='TuningParser',level=4)
 
+        # 
+        # Assuming that only on original (or empty) combination
+        # has been generated.
+        #
+        alreadyFoundOriginal = False
+
         # Gen all the combinations for the current ann_map
         combs = Combs.genCombinations(list_variants)
         debug('combs: %s'% (combs),name='TuningParser',level=4)
@@ -205,9 +211,23 @@ class TuningParser:
                         a_new['tiling']['factor'] = c
 
                     ann_map_new.append(a_new)  
+            
+            theoriginal = False
+            # Check if the permutation complete empty was generated.
+            # If yes dont keep it going. The original version or the empty configurations
+            # should be chosen in optmization file. 
+            if not alreadyFoundOriginal:
+                theoriginal = True
+                for i_a in ann_map_new:
+                    if i_a != []:
+                        theoriginal = False
+                        break
 
             # Save it to return
-            list_final_maps.append(ann_map_new)
+            if not theoriginal:
+                list_final_maps.append(ann_map_new)
+            else:
+                alreadyFoundOriginal = True
 
         debug("End ann_map: {}".format(ann_map), name="TuningParser/genComb", level=2)
         return list_final_maps

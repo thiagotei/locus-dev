@@ -141,8 +141,21 @@ def run(argv):
             function_exists(g.externalTimingModulePath, g.externalTimingFunc)):
             info("Using timing function {} from file {}.".format(g.externalTimingFunc,g.externalTimingModulePath))
 
+
         # Save the return of all combinations
         resultMetrics = []
+
+        # Run the original
+        if tp.measureOriginal(): 
+            if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+                Commands.callCmd(tp.getBuildCmd())
+
+            if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+
+                executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc):
+
+                resultMetrics.append(metric)
+                info("Result metric for original {} .".format(metric),date=True)
    
         comb_ind = 0
 
@@ -172,23 +185,8 @@ def run(argv):
                 Commands.callCmd(tp.getBuildCmd())
 
             if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
-                std, error = Commands.callCmd(tp.getRunCmd())
 
-                if error != "" and Globals().debug and Globals().debug_level < 4:
-                    warn("running the runcmd - {} - returned error msg! -->\n{}\n----".format(tp.getRunCmd(),error), name="ice_main")
-
-                debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main", level=4)
-
-                # Load the function to parse metric (timing) results accordingly to the user's output.
-                # Examples are shown in the end of this file.
-                if g.useExternalTimingFunc and module_exists(g.externalTimingModulePath) and function_exists(g.externalTimingModulePath, g.externalTimingFunc):
-                    import imp
-                    timing_module = imp.load_source("",g.externalTimingModulePath)
-                    timing_func = getattr(timing_module, g.externalTimingFunc)
-                    metric = timing_func(std, error)   
-                else:
-                    # Default is to parse output of Unix time command. 
-                    metric = getTiming(std, error)
+                executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc):
 
                 resultMetrics.append(metric)
                 info(" Result metric {} .".format(metric),date=True)
@@ -274,6 +272,29 @@ def returnAllAnnots(code_seq):
             ann_ids.append(a_id)
 
     return ann_ids
+
+def executeTests(runcmd, useExternalTimingFunc, externalTimingModulePath, externalTimingFunc):
+    std, error = Commands.callCmd(runcmd)
+
+    if error != "" and Globals().debug and Globals().debug_level < 4:
+        warn("running the runcmd - {} - returned error msg! -->\n{}\n----".format(runcmd,error), name="ice_main/executeTests")
+
+    debug("result of runnning:\n\tstd:\n{}\n\terror:\n{}\n-----".format(std,error), name="ice_main/executeTests", level=4)
+
+    # Load the function to parse metric (timing) results accordingly to the user's output.
+    # Examples are shown in the end of this file.
+    if useExternalTimingFunc and \
+            module_exists(externalTimingModulePath) and \
+            function_exists(externalTimingModulePath, externalTimingFunc):
+        import imp
+        timing_module = imp.load_source("",externalTimingModulePath)
+        timing_func = getattr(timing_module, externalTimingFunc)
+        metric = timing_func(std, error)   
+    else:
+        # Default is to parse output of Unix time command. 
+        metric = getTiming(std, error)
+
+    return metric
 
 def getTiming(std, error):
     try:
