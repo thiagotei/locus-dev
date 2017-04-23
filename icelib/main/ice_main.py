@@ -145,17 +145,22 @@ def run(argv):
         # Save the return of all combinations
         resultMetrics = []
 
+        # Save the original result separate   
+        origMetric = None
+
+        #
         # Run the original
+        # FIXME It assumes that the original has been removed from the allcombs of the search space.
+        #
         if tp.measureOriginal(): 
             if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
                 Commands.callCmd(tp.getBuildCmd())
 
             if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
 
-                executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc):
+                origMetric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc):
 
-                resultMetrics.append(metric)
-                info("Result metric for original {} .".format(metric),date=True)
+                info("Result metric for original {} .".format(origMetric),date=True)
    
         comb_ind = 0
 
@@ -186,7 +191,7 @@ def run(argv):
 
             if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
 
-                executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc):
+                metric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc):
 
                 resultMetrics.append(metric)
                 info(" Result metric {} .".format(metric),date=True)
@@ -230,6 +235,8 @@ def run(argv):
                     plt.xlabel('Code Variations')
                     plt.ylabel('Execution Time')
                     plt.xticks(x + width/2.0, labels)
+                    if tp.measureOriginal():
+                        plt.hlines(origMetric,0,N+1)
                     bar = plt.bar(x, y, width)
 
                     graph_filename = './results_graph_'+Globals().suffixinfo+'.png'
