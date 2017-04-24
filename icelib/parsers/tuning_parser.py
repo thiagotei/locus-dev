@@ -20,7 +20,7 @@ class TuningParser:
         self.__runcmd      = ''
         self.__tuning      = ''
         self.__tuning_map  = None
-        self.__atLeastOnce    = False
+        self.__measure_original = False
     
         if tuning_file_name:
             try:
@@ -48,7 +48,11 @@ class TuningParser:
                 self.__tuning = self.__tuning_map['tuning']
             info("tuning = %s" % self.__tuning)
 
-     def getTuningMap(self):
+            if 'measureorig' in self.__tuning_map:
+                self.__measure_original = self.__tuning_map['measureorig']
+            info("measureorig = %s" % self.__measure_original)
+
+    def getTuningMap(self):
         return self.__tuning_map
     
     def getPrebuildCmd(self):
@@ -62,6 +66,9 @@ class TuningParser:
     
     def getTuningOption(self):
         return  self.__tuning
+
+    def measureOriginal(self):
+        return self.__measure_original
 
     @staticmethod
     def parseIntRange(inp):
@@ -77,15 +84,75 @@ class TuningParser:
 
     @staticmethod
     def parseInterchangeRange(inp):
+        import itertools
+        #
+        # First split by the ;. Then expand the others 0,*3 or *3 or 0,1,2,*,5
+        # The pattern is: [beggning of the sequece],*[length|,end of sequence]
+        # Only one '*' is allowed in each seq separated by ;.
+        #
         if inp:
-            list_orders = string.split(inp, ";")
-            list_orders = filter(None, list_orders) 
+            l_orders = string.split(inp, ";")
+            l_orders = filter(None, l_orders) 
         else:
-            list_orders = [inp]
-             
-        debug("{}".format(list_orders),name="TuningParser/parseInterchangeRange", level=2)
+            l_orders = [inp]
+            
+        l_orders_expanded = []
 
-        return list_orders
+        # Search for a '*'.
+        for i_order in l_orders:
+            i_order = string.strip(i_order)
+            startpos = string.find(i_order,'*')
+
+            if startpos != -1:
+                l_suborder = string.split(i_order,",")
+
+                if startpos == 0:
+                    # *3 - gen the permutations of the whole sequence.
+                    split = string.split(i_order,"*")
+                    #FIXME try catch ValueError for int conversion
+                    num = int(split[len(split)-1])
+                    exp_order = range(0,num+1) 
+                    # Calc the permutations    
+                    perm = list(itertools.permutations(exp_order))
+                    # Tuples of int to str
+                    l_perm_order = [','.join([str(ttt) for ttt in j]) for j in perm]
+
+                else:
+                    # 0,*3 or 0,1,2,*,5 -  get the beginning of the sequence and last part  
+                    suborder_new = ''
+                    l_perm_order = ['']
+
+                    for idx, lsub in enumerate(l_suborder):
+                        pos = string.find(lsub, "*")
+
+                        if pos != -1:
+                            tmp = string.split(lsub,"*")
+                            #FIXME try catch ValueError for int conversion
+                            if tmp[len(tmp)-1] == '':
+                                # Case 0,1,2,*,5
+                                exp_order = range(int(l_suborder[idx-1])+1,int(l_suborder[idx+1]))
+                            else:
+                                # Case 0,*3
+                                # FIXME this should be the last lsub!
+                                num = int(tmp[len(tmp)-1])
+                                exp_order = range(int(l_suborder[idx-1])+1,num+1)
+
+                            # Calc the permutations    
+                            perm = list(itertools.permutations(exp_order))
+                            # Tuples of int to str
+                            perm_str = [','.join([str(ttt) for ttt in j]) for j in perm]
+                            # Appending the common beginning 
+                            l_perm_order = [y +","+ x for x in perm_str for y in l_perm_order]
+                        else:
+                            l_perm_order = [x+("" if x == '' else ",")+lsub for x in l_perm_order]
+
+                l_orders_expanded = l_orders_expanded + l_perm_order
+            else:
+                l_orders_expanded.append(i_order)
+                          
+                        
+        debug("{}".format(l_orders_expanded),name="TuningParser/parseInterchangeRange", level=2)
+        return l_orders_expanded
 
     @staticmethod
     def getTuningCombinations(ann_map):
