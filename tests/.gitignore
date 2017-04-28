@@ -1,3 +1,4 @@
-rose_tmp_rose_*
-tmp_rose_*
+rose_tmp*
+tmp-*
 out.txt
+*.png

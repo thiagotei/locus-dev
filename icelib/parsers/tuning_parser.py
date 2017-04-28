@@ -3,6 +3,7 @@
 @author: thiago
 '''
 
+import re
 import string
 import yaml
 import glob
@@ -168,6 +169,8 @@ class TuningParser:
         # go over the transformations and generate all variations possible for each case
         for i_i_ann in ann_map:
             
+            # Each sequence in the map is a dict with only on key, so I
+            # can access the [0] pos.
             i_ann = i_i_ann
             
             justFirstVariation = False
@@ -177,7 +180,7 @@ class TuningParser:
             # 1 or more. 1 or more means that each transformations appear at least once
             # in each map. + will generate less combinations thani *.
             # extract * or + in the end of the transformations
-            match = re.search('(\w+)\s*(\*|\+)\s*$', i_i_ann)
+            match = re.search('(\w+)\s*(\*|\+)\s*$', i_i_ann.keys()[0])
             if match:
                 i_ann = match.groups(1)
                 if match.groups(2) == '*':

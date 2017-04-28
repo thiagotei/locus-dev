@@ -158,7 +158,7 @@ def run(argv):
 
             if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
 
-                origMetric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc):
+                origMetric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc)
 
                 info("Result metric for original {} .".format(origMetric),date=True)
    
@@ -191,7 +191,7 @@ def run(argv):
 
             if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
 
-                metric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc):
+                metric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc)
 
                 resultMetrics.append(metric)
                 info(" Result metric {} .".format(metric),date=True)
