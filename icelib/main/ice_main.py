@@ -214,6 +214,8 @@ def run(argv):
             for t in results_tuple_sorted[:g.results]:
                 info("{} {} -> {}".format(t[2],t[1],t[0])) 
 
+            if tp.measureOriginal(): 
+                info("Original time: {} ".format(origMetric))
             info("Best configuration and time: {0[2]} {0[1]} -> {0[0]}".format(results_tuple_sorted[0]))
 
             if g.graph:
@@ -235,7 +237,7 @@ def run(argv):
                     plt.ylabel('Execution Time')
                     plt.xticks(x + width/2.0, labels)
                     if tp.measureOriginal():
-                        plt.hlines(origMetric,0,N+1)
+                        plt.hlines(origMetric, width,N+1)
                     bar = plt.bar(x, y, width)
 
                     graph_filename = './results_graph_'+Globals().suffixinfo+'.png'
