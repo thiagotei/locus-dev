@@ -209,7 +209,17 @@ def run(argv):
                 exit("list of combs and results have different size.", name='ice_main')                                    
 
             inds = range(len(resultMetrics))
-            results_tuple_sorted = sorted(zip(resultMetrics,allcombs,inds))
+            results_tuple = zip(resultMetrics,allcombs,inds)
+        
+            if tp.measureOriginal():
+                origToPrint = origMetric
+            else:
+                origToPrint = None
+
+            # print out results file
+            printOutResults(origToPrint, results_tuple[:g.results],"results_"+ Globals().suffixinfo +".csv")
+            
+            results_tuple_sorted = sorted(results_tuple)
             info("Configuration Results:") 
             for t in results_tuple_sorted[:g.results]:
                 info("{} {} -> {}".format(t[2],t[1],t[0])) 
@@ -350,4 +360,12 @@ def function_exists(pathname, func_name):
         err(e, name="ice_main/module_exists")
     else:
         return True
+
+def printOutResults(origMetric, res_tuple, filename):
+    with open(filename, 'w') as f:
+        f.write("Id,Metric\n")
+        if origMetric is not None:
+            f.write("Original,{}\n".format(origMetric))
+        for t in res_tuple:
+            f.write("{},{}\n".format(t[2],t[0]))
 
