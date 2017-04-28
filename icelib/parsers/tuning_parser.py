@@ -77,9 +77,12 @@ class TuningParser:
             list_values = [inp]
         else:
             list_range = string.split(inp, "..")
-            list_values = range(int(list_range[0]),int(list_range[1])+1)
+            if len(list_range) == 2:
+                list_values = range(int(list_range[0]),int(list_range[1])+1)
+            elif len(list_range) == 3:
+                list_values = range(int(list_range[0]),int(list_range[1])+1,int(list_range[2]))
 
-        debug("{}".format(list_values),name="TuningParser/parseIntRange", level=4)
+        debug("{}".format(list_values),name="TuningParser/parseIntRange", level=3)
 
         return list_values
 
@@ -158,7 +161,7 @@ class TuningParser:
     @staticmethod
     def getTuningCombinations(ann_map):
 
-        # The default so far is *. It generates all permutations of 0 or more if none is give.
+        # The default so far is +. It generates all permutations of 0 or more if none is give. To make the default as *, put extra = [None]
         extra = []
 
         list_variants = []
@@ -167,12 +170,15 @@ class TuningParser:
         debug("Begin ann_map: {}".format(ann_map), name="TuningParser/genComb", level=2)
 
         # go over the transformations and generate all variations possible for each case
-        for i_i_ann in ann_map:
+        for i_ann in ann_map:
             
             # Each sequence in the map is a dict with only on key, so I
             # can access the [0] pos.
-            i_ann = i_i_ann
-            
+            try:
+                i_key = i_ann.keys()[0]
+            except:
+                err("Could not acces key ith key in map.", name="TuningParser/genComb")
+
             justFirstVariation = False
 
             # The use of * or + defines if the combinations generated will
@@ -180,19 +186,34 @@ class TuningParser:
             # 1 or more. 1 or more means that each transformations appear at least once
             # in each map. + will generate less combinations thani *.
             # extract * or + in the end of the transformations
-            match = re.search('(\w+)\s*(\*|\+)\s*$', i_i_ann.keys()[0])
+            match = re.search('(\w+)\s*(\*|\+|\?)\s*$', i_key)
             if match:
-                i_ann = match.groups(1)
-                if match.groups(2) == '*':
-                    extra = []
-                    debug("Found a star! {}".format(match.groups), name="TuningParser/genComb", level=3)
-                elif match.groups(2) == '+':
+                #
+                # Recreate the seq withouth the wildcards *, +, or ?.
+                # match.group() is, for instance, stripmine*; 
+                # match.group(1) is stripmine;
+                # match.group(2) is *;
+                # Create one with stripmine and removes the one with stripmine*.
+                #
+                i_ann[match.group(1)] = i_ann[match.group()]
+                del(i_ann[match.group()])
+
+                # Get the new i_key
+                try:
+                    i_key = i_ann.keys()[0]  
+                except:
+                    err("Could not acces NEW key ith key in map. The match is {}.".format(match.group()), name="TuningParser/genComb")
+
+                if match.group(2) == '*':
                     extra = [None]
-                    debug("Found a plus! {}".format(match.groups), name="TuningParser/genComb", level=3)
-                elif match.groups(2) == '?':
+                    debug("Found a star! {}".format(match.group()), name="TuningParser/genComb", level=3)
+                elif match.group(2) == '+':
                     extra = []
+                    debug("Found a plus! {}".format(match.group()), name="TuningParser/genComb", level=3)
+                elif match.group(2) == '?':
+                    extra = [None]
                     justFirstVariation = True
-                    debug("Found a question mark! {}".format(match.groups), name="TuningParser/genComb", level=3)
+                    debug("Found a question mark! {}".format(match.group()), name="TuningParser/genComb", level=3)
 
 
             debug("Extra is {} .".format(extra), name="TuningParser/genComb", level=3)
@@ -204,7 +225,7 @@ class TuningParser:
             elif 'altdesc' in i_ann:
                 l_ad = glob.glob(i_ann['altdesc'])
                 if justFirstVariation and l_ad:
-                    list_variants.append(extra+l_ad[0])
+                    list_variants.append(extra+[l_ad[0]])
                 else:
                     list_variants.append(extra+l_ad)
 
@@ -212,7 +233,7 @@ class TuningParser:
                 if 'factor' in i_ann['unroll'] and 'loop' in i_ann['unroll']:  
                     l_unroll = TuningParser.parseIntRange(i_ann['unroll']['factor']) 
                     if justFirstVariation and l_unroll:
-                        list_variants.append(extra+l_unroll[0])
+                        list_variants.append(extra+[l_unroll[0]])
                     else:
                         list_variants.append(extra+l_unroll)
                 else:
@@ -223,7 +244,7 @@ class TuningParser:
                     #list_variants.append(extra+[str(i_ann['interchange']['order'])])
                     l_interchange = TuningParser.parseInterchangeRange(i_ann['interchange']['order'])
                     if justFirstVariation and l_interchange:
-                        list_variants.append(extra+l_interchange[0])
+                        list_variants.append(extra+[l_interchange[0]])
                     else:
                         list_variants.append(extra+l_interchange)
                 else:
@@ -233,23 +254,24 @@ class TuningParser:
                 if 'factor' in i_ann['stripmine'] and 'loop' in i_ann['stripmine']:  
                     l_stripmine = TuningParser.parseIntRange(i_ann['stripmine']['factor']) 
                     if justFirstVariation and l_stripmine:
-                        list_variants.append(extra+l_stripmine[0])
+                        list_variants.append(extra+[l_stripmine[0]])
                     else:
                         list_variants.append(extra+l_stripmine)
                 else:
                     err("Tuning file wrong format! StripMine should have a factor and loop field.")   
 
+            #TODO simplifying by getting the key
             elif 'tiling' in i_ann:
                 if 'factor' in i_ann['tiling'] and 'loop' in i_ann['tiling']:  
                     l_tiling = TuningParser.parseIntRange(i_ann['tiling']['factor']) 
                     if justFirstVariation and l_tiling:
-                        list_variants.append(extra+l_tiling[0])
+                        list_variants.append(extra+[l_tiling[0]])
                     else:
                         list_variants.append(extra+l_tiling )
                 else:
                     err("Tuning file wrong format! Tiling should have a factor and loop field.")          
 
-        debug('variants: %s'% (list_variants), name='TuningParser',level=4)
+        debug('variants: %s'% (list_variants), name='TuningParser/genComb',level=3)
 
         # 
         # Assuming that only on original (or empty) combination
@@ -259,7 +281,7 @@ class TuningParser:
 
         # Gen all the combinations for the current ann_map
         combs = Combs.genCombinations(list_variants)
-        debug('combs: %s'% (combs),name='TuningParser',level=4)
+        debug('combs: %s'% (combs),name='TuningParser/genComb',level=3)
 
         # Go over the combinations and generate new mappings
         for i_comb in combs:
@@ -267,6 +289,7 @@ class TuningParser:
             for c, a in zip(i_comb,ann_map):
                 if c != None:  
                     a_new = copy.deepcopy(a)
+                    # TODO simplifying this by getting the key
                     if 'runtime' in a_new:
                         a_new['runtime'] = None
                     elif 'altdesc' in a_new:
@@ -279,6 +302,8 @@ class TuningParser:
                         a_new['stripmine']['factor'] = c
                     elif 'tiling' in a_new:
                         a_new['tiling']['factor'] = c
+                    else:
+                        err("Did not find the expected transformations.", name='TuningParser/genComb')
 
                     ann_map_new.append(a_new)  
             
@@ -297,8 +322,9 @@ class TuningParser:
             if not theoriginal:
                 list_final_maps.append(ann_map_new)
             else:
+                debug("Found the original - {} - and removed it.".format(ann_map_new), name="TuningParser/genComb", level=3)
                 alreadyFoundOriginal = True
 
-        debug("End ann_map: {}".format(ann_map), name="TuningParser/genComb", level=2)
+        debug("End ann_map: {}".format(list_final_maps), name="TuningParser/genComb", level=2)
         return list_final_maps
 

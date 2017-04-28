@@ -23,6 +23,7 @@ class GenCode:
     # {'matmul': [{'stripmine': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}], 'matmulRepeat': [{'unroll': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}]}
     @staticmethod
     def genCode(tuningMap, code_seq, srcfilename, typefile, outputmode, comb_ind):
+        debug(" --------- ", name='genCode', level=1)
         debug("Start - comb ind {}".format(comb_ind), name='genCode', level=1, date=True)
         
         transf_block_code = []
@@ -178,6 +179,7 @@ class GenCode:
 
         debug(" --- end printing out the optmized file --- ", name='genCode', level=2)
         debug("Finish comb ind {}. output mode {}, undo list {}".format(comb_ind, Globals().stringOutputMode() ,(undoRename,)), name='genCode', level=1, date=True)
+        debug(" --------- ", name='genCode', level=1)
 
         return undoRename
  
