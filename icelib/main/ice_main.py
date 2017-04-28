@@ -228,6 +228,24 @@ def run(argv):
                 info("Original time: {} ".format(origMetric))
             info("Best configuration and time: {0[2]} {0[1]} -> {0[0]}".format(results_tuple_sorted[0]))
 
+            #
+            # Gen a yaml file out of the best configuration.
+            # Only generates it if it best
+            #
+            if origMetric > results_tuple_sorted[0][0]: 
+                bestComb = allcombs[results_tuple_sorted[0][2]] 
+                i_annot = 0
+                for k,v in tuning_space.iteritems(): 
+                    cur_map[k] = bestComb[i_annot] 
+                    i_annot = i_annot + 1
+                print "cur_map ", cur_map
+                print "res_tuple ", results_tuple_sorted[0][1]
+                #printOutBestConfYaml(results_tuple_sorted[0][1], "tuning_best_"+ Globals().suffixinfo +".yaml")
+                printOutBestConfYaml(cur_map, "tuning_best_"+ Globals().suffixinfo +".yaml")
+            else:
+                printOutBestConfYaml("#Original configuration has performed best!", "tuning_best_"+ Globals().suffixinfo +".yaml")
+
+    
             if g.graph:
                 try:
                     import matplotlib as mpl
@@ -360,6 +378,16 @@ def function_exists(pathname, func_name):
         err(e, name="ice_main/module_exists")
     else:
         return True
+
+def printOutBestConfYaml(data, filename):
+    import yaml
+    with open(filename, 'w') as outfile:
+#        print "printOutResults MAMAME"
+        outfile.write("---\n")
+       # yaml.dump("---", outfile, default_flow_style=False)
+        yaml.dump(data, outfile , default_flow_style=False)
+       # yaml.dump("...", outfile, default_flow_style=False)
+        outfile.write("...\n")
 
 def printOutResults(origMetric, res_tuple, filename):
     with open(filename, 'w') as f:
