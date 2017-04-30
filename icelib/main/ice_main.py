@@ -238,10 +238,9 @@ def run(argv):
                 for k,v in tuning_space.iteritems(): 
                     cur_map[k] = bestComb[i_annot] 
                     i_annot = i_annot + 1
-                print "cur_map ", cur_map
-                print "res_tuple ", results_tuple_sorted[0][1]
-                #printOutBestConfYaml(results_tuple_sorted[0][1], "tuning_best_"+ Globals().suffixinfo +".yaml")
+
                 printOutBestConfYaml(cur_map, "tuning_best_"+ Globals().suffixinfo +".yaml")
+
             else:
                 printOutBestConfYaml("#Original configuration has performed best!", "tuning_best_"+ Globals().suffixinfo +".yaml")
 
