@@ -165,6 +165,7 @@ def run(argv):
 
         for i_c in allcombs:
             i_annot = 0
+            #TODO create an annotated allcombs and reuse it for printing results as well
             cur_map = {}
             for k,v in tuning_space.iteritems(): 
                 cur_map[k] = i_c[i_annot] 
@@ -217,33 +218,45 @@ def run(argv):
                 origToPrint = None
 
             # print out results file
-            printOutResults(origToPrint, results_tuple[:g.results],"results_"+ Globals().suffixinfo +".csv")
+            csvresults_filename = "results_"+ Globals().suffixinfo +".csv"
+            printOutResults(origToPrint, results_tuple[:g.results], csvresults_filename)
+            info("Generated csv with all results at "+csvresults_filename)
             
             results_tuple_sorted = sorted(results_tuple)
+
+            cur_map_best = {}
+            firstMap = True 
+            
             info("Configuration Results:") 
             for t in results_tuple_sorted[:g.results]:
-                info("{} {} -> {}".format(t[2],t[1],t[0])) 
+                cur_map = {}
+                i_annot = 0
+                for k,v in tuning_space.iteritems(): 
+                    cur_map[k] = allcombs[ t[2] ][ i_annot ] 
+                    i_annot = i_annot + 1
+
+                info("{} {} -> {}".format(t[2],cur_map,t[0])) 
+
+                if firstMap:
+                    cur_map_best = cur_map
+                    firstMap = False
 
             if tp.measureOriginal(): 
                 info("Original time: {} ".format(origMetric))
-            info("Best configuration and time: {0[2]} {0[1]} -> {0[0]}".format(results_tuple_sorted[0]))
+            info("Best configuration and time: {0[2]} {1} -> {0[0]}".format(results_tuple_sorted[0], cur_map_best))
 
             #
             # Gen a yaml file out of the best configuration.
             # Only generates it if it best
             #
+            besttuning_filename= "tuning_best_"+ Globals().suffixinfo +".yaml"
             if origMetric > results_tuple_sorted[0][0]: 
-                bestComb = allcombs[results_tuple_sorted[0][2]] 
-                i_annot = 0
-                for k,v in tuning_space.iteritems(): 
-                    cur_map[k] = bestComb[i_annot] 
-                    i_annot = i_annot + 1
-
-                printOutBestConfYaml(cur_map, "tuning_best_"+ Globals().suffixinfo +".yaml")
+                printOutBestConfYaml(cur_map_best, besttuning_filename)
 
             else:
-                printOutBestConfYaml("#Original configuration has performed best!", "tuning_best_"+ Globals().suffixinfo +".yaml")
+                printOutBestConfYaml("#Original configuration has performed best!", besttuning_filename)
 
+            info("Generated best tuning file configuration at "+besttuning_filename)
     
             if g.graph:
                 try:
