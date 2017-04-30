@@ -269,6 +269,6 @@ class RoseUiuc(Tools):
                 for line in infile:
                     result = result + line
         except IOError:
-            warn("File - {} - not found! Maybe it wasn't necessary.".format(newname), name="roseuiuc/readContent") 
+            debug("File - {} - not found! Maybe it wasn't necessary.".format(newname), name="roseuiuc/readContent", level=2) 
     
         return result.strip() 
