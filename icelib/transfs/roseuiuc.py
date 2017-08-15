@@ -73,7 +73,7 @@ class RoseUiuc(Tools):
 
         debug(" loop {} factor {}".format(loop,factor), name='RoseUiuc/loopTiling', level=2)
         debug(RoseUiuc.toolPath('loopTiling'))
-        return RoseUiuc.transform(srcfilename, type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
+        return RoseUiuc.transform(srcfilename, type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
 
     # Parameters:
     #   keys_map: receive the parameteros for the transformation:
