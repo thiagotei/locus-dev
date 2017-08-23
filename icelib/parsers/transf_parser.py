@@ -10,6 +10,7 @@ class TransfParser:
     """Parse the result generated from transformations from Rose. """
 
     __annot_base_c = '^[ \t]*#pragma[ \t]+'
+    __annot_base_cxx = '^[ \t]*#pragma[ \t]+'
     __annot_base_f = '^[ \t]*![ \t]*'
  
     __annot_transf = 'uiuc_\w+'
@@ -17,6 +18,9 @@ class TransfParser:
     
     __annot_transf_begin_c = r''+__annot_transf+'[ \t\w,.]*\n'
     __annot_transf_end_c = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'
+
+    __annot_transf_begin_cxx = r''+__annot_transf+'[ \t\w,.]*\n'
+    __annot_transf_end_cxx = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'
 
     __annot_transf_begin_f = r'\$[ \t]+'+__annot_transf+'[ \t\w,.]*'
     __annot_transf_end_f = r''+__annot_transf_end+'[ \t]*'
@@ -47,6 +51,16 @@ class TransfParser:
     +__annot_transf_begin_c+')|'\
     +__annot_transf_end_c+')'
 
+    __annot_begin_cxx = r'('+__annot_base_cxx+'('\
+    +'@ICE[ \t]+('\
+    +__annot_mod_block+'|'\
+    +__annot_mod_endblock+'|'\
+    +__annot_mod_loop+'|'\
+    +__annot_mod_endloop+')('\
+    +__annot_mod_keys+'| |\t)*\n|'\
+    +__annot_transf_begin_cxx+')|'\
+    +__annot_transf_end_cxx+')'
+
    
 
  #   __annot_transf_begin_c_re = re.compile(__annot_transf_begin_c, flags=re.MULTILINE)
@@ -60,6 +74,7 @@ class TransfParser:
 
     __annot_begin_f_re = re.compile(__annot_begin_f, flags=re.MULTILINE)    
     __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)    
+    __annot_begin_cxx_re = re.compile(__annot_begin_cxx, flags=re.MULTILINE)    
     __annot_block_re = re.compile(__annot_mod_block, flags=re.MULTILINE)
     __annot_endblock_re = re.compile(__annot_mod_endblock, flags=re.MULTILINE)
     __annot_loop_re = re.compile(__annot_mod_loop, flags=re.MULTILINE)
@@ -87,6 +102,8 @@ class TransfParser:
         while True:
             if typefile == ICE_CODEFILE_C:
                 match_obj = TransfParser.__annot_begin_c_re.search(code)
+            elif typefile == ICE_CODEFILE_CXX:
+                match_obj = TransfParser.__annot_begin_cxx_re.search(code)
             elif typefile == ICE_CODEFILE_F:
                 match_obj = TransfParser.__annot_begin_f_re.search(code)
             

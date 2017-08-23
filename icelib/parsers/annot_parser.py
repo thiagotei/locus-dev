@@ -31,8 +31,11 @@ class AnnotParser:
     +__annot_mod_endloop+')('\
     +__annot_mod_keys+'| |\t)*\n'
 
+    __annot_begin_cxx = __annot_begin_c
+
     __annot_begin_f_re = re.compile(__annot_begin_f, flags=re.MULTILINE)    
     __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)    
+    __annot_begin_cxx_re = re.compile(__annot_begin_cxx, flags=re.MULTILINE)    
     __annot_block_re = re.compile(__annot_mod_block, flags=re.MULTILINE)
     __annot_endblock_re = re.compile(__annot_mod_endblock, flags=re.MULTILINE)
     __annot_loop_re = re.compile(__annot_mod_loop, flags=re.MULTILINE)
@@ -84,6 +87,8 @@ class AnnotParser:
         while True:
             if typefile == ICE_CODEFILE_C:
                 match_obj = AnnotParser.__annot_begin_c_re.search(code)
+            elif typefile == ICE_CODEFILE_CXX:
+                match_obj = AnnotParser.__annot_begin_cxx_re.search(code)
             elif typefile == ICE_CODEFILE_F:
                 match_obj = AnnotParser.__annot_begin_f_re.search(code)
             

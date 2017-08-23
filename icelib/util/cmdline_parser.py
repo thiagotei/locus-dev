@@ -5,7 +5,7 @@
 
 import os, sys, getopt
 
-from globals import ICE_CODEFILE_F,ICE_CODEFILE_C,exit
+from globals import ICE_CODEFILE_F,ICE_CODEFILE_C,ICE_CODEFILE_CXX,ICE_FORTRAN_SUFFIX,ICE_CXX_SUFFIX,ICE_C_SUFFIX,exit
 
 # the usage message
 USAGE_MSG = '''
@@ -147,9 +147,11 @@ class CmdLineParser:
         for r in remainder:
             if r.count('.') > 0:
                 suffix = r[r.rfind('.')+1]
-                if suffix.lower() in ['f90', 'fpp', 'f']: 
+                if suffix.lower() in ICE_FORTRAN_SUFFIX: 
                     srcfiles.append((r, ICE_CODEFILE_F))
-                elif suffix.lower() in ['c', 'cc', 'cxx', 'h', 'hh']:
+                elif suffix.lower() in ICE_CXX_SUFFIX:
+                    srcfiles.append((r, ICE_CODEFILE_CXX))
+                elif suffix.lower() in ICE_C_SUFFIX:
                     srcfiles.append((r, ICE_CODEFILE_C))
 
         cmdoptions['src_files'] = srcfiles

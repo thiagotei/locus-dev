@@ -17,11 +17,14 @@ class ImpAnnotParser:
     +__annot_mod_rt+')[ \t]*\n'
     __annot_main_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
     +__annot_mod_rt+')[ \t]*\n'
+    __annot_main_cxx = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
+    +__annot_mod_rt+')[ \t]*\n'
     __annot_mod_rt_b = 'runtime=begin'
     __annot_mod_rt_e = 'runtime=end'
 
     __annot_main_f_re = re.compile(__annot_main_f, flags=re.MULTILINE)    
     __annot_main_c_re = re.compile(__annot_main_c, flags=re.MULTILINE)    
+    __annot_main_cxx_re = re.compile(__annot_main_cxx, flags=re.MULTILINE)    
     __annot_rt_re   = re.compile(__annot_mod_rt, flags=re.MULTILINE)    
     __annot_rt_b_re = re.compile(__annot_mod_rt_b, flags=re.MULTILINE) 
     __annot_rt_e_re = re.compile(__annot_mod_rt_e, flags=re.MULTILINE) 
@@ -49,6 +52,8 @@ class ImpAnnotParser:
         while True:
             if typefile == ICE_CODEFILE_C: 
                 match_obj = ImpAnnotParser.__annot_main_c_re.search(code)
+            elif typefile == ICE_CODEFILE_CXX: 
+                match_obj = ImpAnnotParser.__annot_main_cxx_re.search(code)
             elif typefile == ICE_CODEFILE_F:
                 match_obj = ImpAnnotParser.__annot_main_f_re.search(code)
             
@@ -73,12 +78,16 @@ class ImpAnnotParser:
                 debug("Found runtime begin imp annotation") 
                 if typefile == ICE_CODEFILE_C:
                    code_seq = code_seq + '#pragma moya jit\n{\n'
+                elif typefile == ICE_CODEFILE_CXX:
+                   code_seq = code_seq + '#pragma moya jit\n{\n'
                 elif typefile == ICE_CODEFILE_F:
                    code_seq = code_seq + '!$moya jit\n'
 
             elif (ImpAnnotParser.__annot_rt_e_re.search(ann)):
                 debug("Found runtime end imp annotation") 
                 if typefile == ICE_CODEFILE_C:
+                    code_seq = code_seq + '}\n'
+                elif typefile == ICE_CODEFILE_CXX:
                     code_seq = code_seq + '}\n'
                 elif typefile == ICE_CODEFILE_F:
                     code_seq = code_seq + '!$moya end jit\n'
