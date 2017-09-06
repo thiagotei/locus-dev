@@ -19,6 +19,7 @@ class RoseUiuc(Tools):
     __tmp_file_name = "tmp"
     __tmp_file_extension_f = "f90"
     __tmp_file_extension_c = "c"
+    __tmp_file_extension_cxx = "cpp"
     __tool_dir = "../tools/rose"
 
     def __init__(self):
@@ -73,7 +74,7 @@ class RoseUiuc(Tools):
 
         debug(" loop {} factor {}".format(loop,factor), name='RoseUiuc/loopTiling', level=2)
         debug(RoseUiuc.toolPath('loopTiling'))
-        return RoseUiuc.transform(srcfilename, type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(comb), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
+        return RoseUiuc.transform(srcfilename, type_file, loop_idx, code_local, 'uiuc_tiling '+str(loop)+' '+str(factor), RoseUiuc.toolPath('loopTiling'), key_to_tiling, 'tiling', comb_ind, transf_id)
 
     # Parameters:
     #   keys_map: receive the parameteros for the transformation:
@@ -128,6 +129,8 @@ class RoseUiuc(Tools):
 
         if type_file == ICE_CODEFILE_C:
             file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_c 
+        elif type_file == ICE_CODEFILE_CXX:
+            file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_cxx 
         elif type_file == ICE_CODEFILE_F:
             file_name = file_name+'.'+RoseUiuc.__tmp_file_extension_f     
 
@@ -210,6 +213,9 @@ class RoseUiuc(Tools):
                     elif type_file == ICE_CODEFILE_C:
                         pre_code = '#pragma @ICE '+annot_id+'\n'  
                         post_code = '#pragma @ICE '+end_annot+'\n'
+                    elif type_file == ICE_CODEFILE_CXX:
+                        pre_code = '#pragma @ICE '+annot_id+'\n'  
+                        post_code = '#pragma @ICE '+end_annot+'\n'
                     else:
                         err("Error type file not identified", name="RoseUiuc/printCodeWithLoopAnnot")
 
@@ -242,12 +248,16 @@ class RoseUiuc(Tools):
             new_code = new_code + '!$ '+ val +'\n'
         elif typefile == ICE_CODEFILE_C:
             new_code = new_code + '#pragma '+ val + '\n'
+        elif typefile == ICE_CODEFILE_CXX:
+            new_code = new_code + '#pragma '+ val + '\n'
 
         new_code = new_code + code_section
 
         if typefile == ICE_CODEFILE_F:
            new_code = new_code + '! endlooptransformation\n'
         elif typefile == ICE_CODEFILE_C:
+           new_code = new_code + '// endlooptransformation\n'
+        elif typefile == ICE_CODEFILE_CXX:
            new_code = new_code + '// endlooptransformation\n'
 
         return new_code

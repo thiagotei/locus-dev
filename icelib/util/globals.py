@@ -12,6 +12,11 @@ ICE_OPT_LBREAK = 2
 
 ICE_CODEFILE_C = 0
 ICE_CODEFILE_F = 1
+ICE_CODEFILE_CXX = 2
+
+ICE_C_SUFFIX = ['c', 'h']
+ICE_CXX_SUFFIX = ['C', 'cc', 'cxx', 'cpp', 'H', 'hh', 'hpp']
+ICE_FORTRAN_SUFFIX = ['f90', 'fpp', 'f']
 
 ICE_OUTPUT_MODE_STDOUT = 0
 ICE_OUTPUT_MODE_INPLACE = 1

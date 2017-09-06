@@ -190,6 +190,11 @@ class Transforms:
                 new_code = new_code + '#pragma moya specialize '+extras_specialize+'\n'
             if use_declare:
                 new_code = new_code + '#pragma moya declare '+extras_declare+'\n'
+        elif typefile == ICE_CODEFILE_CXX:
+            if use_specialize:
+                new_code = new_code + '#pragma moya specialize '+extras_specialize+'\n'
+            if use_declare:
+                new_code = new_code + '#pragma moya declare '+extras_declare+'\n'
 
         new_code = new_code + code_section 
         debug("Finish", name="applyRuntime", level=2) 

@@ -42,7 +42,6 @@ def run(argv):
     info ("###    ICE - Illinois Coding Environment    ###")
     info ("Checking folder \"%s\" " % g.srcdir, date=True)
     info ("Output mode {} .".format(Globals().stringOutputMode()))
-
     info ("Suffix info {} . ".format(Globals().suffixinfo))
 
     ## Read the tuning file ##
@@ -54,19 +53,35 @@ def run(argv):
     my_path = os.getcwd()
 
     #Only get all files in g.src_dir if there is no file or set of files specified
+    codefiles = []
     if g.srcfiles: 
-        codefiles = g.srcfiles
+        allfiles = [num[0] for num in g.srcfiles]
+        for f in allfiles:
+            suffix = f[f.rfind('.')+1]
+            if suffix.lower() in ICE_FORTRAN_SUFFIX:
+                codefiles.append((f,ICE_CODEFILE_F))      
+            elif suffix in ICE_C_SUFFIX:
+                codefiles.append((f,ICE_CODEFILE_C))
+            elif suffix in ICE_CXX_SUFFIX:
+                codefiles.append((f,ICE_CODEFILE_CXX))
+            else:
+                info("Unknown file extension")
+                return
     else:
-        codefiles = []
         debug("My path is %s " % my_path, name="ice_main", level=2)
         allfiles = [ join(g.srcdir,f) for f in listdir(g.srcdir) if isfile(join(g.srcdir,f)) ]
         for f in allfiles:
             if f.count('.') > 0:
                 suffix = f[f.rfind('.')+1]
-                if suffix.lower() in ['f90', 'fpp', 'f']:
+                if suffix.lower() in ICE_FORTRAN_SUFFIX:
                     codefiles.append((f,ICE_CODEFILE_F))      
-                elif suffix.lower() in ['c', 'cc', 'cxx', 'h', 'hh']:
+                elif suffix in ICE_CXX_SUFFIX:
+                    codefiles.append((f,ICE_CODEFILE_CXX))
+                elif suffix in ICE_C_SUFFIX:
                     codefiles.append((f,ICE_CODEFILE_C))
+                else:
+                    info("Unknown file extension")
+                    return
 
     if not codefiles:
         info("No f90, fpp, f, c, cc, cxx, h, hh files found!")
