@@ -3,6 +3,7 @@
 @author: thiago
 '''
 
+import adddeps
 import argparse, sys, re
 #import glob
 #import subprocess
@@ -21,9 +22,17 @@ from icelib.transfs.genCode import GenCode
 from icelib.util.comb import Combs
 from icelib.util.cmds import Commands
 from icelib.util.readinput import ReadInput
+from icelib.search.opentunertool import OpenTunerTool
+
+import opentuner
+
+STOOL_OPENTUNER = 1
+STOOL_ALL_SPACE = 2
+
 
 def run(argv):
     
+    searchTool = STOOL_OPENTUNER
     anyfile = False
     cmdoptions = {}
 
@@ -93,7 +102,7 @@ def run(argv):
     # If tuning: on on the tuning file try to use an autotuner (i.e. OpenTuner)
     # or traverse the whole optimization space. 
     if tp.getTuningOption():
-        
+    #{
         # The tuning space is divided per annotation
         tuning_space = {}
         size_tuning_space = 0
@@ -104,7 +113,9 @@ def run(argv):
             code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
             ann_ids = returnAllAnnots(code_seq) 
-
+        
+            print "ann_ids ",srcfile, " : ", ann_ids
+        
             for a_id in ann_ids:
                 if a_id in tuning_space:
                     err("loop/block {} duplicated.".format(a_id),name="ice_main")
@@ -114,18 +125,14 @@ def run(argv):
                     if a_id in tf_map:
                         ann_map = tf_map[a_id]  
                         # Gen all variations of the ann tuning map
-                        tuning_space[a_id] = TuningParser.getTuningCombinations(ann_map) 
-                        size_tuning_space = size_tuning_space + len(tuning_space[a_id]) 
+                        if STOOL_ALL_SPACE:
+                            tuning_space[a_id] = TuningParser.getTuningCombinations(ann_map) 
+                            size_tuning_space = size_tuning_space + len(tuning_space[a_id]) 
+                        elif STOOL_OPENTUNER:
+                            tuning_space[a_id] = ann_map
 
-        info("Tuning space generated. Size %d ." % size_tuning_space)
 
         debug("Tuning Space: %s " % tuning_space, level=3)
-
-        #
-        #
-        # if traverse all space
-        #
-        #
 
         # Generate the combinations of tuning maps of all annotations.
         # The tuning_space has them separted per annotation.
@@ -137,185 +144,198 @@ def run(argv):
         info("Combinations of the tuning space size: {} .".format(len(allcombs)))
 
         debug("Combs of annotations: %s " % allcombs , name="ice_main", level=3)
-        
-        ##########
-        # if tuning variable is not on just send the tuning file to the genCode.
-        # It is up to the guys to see check if it is going to work.
-
-        # External loop get combination from all the ones available, go through the
-        # files and execute it. If there are multiple auto-tuning is activated.
-        # Otherwise, nothing is done.
-
-        # Check if the goal is to only output the result. 
-        if tp.getPrebuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
-            Commands.callCmd(tp.getPrebuildCmd())
-             
-        if (g.useExternalTimingFunc and  
-            module_exists(g.externalTimingModulePath) and 
-            function_exists(g.externalTimingModulePath, g.externalTimingFunc)):
-            info("Using timing function {} from file {}.".format(g.externalTimingFunc,g.externalTimingModulePath))
-
-
-        # Save the return of all combinations
-        resultMetrics = []
-
-        # Save the original result separate   
-        origMetric = None
 
         #
-        # Run the original
-        # FIXME It assumes that the original has been removed from the allcombs of the search space.
+        # if traverse all space
         #
-        if tp.measureOriginal(): 
-            if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
-                Commands.callCmd(tp.getBuildCmd())
+        if searchTool == STOOL_ALL_SPACE:
+        #{ 
+            info("Tuning space generated. Size %d ." % size_tuning_space)
+            ##########
+            # if tuning variable is not on just send the tuning file to the genCode.
+            # It is up to the guys to see check if it is going to work.
 
-            if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+            # External loop get combination from all the ones available, go through the
+            # files and execute it. If there are multiple auto-tuning is activated.
+            # Otherwise, nothing is done.
 
-                origMetric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc)
+            # Check if the goal is to only output the result. 
+            if tp.getPrebuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+                Commands.callCmd(tp.getPrebuildCmd())
+                 
+            if (g.useExternalTimingFunc and  
+                module_exists(g.externalTimingModulePath) and 
+                function_exists(g.externalTimingModulePath, g.externalTimingFunc)):
+                info("Using timing function {} from file {}.".format(g.externalTimingFunc,g.externalTimingModulePath))
 
-                info("Result metric for original {} .".format(origMetric),date=True)
-   
-        comb_ind = 0
 
-        for i_c in allcombs:
-            i_annot = 0
-            #TODO create an annotated allcombs and reuse it for printing results as well
-            cur_map = {}
-            for k,v in tuning_space.iteritems(): 
-                cur_map[k] = i_c[i_annot] 
-                i_annot = i_annot + 1
+            # Save the return of all combinations
+            resultMetrics = []
 
-            debug("Current map {}".format(cur_map), name='ice_main', level=3)
+            # Save the original result separate   
+            origMetric = None
 
-            undoList = []
+            #
+            # Run the original
+            # FIXME It assumes that the original has been removed from the allcombs of the search space.
+            #
+            if tp.measureOriginal(): 
+                if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+                    Commands.callCmd(tp.getBuildCmd())
 
-            # Go through the combinations and get on tuning map to be generated.
-            # go through the files
-            for srcfile, typefile in codefiles:
+                if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
 
-                code_seq = ReadInput.parseSourceFile(srcfile, typefile)
+                    origMetric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc)
 
-                res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outputmode, comb_ind)
+                    info("Result metric for original {} .".format(origMetric),date=True)
+       
+            comb_ind = 0
 
-                if res is not None:
-                    undoList.append(res) 
-                    
-            if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
-                Commands.callCmd(tp.getBuildCmd())
-
-            if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
-
-                metric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc)
-
-                resultMetrics.append(metric)
-                info(" Result metric {} .".format(metric),date=True)
-
-            # Move the files changed to an original state
-            if g.outputmode == ICE_OUTPUT_MODE_INPLACE:
-                debug("undoList after each run: %s" % undoList, name="ice_main", level=3) 
-                for ud in undoList:
-                    unwindRename(ud[1], ud[0])
-
-            comb_ind = comb_ind + 1
-
-        # Show the n best configurations, default 10
-        if g.results > 0 and len(resultMetrics) > 0:
-            if len(resultMetrics) != len(allcombs):
-                exit("list of combs and results have different size.", name='ice_main')                                    
-
-            inds = range(len(resultMetrics))
-            results_tuple = zip(resultMetrics,allcombs,inds)
-        
-            if tp.measureOriginal():
-                origToPrint = origMetric
-            else:
-                origToPrint = None
-
-            # print out results file
-            csvresults_filename = "results_"+ Globals().suffixinfo +".csv"
-            printOutResults(origToPrint, results_tuple[:g.results], csvresults_filename)
-            info("Generated csv with all results at "+csvresults_filename)
-            
-            results_tuple_sorted = sorted(results_tuple)
-
-            cur_map_best = {}
-            firstMap = True 
-            
-            info("Configuration Results:") 
-            for t in results_tuple_sorted[:g.results]:
-                cur_map = {}
+            for i_c in allcombs:
                 i_annot = 0
+                #TODO create an annotated allcombs and reuse it for printing results as well
+                cur_map = {}
                 for k,v in tuning_space.iteritems(): 
-                    cur_map[k] = allcombs[ t[2] ][ i_annot ] 
+                    cur_map[k] = i_c[i_annot] 
                     i_annot = i_annot + 1
 
-                info("{} {} -> {}".format(t[2],cur_map,t[0])) 
+                debug("Current map {}".format(cur_map), name='ice_main', level=3)
 
-                if firstMap:
-                    cur_map_best = cur_map
-                    firstMap = False
+                undoList = []
 
-            if tp.measureOriginal(): 
-                info("Original time: {} ".format(origMetric))
-            info("Best configuration and time: {0[2]} {1} -> {0[0]}".format(results_tuple_sorted[0], cur_map_best))
+                # Go through the combinations and get on tuning map to be generated.
+                # go through the files
+                for srcfile, typefile in codefiles:
 
-            #
-            # Gen a yaml file out of the best configuration.
-            # Only generates it if it best
-            #
-            besttuning_filename= "tuning_best_"+ Globals().suffixinfo +".yaml"
-            if origMetric > results_tuple_sorted[0][0]: 
-                printOutBestConfYaml(cur_map_best, besttuning_filename)
+                    code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
-            else:
-                printOutBestConfYaml("#Original configuration has performed best!", besttuning_filename)
+                    res = GenCode.genCode(cur_map, code_seq, srcfile, typefile, g.outputmode, comb_ind)
 
-            info("Generated best tuning file configuration at "+besttuning_filename)
-    
-            if g.graph:
-                try:
-                    import matplotlib as mpl
-                    mpl.use('Agg') # this is used to not be dependent on X to gen graphs
-                    import matplotlib.pyplot as plt
-                    import numpy as np
+                    if res is not None:
+                        undoList.append(res) 
+                        
+                if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+                    Commands.callCmd(tp.getBuildCmd())
 
-                    N = len ( resultMetrics )
-                    x = np.arange(1, N+1) 
-                    labels = [ str(s-1) for s in x ]
-                    y = resultMetrics
-                    width = 0.8
-                    plt.xticks(rotation=90)
-                    plt.title('Results '+Globals().suffixinfo)
-                    plt.ticklabel_format(axis='y',style='sci',useOffset=False)
-                    plt.xlabel('Code Variations')
-                    plt.ylabel('Execution Time')
-                    plt.xticks(x + width/2.0, labels)
-                    if tp.measureOriginal():
-                        plt.hlines(origMetric, width,N+1)
-                    bar = plt.bar(x, y, width)
+                if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
 
-                    graph_filename = './results_graph_'+Globals().suffixinfo+'.png'
-                    plt.savefig(graph_filename, format="png" )
-                    info("Generated graph is at "+graph_filename)
+                    metric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc)
 
-                except Exception, e:
-                    warn("Could not generate graph! "+str(e),name='ice_main')
+                    resultMetrics.append(metric)
+                    info(" Result metric {} .".format(metric),date=True)
 
-        #
-        #
-        #elif Use optenuter:
-        #
-        #
+                # Move the files changed to an original state
+                if g.outputmode == ICE_OUTPUT_MODE_INPLACE:
+                    debug("undoList after each run: %s" % undoList, name="ice_main", level=3) 
+                    for ud in undoList:
+                        unwindRename(ud[1], ud[0])
 
+                comb_ind = comb_ind + 1
+
+            # Show the n best configurations, default 10
+            if g.results > 0 and len(resultMetrics) > 0:
+                if len(resultMetrics) != len(allcombs):
+                    exit("list of combs and results have different size.", name='ice_main')                                    
+
+                inds = range(len(resultMetrics))
+                results_tuple = zip(resultMetrics,allcombs,inds)
+            
+                if tp.measureOriginal():
+                    origToPrint = origMetric
+                else:
+                    origToPrint = None
+
+                # print out results file
+                csvresults_filename = "results_"+ Globals().suffixinfo +".csv"
+                printOutResults(origToPrint, results_tuple[:g.results], csvresults_filename)
+                info("Generated csv with all results at "+csvresults_filename)
+                
+                results_tuple_sorted = sorted(results_tuple)
+
+                cur_map_best = {}
+                firstMap = True 
+                
+                info("Configuration Results:") 
+                for t in results_tuple_sorted[:g.results]:
+                    cur_map = {}
+                    i_annot = 0
+                    for k,v in tuning_space.iteritems(): 
+                        cur_map[k] = allcombs[ t[2] ][ i_annot ] 
+                        i_annot = i_annot + 1
+
+                    info("{} {} -> {}".format(t[2],cur_map,t[0])) 
+
+                    if firstMap:
+                        cur_map_best = cur_map
+                        firstMap = False
+
+                if tp.measureOriginal(): 
+                    info("Original time: {} ".format(origMetric))
+                info("Best configuration and time: {0[2]} {1} -> {0[0]}".format(results_tuple_sorted[0], cur_map_best))
+
+                #
+                # Gen a yaml file out of the best configuration.
+                # Only generates it if it best
+                #
+                besttuning_filename= "tuning_best_"+ Globals().suffixinfo +".yaml"
+                if origMetric > results_tuple_sorted[0][0]: 
+                    printOutBestConfYaml(cur_map_best, besttuning_filename)
+
+                else:
+                    printOutBestConfYaml("#Original configuration has performed best!", besttuning_filename)
+
+                info("Generated best tuning file configuration at "+besttuning_filename)
+        
+                if g.graph:
+                    try:
+                        import matplotlib as mpl
+                        mpl.use('Agg') # this is used to not be dependent on X to gen graphs
+                        import matplotlib.pyplot as plt
+                        import numpy as np
+
+                        N = len ( resultMetrics )
+                        x = np.arange(1, N+1) 
+                        labels = [ str(s-1) for s in x ]
+                        y = resultMetrics
+                        width = 0.8
+                        plt.xticks(rotation=90)
+                        plt.title('Results '+Globals().suffixinfo)
+                        plt.ticklabel_format(axis='y',style='sci',useOffset=False)
+                        plt.xlabel('Code Variations')
+                        plt.ylabel('Execution Time')
+                        plt.xticks(x + width/2.0, labels)
+                        if tp.measureOriginal():
+                            plt.hlines(origMetric, width,N+1)
+                        bar = plt.bar(x, y, width)
+
+                        graph_filename = './results_graph_'+Globals().suffixinfo+'.png'
+                        plt.savefig(graph_filename, format="png" )
+                        info("Generated graph is at "+graph_filename)
+
+                    except Exception, e:
+                        warn("Could not generate graph! "+str(e),name='ice_main')
+
+        #}
+        elif searchTool == STOOL_OPENTUNER: 
+        #{
+            info("OpenTuner starting from ice_main!")
+            argparser_opentu = opentuner.default_argparser()
+            args_opentu = argparser_opentu.parse_args(['--test-limit','5'])
+            opentu = OpenTunerTool(args_opentu, allcombs)
+            opentu.main()
+
+            #opentu.main(argparser_opentu.parse_args(['--test-limit','5']))
+            info("OpenTuner end from ice_main!")
+        #}
+    #}
     else:
-
+    #{
         for srcfile, typefile in codefiles:
 
             code_seq = ReadInput.parseSourceFile(srcfile, typefile)
 
             GenCode.genCode(tp.getTuningMap(), code_seq, srcfile, typefile, g.outputmode, 0)
-
+    #}
     info("### Terminating ICE ### " , date=True)
 
 

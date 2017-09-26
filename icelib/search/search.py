@@ -1,6 +1,6 @@
 
 
-class Search:
+class SearchTool:
     """Search tool base class."""
 
     def __init__(self, name):
