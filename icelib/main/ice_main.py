@@ -3,7 +3,7 @@
 @author: thiago
 '''
 
-import adddeps
+#import adddeps
 import argparse, sys, re
 #import glob
 #import subprocess
@@ -125,32 +125,33 @@ def run(argv):
                     if a_id in tf_map:
                         ann_map = tf_map[a_id]  
                         # Gen all variations of the ann tuning map
-                        if STOOL_ALL_SPACE:
+                        if searchTool == STOOL_ALL_SPACE:
                             tuning_space[a_id] = TuningParser.getTuningCombinations(ann_map) 
                             size_tuning_space = size_tuning_space + len(tuning_space[a_id]) 
-                        elif STOOL_OPENTUNER:
+                        elif searchTool == STOOL_OPENTUNER:
                             tuning_space[a_id] = ann_map
 
-
-        debug("Tuning Space: %s " % tuning_space, level=3)
-
-        # Generate the combinations of tuning maps of all annotations.
-        # The tuning_space has them separted per annotation.
-        allcombs = []
-        for k, v in tuning_space.iteritems():
-            allcombs.append(v)
-        allcombs = Combs.genCombinations(allcombs)
-
-        info("Combinations of the tuning space size: {} .".format(len(allcombs)))
-
-        debug("Combs of annotations: %s " % allcombs , name="ice_main", level=3)
-
+        print 'Gloob abd yk.'
         #
         # if traverse all space
         #
         if searchTool == STOOL_ALL_SPACE:
         #{ 
+            debug("Tuning Space: %s " % tuning_space, level=3)
+
             info("Tuning space generated. Size %d ." % size_tuning_space)
+
+            # Generate the combinations of tuning maps of all annotations.
+            # The tuning_space has them separted per annotation.
+            allcombs = []
+            for k, v in tuning_space.iteritems():
+                allcombs.append(v)
+            allcombs = Combs.genCombinations(allcombs)
+
+            info("Combinations of the tuning space size: {} .".format(len(allcombs)))
+
+            debug("Combs of annotations: %s " % allcombs , name="ice_main", level=3)
+
             ##########
             # if tuning variable is not on just send the tuning file to the genCode.
             # It is up to the guys to see check if it is going to work.
@@ -318,10 +319,12 @@ def run(argv):
         #}
         elif searchTool == STOOL_OPENTUNER: 
         #{
+            
             info("OpenTuner starting from ice_main!")
+
             argparser_opentu = opentuner.default_argparser()
             args_opentu = argparser_opentu.parse_args(['--test-limit','5'])
-            opentu = OpenTunerTool(args_opentu, allcombs)
+            opentu = OpenTunerTool(args_opentu, tuning_space)
             opentu.main()
 
             #opentu.main(argparser_opentu.parse_args(['--test-limit','5']))

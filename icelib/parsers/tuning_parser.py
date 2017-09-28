@@ -72,6 +72,27 @@ class TuningParser:
         return self.__measure_original
 
     @staticmethod
+    def parseIntRangeMinMax(inp):
+        #
+        # Return and range of values based on the rule: start..end..jump 
+        # 
+        ret =  (None,None)
+        if isinstance(inp,int): 
+             ret = (inp,inp)
+        else:
+            list_range = string.split(inp, "..")
+            if len(list_range) == 2:
+                #list_values = range(int(list_range[0]),int(list_range[1])+1)
+                ret = (int(list_range[0]),int(list_range[1]))
+            elif len(list_range) == 3:
+                #list_values = range(int(list_range[0]),int(list_range[1])+1,int(list_range[2]))
+                ret = (int(list_range[0]),int(list_range[1]))
+
+        debug("{}".format(ret),name="TuningParser/parseIntRange", level=3)
+
+        return ret 
+
+    @staticmethod
     def parseIntRange(inp):
         if isinstance(inp,int): 
             list_values = [inp]
@@ -159,6 +180,58 @@ class TuningParser:
         return l_orders_expanded
 
     @staticmethod
+    def expandOptimization(opt):
+        # It expands the optimization and return if there was an *, + , ?     
+
+        ret = 'none'
+
+        # Each sequence in the map is a dict with only on key, so I
+        # can access the [0] pos.
+        try:
+            i_key = opt.keys()[0]
+        except:
+            err("Could not acces key ith key in map.", name="TuningParser/genComb")
+
+        # The use of * or + defines if the combinations generated will
+        # have the permutations of 0 or more for each transformation or 
+        # 1 or more. 1 or more means that each transformations appear at least once
+        # in each map. + will generate less combinations thani *.
+        # extract * or + in the end of the transformations
+        match = re.search('(\w+)\s*(\*|\+|\?)\s*$', i_key)
+        if match:
+            #
+            # Recreate the seq withouth the wildcards *, +, or ?.
+            # match.group() is, for instance, stripmine*; 
+            # match.group(1) is stripmine;
+            # match.group(2) is *;
+            # Create one with stripmine and removes the one with stripmine*.
+            #
+            opt[match.group(1)] = opt[match.group()]
+            del(opt[match.group()])
+
+            # Get the new i_key
+            try:
+                i_key = opt.keys()[0]  
+            except:
+                err("Could not acces NEW key ith key in map. The match is {}.".format(match.group()), name="TuningParser/genComb")
+
+            if match.group(2) == '*':
+                ret = 'star'
+                #extra = [None]
+                debug("Found a star! {}".format(match.group()), name="TuningParser/genComb", level=3)
+            elif match.group(2) == '+':
+                ret = 'plus'
+                #extra = []
+                debug("Found a plus! {}".format(match.group()), name="TuningParser/genComb", level=3)
+            elif match.group(2) == '?':
+                ret = 'qmark'
+                #extra = [None]
+                debug("Found a question mark! {}".format(match.group()), name="TuningParser/genComb", level=3)
+
+        return ret
+        
+
+    @staticmethod
     def getTuningCombinations(ann_map):
 
         # The default so far is +. It generates all permutations of 0 or more if none is give. To make the default as *, put extra = [None]
@@ -171,50 +244,18 @@ class TuningParser:
 
         # go over the transformations and generate all variations possible for each case
         for i_ann in ann_map:
-            
-            # Each sequence in the map is a dict with only on key, so I
-            # can access the [0] pos.
-            try:
-                i_key = i_ann.keys()[0]
-            except:
-                err("Could not acces key ith key in map.", name="TuningParser/genComb")
-
+        #{
             justFirstVariation = False
+        
+            res_exp_opt = TuningParser.expandOptimization(i_ann)
 
-            # The use of * or + defines if the combinations generated will
-            # have the permutations of 0 or more for each transformation or 
-            # 1 or more. 1 or more means that each transformations appear at least once
-            # in each map. + will generate less combinations thani *.
-            # extract * or + in the end of the transformations
-            match = re.search('(\w+)\s*(\*|\+|\?)\s*$', i_key)
-            if match:
-                #
-                # Recreate the seq withouth the wildcards *, +, or ?.
-                # match.group() is, for instance, stripmine*; 
-                # match.group(1) is stripmine;
-                # match.group(2) is *;
-                # Create one with stripmine and removes the one with stripmine*.
-                #
-                i_ann[match.group(1)] = i_ann[match.group()]
-                del(i_ann[match.group()])
-
-                # Get the new i_key
-                try:
-                    i_key = i_ann.keys()[0]  
-                except:
-                    err("Could not acces NEW key ith key in map. The match is {}.".format(match.group()), name="TuningParser/genComb")
-
-                if match.group(2) == '*':
-                    extra = [None]
-                    debug("Found a star! {}".format(match.group()), name="TuningParser/genComb", level=3)
-                elif match.group(2) == '+':
-                    extra = []
-                    debug("Found a plus! {}".format(match.group()), name="TuningParser/genComb", level=3)
-                elif match.group(2) == '?':
-                    extra = [None]
-                    justFirstVariation = True
-                    debug("Found a question mark! {}".format(match.group()), name="TuningParser/genComb", level=3)
-
+            if res_exp_opt == 'star':
+                extra = [None]
+            elif res_exp_opt == 'plus':
+                extra = []
+            elif res_exp_opt == 'qmark':
+                extra = [None]
+                justFirstVariation = True
 
             debug("Extra is {} .".format(extra), name="TuningParser/genComb", level=3)
 
@@ -270,6 +311,8 @@ class TuningParser:
                         list_variants.append(extra+l_tiling )
                 else:
                     err("Tuning file wrong format! Tiling should have a factor and loop field.")          
+
+        #}
 
         debug('variants: %s'% (list_variants), name='TuningParser/genComb',level=3)
 
