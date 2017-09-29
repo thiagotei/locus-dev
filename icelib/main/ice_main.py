@@ -16,6 +16,7 @@ from icelib.parsers import annot_parser
 from icelib.parsers import imp_annot_parser
 from icelib.parsers.tuning_parser import TuningParser
 from icelib.util.globals import *
+from icelib.util.misc import *
 from icelib.util.cmdline_parser import CmdLineParser
 #from icelib.transfs.transforms import Transforms
 from icelib.transfs.genCode import GenCode  
@@ -323,8 +324,9 @@ def run(argv):
             info("OpenTuner starting from ice_main!")
 
             argparser_opentu = opentuner.default_argparser()
-            args_opentu = argparser_opentu.parse_args(['--test-limit','5'])
-            opentu = OpenTunerTool(args_opentu, tuning_space)
+            args_opentu = argparser_opentu.parse_args(['--test-limit','5','--parallelism','1'])
+            #--results-log-details
+            opentu = OpenTunerTool(args_opentu, tuning_space, codefiles, g.outputmode, tp.getRunCmd(), tp.getBuildCmd())
             opentu.main()
 
             #opentu.main(argparser_opentu.parse_args(['--test-limit','5']))
@@ -342,12 +344,12 @@ def run(argv):
     info("### Terminating ICE ### " , date=True)
 
 
-def unwindRename(nameOrig, nameTarget):
-    try:
-        os.rename(nameOrig, nameTarget)
-
-    except Exception, e:
-        exit(str(e),1,True)
+#def unwindRename(nameOrig, nameTarget):
+#    try:
+#        os.rename(nameOrig, nameTarget)
+#
+#    except Exception, e:
+#        exit(str(e),1,True)
 
 def returnAllAnnots(code_seq):
     ann_ids = [] 

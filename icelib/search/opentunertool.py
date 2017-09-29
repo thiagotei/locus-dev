@@ -4,8 +4,11 @@ from search import SearchTool
 import sys
 import adddeps
 
+from icelib.util.readinput import ReadInput
+from icelib.transfs.genCode import GenCode
 from icelib.parsers.tuning_parser import TuningParser
 from icelib.util.globals import *
+from icelib.util.misc import *
 
 import opentuner
 from opentuner.search.manipulator import ConfigurationManipulator
@@ -18,15 +21,20 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
 #class OpenTunerTool(SearchTool):
     """ """
     
-    def __init__(self, args, opt_space):
+    def __init__(self, args, opt_space, codefiles, outputmode, runcmd, buildcmd):
         print "&[OpenTunerTool] constructor"
         MeasurementInterface.__init__(self, args)
         print "&[OpenTunerTool] const end"
         SearchTool.__init__(self, "OpenTuner")
         self.__args = args
         self.__opt_space = opt_space
+        self.__codefiles = codefiles
+        self.__outputmode = outputmode
+        self.__runcmd = runcmd
+        self.__buildcmd = buildcmd
         self.__manipulator = None
         self.convertOptSpace(self.__opt_space)
+        #TODO get outputmode, runcmd, buildcmd
 #        print opt_space
 
     def convertOptSpace(self, opt_space):
@@ -34,6 +42,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         self.__manipulator = ConfigurationManipulator()
         for key,opts in opt_space.iteritems(): 
             print "[convertOptSpace] key: ", key
+            ind_opt = 0 # This is to keep the original order of opts as in the optimization file.
             #expand the optimizations
             for opt in opts:
                 print "[convertOptSpace] opt: ", opt
@@ -52,39 +61,94 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                     debug("min: {} max: {} opt: {}".format(_min,_max,i_opt),name="Opentunertool/convertOptSpace", level=2)
                     tgt_loop = opt[i_opt]['loop']
                     self.__manipulator.add_parameter(
-                            IntegerParameter((key, i_opt, tgt_loop), _min, _max))
+                            IntegerParameter((key, ind_opt, i_opt, tgt_loop), _min, _max))
+                    ind_opt += 1
                 elif i_opt == 'interchange':
                     # Get the string from order field and split by a , generating a list.
                     seq = opt[i_opt]['order'].split(",") 
                     debug("{}".format(seq),name="Opentunertool/parseRangeMinMax", level=2)
-                    self.__manipulator.add_parameter(PermutationParameter((key, i_opt), seq))
+                    self.__manipulator.add_parameter(PermutationParameter((key, ind_opt, i_opt), seq))
+                    ind_opt += 1
                 else:
                     warn("not found the right way to convert space!", name="Opentunertool/convertOptSpace")
 
                 #self.__manipulator.add_parameter(
                 #       IntegerParameter('matSize', 1, 10))
 
+    @staticmethod 
+    def convertDesiredResult(cfg):
+        # Convert cfg of this form
+        # {('matmul', 'stripmine', 3): 8, ('matmul', 'interchange'): ['0', '4', '1', '5', '3', '2'], ('matmul', 'stripmine', 4): 8} 
+        # that comes from a cfg to
+        # {'matmul': [{'stripmine': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}], 'matmulRepeat': [{'unroll': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}]}
+        #
+        cfg_map = {}
+        for key, val in cfg.iteritems(): 
+            annot = key[0]
+            pos = key[1]
+            opt =  key[2]
+            if annot not in cfg_map:
+                cfg_map[annot] = []
+            #else:
+            #    cfg_map[annot].
+            opt_dict = {}
+            opt_dict[opt] = {}
+            if opt == 'unroll' or opt == 'stripmine':
+                tgt_loop = key[3]
+                opt_dict[opt]['loop'] = tgt_loop  
+                opt_dict[opt]['factor'] = val
+            elif opt == 'interface':
+                tgt_order = ','.join(val)
+                opt_dict[opt]['order'] = tgt_order 
+            else:
+                warn("not found the right way to convert space!", name="Opentunertool/convertDesiredResult")
+
+            cfg_map[annot].append((pos, opt_dict))
+        
+        return cfg_map
+    
+
     def manipulator(self):
         print "&[OpenTunerTool] manipulator. "
         return self.getManipulator() 
 
-    def run(self, desired_result, input, limit):
+    #def run(self, desired_result, input, limit):
+    def compile_and_run(self, desired_result, input, limit):
         print "[OpenTunerTool] run. "
         cfg = desired_result.configuration.data
+        cfg_id = desired_result.configuration_id
 
+        print "conf id: ", cfg_id
         print cfg
-#        gcc_cmd = 'gcc mmc.c '
-#        gcc_cmd += '-D{0}={1}'.format('matSize', cfg['matSize'])
-#        gcc_cmd += ' -o ./tmp.bin'
+        cfg_map = OpenTunerTool.convertDesiredResult(cfg)
 
-        gcc_cmd = 'make clean mmc'
-        compile_result = self.call_program(gcc_cmd)
-        assert compile_result['returncode'] == 0
-        
-        run_cmd = './mmc'
+        print cfg_map
 
-        run_result = self.call_program(run_cmd)
-        assert run_result['returncode'] == 0
+        undoList = []
+        # Go through the files specified
+        for srcfile, typefile in self.__codefiles:
+
+            code_seq = ReadInput.parseSourceFile(srcfile, typefile)
+            
+            res = GenCode.genCode(cfg_map, code_seq, srcfile, typefile, self.__outputmode, cfg_id)
+
+            if res is not None:
+                undoList.append(res)
+
+        if self.__buildcmd:
+            build_result = self.call_program(self.__buildcmd)
+            assert build_result['returncode'] == 0 
+
+        if self.__runcmd:
+            run_result = self.call_program(self.__runcmd)
+            assert run_result['returncode'] == 0
+        else:
+            warn("no run cmd!", name="Opentunertool/convertOptSpace")
+
+        for ud in undoList:
+            debug("undoList after each run: %s" % undoList, name="OpenTunerTool/compile_and_run", level=3)
+            unwindRename(ud[1], ud[0]) 
+
         return Result(time=run_result['time'])
 
 
