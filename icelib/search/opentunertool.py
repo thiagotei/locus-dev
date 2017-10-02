@@ -67,7 +67,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                     debug("min: {} max: {} opt: {}".format(_min,_max,i_opt),name="Opentunertool/convertOptSpace", level=2)
                     tgt_loop = opt[i_opt]['loop']
                     self.__manipulator.add_parameter(
-                            IntegerParameter((key, ind_opt, i_opt, tgt_loop), _min, _max))
+                            IntegerParameter(('opttool',key, ind_opt, i_opt, tgt_loop), _min, _max))
                     ind_opt += 1
                 elif i_opt == 'interchange':
                     # Transform string in a list
@@ -75,7 +75,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                     #debug("{}".format(seq),name="Opentunertool/parseRangeMinMax", level=2)
                     # Get the string from order field and split by a , generating a list.
 
-                    self.__manipulator.add_parameter(BooleanParameter((key, ind_opt, i_opt, opt[i_opt]['order'])))
+                    self.__manipulator.add_parameter(BooleanParameter(('opttool',key, ind_opt, i_opt, opt[i_opt]['order'])))
 
                     #TODO usually the interchange needs some limitations on all permutations (i.e. matrix multiplication)
                     # but I still dont know how to apply it using the opentuner.
@@ -86,6 +86,9 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
 
                 #self.__manipulator.add_parameter(
                 #       IntegerParameter('matSize', 1, 10))
+        
+        self.__manipulator.add_parameter(IntegerParameter('COPTV',0,3))
+
         info("[OpenTunerTool] Search space size: {}".format(self.__manipulator.search_space_size()))
 
     @staticmethod 
@@ -98,22 +101,28 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         cfg_map = {}
         add_cur_opt = True # Used when optimizations are carried out.
         for key, val in cfg.iteritems(): 
-            annot = key[0]
-            pos = key[1]
-            opt =  key[2]
+            _type = key[0]
+
+            # Only opttool optimizations should be put on the dict.
+            if _type != 'opttool':
+                continue 
+
+            annot = key[1]
+            pos = key[2]
+            opt =  key[3]
             if annot not in cfg_map:
                 cfg_map[annot] = []
 
             opt_dict = {}
             opt_dict[opt] = {}
             if opt == 'unroll' or opt == 'stripmine':
-                tgt_loop = key[3]
+                tgt_loop = key[4]
                 opt_dict[opt]['loop'] = tgt_loop  
                 opt_dict[opt]['factor'] = val
             elif opt == 'interchange':
                 # This if the interchange is BooleanParameter
                 if val:
-                    tgt_order = key[3] 
+                    tgt_order = key[4] 
                     opt_dict[opt]['order'] = tgt_order
                 else:
                     add_cur_opt = False
@@ -122,6 +131,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                 #tgt_order = ','.join(val)
                 #opt_dict[opt]['order'] = tgt_order 
             else:
+                add_cur_opt = False
                 warn("not found the right way to convert space!", name="Opentunertool/convertDesiredResult")
 
             if add_cur_opt:
@@ -148,11 +158,11 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         cfg = desired_result.configuration.data
         cfg_id = desired_result.configuration_id
 
-        print "conf id: ", cfg_id
-        print cfg
+        print "input ", input
+        debug("cfg_id: {}\n{}".format(cfg_id, cfg), name="Opentunertool/compile_and_run", level=2)
         cfg_map = OpenTunerTool.convertDesiredResult(cfg)
 
-        print cfg_map
+        debug("cfg_map:\n{}".format(cfg_map), name="Opentunertool/compile_and_run", level=2)
 
         undoList = []
 
@@ -167,7 +177,9 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                 undoList.append(res)
 
         if self.__buildcmd and self.__outputmode != ICE_OUTPUT_MODE_STDOUT:
-            build_result = self.call_program(self.__buildcmd)
+            tmpbuildcmd = self.__buildcmd.format(COPTV="-O"+str(cfg['COPTV']))
+            debug("buildcmd: {}".format(tmpbuildcmd), name="OpenTunerTool/compile_and_run", level=2)
+            build_result = self.call_program(tmpbuildcmd)
             assert build_result['returncode'] == 0 
 
         if self.__runcmd and self.__outputmode != ICE_OUTPUT_MODE_STDOUT:

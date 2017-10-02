@@ -44,7 +44,8 @@ Options:
     -r <n>, --results=<n>
             Number of the sorted results to print out from
 	    the tuning process (tuning must be activated on
-	    the tuning file). Default is 0.
+	    the tuning file). Default is 0. Also used to limit number
+        of tests in the OpenTuner tool.
 
     -g, --graph 
             Generate a graph with ALL the results. It is ONLY
