@@ -11,7 +11,7 @@ from icelib.util.globals import *
 from icelib.util.misc import *
 
 import opentuner
-from opentuner.search.manipulator import ConfigurationManipulator
+from opentuner.search.manipulator import ConfigurationManipulator,BooleanParameter
 from opentuner import IntegerParameter, PermutationParameter
 from opentuner.measurement import MeasurementInterface
 from opentuner import Result
@@ -55,6 +55,12 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                     err("Could not acces key ith key in map.", name="Opentunertool/convertOptSpace")
 
                 # TODO semantics of *,+,?
+                # The opt tool should define which type of parameters (i.r InteegerParam, EnumParameter, BooleanParam).
+                # In cases, it should also define which values means that the optimization is not applied. For instance,
+                # in the stripmine if it the factori, which is a IntergerParam, 
+                # is set to 0 (or 1) it means that no optimization is performed. For cases such as BoleanParam and EnumParam it
+                # is easier.
+                # 
                 # TODO call the optimization tool interface to express how space is for this tool.
                 if i_opt == 'unroll' or i_opt == 'stripmine':
                     (_min, _max) = TuningParser.parseIntRangeMinMax(opt[i_opt]['factor'])
@@ -64,16 +70,23 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                             IntegerParameter((key, ind_opt, i_opt, tgt_loop), _min, _max))
                     ind_opt += 1
                 elif i_opt == 'interchange':
+                    # Transform string in a list
+                    #seq = opt[i_opt]['order'].split(",") 
+                    #debug("{}".format(seq),name="Opentunertool/parseRangeMinMax", level=2)
                     # Get the string from order field and split by a , generating a list.
-                    seq = opt[i_opt]['order'].split(",") 
-                    debug("{}".format(seq),name="Opentunertool/parseRangeMinMax", level=2)
-                    self.__manipulator.add_parameter(PermutationParameter((key, ind_opt, i_opt), seq))
+
+                    self.__manipulator.add_parameter(BooleanParameter((key, ind_opt, i_opt, opt[i_opt]['order'])))
+
+                    #TODO usually the interchange needs some limitations on all permutations (i.e. matrix multiplication)
+                    # but I still dont know how to apply it using the opentuner.
+                    #self.__manipulator.add_parameter(PermutationParameter((key, ind_opt, i_opt), seq))
                     ind_opt += 1
                 else:
                     warn("not found the right way to convert space!", name="Opentunertool/convertOptSpace")
 
                 #self.__manipulator.add_parameter(
                 #       IntegerParameter('matSize', 1, 10))
+        info("[OpenTunerTool] Search space size: {}".format(self.__manipulator.search_space_size()))
 
     @staticmethod 
     def convertDesiredResult(cfg):
@@ -83,27 +96,44 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         # {'matmul': [{'stripmine': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}], 'matmulRepeat': [{'unroll': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}]}
         #
         cfg_map = {}
+        add_cur_opt = True # Used when optimizations are carried out.
         for key, val in cfg.iteritems(): 
             annot = key[0]
             pos = key[1]
             opt =  key[2]
             if annot not in cfg_map:
                 cfg_map[annot] = []
-            #else:
-            #    cfg_map[annot].
+
             opt_dict = {}
             opt_dict[opt] = {}
             if opt == 'unroll' or opt == 'stripmine':
                 tgt_loop = key[3]
                 opt_dict[opt]['loop'] = tgt_loop  
                 opt_dict[opt]['factor'] = val
-            elif opt == 'interface':
-                tgt_order = ','.join(val)
-                opt_dict[opt]['order'] = tgt_order 
+            elif opt == 'interchange':
+                # This if the interchange is BooleanParameter
+                if val:
+                    tgt_order = key[3] 
+                    opt_dict[opt]['order'] = tgt_order
+                else:
+                    add_cur_opt = False
+                
+                # This if the interchange is PermutationParameter
+                #tgt_order = ','.join(val)
+                #opt_dict[opt]['order'] = tgt_order 
             else:
                 warn("not found the right way to convert space!", name="Opentunertool/convertDesiredResult")
 
-            cfg_map[annot].append((pos, opt_dict))
+            if add_cur_opt:
+                cfg_map[annot].append((pos, opt_dict))
+
+            add_cur_opt = True
+
+        # Sort the optimization according to the file.
+        # Order matters.
+        for key in cfg_map.iterkeys():
+            cfg_map[key].sort()
+            cfg_map[key] = [x for _,x in cfg_map[key]]
         
         return cfg_map
     
@@ -125,6 +155,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         print cfg_map
 
         undoList = []
+
         # Go through the files specified
         for srcfile, typefile in self.__codefiles:
 
@@ -135,20 +166,22 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
             if res is not None:
                 undoList.append(res)
 
-        if self.__buildcmd:
+        if self.__buildcmd and self.__outputmode != ICE_OUTPUT_MODE_STDOUT:
             build_result = self.call_program(self.__buildcmd)
             assert build_result['returncode'] == 0 
 
-        if self.__runcmd:
+        if self.__runcmd and self.__outputmode != ICE_OUTPUT_MODE_STDOUT:
             run_result = self.call_program(self.__runcmd)
             assert run_result['returncode'] == 0
         else:
             warn("no run cmd!", name="Opentunertool/convertOptSpace")
 
-        for ud in undoList:
-            debug("undoList after each run: %s" % undoList, name="OpenTunerTool/compile_and_run", level=3)
-            unwindRename(ud[1], ud[0]) 
+        if self.__outputmode == ICE_OUTPUT_MODE_INPLACE:
+            for ud in undoList:
+                debug("undoList after each run: %s" % undoList, name="OpenTunerTool/compile_and_run", level=3)
+                unwindRename(ud[1], ud[0]) 
 
+        info("[OpenTunerTool] Run cfd_id: {} time: {}".format(cfg_id, run_result['time']))
         return Result(time=run_result['time'])
 
 
