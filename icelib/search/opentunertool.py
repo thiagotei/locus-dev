@@ -21,7 +21,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
 #class OpenTunerTool(SearchTool):
     """ """
     
-    def __init__(self, args, opt_space, codefiles, outputmode, runcmd, buildcmd):
+    def __init__(self, args, opt_space, codefiles, outputmode, runcmd=None, buildcmd=None, externalTimingModulePath=None, externalTimingFunc=None):
         print "&[OpenTunerTool] constructor"
         MeasurementInterface.__init__(self, args)
         print "&[OpenTunerTool] const end"
@@ -33,6 +33,8 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         self.__runcmd = runcmd
         self.__buildcmd = buildcmd
         self.__manipulator = None
+        self.__externalTimingModulePath = externalTimingModulePath
+        self.__externalTimingFunc = externalTimingFunc
         self.convertOptSpace(self.__opt_space)
         #TODO get outputmode, runcmd, buildcmd
 #        print opt_space
@@ -193,16 +195,30 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                 debug("undoList after each run: %s" % undoList, name="OpenTunerTool/compile_and_run", level=3)
                 unwindRename(ud[1], ud[0]) 
 
-        info("[OpenTunerTool] Run cfd_id: {} time: {}".format(cfg_id, run_result['time']))
-        return Result(time=run_result['time'])
+        # Load the function to parse metric (timing) results accordingly to the user's output.
+        # Examples are shown in the end of this file.
+        if module_exists(self.__externalTimingModulePath) and \
+                function_exists(self.__externalTimingModulePath, self.__externalTimingFunc):
+            import imp
+            timing_module = imp.load_source("",self.__externalTimingModulePath)
+            timing_func = getattr(timing_module, self.__externalTimingFunc)
+            #metric = timing_func(std, error)   
+            metric = timing_func(run_result['stdout'], run_result['stderr'])   
+            debug("Using external function to get kernel timing: {}".format(self.__externalTimingFunc), name="OpenTunerTool/compile_and_run", level=3)
+        else:
+            metric = run_result['time']
+
+        info("[OpenTunerTool] Run cfd_id: {} time: {}".format(cfg_id, metric))
+        return Result(time=metric)
 
 
     def save_final_config(self, configuration):
-       print "[OpenTunerTool] save_final_config. "
+      # print "[OpenTunerTool] save_final_config. "
        #self.manipulator().save_to_file(configuration.data, 'ice_test_final_config.json')
-       print configuration.data
+       #print configuration.data
+       info("[OpenTunerTool] Final config: {}".format(configuration.data))
        #self.getManipulator().save_to_file(configuration.data, 'ice_test_final_config.json')
-       print "&[OpenTunerTool] save_final_config end."
+       #print "&[OpenTunerTool] save_final_config end."
 
     def main(self):
         from opentuner.tuningrunmain import TuningRunMain
@@ -210,8 +226,11 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         oj = TuningRunMain(self, self.__args)
         print "&[OpenTunerTool] oj end"
         oh = oj.main() 
+#        print " conf_id: ",oj.search_driver.best_result.configuration_id, " \nconf: ", 
+#        bres = oj.search_driver.best_result
+#        info("[OpenTunerTool] Best cfg id: {} time: {}\n{}".format(bres.configuration_id, bres.time, bres.configuration))
         print "&[OpenTunerTool] main end"
-        return oh
+        return oj
         #return TuningRunMain(self, self.__args).main()
 
     def getManipulator(self):

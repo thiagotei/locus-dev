@@ -132,7 +132,11 @@ def run(argv):
                         elif searchTool == STOOL_OPENTUNER:
                             tuning_space[a_id] = ann_map
 
-        print 'Gloob abd yk.'
+        if g.useExternalTimingFunc and \
+                module_exists(g.externalTimingModulePath) and \
+                function_exists(g.externalTimingModulePath, g.externalTimingFunc):
+            info("Using timing function {} from file {}.".format(g.externalTimingFunc,g.externalTimingModulePath))
+
         #
         # if traverse all space
         #
@@ -165,11 +169,6 @@ def run(argv):
             if tp.getPrebuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
                 Commands.callCmd(tp.getPrebuildCmd())
                  
-            if (g.useExternalTimingFunc and  
-                module_exists(g.externalTimingModulePath) and 
-                function_exists(g.externalTimingModulePath, g.externalTimingFunc)):
-                info("Using timing function {} from file {}.".format(g.externalTimingFunc,g.externalTimingModulePath))
-
 
             # Save the return of all combinations
             resultMetrics = []
@@ -327,7 +326,7 @@ def run(argv):
             #args_opentu = argparser_opentu.parse_args(['--no-dups','--print-search-space-size','--test-limit','55','--parallelism','1','--results-log-details','./log-details'])
             args_opentu = argparser_opentu.parse_args(['--no-dups','--test-limit',str(g.results),'--parallelism','1','--results-log-details','./log-details'])
             #--results-log-details
-            opentu = OpenTunerTool(args_opentu, tuning_space, codefiles, g.outputmode, tp.getRunCmd(), tp.getBuildCmd())
+            opentu = OpenTunerTool(args_opentu, tuning_space, codefiles, g.outputmode, tp.getRunCmd(), tp.getBuildCmd(), g.externalTimingModulePath, g.externalTimingFunc)
             opentu.main()
 
             #opentu.main(argparser_opentu.parse_args(['--test-limit','5']))
@@ -345,12 +344,6 @@ def run(argv):
     info("### Terminating ICE ### " , date=True)
 
 
-#def unwindRename(nameOrig, nameTarget):
-#    try:
-#        os.rename(nameOrig, nameTarget)
-#
-#    except Exception, e:
-#        exit(str(e),1,True)
 
 def returnAllAnnots(code_seq):
     ann_ids = [] 
@@ -406,31 +399,6 @@ def getTimingMatMul(std, error):
        result = float(m[2])
 
     return result
-
-def module_exists(pathname):
-    try:
-        import imp
-        imp.load_source("", pathname)
-    except ImportError, e:
-        err(e, name="ice_main/module_exists")
-        return False
-    except Exception, e:
-        err(e, name="ice_main/module_exists")
-    else:
-        return True
-
-def function_exists(pathname, func_name):
-    try:
-        import imp
-        mod = imp.load_source("", pathname)
-        getattr(mod, func_name)
-    except AttributeError, e:
-        err(e, name="ice_main/function_exists")
-        return False
-    except Exception, e:
-        err(e, name="ice_main/module_exists")
-    else:
-        return True
 
 def printOutBestConfYaml(data, filename):
     import yaml
