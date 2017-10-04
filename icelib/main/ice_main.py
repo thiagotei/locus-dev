@@ -324,7 +324,7 @@ def run(argv):
 
             argparser_opentu = opentuner.default_argparser()
             #args_opentu = argparser_opentu.parse_args(['--no-dups','--print-search-space-size','--test-limit','55','--parallelism','1','--results-log-details','./log-details'])
-            args_opentu = argparser_opentu.parse_args(['--no-dups','--test-limit',str(g.results),'--parallelism','1','--results-log-details','./log-details'])
+            args_opentu = argparser_opentu.parse_args(['--no-dups','--test-limit',str(g.results),'--parallelism','1','--results-log-details','./log-details-'+Globals().suffixinfo+'.txt'])
             #--results-log-details
             opentu = OpenTunerTool(args_opentu, tuning_space, codefiles, g.outputmode, tp.getRunCmd(), tp.getBuildCmd(), g.externalTimingModulePath, g.externalTimingFunc)
             opentu.main()

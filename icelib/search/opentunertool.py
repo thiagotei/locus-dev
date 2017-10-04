@@ -160,11 +160,11 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         cfg = desired_result.configuration.data
         cfg_id = desired_result.configuration_id
 
-        print "input ", input
-        debug("cfg_id: {}\n{}".format(cfg_id, cfg), name="Opentunertool/compile_and_run", level=2)
+        #print "input ", input
+        debug("cfg_id: {}\n{}".format(cfg_id, cfg), name="Opentunertool/compile_and_run", level=3)
         cfg_map = OpenTunerTool.convertDesiredResult(cfg)
 
-        debug("cfg_map:\n{}".format(cfg_map), name="Opentunertool/compile_and_run", level=2)
+        debug("cfg_map:\n{}".format(cfg_map), name="Opentunertool/compile_and_run", level=3)
 
         undoList = []
 
@@ -208,7 +208,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         else:
             metric = run_result['time']
 
-        info("[OpenTunerTool] Run cfd_id: {} time: {}".format(cfg_id, metric))
+        info("[OpenTunerTool] Run cfd_id: {} time: {} cfg: {}".format(cfg_id, metric, cfg))
         return Result(time=metric)
 
 
