@@ -74,8 +74,8 @@ class TuningParser:
     @staticmethod
     def parseIntRangeMinMax(inp):
         #
-        # Return and range of values based on the rule: start..end..jump 
-        # 
+        # Return min and max of values based on the rule: start..end..jump 
+        # 
         ret =  (None,None)
         if isinstance(inp,int): 
              ret = (inp,inp)
@@ -271,6 +271,7 @@ class TuningParser:
                     list_variants.append(extra+l_ad)
 
             elif 'unroll' in i_ann:
+                #TODO Add the option of a type in the factor (i.e. poweroftwo)
                 if 'factor' in i_ann['unroll'] and 'loop' in i_ann['unroll']:  
                     l_unroll = TuningParser.parseIntRange(i_ann['unroll']['factor']) 
                     if justFirstVariation and l_unroll:
@@ -292,6 +293,7 @@ class TuningParser:
                     err("Tuning file wrong format! Interchange should have a order field.") 
 
             elif 'stripmine' in i_ann:
+                #TODO Add the option of a type in the factor (i.e. poweroftwo)
                 if 'factor' in i_ann['stripmine'] and 'loop' in i_ann['stripmine']:  
                     l_stripmine = TuningParser.parseIntRange(i_ann['stripmine']['factor']) 
                     if justFirstVariation and l_stripmine:

@@ -11,7 +11,7 @@ from icelib.util.globals import *
 from icelib.util.misc import *
 
 import opentuner
-from opentuner.search.manipulator import ConfigurationManipulator,BooleanParameter
+from opentuner.search.manipulator import ConfigurationManipulator,BooleanParameter,PowerOfTwoParameter
 from opentuner import IntegerParameter, PermutationParameter
 from opentuner.measurement import MeasurementInterface
 from opentuner import Result
@@ -68,8 +68,13 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                     (_min, _max) = TuningParser.parseIntRangeMinMax(opt[i_opt]['factor'])
                     debug("min: {} max: {} opt: {}".format(_min,_max,i_opt),name="Opentunertool/convertOptSpace", level=2)
                     tgt_loop = opt[i_opt]['loop']
-                    self.__manipulator.add_parameter(
+                    if 'type' in opt[i_opt] and opt[i_opt]['type'] == 'poweroftwo':
+                        self.__manipulator.add_parameter(
+                            PowerOfTwoParameter(('opttool',key, ind_opt, i_opt, tgt_loop), _min, _max))
+                    else:
+                        self.__manipulator.add_parameter(
                             IntegerParameter(('opttool',key, ind_opt, i_opt, tgt_loop), _min, _max))
+
                     ind_opt += 1
                 elif i_opt == 'interchange':
                     # Transform string in a list
@@ -161,7 +166,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         cfg_id = desired_result.configuration_id
 
         #print "input ", input
-        debug("cfg_id: {}\n{}".format(cfg_id, cfg), name="Opentunertool/compile_and_run", level=3)
+        debug("cfg_id: {}\n{}".format(cfg_id, cfg), name="Opentunertool/compile_and_run", level=2)
         cfg_map = OpenTunerTool.convertDesiredResult(cfg)
 
         debug("cfg_map:\n{}".format(cfg_map), name="Opentunertool/compile_and_run", level=3)
@@ -208,7 +213,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         else:
             metric = run_result['time']
 
-        info("[OpenTunerTool] Run cfd_id: {} time: {} cfg: {}".format(cfg_id, metric, cfg))
+        info("[OpenTunerTool] Run cfg_id: {} time: {} cfg: {}".format(cfg_id, metric, cfg))
         return Result(time=metric)
 
 
