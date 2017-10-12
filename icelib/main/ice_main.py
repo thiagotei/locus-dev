@@ -322,12 +322,43 @@ def run(argv):
             
             info("OpenTuner starting from ice_main!")
 
+            #
+            # Run the baseline versions
+            #
+            if tp.getBaselineOptions():
+                for cc in tp.getBaselineOptions():
+                    for param in tp.getBaselineOptions()[cc]["params"]:
+                        if tp.getBuildCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+                            Commands.callCmd(tp.getBuildCmd().format(compiler=cc,params="\""+param+"\""))
+        
+                        if tp.getRunCmd() and g.outputmode != ICE_OUTPUT_MODE_STDOUT:
+
+                            metric = executeTests(tp.getRunCmd(), g.useExternalTimingFunc, g.externalTimingModulePath, g.externalTimingFunc)
+
+                            info("Baseline result metric compiler {} param {} {} .".format(cc,param,metric),date=True)
+            # End run the baseline versions
+            ########
+   
+
             argparser_opentu = opentuner.default_argparser()
             #args_opentu = argparser_opentu.parse_args(['--no-dups','--print-search-space-size','--test-limit','55','--parallelism','1','--results-log-details','./log-details'])
             args_opentu = argparser_opentu.parse_args(['--no-dups','--test-limit',str(g.results),'--parallelism','1','--results-log-details','./log-details-'+Globals().suffixinfo+'.txt'])
             #--results-log-details
-            opentu = OpenTunerTool(args_opentu, tuning_space, codefiles, g.outputmode, tp.getRunCmd(), tp.getBuildCmd(), g.externalTimingModulePath, g.externalTimingFunc)
-            opentu.main()
+
+            if tp.getBuildOptions():
+                for cc in tp.getBuildOptions():
+                    info("Begin opentuner with compiler {}.".format(cc))
+                    opentu = OpenTunerTool(args_opentu, tuning_space, codefiles, g.outputmode, \
+                            tp.getRunCmd(), tp.getBuildCmd(), cc, tp.getBuildOptionsParams(cc), g.externalTimingModulePath, g.externalTimingFunc)
+                    opentu.main()
+                    info("End opentuner with compiler cc={}".format(cc))
+            else:
+                info("Begin opentuner with compiler {}.".format(cc))
+                opentu = OpenTunerTool(args_opentu, tuning_space, codefiles, g.outputmode, \
+                        tp.getRunCmd(), tp.getBuildCmd(), None, None, g.externalTimingModulePath, g.externalTimingFunc)
+                opentu.main()
+                info("End opentuner with compiler cc={}".format(cc))
+
 
             #opentu.main(argparser_opentu.parse_args(['--test-limit','5']))
             info("OpenTuner end from ice_main!")

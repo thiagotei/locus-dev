@@ -22,6 +22,7 @@ class TuningParser:
         self.__tuning      = ''
         self.__tuning_map  = None
         self.__measure_original = False
+        self.__buildoptions = None
     
         if tuning_file_name:
             try:
@@ -52,6 +53,24 @@ class TuningParser:
             if 'measureorig' in self.__tuning_map:
                 self.__measure_original = self.__tuning_map['measureorig']
             info("measureorig = %s" % self.__measure_original)
+
+            if 'buildoptions' in self.__tuning_map:
+                self.__buildoptions = self.__tuning_map['buildoptions']
+            info("buildoptions = %s" % self.__buildoptions)
+
+            if 'baseline' in self.__tuning_map:
+                self.__baseline =  self.__tuning_map['baseline']
+            info("baseline = %s" % self.__baseline)
+
+    def getBuildOptions(self):
+        return self.__buildoptions
+
+    def getBaselineOptions(self):
+        return self.__baseline
+
+    # return the flags for a specific compiler
+    def getBuildOptionsParams(self, comp):
+        return self.__buildoptions[comp] 
 
     def getTuningMap(self):
         return self.__tuning_map

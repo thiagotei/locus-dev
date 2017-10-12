@@ -21,7 +21,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
 #class OpenTunerTool(SearchTool):
     """ """
     
-    def __init__(self, args, opt_space, codefiles, outputmode, runcmd=None, buildcmd=None, externalTimingModulePath=None, externalTimingFunc=None):
+    def __init__(self, args, opt_space, codefiles, outputmode, runcmd=None, buildcmd=None, compiler=None, buildoptionsparams=None, externalTimingModulePath=None, externalTimingFunc=None):
         print "&[OpenTunerTool] constructor"
         MeasurementInterface.__init__(self, args)
         print "&[OpenTunerTool] const end"
@@ -35,6 +35,8 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         self.__manipulator = None
         self.__externalTimingModulePath = externalTimingModulePath
         self.__externalTimingFunc = externalTimingFunc
+        self.__compiler = compiler # which compiler to be used at the search
+        self.__buildoptionsparams = buildoptionsparams # only defines options for a compiler
         self.convertOptSpace(self.__opt_space)
         #TODO get outputmode, runcmd, buildcmd
 #        print opt_space
@@ -94,7 +96,12 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
                 #self.__manipulator.add_parameter(
                 #       IntegerParameter('matSize', 1, 10))
         
-        self.__manipulator.add_parameter(IntegerParameter('COPTV',0,3))
+        if self.__buildoptionsparams and 'params' in self.__buildoptionsparams:
+            params_dict = self.__buildoptionsparams['params']
+            # Iterate over the params
+            for key, val in params_dict.iteritems(): 
+                #self.__manipulator.add_parameter(IntegerParameter('COPTV',0,3))
+                self.__manipulator.add_parameter(IntegerParameter(key,val['min'],val['max']))
 
         info("[OpenTunerTool] Search space size: {}".format(self.__manipulator.search_space_size()))
 
@@ -183,8 +190,25 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
             if res is not None:
                 undoList.append(res)
 
+        params_buildcmd = ""
+        tmpbuildcmd = self.__buildcmd
         if self.__buildcmd and self.__outputmode != ICE_OUTPUT_MODE_STDOUT:
-            tmpbuildcmd = self.__buildcmd.format(COPTV="-O"+str(cfg['COPTV']))
+            #tmpbuildcmd = self.__buildcmd.format(COPTV="-O"+str(cfg['COPTV']))
+            if self.__buildoptionsparams and 'params' in self.__buildoptionsparams:
+                params_dict = self.__buildoptionsparams['params']
+                # Iterate over the params
+                for key in params_dict: 
+                    # Check if the param is also part of the cfg.
+                    if key in cfg: 
+                        params_buildcmd += " "+key+str(cfg[key])
+                         
+            if self.__compiler and self.__buildoptionsparams:
+                tmpbuildcmd = tmpbuildcmd.format(compiler=self.__compiler,params="\""+params_buildcmd+"\"")
+            elif self.__compiler:
+                tmpbuildcmd = tmpbuildcmd.format(compiler=self.__compiler)
+            elif self.buildoptionsparams:
+                tmpbuildcmd = tmpbuildcmd.format(params=params_buildcmd)
+
             debug("buildcmd: {}".format(tmpbuildcmd), name="OpenTunerTool/compile_and_run", level=2)
             build_result = self.call_program(tmpbuildcmd)
             assert build_result['returncode'] == 0 
@@ -213,7 +237,7 @@ class OpenTunerTool(SearchTool, MeasurementInterface):
         else:
             metric = run_result['time']
 
-        info("[OpenTunerTool] Run cfg_id: {} time: {} cfg: {}".format(cfg_id, metric, cfg))
+        info("[OpenTunerTool] Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id, metric, self.__compiler, cfg))
         return Result(time=metric)
 
 
