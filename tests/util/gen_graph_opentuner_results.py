@@ -6,6 +6,30 @@ from sys import stdout,exit
 import re
 
 
+def mean(data):
+    """Return the sample arithmetic mean of data."""
+    n = len(data)
+    if n < 1:
+        raise ValueError('mean requires at least one data point')
+    return sum(data)/n # in Python 2 use sum(data)/float(n)
+
+def _ss(data):
+    """Return sum of square deviations of sequence data."""
+    c = mean(data)
+    ss = sum((x-c)**2 for x in data)
+    return ss
+
+def stddev(data, ddof=0):
+    """Calculates the population standard deviation
+    by default; specify ddof=1 to compute the sample
+    standard deviation."""
+    n = len(data)
+    if n < 2:
+        raise ValueError('variance requires at least two data points')
+    ss = _ss(data)
+    pvar = ss/(n-ddof)
+    return pvar**0.5
+
 def miner(exprs, pos, input):
     assert(len(exprs) == len(pos)), "Position and expression dont have the same size."
     status = 0
@@ -78,13 +102,18 @@ for res in list_time_results:
 
     cc_results[res[cc_pos]].append(res[time_pos])
 
+#max_tests_each = {}
 max_tests = 0
 for res, times in cc_results.iteritems():
+#    if res not in max_tests_each:
+#        max_tests_each[res] = len(times) 
+
     if len(times) > max_tests:
         max_tests = len(times)
 
 cc_best_variant = {}
 for res, times in cc_results.iteritems():
+    print res, " ", len(times)
     if res not in cc_best_variant:
         cc_best_variant[res] = []
     min_ = float("inf") 
@@ -94,6 +123,7 @@ for res, times in cc_results.iteritems():
         cc_best_variant[res].append(min_)
 
 x = range(1,max_tests+1)
+#print max_tests_each
 
 #print the_results
 #print list_time_results
@@ -103,29 +133,43 @@ print list_baseline
 
 #print x
 
+y_total_min = float("inf")
+y_total_max = float("-inf")
 #exit(0)
 #plt.fig(1)
 #for res, times in cc_results.iteritems():
+print "Stats:"
 for res, times in cc_best_variant.iteritems():
-    plt.plot(x, times, marker='o', linestyle='--', label=res)
+    #plt.plot(x, times, marker='o', linestyle='--', label=res)
+    x_each = range(1,len(times)+1)
+    plt.plot(x_each, times, marker='o', linestyle='--', label=res)
+    mean_ = mean(times)
+    stddev_ = stddev(times, ddof=1)
+    print res," min: ", min(times)," max: ", max(times), " mean: ", mean_, " stddev: ", stddev_
+    if mean_+(2*stddev_) > y_total_max:
+        y_total_max = mean_+(2*stddev_)
+    if mean_-(2*stddev_) < y_total_min:
+        y_total_min = mean_-(1*stddev_)
+    
+print "Y Min: ", y_total_min, " Max: ",y_total_max
 
 for b in list_baseline:
-    if b[1] == '-O3:':
+    if b[1] == '-O3':
         times = [b[2] for i in range(1, max_tests+1)]
         plt.plot(x,times,linestyle='--', label=b[0]+" "+b[1])
       
-
-plt.xlabel("Best Variant/Time")
+plt.xlabel("Variants Executed")
 plt.ylabel("Execution time (sec)")
 plt.xlim([0.5,max_tests+0.5])
+plt.ylim([y_total_min,y_total_max])
 #plt.axhline(y=5)
 #plt.text(10.1,0,'blah',rotation=90)
 #plt.text(5.1,1,'blah')
 plt.title(args.infile)
 plt.legend()
-plt.show()
-#plt.savefig(args.infile+'.pdf')
-#plt.close()
+#plt.show()
+plt.savefig(args.infile+'.png')
+plt.close()
 
 
 
