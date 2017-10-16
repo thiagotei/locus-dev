@@ -1,7 +1,7 @@
 ---
 
 sc1:
-    - runtime:
+    - runtime*:
         ignore: arg1, arg2
         max: 10a 
         allocator: True

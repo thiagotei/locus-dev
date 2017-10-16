@@ -69,6 +69,11 @@ parser = argparse.ArgumentParser(description="Overtime stats")
 #parser.add_argument('--infile', type=argparse.FileType('r'),
 parser.add_argument('infile', type=str,
                     help='input file required from the ice.')
+parser.add_argument('--title', type=str, default=None, required=False, help='optional title to the graph')
+parser.add_argument('--ymax', type=float, default=None, required=False, help='max optional value y axis')
+parser.add_argument('--ymin', type=float, default=None, required=False, help='min optional value y axis')
+parser.add_argument('--cc', type=str, default=None, required=False, help='compilers to show on the graph. comma separated')
+parser.add_argument('--fig', type=str, default='.pdf', required=False, help='by defining the extension the figure type can be changed.')
 
 re_qr2bi = re.compile("Baseline result metric compiler")
 re_tests = re.compile("\[OpenTunerTool\] Run cfg_id:")
@@ -94,9 +99,15 @@ cc_results = {}
 
 cc_pos = 2
 time_pos = 1
+if args.cc: 
+    cc_allowed = {x.strip() for x in args.cc.split(',')}
+    print "cc_allowed:", cc_allowed
 
 # one serie for each compiler
 for res in list_time_results:
+    if args.cc and res[cc_pos] not in cc_allowed:
+        continue
+
     if res[cc_pos] not in cc_results:
         cc_results[res[cc_pos]] = []
 
@@ -142,7 +153,7 @@ print "Stats:"
 for res, times in cc_best_variant.iteritems():
     #plt.plot(x, times, marker='o', linestyle='--', label=res)
     x_each = range(1,len(times)+1)
-    plt.plot(x_each, times, marker='o', linestyle='--', label=res)
+    plt.plot(x_each, times, marker='o', fillstyle='none', linestyle='--', label=res, markevery=15)
     mean_ = mean(times)
     stddev_ = stddev(times, ddof=1)
     print res," min: ", min(times)," max: ", max(times), " mean: ", mean_, " stddev: ", stddev_
@@ -154,6 +165,8 @@ for res, times in cc_best_variant.iteritems():
 print "Y Min: ", y_total_min, " Max: ",y_total_max
 
 for b in list_baseline:
+    if args.cc and b[0] not in cc_allowed:
+        continue
     if b[1] == '-O3':
         times = [b[2] for i in range(1, max_tests+1)]
         plt.plot(x,times,linestyle='--', label=b[0]+" "+b[1])
@@ -161,14 +174,27 @@ for b in list_baseline:
 plt.xlabel("Variants Executed")
 plt.ylabel("Execution time (sec)")
 plt.xlim([0.5,max_tests+0.5])
-plt.ylim([y_total_min,y_total_max])
+y_min = 0.0
+y_max = 10.0
+if args.ymin:
+    y_min = args.ymin
+else:
+    y_min = y_total_min 
+if args.ymax:
+    y_max = args.ymax
+else:
+    y_max = y_total_max
+plt.ylim([y_min,y_max])
 #plt.axhline(y=5)
 #plt.text(10.1,0,'blah',rotation=90)
 #plt.text(5.1,1,'blah')
-plt.title(args.infile)
+if args.title:
+    plt.title(args.title)
+else:
+    plt.title(args.infile)
 plt.legend()
 #plt.show()
-plt.savefig(args.infile+'.png')
+plt.savefig(args.infile+args.fig)
 plt.close()
 
 
