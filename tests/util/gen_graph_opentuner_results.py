@@ -122,8 +122,20 @@ for res, times in cc_results.iteritems():
     if len(times) > max_tests:
         max_tests = len(times)
 
+y_total_min = float("inf")
+y_total_max = float("-inf")
+
 cc_best_variant = {}
+print "Stats:"
 for res, times in cc_results.iteritems():
+    mean_ = mean(times)
+    stddev_ = stddev(times, ddof=1)
+    print res," min: ", min(times)," max: ", max(times), " mean: ", mean_, " stddev: ", stddev_
+    if mean_+(2*stddev_) > y_total_max:
+        y_total_max = mean_+(2*stddev_)
+    if mean_-(2*stddev_) < y_total_min:
+        y_total_min = mean_-(1*stddev_)
+
     print res, " ", len(times)
     if res not in cc_best_variant:
         cc_best_variant[res] = []
@@ -144,23 +156,20 @@ print list_baseline
 
 #print x
 
-y_total_min = float("inf")
-y_total_max = float("-inf")
 #exit(0)
 #plt.fig(1)
 #for res, times in cc_results.iteritems():
-print "Stats:"
 for res, times in cc_best_variant.iteritems():
     #plt.plot(x, times, marker='o', linestyle='--', label=res)
     x_each = range(1,len(times)+1)
     plt.plot(x_each, times, marker='o', fillstyle='none', linestyle='--', label=res, markevery=15)
-    mean_ = mean(times)
-    stddev_ = stddev(times, ddof=1)
-    print res," min: ", min(times)," max: ", max(times), " mean: ", mean_, " stddev: ", stddev_
-    if mean_+(2*stddev_) > y_total_max:
-        y_total_max = mean_+(2*stddev_)
-    if mean_-(2*stddev_) < y_total_min:
-        y_total_min = mean_-(1*stddev_)
+    #mean_ = mean(times)
+    #stddev_ = stddev(times, ddof=1)
+    #print res," min: ", min(times)," max: ", max(times), " mean: ", mean_, " stddev: ", stddev_
+    #if mean_+(2*stddev_) > y_total_max:
+    #    y_total_max = mean_+(2*stddev_)
+    #if mean_-(2*stddev_) < y_total_min:
+    #    y_total_min = mean_-(1*stddev_)
     
 print "Y Min: ", y_total_min, " Max: ",y_total_max
 
