@@ -6,5 +6,6 @@
 
 
 import sys
-import icelib.main.ice_main
-icelib.main.ice_main.run(sys.argv)
+import icelib.ice_main
+#icelib.ice_main.run(sys.argv)
+icelib.ice_main.run()
