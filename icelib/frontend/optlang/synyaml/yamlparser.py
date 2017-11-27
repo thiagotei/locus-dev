@@ -4,7 +4,7 @@
 '''
 
 import yaml
-from icelib.optspace.optspace import OptSpace, OptUniverse
+from icelib.optspace.optspace import OptSpace, OptUniverse, OptNodeCond, OptNode
 
 #  _                                    _
 # |  matmul:                             | 
@@ -19,14 +19,16 @@ from icelib.optspace.optspace import OptSpace, OptUniverse
 class YamlParser:
     """ Parser the optimization file in yaml format to optspace  """
 
-    
+    _keywords = ['compilers', 'prebuildcmd', 'buildcmd', 'runcmd', 'tuning']
+
     def __init__(self, optmization_file_name):
         #debug(" Init - {}".format(optmization_file_name), name="TuningParser", level=1)
-
-        self.__keywords_map = None
+        
+        
+        self.__keywords_map = {}
         self.__optmization_map  = None
 
-        print "&&& YamlParser "
+#        print "^^&&& YamlParser "
         if optmization_file_name:
             try:
                 optmization_file = open(optmization_file_name)
@@ -35,66 +37,79 @@ class YamlParser:
 
             except Exception, e:
                 print  "Error reading yaml ",str(e)
+                sys.exit()
                 #exit(str(e),1,True)
-        
+         
         if self.__optmization_map:
-            if 'compilers' in self.__optmization_map:
-				self.__keywords_map.update(self.__optmization_map['compilers']) 
-#                self.__compilers = self.__optmization_map['compilers']
-          #  info("compilers = %s" % self.__keywords_map['compilers'])
-
-            if 'prebuildcmd' in self.__optmization_map:
-				self.__keywords_map.update(self.__optmization_map['prebuildcmd']) 
-                #self.__prebuildcmd = self.__optmization_map['prebuildcmd']
-           # info("prebuildcmd = %s" % self.__keywords_map['prebuildcmd'])
-
-            if 'buildcmd' in self.__optmization_map:
-				self.__keywords_map.update(self.__optmization_map['buildcmd']) 
-                #self.__buildcmd = self.__optmization_map['buildcmd']
-          #  info("buildcmd = %s" % self.__keywords_map['buildcmd']) 
-
-            if 'runcmd' in self.__optmization_map:
-				self.__keywords_map.update(self.__optmization_map['runcmd']) 
-                #self.__runcmd = self.__optmization_map['runcmd']
-          #  info("runcmd = %s" % self.__keywords_map['runcmd']) 
-
-            if 'tuning' in self.__optmization_map:
-				self.__keywords_map.update(self.__optmization_map['tuning']) 
-                #self.__tuning = self.__optmization_map['tuning']
-          #  info("tuning = %s" % self.__keywords_map['tuning']) 
+            for k in YamlParser._keywords:
+                if k in self.__optmization_map:
+                    self.__keywords_map[k] = self.__optmization_map[k]
 
     def parse(self):
         """ Parse the optimization file and create the optspace data """
         if not self.__optmization_map:
             raise RuntimeError("No map on the Yaml")
 
+#        print self.__optmization_map
+        optuni = OptUniverse(self.__keywords_map)
+        for kseq, vseq in self.__optmization_map.iteritems():
+            if kseq in self.__keywords_map:
+                continue
+
+            depth = 0
+
+            if vseq is not None:
+#                print 'vseq ', vseq
+                # Level 0 (seq)
+                optsp = OptSpace(kseq)
+                optuni.addOptSpace(kseq, optsp)
+
+                for opt in vseq:
+#                    print 'opt ', opt  
+                    nd = OptNode(opt)
+                    optsp.addOptNode(nd)
+ 
+                # endfor vseq 					
+            #endif
+        #endfor    
+        return optuni 
+
+    def parseWithCond(self):
+        """ Parse the optimization file and create the optspace data """
+        if not self.__optmization_map:
+            raise RuntimeError("No map on the Yaml")
+
+        print self.__optmization_map
         optuni = OptUniverse(self.__keywords_map)
         for kseq, vseq in self.__optmization_map.iteritems():
             print "&&& Yaml parses"
-#            if kseq in self.__keywords_map:
-#                continue
+            if kseq in self.__keywords_map:
+                continue
 
-#            depth = 0
+            depth = 0
 
-#            if vseq is not None:
+            if vseq is not None:
+                print 'vseq ', vseq
                 # Level 0 (seq)
-#                optsp = OptSpace(kseq)
-#
+                optsp = OptSpace(kseq)
+
                 # Go through list of conditionals for the current sequence in the tuning map (variable vseq).
-#                for cond in vseq:
+                for cond in vseq:
                     # Level 1 (cond)
-#                    depth = depth + 1
+                    depth = depth + 1
 
                     # Each element of the list of conditionals is dictionary that should have 
                     # only one element.
-#                    kcond, vcond = cond.items()[0]
-#                    optcond = OptNodeCond(kcond)
-#                    optsp.addOptNode(optcond)
-
-#                    for opt in vcond:
-#                        nd = OptNode(opt)
-#                        optsp.addOptNode(nd)
-                    # endfor vcond
+                    print 'cond ',cond
+                    #kcond, vcond = cond.items()[0]
+                    optcond = OptNodeCond(cond)
+                    optsp.addOptNode(optcond)
+                    vcond = vseq[cond]
+                
+                    for opt in vcond:
+                        nd = OptNode(opt)
+                        optsp.addOptNode(nd)
+                   # endfor vcond
                 # endfor vseq 					
             #endif
         #endfor    

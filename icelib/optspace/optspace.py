@@ -1,13 +1,34 @@
 
 class OptNode:
     """  Basic node class """
-
+    
+    __cur = None
+    
     def __init__(self, val):
         self.__next = None
         self.__v = val #opt
 
     def setNext(self, nxt):
         self.__next = nxt
+
+    def getNext(self):
+        return self.__next
+
+#    def next(self):
+#        print self
+#        OptNode.__cur = self.__next
+#        if self.__next:  
+#            return self.__next
+#        else:
+#            raise StopIteration
+
+#    def __iter__(self):
+#        yield self
+#        yield self.__next
+#
+    def __str__(self):
+#        print "optnode __str__"
+        return "OptNode: "+str(self.__v)+"\n"
 
 class OptNodeOr(OptNode):
     """ Represents opts possible """
@@ -22,24 +43,42 @@ class OptNodeOr(OptNode):
     def __getitem__(self, k):
         return self.__v[k]
 
-    def __iter__(self):
-        return iter(self.__v)
+#    def __iter__(self):
+#        return iter(self.__v)
 
 
 class OptNodeCond(OptNode):
-    """ Holds a sequence of optimizations  """
+    """ Holds a sequence of optimizations in the true side and on the else  """
 
     def __init__(self, cond=None, trueopnode=None, falseopnode=None):
         OptNode.__init__(self, cond)
         #self.__cond = cond
-        self.__true = trueopnode
-        self.__false = falseopnode
+        self.__truebegin = trueopnode
+        self.__trueend = trueopnode
+        self.__falsebegin = falseopnode
+        self.__falseend = falseopnode
 
     def addTrueNode(self, nd):
-        self.__true = nd
+        if self.__trueend and self.__truebegin:
+            self.__trueend.setNext(nd)
+        else:
+            self.__truebegin = nd
+        self.__trueend = nd
 
     def addFalseNode(self, nd):
-        self.__false = nd
+        if self.__falseend and self.__falsebegin:
+            self.__falseend.setNext(nd)
+            self.__falseend = nd
+        else:
+            self.__falsebegin = nd
+            self.__falseend = nd
+
+    def setNext(self, nd):
+        if self.__trueend:
+            self.__trueend.setNext(nd)
+        if self.__falseend:
+            self.__falseend.setNext(nd)
+        OptNode.setNext(self, nd)
 
 class OptSpace:
     """ Holds a sequence of optimizations  """
@@ -47,7 +86,8 @@ class OptSpace:
     def __init__(self, name):
         self.__root = None
         self.__last = None
-        self.__id = name
+        self.__name = name
+        self.__traverse = None #Used by iterator to traverse the optspace
 
     def addOptNode(self, optnode):
         if self.__root == None:
@@ -57,24 +97,49 @@ class OptSpace:
             self.__last.setNext(optnode)
             self.__last = optnode
 
-    def getId(self):
-        return self.__id
+    def getName(self):
+        return self.__name
+
+    def __str__(self):
+        ret = self.getName() + ":\n"
+        for t in self.traverse():
+            ret = ret + str(t)
+        return ret 
+
+    def traverse(self):
+        #print "OptSpace traverse" 
+        self.__traverse = self.__root
+        while True:
+            yield self.__traverse
+            if self.__traverse.getNext():
+                self.__traverse = self.__traverse.getNext()
+            else:
+                raise StopIteration
+
+    def __iter__(self):
+#        print "OptSpace __iter__"
+        self.__traverse = self.__root
+        return self
+
+    def next(self):
+#        print "OptSpace next " 
+        if self.__traverse:
+            cur = self.__traverse
+            self.__traverse = self.__traverse.getNext()
+            return cur
+        else:
+            raise StopIteration
+                
 
 class OptUniverse:
     """ Holds a dictionary of OptSpaces. """ 
 
     def __init__(self, keywords={}):
-#        self.__compilers = compilers
-#        self.__prebuildcmd = prebuildcmd
-#        self.__buildcmd = buildcmd
-#        self.__runcmd = runcmd
-#        self.__searchtool = searchtool 
-#        self.__optspaces = {}
-        #self.__tseq_index = 0
         self.__keywords = keywords
+        self.__optspaces = {}
 
-    def addOptSpace(self, key, tseq):
-        if isinstance(tseq, OptSpace):
+    def addOptSpace(self, key, opts):
+        if isinstance(opts, OptSpace):
             if key in self.__optspaces:
                 raise KeyError("This optspace exists already!")
             else:
@@ -89,29 +154,27 @@ class OptUniverse:
         else:
             raise KeyError("{} does not exist in the space.".format(key))
 
-#    def getCompilers(self):
-#        return self.__compilers
-
-#    def getPrebuildCmd(self):
-#        return self.__prebuildcmd
-
-#    def getBuildCmd(self):
-#        return self.__buildcmd
-
-#    def getRunCmd(self):
-#        return self.__runcmd
-
+    def getOptSpace(self, name):
+        if name in self.__optspaces:
+            return self.__optspaces[name] 
+        else:
+            raise KeyError("OptSpace {} does not exist in the space.".format(name))
+    
     def __str__(self):
-        ret = "OptUniverse: \n"
+        ret = "#####\n"+"OptUniverse: \n"
         for k,v in self.__optspaces.iteritems():
+        #    ret = ret + "\n" + v.getName() + ":\n"
             ret = ret + str(v)
+#            for t in v.traverse():
+#                ret = ret + str(t)
         return ret 
 
 #    def __getitem__(self, k):
 #        return self.__tuning_seqs[k]
 
     def __iter__(self):
-        return iter(self.__optspaces)
+#        print "OptUniverse __iter__"
+        return iter(self.__optspaces.itervalues())
 
 
 
