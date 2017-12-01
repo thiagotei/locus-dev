@@ -1,13 +1,10 @@
 ---
 
-# Built command before compilation
-prebuildcmd: 
-
-# Compilation command before tests
-buildcmd: make realclean;  make mmc_thiago 
-
-#Command call for each test
-runcmd: ./mmc_thiago 
+search:
+    tool: OpenTunerTool
+    prebuildcmd: 
+    buildcmd: make realclean;  make mmc_thiago 
+    runcmd: ./mmc_thiago 
 
 tuning: on
 

@@ -4,7 +4,7 @@
 '''
 
 import yaml
-from icelib.optspace.optspace import OptSpace, OptUniverse, OptNodeCond, OptNode
+from icelib.optspace.optspace import OptSpace, OptUniverse, OptNodeCond, OptNode, Search
 
 #  _                                    _
 # |  matmul:                             | 
@@ -19,7 +19,7 @@ from icelib.optspace.optspace import OptSpace, OptUniverse, OptNodeCond, OptNode
 class YamlParser:
     """ Parser the optimization file in yaml format to optspace  """
 
-    _keywords = ['compilers', 'prebuildcmd', 'buildcmd', 'runcmd', 'tuning']
+    _keywords = ['compilers', 'prebuildcmd', 'buildcmd', 'runcmd', 'tuning', 'search']
 
     def __init__(self, optmization_file_name):
         #debug(" Init - {}".format(optmization_file_name), name="TuningParser", level=1)
@@ -44,17 +44,24 @@ class YamlParser:
             for k in YamlParser._keywords:
                 if k in self.__optmization_map:
                     self.__keywords_map[k] = self.__optmization_map[k]
+                    del self.__optmization_map[k]
 
     def parse(self):
         """ Parse the optimization file and create the optspace data """
         if not self.__optmization_map:
             raise RuntimeError("No map on the Yaml")
 
+        if 'search' in self.__keywords_map: 
+            # put search in a object
+            se = Search(**self.__keywords_map['search'])
+            del self.__keywords_map['search'] # it should not be considered as keyword. Keyword are global variables
+
+
 #        print self.__optmization_map
-        optuni = OptUniverse(self.__keywords_map)
+        optuni = OptUniverse(self.__keywords_map, se)
         for kseq, vseq in self.__optmization_map.iteritems():
-            if kseq in self.__keywords_map:
-                continue
+#            if kseq in self.__keywords_map:
+#                continue
 
             depth = 0
 

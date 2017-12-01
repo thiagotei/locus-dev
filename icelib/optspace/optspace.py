@@ -134,9 +134,10 @@ class OptSpace:
 class OptUniverse:
     """ Holds a dictionary of OptSpaces. """ 
 
-    def __init__(self, keywords={}):
+    def __init__(self, keywords={}, se=None):
         self.__keywords = keywords
         self.__optspaces = {}
+        self.search = se
 
     def addOptSpace(self, key, opts):
         if isinstance(opts, OptSpace):
@@ -177,4 +178,12 @@ class OptUniverse:
         return iter(self.__optspaces.itervalues())
 
 
+class Search():
+    ''' Holds the search object info '''
+
+    def __init__(self, tool, prebuildcmd=None, buildcmd=None, runcmd=None):
+        self.tool = tool
+        self.prebuildcmd = prebuildcmd 
+        self.buildcmd = buildcmd
+        self.runcmd = runcmd
 

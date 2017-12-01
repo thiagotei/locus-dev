@@ -12,6 +12,7 @@ import argparse, sys, re
 from os import listdir
 from os.path import isfile, join
 
+from icelib.util.misc import *;
 from icelib.optspace.optspace import *
 from frontend.optlang.synyaml.yamlparser import YamlParser
 
@@ -49,9 +50,26 @@ def run():
     #print optuni
     for  op in  optuni:
         print op.getName()
-        #print op
+        print op
         #for ops in optuni.getOptSpace(op):
         #for ops in op:
         #    print ops
             #print
     # print optuni
+    
+    # Get the search tool from optuni
+    try:
+        stoolname = optuni.search.tool
+        search_class = getDynClass('icelib.tools.search', stoolname)
+#        module_cl = __import__('icelib.tools.search')
+#        my_search_class = getattr(module_cl, )
+    except Exception, e:
+        print e
+
+     
+
+    # Pass the optuni to the tool
+    
+
+    #
+
