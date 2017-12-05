@@ -1,5 +1,5 @@
 
-class Tools(object):
+class Tool(object):
     """ This is a superclass to all tools for static
         transformations
     """

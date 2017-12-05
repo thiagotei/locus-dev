@@ -15,6 +15,8 @@ from os.path import isfile, join
 from icelib.util.misc import *;
 from icelib.optspace.optspace import *
 from frontend.optlang.synyaml.yamlparser import YamlParser
+#from icelib.tools.search.searchtool import SearchTool
+#from icelib.tools.search.opentuner import OpenTunerTool
 
 #from icelib.parsers import annot_parser
 #from icelib.parsers import imp_annot_parser
@@ -60,7 +62,9 @@ def run():
     # Get the search tool from optuni
     try:
         stoolname = optuni.search.tool
-        search_class = getDynClass('icelib.tools.search', stoolname)
+        #search_class = getDynClass('./icelib/tools/search/opentuner.py', stoolname)
+        search_class = getDynClass('icelib.tools.search.opentuner', stoolname)
+        se = search_class()
 #        module_cl = __import__('icelib.tools.search')
 #        my_search_class = getattr(module_cl, )
     except Exception, e:

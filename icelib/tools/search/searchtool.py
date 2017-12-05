@@ -3,8 +3,9 @@
 @author: thiago
 '''
 
+from ..tool import Tool
 
-class SearchTools(Tools):
+class SearchTool(Tool):
     """ This is a superclass to all optimization tools.
     """
 
