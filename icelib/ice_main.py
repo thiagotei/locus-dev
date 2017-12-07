@@ -61,9 +61,9 @@ def run():
     
     # Get the search tool from optuni
     try:
-        stoolname = optuni.search.tool
+        stoolname = str(optuni.search.tool)
         #search_class = getDynClass('./icelib/tools/search/opentuner.py', stoolname)
-        search_class = getDynClass('icelib.tools.search.opentuner', stoolname)
+        search_class = getDynClass('icelib.tools.search.'+stoolname.lower(), stoolname)
         se = search_class()
 #        module_cl = __import__('icelib.tools.search')
 #        my_search_class = getattr(module_cl, )

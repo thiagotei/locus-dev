@@ -6,7 +6,6 @@
 from searchtool import SearchTool
 
 class OpenTunerTool(SearchTool):
-#class OpenTunerTool():
     """ Opentuner driver to search optimization space """
 
     def __init__(self): 
