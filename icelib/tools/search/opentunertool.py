@@ -3,30 +3,34 @@
 @author: thiago
 '''
 
+import argparse
 import adddeps
-import opentuner
-from opentuner.measurement import MeasurementInterface
+#import opentuner
+#from opentuner.measurement import MeasurementInterface
 
-from searchtool import SearchTool
+from searchtoolinterface import AbstractSearchTool
 
-class OpenTunerTool(SearchTool, MeasurementInterface):
+argparser = argparse.ArgumentParser(add_help=False)
+
+#class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
+class OpenTunerTool(AbstractSearchTool):
     """ Opentuner driver to search optimization space """
 
-    def __init__(self, optuni, ntests=10, suffixinfo='.ice.txt'): 
+    def __init__(self, optuni=None, ntests=10, suffixinfo='.ice.txt'): 
         print "OpetunerTool being called"
 #        argparser_opentu = opentuner.default_argparser()
 #        args = argparser_opentu.parse_args(['--no-dups','--test-limit',str(ntests),'--parallelism','1','--results-log-details','./log-details-'+suffixinfo])
 
-        MeasurementInterface.__init__(self, args)
-        SearchTool.__init__(self, "OpenTuner")
+#        MeasurementInterface.__init__(self, args)
+        AbstractSearchTool.__init__(self, "OpenTuner")
 
-        self.__optuni = optuni 
-        self.convertOptSpace(self.__optuni)
+        self.optuni = optuni 
+#        self.convertOptSpace(self.__optuni)
 
     #TODO SearchTool should be abstract and have the convertOptSpace as method required.
-    def convertOptSpace(self, optuni):
+    def convertOptUni(self, optuni):
         print "OpenTunerTool convertOptSpace "
         print optuni
 
-    def main(self):
+    def search(self):
         print "Opentunre main being called "

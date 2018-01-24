@@ -3,8 +3,9 @@
 @author: thiago
 '''
 
-import yaml
-from icelib.optspace.optspace import OptSpace, OptUniverse, OptNodeCond, OptNode, Search
+import yaml, argparse
+from icelib.optspace.optspaceinterface import OptSpace, OptUniverse, OptNodeCond, OptNode, Search
+from icelib.frontend.frontendinterface import AbstractFrontend
 
 #  _                                    _
 # |  matmul:                             | 
@@ -16,7 +17,12 @@ from icelib.optspace.optspace import OptSpace, OptUniverse, OptNodeCond, OptNode
 #  -                                    -
 # This parser require each optspace gotta have at least one cond.
 
-class YamlParser:
+argparser = argparse.ArgumentParser(add_help=False)
+argparser.add_argument('--tuningfile','-t', type=str,
+                        required=True,
+                       help="Specifies the tuning file.")
+
+class YamlParser(AbstractFrontend):
     """ Parser the optimization file in yaml format to optspace  """
 
     _keywords = ['compilers', 'prebuildcmd', 'buildcmd', 'runcmd', 'tuning', 'search']
@@ -46,7 +52,7 @@ class YamlParser:
                     self.__keywords_map[k] = self.__optmization_map[k]
                     del self.__optmization_map[k]
 
-    def parse(self):
+    def genOptUni(self):
         """ Parse the optimization file and create the optspace data """
         if not self.__optmization_map:
             raise RuntimeError("No map on the Yaml")

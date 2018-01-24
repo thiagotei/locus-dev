@@ -35,9 +35,6 @@ from frontend.optlang.synyaml.yamlparser import YamlParser
 
 argparser = argparse.ArgumentParser(add_help=True)
 #argparser.add_argument('--tuningfile','-t', type=argparse.FileType('r'),
-argparser.add_argument('--tuningfile','-t', type=str,
-                        required=True,
-                       help="Specifies the tuning file.")
 argparser.add_argument('--ntests','-n', type=int,
                         required=False,
                        help="Specifies the number of tests by search tool.")
@@ -57,7 +54,7 @@ def run():
 
     yl = YamlParser(args.tuningfile) 
      
-    optuni = yl.parse() 
+    optuni = yl.convert() 
 
     #print optuni
    # for  op in  optuni:
