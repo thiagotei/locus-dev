@@ -5,7 +5,7 @@
 
 import yaml, argparse
 from icelib.optspace.optspaceinterface import OptSpace, OptUniverse, OptNodeCond, OptNode, Search
-from icelib.frontend.frontendinterface import AbstractFrontend
+from icelib.frontend.optlang.optinterface import AbstractOptFrontend
 
 #  _                                    _
 # |  matmul:                             | 

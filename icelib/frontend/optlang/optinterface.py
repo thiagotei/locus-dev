@@ -4,7 +4,7 @@
 
 from abc import ABCMeta, abstractmethod
 
-class AbstractFrontend():
+class AbstractOptFrontend(object):
 
     __metaclass__ = ABCMeta
 
