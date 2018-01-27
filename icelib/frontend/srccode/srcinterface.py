@@ -11,5 +11,5 @@ class SourceCode(object):
     def __init__(self):
         self.code_seq = []
 
-    def addOptCodeRegion(self,cr):
+    def addCodeRegion(self,cr):
         self.code_seq.append(cr)

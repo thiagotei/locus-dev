@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 
 import argparse
+import logging
 
 import icelib.ice
 import icelib.frontend.optlang.synyaml.yamlparser
@@ -10,6 +11,8 @@ from icelib.ice import ICE
 from icelib.frontend.optlang.synyaml.yamlparser import YamlParser
 from icelib.tools.search.opentunertool import OpenTunerTool
 
+log = logging.getLogger('Ice-Yaml-Opentuner')
+
 argparser = argparse.ArgumentParser(add_help=True,
         parents=[icelib.ice.argparser,
                 icelib.frontend.optlang.synyaml.yamlparser.argparser,
@@ -17,7 +20,9 @@ argparser = argparse.ArgumentParser(add_help=True,
 
 
 if __name__ == '__main__':
-    print "Main running"
+    icelib.ice.init_logging()
+#    print "Main running"
+    log.info("Main running!")
     args = argparser.parse_args() 
     yl = YamlParser(args.tuningfile) 
     optuner = OpenTunerTool()

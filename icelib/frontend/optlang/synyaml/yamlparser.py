@@ -22,7 +22,7 @@ argparser.add_argument('--tuningfile','-t', type=str,
                         required=True,
                        help="Specifies the tuning file.")
 
-class YamlParser(AbstractFrontend):
+class YamlParser(AbstractOptFrontend):
     """ Parser the optimization file in yaml format to optspace  """
 
     _keywords = ['compilers', 'prebuildcmd', 'buildcmd', 'runcmd', 'tuning', 'search']

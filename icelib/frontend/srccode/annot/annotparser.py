@@ -4,9 +4,12 @@
 '''
 
 import re, sys
-from .
-from coderegionannot import CodeReionAnnot
+import logging
 
+from ..srcinterface import SourceCode
+from coderegionannot import CodeRegionAnnot
+
+log = logging.getLogger('AnnotParser')
 
 class AnnotParser(object):
     ''' THe parser used to extract annotations '''
@@ -76,7 +79,8 @@ class AnnotParser(object):
     #---------------------------------------------
     
     def parser(code, typefile, line_no = 1):        
-        code_seq = []
+#        code_seq = []
+        parsedcode = SourceCode()
        
         FOUND_BLOCK = 1
         FOUND_ENDBLOCK = 2
@@ -109,16 +113,16 @@ class AnnotParser(object):
 
             #parse the annotation  
             if(AnnotParser.__annot_block_re.search(ann)):
-                debug("Found block annotation!" ) 
+                log.debug("Found block annotation!" ) 
                 ann_found = FOUND_BLOCK
                 annot_keys = AnnotParser.parserAnnot(ann)
-                debug("Keys %s" % annot_keys) 
+                log.debug("Keys %s",annot_keys) 
             elif(AnnotParser.__annot_loop_re.search(ann)): 
-                debug("Found loop annotation!")
+                log.debug("Found loop annotation!")
                 ann_found = FOUND_LOOP
                 annot_keys = AnnotParser.parserAnnot(ann)
             elif(AnnotParser.__annot_endblock_re.search(ann)):
-                debug("Found endblock annotation")
+                log.debug("Found endblock annotation")
                 ann_found = FOUND_ENDBLOCK
                 if last_ann_found != FOUND_BLOCK:
                     sys.stderr.write("[AnnotParser] ERROR! Found an endblock without an block annotation!\n")
@@ -144,13 +148,15 @@ class AnnotParser(object):
                 non_annot_line_no = line_no
                 
                 if non_ann != '':
-                    code_seq.append((non_ann, non_annot_line_no, False, None))
+                    #code_seq.append((non_ann, non_annot_line_no, False, None))
+                    parsedcode.addCodeRegion(CodeRegionAnnot(non_ann, False, non_annot_line_no, 0, None))
 
                 #code_ann = ann
                 code_ann = ""
             elif ann_found == FOUND_ENDBLOCK or ann_found == FOUND_ENDLOOP:
                 code_ann += code[:match_obj.start()]
-                code_seq.append((code_ann, ann_line_no, True, annot_keys))
+               # code_seq.append((code_ann, ann_line_no, True, annot_keys))
+                parsedcode.addCodeRegion(CodeRegionAnnot(code_ann, True, ann_line_no, 0, annot_keys))
 
             
             line_no += code[:match_obj.end()].count('\n')
@@ -158,7 +164,7 @@ class AnnotParser(object):
 
             last_ann_found = ann_found
         
-        return code_seq
+        return parsedcode
     parser = staticmethod(parser) 
 
     # get the attributes of the annotation found and form a dictionary
@@ -173,7 +179,7 @@ class AnnotParser(object):
                 key = split2[0]
                 value = split2[1]
                 annotAttr[key] = value
-        debug("[parserAnnot]" + str(annotAttr))
+        log.debug("[parserAnnot] %s", str(annotAttr))
         return annotAttr
     parserAnnot = staticmethod(parserAnnot)
 
