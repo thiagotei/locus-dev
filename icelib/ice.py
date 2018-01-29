@@ -4,7 +4,11 @@
 
 import argparse
 import logging
+from os import listdir
+from os.path import isfile, join
+
 from frontend.optlang.optinterface import AbstractOptFrontend 
+from frontend.srccode.annot.readfiles import ReadSrcFile
 from frontend.srccode.srcinterface import SourceCode
 from tools.search.searchtool import AbstractSearchTool
 
@@ -12,9 +16,13 @@ ICE_C_SUFFIX = ['c', 'h']
 ICE_CXX_SUFFIX = ['C', 'cc', 'cxx', 'cpp', 'H', 'hh', 'hpp']
 ICE_FORTRAN_SUFFIX = ['f90', 'fpp', 'f']
 
+ICE_CODEFILE_C = 0
+ICE_CODEFILE_F = 1
+ICE_CODEFILE_CXX = 2
+
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--srcfiles','-f',
-                        required=False, nargs='+' ,
+                       required=False, nargs='*',
                        help="Only enable when no srcfiles are provided. Dir with source files, default is ./ .")
 argparser.add_argument('--srcdir','-s',
                         required=False, default='./',
@@ -22,6 +30,9 @@ argparser.add_argument('--srcdir','-s',
 argparser.add_argument('--search',
                         required=False, default=False, action='store_true',
                        help="Performs a search on the optimization space.")
+argparser.add_argument('--debug',
+                        required=False, default=False, action='store_true',
+                       help="Print out debug information.")
 argparser.add_argument('--ntests','-n', type=int,
                         required=False,
                        help="Specifies the number of tests for the search tool.")
@@ -63,11 +74,11 @@ the_logging_config = {
                                     '@%(filename)s:%(lineno)d'}},
   'handlers': {'console': {'class': 'logging.StreamHandler',
                            'formatter': 'console',
-                           'level': 'INFO'},
+                           'level': 'DEBUG'},
                'file': {'class': 'logging.FileHandler',
-                        'filename': 'opentuner.log',
+                        'filename': 'ice.log',
                         'formatter': 'file',
-                        'level': 'WARNING'}},
+                        'level': 'DEBUG'}},
   'loggers': {'': {'handlers': ['console', 'file'],
                    'level': 'INFO',
                    'propagate': True}}}
@@ -87,7 +98,15 @@ class ICE(object):
 		self.optfrontend = optfrontend
 		self.searchtool = searchtool
 		self.args = args
+		if self.args.debug:
+			logging.root.setLevel(logging.DEBUG)
+		log.debug(self.args)
 #       self.__iceagps = argparse.ArgumentParser(parents=argparser+agps)
+
+	class SrcFileInfo: 
+		def __init__(self, name, srctype):
+			self.name = srctype
+			self.srctype = srctype
 
 	def run(self):
         # Frontend gen a optimization universe object from its input (e.g. yaml file).
@@ -98,6 +117,7 @@ class ICE(object):
 		srcfilesinfo = self.listSrcFiles()
 		parsedsrcfiles = {}
 		for sfi in srcfilesinfo:
+			log.debug("Reading and Parsing %s", sfi)
 			parsedsrcfiles[sfi.name] = ReadSrcFile.parseSrcFile(sfi.name, sfi.srctype)	
 
 		if not parsedsrcfiles:
@@ -119,33 +139,36 @@ class ICE(object):
 	def listSrcFiles(self):
 		srcfilenames = []
 		if self.args.srcfiles: 
-			allfiles = [num[0] for num in self.args.srcfiles]
+#			allfiles = [num[0] for num in self.args.srcfiles]
+			allfiles = self.args.srcfiles
+			log.debug("Files %s", allfiles)
 			for f in allfiles:
 				suffix = f[f.rfind('.')+1]
 				if suffix.lower() in ICE_FORTRAN_SUFFIX:
-					srcfilenames.append(SrcFileInfo(f,ICE_CODEFILE_F))      
+					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_F))      
 				elif suffix in ICE_C_SUFFIX:
-					srcfilenames.append(SrcFileInfo(f,ICE_CODEFILE_C))
+					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_C))
 				elif suffix in ICE_CXX_SUFFIX:
-					srcfilenames.append(SrcFileInfo(f,ICE_CODEFILE_CXX))
+					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_CXX))
 				else:
-					log.info("Unknown file extension")
+					log.info("Unknown file extension %s .", f)
 					return []
 		else:
-#			log.debug("My path is %s ",my_path)
+			log.debug("Looking though dir %s", self.args.srcdir)
 			allfiles = [ join(self.args.srcdir,f) for f in listdir(self.args.srcdir) if isfile(join(self.args.srcdir,f)) ]
+			log.debug("Files in the current dir %s ", allfiles)
 			for f in allfiles:
 				if f.count('.') > 0:
 					suffix = f[f.rfind('.')+1]
-					if suffix.lower() in ICE_FORTRAN_SUFFIX:
-						srcfilenames.append(SrcFileInfo(f,ICE_CODEFILE_F))      
-					elif suffix in ICE_CXX_SUFFIX:
-						srcfilenames.append(SrcFileInfo(f,ICE_CODEFILE_CXX))
-					elif suffix in ICE_C_SUFFIX:
-						srcfilenames.append(SrcFileInfo(f,ICE_CODEFILE_C))
-					else:
-						log.info("Unknown file extension")
-						return []
+				if suffix.lower() in ICE_FORTRAN_SUFFIX:
+					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_F))
+				elif suffix in ICE_CXX_SUFFIX:
+					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_CXX))
+				elif suffix in ICE_C_SUFFIX:
+					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_C))
+				else:
+					log.info("Unknown file extension %s .", f)
+					return []
 
 		if not srcfilenames:
 			log.info("No f90, fpp, f, c, cc, cxx, h, hh files found!")
@@ -153,7 +176,4 @@ class ICE(object):
 		
 		return srcfilenames
 		
-	class SrcFileInfo: 
-		def __init__(self, name, srctype):
-			self.name = srctype
-			self.srctype = srctype
+
