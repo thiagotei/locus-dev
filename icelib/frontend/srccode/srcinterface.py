@@ -5,11 +5,28 @@
 '''
 
 class SourceCode(object):
-    ''' This represents source code that can have places for optimizations.'''
+	''' This represents source code that can have places for optimizations.'''
+
+	def __init__(self):
+		self.code_seq = []
+		self.srcfilename = None
+
+	def addCodeRegion(self,cr):
+		self.code_seq.append(cr)
+	
+	def dumpAll(self):
+		for c in self.code_seq:
+			print c
+
+	def __iter__(self):
+		return self.code_seq.__iter__()
+
+	def __str__(self):
+		ret = ""
+		for c in self.code_seq:
+			ret = ret + str(c)
+		return ret
+#		return "SourceCode being called!"
+	
 
 
-    def __init__(self):
-        self.code_seq = []
-
-    def addCodeRegion(self,cr):
-        self.code_seq.append(cr)

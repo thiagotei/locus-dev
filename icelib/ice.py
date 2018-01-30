@@ -9,7 +9,7 @@ from os.path import isfile, join
 
 from frontend.optlang.optinterface import AbstractOptFrontend 
 from frontend.srccode.annot.readfiles import ReadSrcFile
-from frontend.srccode.srcinterface import SourceCode
+from icelib.frontend.srccode.srcinterface import SourceCode
 from tools.search.searchtool import AbstractSearchTool
 
 ICE_C_SUFFIX = ['c', 'h']
@@ -105,7 +105,7 @@ class ICE(object):
 
 	class SrcFileInfo: 
 		def __init__(self, name, srctype):
-			self.name = srctype
+			self.name = name 
 			self.srctype = srctype
 
 	def run(self):
@@ -113,12 +113,17 @@ class ICE(object):
 		self.optuni = self.optfrontend.genOptUni()
 
 		# Go through the src codes and check which pragmas are present.
-		# Generate an intersection of them with the optimization space.
 		srcfilesinfo = self.listSrcFiles()
 		parsedsrcfiles = {}
 		for sfi in srcfilesinfo:
-			log.debug("Reading and Parsing %s", sfi)
+			log.info("Reading and Parsing %s ", sfi.name)
 			parsedsrcfiles[sfi.name] = ReadSrcFile.parseSrcFile(sfi.name, sfi.srctype)	
+			log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
+			#parsedsrcfiles[sfi.name].dumpAll()
+			#for c in parsedsrcfiles[sfi.name]:
+			#	log.debug("%s",c)
+
+		# Generate an intersection of them with the optimization space.
 
 		if not parsedsrcfiles:
 			return
@@ -143,6 +148,7 @@ class ICE(object):
 			allfiles = self.args.srcfiles
 			log.debug("Files %s", allfiles)
 			for f in allfiles:
+				log.debug("current file %s", f )
 				suffix = f[f.rfind('.')+1]
 				if suffix.lower() in ICE_FORTRAN_SUFFIX:
 					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_F))      
@@ -152,7 +158,7 @@ class ICE(object):
 					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_CXX))
 				else:
 					log.info("Unknown file extension %s .", f)
-					return []
+				#	return []
 		else:
 			log.debug("Looking though dir %s", self.args.srcdir)
 			allfiles = [ join(self.args.srcdir,f) for f in listdir(self.args.srcdir) if isfile(join(self.args.srcdir,f)) ]
@@ -168,12 +174,11 @@ class ICE(object):
 					srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_C))
 				else:
 					log.info("Unknown file extension %s .", f)
-					return []
+				#	return []
 
 		if not srcfilenames:
 			log.info("No f90, fpp, f, c, cc, cxx, h, hh files found!")
 			log.info("### Terminating ICE ### ")
-		
+		log.debug("srcfilenames %s ", srcfilenames)
 		return srcfilenames
-		
 

@@ -6,7 +6,10 @@
 import re, sys
 import logging
 
-from ..srcinterface import SourceCode
+#from icelib.ice import ICE #ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
+import icelib.ice
+#from ..srcinterface import SourceCode
+from icelib.frontend.srccode.srcinterface import SourceCode
 from coderegionannot import CodeRegionAnnot
 
 log = logging.getLogger('AnnotParser')
@@ -90,18 +93,19 @@ class AnnotParser(object):
         last_ann_found = 0
 
         while True:
-            if typefile == ICE_CODEFILE_C:
+            if typefile == icelib.ice.ICE_CODEFILE_C:
                 match_obj = AnnotParser.__annot_begin_c_re.search(code)
-            elif typefile == ICE_CODEFILE_CXX:
+            elif typefile == icelib.ice.ICE_CODEFILE_CXX:
                 match_obj = AnnotParser.__annot_begin_cxx_re.search(code)
-            elif typefile == ICE_CODEFILE_F:
+            elif typefile == icelib.ice.ICE_CODEFILE_F:
                 match_obj = AnnotParser.__annot_begin_f_re.search(code)
             
             # If could not find the annotation stop parsing this file.
             if not match_obj:
-                debug("[parser] Couldnt find anything else ")
+                log.debug("[parser] Couldnt find anything else ")
                 if code != '':
-                    code_seq.append((code, line_no, False, None))
+#                    code_seq.append((code, line_no, False, None))
+                    parsedcode.addCodeRegion(CodeRegionAnnot(code, False, line_no, 0, None ))
                 break
 
        
@@ -128,7 +132,7 @@ class AnnotParser(object):
                     sys.stderr.write("[AnnotParser] ERROR! Found an endblock without an block annotation!\n")
                     sys.exit(1)
             elif(AnnotParser.__annot_endloop_re.search(ann)):
-                debug("Found endloop annotation")
+                log.debug("Found endloop annotation")
                 ann_found = FOUND_ENDLOOP
                 if last_ann_found != FOUND_LOOP:
                     sys.stderr.write("[AnnotParser] ERROR! Found an endloop without an loop annotation\n!")
