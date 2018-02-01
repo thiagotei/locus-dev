@@ -10,7 +10,7 @@ from os.path import isfile, join
 from frontend.optlang.optinterface import AbstractOptFrontend 
 from frontend.srccode.annot.readfiles import ReadSrcFile
 from icelib.frontend.srccode.srcinterface import SourceCode
-from tools.search.searchtool import AbstractSearchTool
+from icelib.tools.search.searchtoolinterface import AbstractSearchTool
 
 ICE_C_SUFFIX = ['c', 'h']
 ICE_CXX_SUFFIX = ['C', 'cc', 'cxx', 'cpp', 'H', 'hh', 'hpp']
@@ -111,6 +111,7 @@ class ICE(object):
 	def run(self):
         # Frontend gen a optimization universe object from its input (e.g. yaml file).
 		self.optuni = self.optfrontend.genOptUni()
+		log.debug("Optuni \n%s", self.optuni)
 
 		# Go through the src codes and check which pragmas are present.
 		srcfilesinfo = self.listSrcFiles()
@@ -118,12 +119,31 @@ class ICE(object):
 		for sfi in srcfilesinfo:
 			log.info("Reading and Parsing %s ", sfi.name)
 			parsedsrcfiles[sfi.name] = ReadSrcFile.parseSrcFile(sfi.name, sfi.srctype)	
-			log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
-			#parsedsrcfiles[sfi.name].dumpAll()
-			#for c in parsedsrcfiles[sfi.name]:
-			#	log.debug("%s",c)
+			#log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
+			log.debug("Parsed file %s", sfi.name)
 
+		#
 		# Generate an intersection of them with the optimization space.
+		#
+		# Loop over the opt space names
+		psflistdel = []
+		for spacename in self.optuni.getOptSpaceNames():
+			#Loop over the srccode regions and find matches
+			for k_psf, v_psf in parsedsrcfiles.iteritems():
+				psflistdel.append(k_psf)
+				for creg in v_psf:
+					if creg.annotated and creg.annotinfo.ident == spacename:
+						log.debug("%s and %s the same! %s kept!", spacename,\
+								creg.annotinfo.ident, k_psf)
+						psflistdel.pop()
+						break
+
+		#
+		# Remove the parsed files that do not have any annotation or their
+		# annotation are not in the optimization space.
+		#
+		for k_psf in psflistdel:
+			del parsedsrcfiles[k_psf]
 
 		if not parsedsrcfiles:
 			return

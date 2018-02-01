@@ -10,7 +10,7 @@ import logging
 import icelib.ice
 #from ..srcinterface import SourceCode
 from icelib.frontend.srccode.srcinterface import SourceCode
-from coderegionannot import CodeRegionAnnot
+from coderegionannot import CodeRegionAnnot, Annot
 
 log = logging.getLogger('AnnotParser')
 
@@ -184,6 +184,19 @@ class AnnotParser(object):
                 value = split2[1]
                 annotAttr[key] = value
         log.debug("[parserAnnot] %s", str(annotAttr))
-        return annotAttr
+        ident = None
+        itype = None
+        if 'loop' in annotAttr:
+            ident = annotAttr['loop']
+            itype = Annot.LOOP
+            del annotAttr['loop']
+        elif 'block' in annotAttr:
+            ident = annotAttr['block']
+            itype = Annot.BLOCK
+            del annotAttr['block']
+        else:
+            log.warning("[parserAnnot] could not find block or loop on the\
+                    annotation.",)
+        return Annot(ident, itype, annotAttr)
     parserAnnot = staticmethod(parserAnnot)
 

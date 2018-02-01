@@ -148,6 +148,9 @@ class OptUniverse:
 
         else:
             raise TypeError 
+    
+    def getOptSpaceNames(self):
+        return self.__optspaces.keys()
 
     def getKeyword(self, key):
         if key in self.__keywords:

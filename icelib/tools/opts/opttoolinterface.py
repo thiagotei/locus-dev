@@ -1,5 +1,8 @@
 
+import logging
 from abc import ABCMeta, abstractmethod
+
+log = logging.getLogger("AbstractOptTool")
 
 class AbstractOptTool(AbstractTool):
     """ This is a superclass to all optimization tools.
@@ -9,4 +12,4 @@ class AbstractOptTool(AbstractTool):
 
     def __init__(self, name):
         AbstractTool.__init__(self, name)
-        print "Init OptTools class"
+        log.debug("Init OptTools class")

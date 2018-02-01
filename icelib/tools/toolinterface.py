@@ -1,5 +1,8 @@
 
+import logging
 from abc import ABCMeta, abstractmethod
+
+log = logging.getLogger("AbstractTool")
 
 class AbstractTool(object):
     """ This is a superclass to all tools for static
@@ -9,5 +12,5 @@ class AbstractTool(object):
     __metaclass__ = ABCMeta
 
     def __init__(self, name):
-        print "Init Tools class"
+        log.debug("Init Tools class")
         self.toolname = name
