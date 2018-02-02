@@ -2,9 +2,11 @@
 
 @author: thiago
 '''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import yaml, argparse
-from icelib.optspace.optspaceinterface import OptSpace, OptUniverse, OptNodeCond, OptNode, Search
+from icelib.optspace.optspaceinterface import OptSpace, OptUniverse,\
+OptNodeCond, OptNode, Search, OptTool
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend
 
 #  _                                    _
@@ -78,13 +80,14 @@ class YamlParser(AbstractOptFrontend):
                 optuni.addOptSpace(kseq, optsp)
 
                 for opt in vseq:
-#                    print 'opt ', opt  
-                    nd = OptNode(opt)
+#                    print 'opt ', opt
+                    currkey = opt.keys()[0]
+                    nd = OptNode(OptTool(currkey,opt[currkey]))
                     optsp.addOptNode(nd)
- 
-                # endfor vseq 					
+
+                # endfor vseq
             #endif
-        #endfor    
+        #endfor
         return optuni 
 
     def parseWithCond(self):
@@ -120,12 +123,12 @@ class YamlParser(AbstractOptFrontend):
                     vcond = vseq[cond]
                 
                     for opt in vcond:
-                        nd = OptNode(opt)
+#                        print opt
+                        currkey = opt.keys()[0]
+                        nd = OptNode(OptTool(currkey,opt[currkey]))
                         optsp.addOptNode(nd)
                    # endfor vcond
-                # endfor vseq 					
+                # endfor vseq
             #endif
-        #endfor    
+        #endfor
         return optuni 
-		
-	

@@ -1,3 +1,17 @@
+'''
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+
+class OptTool:
+    """ Optimization tool class """
+    
+    def __init__(self, name=None, params=None):
+        self.name = name
+        self.params = params
+
+    def __str__(self):
+        return "OptTool: "+str(self.name)+" params: "+str(self.params)
 
 class OptNode:
     """  Basic node class """
@@ -6,7 +20,7 @@ class OptNode:
     
     def __init__(self, val):
         self.__next = None
-        self.__v = val #opt
+        self.val = val #opt
 
     def setNext(self, nxt):
         self.__next = nxt
@@ -28,7 +42,7 @@ class OptNode:
 #
     def __str__(self):
 #        print "optnode __str__"
-        return "OptNode: "+str(self.__v)+"\n"
+        return "OptNode: "+str(self.val)+"\n"
 
 class OptNodeOr(OptNode):
     """ Represents opts possible """
@@ -178,7 +192,8 @@ class OptUniverse:
 
     def __iter__(self):
 #        print "OptUniverse __iter__"
-        return iter(self.__optspaces.itervalues())
+        #return iter(self.__optspaces.itervalues())
+        return self.__optspaces.itervalues()
 
 
 class Search():

@@ -1,10 +1,14 @@
 '''
 @author: Thiago
 '''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-class Parameter:
+class Parameter(object):
     """ Base class for parameter. They are used by the each optimization tool to define the space of search for each optmization. 
     The search tool interface has to have a map from this to their own space."""
+
+    PRIMITIVE = 0
+    COMPLEX = 1
 
 class Primitive(Parameter):
     """ Base class for primitive parameter """

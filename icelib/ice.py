@@ -7,8 +7,8 @@ import logging
 from os import listdir
 from os.path import isfile, join
 
-from frontend.optlang.optinterface import AbstractOptFrontend 
-from frontend.srccode.annot.readfiles import ReadSrcFile
+from icelib.frontend.optlang.optinterface import AbstractOptFrontend 
+from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
 from icelib.frontend.srccode.srcinterface import SourceCode
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
 
@@ -146,6 +146,7 @@ class ICE(object):
 			del parsedsrcfiles[k_psf]
 
 		if not parsedsrcfiles:
+			log.info("No files found or annotations found.")
 			return
 
         # Check if the programmer wants to search.

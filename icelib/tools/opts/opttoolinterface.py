@@ -1,3 +1,7 @@
+'''
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging
 from abc import ABCMeta, abstractmethod
@@ -12,4 +16,4 @@ class AbstractOptTool(AbstractTool):
 
     def __init__(self, name):
         AbstractTool.__init__(self, name)
-        log.debug("Init OptTools class")
+        log.debug("AbstractOptTools init")
