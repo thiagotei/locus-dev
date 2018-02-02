@@ -16,13 +16,13 @@ matmul:
                 factor: 3..5
 
 matmulRepeat:
-       - RoseUiuc.stripmine:
+       - RoseUiuc.Stripmine:
                 loop: 4
                 factor: 5
-       - RoseUiuc.stripmine:
+       - RoseUiuc.Stripmine:
                 loop: 3
                 factor: 3
-       - RoseUiuc.interchange:
+       - RoseUiuc.Interchange:
                 order: 1,3,0,2,4
 ...
 

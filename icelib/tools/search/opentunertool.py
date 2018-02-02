@@ -8,9 +8,11 @@ import logging
 import argparse
 import adddeps
 import opentuner
+
 from opentuner.measurement import MeasurementInterface
 from opentuner.search.manipulator import ConfigurationManipulator
 
+from icelib.util.misc import getDynClass
 from searchtoolinterface import AbstractSearchTool
 
 argparser = argparse.ArgumentParser(add_help=False)
@@ -43,17 +45,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             for node in space:
                 print "node ",node.val.name
 
-#    try:$
-#        stoolname = str(optuni.search.tool)$
-        #search_class = getDynClass('./icelib/tools/search/opentuner.py', stoolname)$
-#        search_class = getDynClass('icelib.tools.search.'+stoolname.lower(), stoolname)$
-#        se = search_class(optuni, args.ntests, args.suffixinfo)$
-#        module_cl = __import__('icelib.tools.search')$
-#        my_search_class = getattr(module_cl, )$
-#    except Exception, e:$
-#        print e$
-
-
+                try:
+                    stoolname = str(optuni.search.tool)
+                    search_class = getDynClass('icelib.tools.opts.'+stoolname.lower(), stoolname)
+                    se = search_class(optuni, args.ntests, args.suffixinfo)
+#                   module_cl = __import__('icelib.tools.search')$
+#                   my_search_class = getattr(module_cl, )$
+                except Exception, e:
+                    print log.error("%s", e)
 
     def search(self):
         log.debug("[search] init")
