@@ -9,9 +9,9 @@ search:
 tuning: on
 
 matmul:
-      - RoseUiuc.interchange:
+      - RoseUiuc.Interchange:
                 order: 0,3,2,1
-      - RoseUiuc.stripmine:
+      - RoseUiuc.Stripmine:
                 loop: 4
                 factor: 3..5
 

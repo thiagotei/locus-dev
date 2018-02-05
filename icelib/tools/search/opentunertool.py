@@ -12,6 +12,8 @@ import opentuner
 from opentuner.measurement import MeasurementInterface
 from opentuner.search.manipulator import ConfigurationManipulator
 
+from icelib.tools.toolinterface import AbstractTool
+from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.util.misc import getDynClass
 from searchtoolinterface import AbstractSearchTool
 
@@ -30,7 +32,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         MeasurementInterface.__init__(self, args)
 
-        print type(optuni)
         self.optuni = optuni 
 
     #TODO SearchTool should be abstract and have the convertOptSpace as method required.
@@ -43,16 +44,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #
         for space in optuni:
             for node in space:
-                print "node ",node.val.name
+                log.debug("node %s",node.val.name)
 
                 try:
-                    stoolname = str(optuni.search.tool)
-                    search_class = getDynClass('icelib.tools.opts.'+stoolname.lower(), stoolname)
-                    se = search_class(optuni, args.ntests, args.suffixinfo)
-#                   module_cl = __import__('icelib.tools.search')$
-#                   my_search_class = getattr(module_cl, )$
+                    classname = str(node.val.name).split('.')[0]
+                    optname = str(node.val.name).split('.')[1]
+                    classmodule = \
+                    getDynClass('icelib.tools.opts.'+classname.lower(),\
+                            classname)
+                    classtransf = getattr(classmodule, optname)
+                    transf = classtransf()
                 except Exception, e:
-                    print log.error("%s", e)
+                    log.error("%s", e)
 
     def search(self):
         log.debug("[search] init")
