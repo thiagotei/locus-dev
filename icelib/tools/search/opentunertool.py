@@ -26,7 +26,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def __init__(self, optuni=None, ntests=10, suffixinfo='.ice.txt'): 
         AbstractSearchTool.__init__(self, "OpenTuner")
+
         log.debug("OpetunerTool init")
+
         argparser_opentu = opentuner.default_argparser()
         args = argparser_opentu.parse_args(['--no-dups','--test-limit',str(ntests),'--parallelism','1','--results-log-details','./log-details-'+suffixinfo])
 
@@ -34,7 +36,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.optuni = optuni 
 
-    #TODO SearchTool should be abstract and have the convertOptSpace as method required.
     def convertOptUni(self, optuni):
         log.debug("[convertOptSpace] start")
         self.__manipulator = ConfigurationManipulator()
@@ -52,10 +53,24 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     classmodule = \
                     getDynClass('icelib.tools.opts.'+classname.lower(),\
                             classname)
-                    classtransf = getattr(classmodule, optname)
-                    transf = classtransf()
+                except AttributeError, e:
+                    attrs = [attr for attr in dir(classmodule) if not \
+                    attr.startswith('_') ]
+                    log.error("Attr Error %s. Attrs found are %s.",\
+                        e, attrs)
                 except Exception, e:
                     log.error("%s", e)
+
+                try:
+                    optname = str(node.val.name).split('.')[1]
+                    classopt = getattr(classmodule, optname)
+#                    transf = classopt()
+                    #print classopt.getParams()
+                except AttributeError, e:
+                    log.error("Attr Error %s.", e, attrs)
+                except Exception, e:
+                    log.error("%s", e)
+
 
     def search(self):
         log.debug("[search] init")

@@ -4,7 +4,8 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import yaml, argparse
+import yaml, argparse, string, logging
+import copy
 from icelib.optspace.optspaceinterface import OptSpace, OptUniverse,\
 OptNodeCond, OptNode, Search, OptTool
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend
@@ -23,6 +24,8 @@ argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--tuningfile','-t', type=str,
                         required=True,
                        help="Specifies the tuning file.")
+
+log = logging.getLogger("YamlParser")
 
 class YamlParser(AbstractOptFrontend):
     """ Parser the optimization file in yaml format to optspace  """
@@ -82,6 +85,15 @@ class YamlParser(AbstractOptFrontend):
                 for opt in vseq:
 #                    print 'opt ', opt
                     currkey = opt.keys()[0]
+                    tmpdict = copy.deepcopy(opt[currkey])
+                    for p, v in tmpdict.iteritems():
+                        if isinstance(v, str) and v.find("..") > 0:
+                            # append to the dict and remove the previous
+                            updict = YamlParser.parseIntRangeMinMax(v)
+                            del opt[currkey][p]
+                            opt[currkey].update(updict)
+                        #endif
+                    #endfor tmpdict
                     nd = OptNode(OptTool(currkey,opt[currkey]))
                     optsp.addOptNode(nd)
 
@@ -89,6 +101,27 @@ class YamlParser(AbstractOptFrontend):
             #endif
         #endfor
         return optuni 
+
+    @staticmethod
+    def parseIntRangeMinMax(inp):
+        """ Parse parameters that contain start..end..step into three\
+        different keys.\
+        """
+        ret = {'min' : 0, 'max': 0, 'step': 1}
+        if isinstance(inp,int): 
+            ret = {'min' : inp, 'max': inp, 'step': 1}
+        else:
+            list_range = string.split(inp, "..")
+            if len(list_range) == 2:
+                #list_values = range(int(list_range[0]),int(list_range[1])+1)
+                ret = {'min' : int(list_range[0]), 'max': int(list_range[1]), 'step': 1}
+            elif len(list_range) == 3:
+                ret = {'min' : int(list_range[0]), 'max': int(list_range[1]), 'step': int(list_range[2])}
+
+        log.debug("[parseIntRange] {}".format(ret))
+
+        return ret 
+        
 
     def parseWithCond(self):
         """ Parse the optimization file and create the optspace data """

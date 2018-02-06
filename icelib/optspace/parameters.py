@@ -33,3 +33,12 @@ class Complex(Parameter):
 
 class Boolean(Complex):
     """ Boolean parameter. """ 
+
+class Switch(Complex):
+    """ Switch parameter. """ 
+
+class Enum(Complex):
+    """ Enumarator """
+
+class Permutation(Complex):
+    """ Ordered list of values """

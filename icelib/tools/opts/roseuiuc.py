@@ -5,7 +5,8 @@
 
 import logging
 from opttoolinterface import AbstractOptTool
-from icelib.optspace.parameters import Parameter
+from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
+Permutation
 
 log = logging.getLogger("RoseUiuc")
 
@@ -20,19 +21,34 @@ class RoseUiuc(AbstractOptTool):
         param_type = Parameter.PRIMITIVE
 
         def __init__(self):
-            log.debug("Interchange haha")
+            log.debug("Interchange")
+
+        @staticmethod
+        def getParams():
+            return {'order': Integer, 'type': [Permutation]}
 
     class Stripmine(object):
 
         param_type = Parameter.PRIMITIVE
 
         def __init__(self):
-            log.debug("Stripmine haha")
+            log.debug("Stripmine")
+        
+        @staticmethod
+        def getParams():
+            return {'loop': Integer, 'min': Integer, 'max': Integer,\
+                    'step': Integer, 'type': [Integer, PowerOfTwo]}
+
 
     class UnrollAndJam(object):
 
         param_type = Parameter.PRIMITIVE
 
         def __init__(self):
-            log.debug("UnrollAndJam haha")
+            log.debug("UnrollAndJam")
+
+        @staticmethod
+        def getParams():
+            return {'loop': Integer, 'min': Integer, 'max': Integer,\
+                    'step': Integer, 'type': [Integer, PowerOfTwo]}
 
