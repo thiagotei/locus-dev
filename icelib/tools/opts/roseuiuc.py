@@ -6,7 +6,7 @@
 import logging
 from opttoolinterface import AbstractOptTool
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
-Permutation
+Permutation, Boolean
 
 log = logging.getLogger("RoseUiuc")
 
@@ -25,7 +25,12 @@ class RoseUiuc(AbstractOptTool):
 
         @staticmethod
         def getParams():
-            return {'order': Integer, 'type': [Permutation]}
+            return {}
+
+        @staticmethod
+        def getSearchParams():
+            #return {'order': Integer, 'type': [Permutation]}
+            return {'order': Integer, 'type': [Boolean]}
 
     class Stripmine(object):
 
@@ -33,11 +38,20 @@ class RoseUiuc(AbstractOptTool):
 
         def __init__(self):
             log.debug("Stripmine")
-        
+
         @staticmethod
         def getParams():
-            return {'loop': Integer, 'min': Integer, 'max': Integer,\
+            """There are mandatory parameters of the optimizations\
+            They do not have anything to search or optimize."""
+            return {'loop': Integer}
+
+        @staticmethod
+        def getSearchParams():
+            """There are parameters related to the search.\
+            It depends on the search tool which one are mandatory."""
+            return {'min': Integer, 'max': Integer,\
                     'step': Integer, 'type': [Integer, PowerOfTwo]}
+
 
 
     class UnrollAndJam(object):
@@ -49,6 +63,10 @@ class RoseUiuc(AbstractOptTool):
 
         @staticmethod
         def getParams():
-            return {'loop': Integer, 'min': Integer, 'max': Integer,\
+            return {'loop': Integer}
+
+        @staticmethod
+        def getSearchParams():
+            return { 'min': Integer, 'max': Integer,\
                     'step': Integer, 'type': [Integer, PowerOfTwo]}
 

@@ -103,7 +103,7 @@ class AnnotParser(object):
             
             # If could not find the annotation stop parsing this file.
             if not match_obj:
-                log.debug("[parser] Couldnt find anything else ")
+                log.debug("Couldnt find anything else ")
                 if code != '':
 #                    code_seq.append((code, line_no, False, None))
                     parsedcode.addCodeRegion(CodeRegionAnnot(code, False, line_no, 0, None ))
@@ -130,21 +130,20 @@ class AnnotParser(object):
                 log.debug("Found endblock annotation")
                 ann_found = FOUND_ENDBLOCK
                 if last_ann_found != FOUND_BLOCK:
-                    sys.stderr.write("[AnnotParser] ERROR! Found an endblock without an block annotation!\n")
+                    log.error("Found an endblock without an block annotation!\n")
                     sys.exit(1)
             elif(AnnotParser.__annot_endloop_re.search(ann)):
                 log.debug("Found endloop annotation")
                 ann_found = FOUND_ENDLOOP
                 if last_ann_found != FOUND_LOOP:
-                    sys.stderr.write("[AnnotParser] ERROR! Found an endloop without an loop annotation\n!")
+                    log.error("Found an endloop without an loop annotation\n!")
                     sys.exit(1)
  
          #   elif(AnnotParser.__annot_keys_re.search(ann)):
          #       debug("Found a key annotation")
          #       ann_found = FOUND_KEY
             else:
-                sys.stderr.write("[AnnotParser] ERROR! Did not find any annotation!\n")
-                sys.stderr.flush()
+                log.error("Did not find any annotation!\n")
                 sys.exit(1)
 
             #get the leading non-annotation if that inside a opening block
@@ -184,7 +183,7 @@ class AnnotParser(object):
                 key = split2[0]
                 value = split2[1]
                 annotAttr[key] = value
-        log.debug("[parserAnnot] %s", str(annotAttr))
+        log.debug("%s", str(annotAttr))
         ident = None
         itype = None
         if 'loop' in annotAttr:
@@ -196,7 +195,7 @@ class AnnotParser(object):
             itype = Annot.BLOCK
             del annotAttr['block']
         else:
-            log.warning("[parserAnnot] could not find block or loop on the\
+            log.warning("could not find block or loop on the\
                     annotation.",)
         return Annot(ident, itype, annotAttr)
     parserAnnot = staticmethod(parserAnnot)

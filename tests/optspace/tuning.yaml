@@ -13,7 +13,8 @@ matmul:
                 order: 0,3,2,1
       - RoseUiuc.Stripmine:
                 loop: 4
-                factor: 3..5
+                factor: 2..8
+                type: integer 
 
 matmulRepeat:
        - RoseUiuc.Stripmine:

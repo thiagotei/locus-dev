@@ -100,8 +100,8 @@ class OptSpace:
     def __init__(self, name):
         self.__root = None
         self.__last = None
-        self.__name = name
         self.__traverse = None #Used by iterator to traverse the optspace
+        self.name = name
 
     def addOptNode(self, optnode):
         if self.__root == None:
@@ -111,11 +111,8 @@ class OptSpace:
             self.__last.setNext(optnode)
             self.__last = optnode
 
-    def getName(self):
-        return self.__name
-
     def __str__(self):
-        ret = self.getName() + ":\n"
+        ret = self.name + ":\n"
         for t in self.traverse():
             ret = ret + str(t)
         return ret 

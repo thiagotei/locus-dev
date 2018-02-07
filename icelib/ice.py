@@ -66,10 +66,10 @@ the_logging_config = {
   'version': 1,
   'disable_existing_loggers': False,
   'formatters': {'console': {'format': '[%(relativeCreated)6.0fs] '
-                                       '%(levelname)7s %(name)s: '
+                                       '%(levelname)7s %(name)s %(funcName)s: '
                                        '%(message)s'},
                  'file': {'format': '[%(asctime)-15s] '
-                                    '%(levelname)7s %(name)s: '
+                                    '%(levelname)7s %(name)s %(funcName)s: '
                                     '%(message)s '
                                     '@%(filename)s:%(lineno)d'}},
   'handlers': {'console': {'class': 'logging.StreamHandler',

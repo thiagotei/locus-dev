@@ -47,7 +47,7 @@ class YamlParser(AbstractOptFrontend):
                 self.__optmization_map = yaml.safe_load(optmization_file)
 
             except Exception, e:
-                print  "Error reading yaml ",str(e)
+                log.error("Error reading yaml {}".format(e))
                 sys.exit()
                 #exit(str(e),1,True)
          
@@ -87,13 +87,20 @@ class YamlParser(AbstractOptFrontend):
                     currkey = opt.keys()[0]
                     tmpdict = copy.deepcopy(opt[currkey])
                     for p, v in tmpdict.iteritems():
-                        if isinstance(v, str) and v.find("..") > 0:
-                            # append to the dict and remove the previous
-                            updict = YamlParser.parseIntRangeMinMax(v)
-                            del opt[currkey][p]
-                            opt[currkey].update(updict)
+                        if p == 'factor':
+                            if isinstance(v, str) and v.find("..") > 0:
+                                # append to the dict and remove the previous
+                                updict = YamlParser.parseIntRangeMinMax(v)
+                                del opt[currkey][p]
+                                opt[currkey].update(updict)
+                            elif isinstance(v, int):
+                                updict = {'min' : v, 'max': v, 'step': 1}
+                                del opt[currkey][p]
+                                opt[currkey].update(updict)
+                            #endif
                         #endif
                     #endfor tmpdict
+                    print "===After ",opt[currkey]
                     nd = OptNode(OptTool(currkey,opt[currkey]))
                     optsp.addOptNode(nd)
 
@@ -118,7 +125,7 @@ class YamlParser(AbstractOptFrontend):
             elif len(list_range) == 3:
                 ret = {'min' : int(list_range[0]), 'max': int(list_range[1]), 'step': int(list_range[2])}
 
-        log.debug("[parseIntRange] {}".format(ret))
+        log.debug("{}".format(ret))
 
         return ret 
         
