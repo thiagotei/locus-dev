@@ -2,13 +2,14 @@
 
 @author: thiago
 '''
-# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
 import yaml, argparse, string, logging
-import copy
+import sys, copy
 from icelib.optspace.optspaceinterface import OptSpace, OptUniverse,\
 OptNodeCond, OptNode, Search, OptTool
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend
+from icelib.util.misc import getDynClass, getOptClass, getToolClass
 
 #  _                                    _
 # |  matmul:                             | 
@@ -86,21 +87,51 @@ class YamlParser(AbstractOptFrontend):
 #                    print 'opt ', opt
                     currkey = opt.keys()[0]
                     tmpdict = copy.deepcopy(opt[currkey])
+                    # Loading the tool module (eg. RoseUiuc, Pips)$
+                    try:
+                        classname = str(currkey).split('.')[0]
+                        toolclass = getToolClass('icelib.tools.opts.', classname)
+                        # Loading the nested class that represents the optimization.
+                        optclass = getOptClass(toolclass, str(currkey).split('.')[1])
+                    except Exception, e:
+                        log.error("%s", e)
+                        sys.exit(1)
+
+                    paramtypes = optclass.getParams()
+                    paramsearchtypes = optclass.getSearchParams()
+
+                    # Go through optimizations parameters.
                     for p, v in tmpdict.iteritems():
-                        if p == 'factor':
+                        if p in paramtypes:
+                            if type(v) <> paramtypes[p]:
+                                log.error("In {} optimization: {} value of" 
+                                        " param: {}, {} is incorrect. Should "
+                                        "be {} instead of {}.".format(kseq,currkey, p,v,
+                                    paramtypes[p], type(v)))
+                                sys.exit(1)
+
+                        elif p in paramsearchtypes:
+                            if type(v) not in paramsearchtypes[p]:
+                                log.error("In {} optimization: {} value of "
+                                "param: {}, {} is incorrect. Should be {} "
+                                "instead of {}.".format(kseq,currkey, p,v,
+                                    paramtypes[p], type(v)))
+                                sys.exit(1)
+
+                            # This should be added underneath to factor.
+                            # I can have 3 types of optimizations' params: 
+                            # have range, fixed , 
                             if isinstance(v, str) and v.find("..") > 0:
                                 # append to the dict and remove the previous
                                 updict = YamlParser.parseIntRangeMinMax(v)
-                                del opt[currkey][p]
-                                opt[currkey].update(updict)
+                                opt[currkey][p] = updict
                             elif isinstance(v, int):
                                 updict = {'min' : v, 'max': v, 'step': 1}
-                                del opt[currkey][p]
-                                opt[currkey].update(updict)
+                                opt[currkey][p] = updict
                             #endif
                         #endif
                     #endfor tmpdict
-                    print "===After ",opt[currkey]
+                    log.debug("After {}".format(opt[currkey]))
                     nd = OptNode(OptTool(currkey,opt[currkey]))
                     optsp.addOptNode(nd)
 

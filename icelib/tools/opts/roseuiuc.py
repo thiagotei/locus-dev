@@ -11,7 +11,15 @@ Permutation, Boolean
 log = logging.getLogger("RoseUiuc")
 
 class RoseUiuc(AbstractOptTool):
-
+    """ The class has nested classes that represent the optimizations.
+        The Params of the optimizaton class represents info to the optimization
+        that are fixed. The SearchParams represents infos that can be searched
+        through.
+        They have a method with a dict that inform types for each case.
+        The SearchParams type must be a list a must have  a field 'type' with
+        the possible types of the search parameters. 
+        The Param type must be unique (no in a list).
+    """
     def __init__(self):
 #        AbstractOptTool.__init__(self, "RoseUiuc")
         log.debug("RoseUiuc init")
@@ -29,8 +37,18 @@ class RoseUiuc(AbstractOptTool):
 
         @staticmethod
         def getSearchParams():
+            # The param order should come as string but the search is
+            # used as boolean.
+            return {'order': [str]}
             #return {'order': Integer, 'type': [Permutation]}
-            return {'order': Integer, 'type': [Boolean]}
+
+        @staticmethod
+        def getSearchTypes():
+            return [Boolean]
+
+        @staticmethod
+        def apply():
+            pass
 
     class Stripmine(object):
 
@@ -42,16 +60,24 @@ class RoseUiuc(AbstractOptTool):
         @staticmethod
         def getParams():
             """There are mandatory parameters of the optimizations\
-            They do not have anything to search or optimize."""
-            return {'loop': Integer}
+            They do not have anything to search or optimize. 
+            The type is the type of the search."""
+            return {'loop': int, 'type': str}
 
         @staticmethod
         def getSearchParams():
             """There are parameters related to the search.\
             It depends on the search tool which one are mandatory."""
-            return {'min': Integer, 'max': Integer,\
-                    'step': Integer, 'type': [Integer, PowerOfTwo]}
+            return {'factor': [str, int]}
 
+        @staticmethod
+        def getSearchTypes():
+            """1st one is the defaut."""
+            return [Integer, PowerOfTwo]
+
+        @staticmethod
+        def apply():
+            pass
 
 
     class UnrollAndJam(object):
@@ -63,10 +89,17 @@ class RoseUiuc(AbstractOptTool):
 
         @staticmethod
         def getParams():
-            return {'loop': Integer}
+            return {'loop': int, 'type': str }
 
         @staticmethod
         def getSearchParams():
-            return { 'min': Integer, 'max': Integer,\
-                    'step': Integer, 'type': [Integer, PowerOfTwo]}
+            return {'factor': [str, int]}
+
+        @staticmethod
+        def getSearchTypes():
+            return [Integer, PowerOfTwo]
+        
+        @staticmethod
+        def apply():
+            pass
 

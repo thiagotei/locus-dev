@@ -11,6 +11,7 @@ from icelib.frontend.optlang.optinterface import AbstractOptFrontend
 from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
 from icelib.frontend.srccode.srcinterface import SourceCode
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
+from icelib.tools.search.nosearchtool import NoSearchTool
 
 ICE_C_SUFFIX = ['c', 'h']
 ICE_CXX_SUFFIX = ['C', 'cc', 'cxx', 'cpp', 'H', 'hh', 'hpp']
@@ -118,7 +119,8 @@ class ICE(object):
 		parsedsrcfiles = {}
 		for sfi in srcfilesinfo:
 			log.info("Reading and Parsing %s ", sfi.name)
-			parsedsrcfiles[sfi.name] = ReadSrcFile.parseSrcFile(sfi.name, sfi.srctype)	
+			#ReadSrcFile returns a SourceCode type comprised of CodeRegionAnnot.
+			parsedsrcfiles[sfi.name] = ReadSrcFile.parseSrcFile(sfi.name, sfi.srctype)
 			#log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
 			log.debug("Parsed file %s", sfi.name)
 
@@ -156,10 +158,11 @@ class ICE(object):
 
             # Performs the search and return results.
 			self.searchtool.search()
-#        else:
+		else:
             # Invoke the tools and apply the optimizations.
             # Sometimes the optimization space has multiple options, in the case with no search
             # one optimization sequence needs to be selected.
+			seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
 
 
 	def listSrcFiles(self):

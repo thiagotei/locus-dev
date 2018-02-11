@@ -18,6 +18,9 @@ class Primitive(Parameter):
 
 class Integer(Primitive):
     """ Range of integer values """
+    @staticmethod
+    def getReqInfo():
+        return {'min': int, 'max': int, 'step': int}
 
 class Float(Primitive):
     """ Range of float values """
@@ -28,11 +31,19 @@ class ScaledNumeric(Primitive):
 class PowerOfTwo(ScaledNumeric):
     """ Integer range power of two"""
 
+    @staticmethod
+    def getReqInfo():
+        return {'min': int, 'max': int}
+
 class Complex(Parameter):
     """Base class for complex parameters """
 
 class Boolean(Complex):
     """ Boolean parameter. """ 
+
+    @staticmethod
+    def getReqInfo():
+        return {}
 
 class Switch(Complex):
     """ Switch parameter. """ 
