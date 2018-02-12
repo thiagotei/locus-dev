@@ -164,6 +164,8 @@ class ICE(object):
             # one optimization sequence needs to be selected.
 			seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
 
+			#TODO Call codegen
+
 
 	def listSrcFiles(self):
 		srcfilenames = []

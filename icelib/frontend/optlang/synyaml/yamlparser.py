@@ -7,7 +7,8 @@
 import yaml, argparse, string, logging
 import sys, copy
 
-from icelib.optspace.parameters import Integer, PowerOfTwo, Parameter, Primitive
+from icelib.optspace.parameters import Integer, PowerOfTwo, Parameter,\
+Primitive, Boolean
 from icelib.optspace.optspaceinterface import OptSpace, OptUniverse,\
 OptNodeCond, OptNode, Search, OptTool
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend
@@ -88,7 +89,8 @@ class YamlParser(AbstractOptFrontend):
                 for opt in vseq:
 #                    print 'opt ', opt
                     currkey = opt.keys()[0]
-                    tmpdict = copy.deepcopy(opt[currkey])
+                    paramdict = opt[currkey]
+
                     # Loading the tool module (eg. RoseUiuc, Pips)$
                     try:
                         classname = str(currkey).split('.')[0]
@@ -104,7 +106,7 @@ class YamlParser(AbstractOptFrontend):
                     searchparamstype = optclass.getSearchTypes() # Types for the search
 
                     # Go through optimizations parameters.
-                    for p, v in tmpdict.iteritems():
+                    for p, v in paramdict.iteritems():
                         # Check if the fixed param type are correct. 
                         if p in paramtypes:
                             if type(v) <> paramtypes[p]:
@@ -117,14 +119,19 @@ class YamlParser(AbstractOptFrontend):
                         elif p in searchparamsspec:
                             # If there is no type on the optuni assume the 1st on in the
                             # list inside 'type' key on transformation param specs.
-                            thetype = searchparamstype[p][0]
+                            try:
+                                thetype = searchparamstype[p][0]
+                            except Exception, e:
+                                log.error("Search Parameter must have a search "
+                                        "type in the tool definition.")
+                                sys.exit(1)
 
                             # Get types of the search params correctly.
-                            if 'type' in paramtypes and 'type' in tmpdict:
-                                if tmpdict['type'].lower() == 'poweroftwo' and \
+                            if 'type' in paramtypes and 'type' in paramdict:
+                                if paramdict['type'].lower() == 'poweroftwo' and \
                                         PowerOfTwo in searchparamstype:
                                     thetype = PowerOfTwo
-                                elif tmpdict['type'].lower() == 'integer' and \
+                                elif paramdict['type'].lower() == 'integer' and \
                                         Integer in searchparamstype:
                                     thetype = Integer
                                 else:
@@ -145,29 +152,18 @@ class YamlParser(AbstractOptFrontend):
                                     #updict = {'min' : v, 'max': v, 'step': 1}
                                     opt[currkey][p] = thetype(v, v, 1)
                                 #endif
+                            elif thetype == Boolean:
+                                opt[currkey][p] = thetype(v)
                             #endif
 
-
-                        # Check types of the search params.
-#                        elif p in searchparamsspec:
-#                            if type(v) searchparamsspec[p]:
-#                                log.error("In {} optimization: {} value of "
-#                                "param: {}, {} is incorrect. Should be {} "
-#                                "instead of {}.".format(kseq,currkey, p,v,
-#                                    paramtypes[p], type(v)))
-#                                sys.exit(1)
-                            
-
-#                        else:
-#                            log.warn("Parameter not found on the optimization "
-                                    #"spec.")
                         #endif
-                    #endfor tmpdict
+
+                    #endfor paramdict
                     log.debug("After {}".format(opt[currkey]))
                     nd = OptNode(OptTool(currkey,opt[currkey]))
                     optsp.addOptNode(nd)
 
-                # endfor vseq
+                #endfor vseq
             #endif
         #endfor
         return optuni

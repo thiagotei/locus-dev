@@ -38,6 +38,8 @@ class PowerOfTwo(ScaledNumeric):
 
 class Complex(Parameter):
     """Base class for complex parameters """
+    def __init__(self, info):
+        self.info = info
 
 class Boolean(Complex):
     """ Boolean parameter. """ 

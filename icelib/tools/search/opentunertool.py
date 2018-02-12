@@ -84,57 +84,29 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
                 paramtup = OpenTunerTool.getParamTup(opt.val.params, paramspec)
 
-                # If the input specifies the type of the search parameters use
-                # it here. Otherwise assume a default.
-                if 'type' in opt.val.params:
-
-                    if opt.val.params['type'].lower() == 'poweroftwo' and PowerOfTwo in searchparamstype:
-
-                        (_min, _max) = self.getMinMax(opt.val.params[searchparamsspec.keys()[0]])
-
-                        self.__manipulator.add_parameter(PowerOfTwoParameter(self.ToolSpec(space.name, toolclass, optclass, ind_opt, paramtup, self.ToolSpec.OPTTOOL), _min, _max))
-
-                    elif opt.val.params['type'].lower() == 'integer' and\
-                            Integer in searchparamstype:
-
-                        (_min, _max) = self.getMinMax(opt.val.params[searchparamsspec.keys()[0]])
-
-                        self.__manipulator.add_parameter(IntegerParameter(self.ToolSpec(space.name, toolclass, optclass, ind_opt, paramtup, self.ToolSpec.OPTTOOL), _min, _max))
-
-                    else:
-                        log.error("Could not find the correct type for the "
+                # Going through the search params
+                for p, v in opt.val.params.iteritems():
+                    if p in searchparamsspec:
+                        if type(v) == PowerOfTwo:
+                            self.__manipulator.add_parameter(\
+                                PowerOfTwoParameter(\
+                                    self.ToolSpec(space.name, toolclass, optclass, ind_opt, paramtup, self.ToolSpec.OPTTOOL),\
+                                        v.min, v.max))
+                        elif type(v) == Integer:
+                            self.__manipulator.add_parameter(\
+                                IntegerParameter(\
+                                    self.ToolSpec(space.name, toolclass, optclass, ind_opt, paramtup, self.ToolSpec.OPTTOOL),\
+                                        v.min, v.max))
+                        elif type(v) == Boolean:
+                            self.__manipulator.add_parameter(BooleanParameter(\
+                                self.ToolSpec(space.name, toolclass, optclass, ind_opt, (v.info,)+paramtup, self.ToolSpec.OPTTOOL)))
+                        else:
+                            log.error("Could not find the correct type for the "
                                 "param in opt {} in "
                                 "{}!".format(opt.val.name, space.name))
-                    #endif
-                else:
-                    # If there is no type on the optuni assume the 1st on in the
-                    # list inside 'type' key on transformation param specs.
-                    if Boolean == searchparamstype[0]:
-                        # Why I wrote this ???? And if value of the key is not a subtype of a Paramater keep going to the next level recursively.
-
-                        self.__manipulator.add_parameter(BooleanParameter(\
-                            self.ToolSpec(space.name, toolclass, optclass, ind_opt, paramtup, self.ToolSpec.OPTTOOL)))
-
-                    elif Integer == searchparamstype[0]:
-
-                        (_min, _max) = self.getMinMax(opt.val.params[searchparamsspec.keys()[0]])
-
-                        self.__manipulator.add_parameter(IntegerParameter(\
-                            self.ToolSpec(space.name, toolclass, optclass, ind_opt, paramtup, self.ToolSpec.OPTTOOL), _min, _max))
-
-                    elif PowerOfTwo == searchparamstype[0]:
-
-                        (_min, _max) = self.getMinMax(opt.val.params[searchparamsspec.keys()[0]])
-
-                        self.__manipulator.add_parameter(PowerOfTwoParameter(\
-                            self.ToolSpec(space.name, toolclass, optclass, ind_opt, paramtup, self.ToolSpec.OPTTOOL), _min, _max))
-
-                    else:
-                        log.error("Could not find the correct default type for the "
-                                "param in opt {} in "
-                                "{}!".format(opt.val.name, space.name))
-
-                    #endif
+                        #endif
+                    #endif searchparamsspec
+                #endfor
 
                 ind_opt = ind_opt + 1
             #endfor opt
