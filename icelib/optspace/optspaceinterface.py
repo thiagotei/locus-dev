@@ -3,10 +3,13 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
+import sys
+from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean
+
 class OptTool:
     """ Optimization tool class """
     
-    def __init__(self, name=None, params=None):
+    def __init__(self, name="Empty", params={}):
         self.name = name
         self.params = params
 
@@ -28,13 +31,14 @@ class OptNode:
     def getNext(self):
         return self.__next
 
-#    def next(self):
-#        print self
-#        OptNode.__cur = self.__next
-#        if self.__next:  
-#            return self.__next
-#        else:
-#            raise StopIteration
+    def next(self):
+        print self, " -> ", self.__next
+        OptNode.__cur = self.__next
+        if self.__next:
+            print "next not null"
+            return self.__next
+        else:
+            raise StopIteration
 
 #    def __iter__(self):
 #        yield self
@@ -42,7 +46,7 @@ class OptNode:
 #
     def __str__(self):
 #        print "optnode __str__"
-        return "OptNode: "+str(self.val)+"\n"
+        return "OptNode: "+str(self.val)
 
 class OptNodeOr(OptNode):
     """ Represents opts possible """
@@ -112,9 +116,9 @@ class OptSpace:
             self.__last = optnode
 
     def __str__(self):
-        ret = self.name + ":\n"
-        for t in self.traverse():
-            ret = ret + str(t)
+        ret = self.name + ":"
+#        for t in self.traverse():
+#            ret = ret + str(t)
         return ret 
 
     def traverse(self):
@@ -127,20 +131,36 @@ class OptSpace:
             else:
                 raise StopIteration
 
-    def __iter__(self):
+#    def __iter__(self):
 #        print "OptSpace __iter__"
-        self.__traverse = self.__root
-        return self
+#        self.__traverse = self.__root
+#        __list_item = self.__root
+        #return self.__root
+        #return self
 
-    def next(self):
-#        print "OptSpace next " 
-        if self.__traverse:
-            cur = self.__traverse
-            self.__traverse = self.__traverse.getNext()
-            return cur
-        else:
-            raise StopIteration
-                
+#    def next(self):
+#        print "OptSpace next "
+#        sys.stdout.flush()
+#        raise StopIteration
+#        self.__traverse = self.__root
+#        while True:
+#            print "Fofo ",self.__traverse
+#            sys.stdout.flush()
+#            yield self.__traverse
+#            if self.__traverse.getNext():
+#                self.__traverse = self.__traverse.getNext()
+#                print "Gaga ",self.__traverse
+#                sys.stdout.flush()
+#            else:
+#                raise StopIteration
+
+#        if self.__traverse:
+#            cur = self.__traverse
+#            self.__traverse = self.__traverse.getNext()
+#            print "OptSpace next ret "
+#            return cur
+#        else:
+#            raise StopIteration
 
 class OptUniverse:
     """ Holds a dictionary of OptSpaces. """ 
@@ -176,12 +196,11 @@ class OptUniverse:
             raise KeyError("OptSpace {} does not exist in the space.".format(name))
     
     def __str__(self):
-        ret = "#####\n"+"OptUniverse: \n"
-        for k,v in self.__optspaces.iteritems():
-        #    ret = ret + "\n" + v.getName() + ":\n"
-            ret = ret + str(v)
-#            for t in v.traverse():
-#                ret = ret + str(t)
+        ret = "#####\t"+"OptUniverse: \n"
+        for space in self.__optspaces.itervalues():
+            ret = ret + str(space) + "\n"
+            for opt in space.traverse():
+                ret = ret + str(opt) + "\n"
         return ret 
 
 #    def __getitem__(self, k):

@@ -6,6 +6,8 @@
 
 import yaml, argparse, string, logging
 import sys, copy
+
+from icelib.optspace.parameters import Integer, PowerOfTwo, Parameter, Primitive
 from icelib.optspace.optspaceinterface import OptSpace, OptUniverse,\
 OptNodeCond, OptNode, Search, OptTool
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend
@@ -98,10 +100,12 @@ class YamlParser(AbstractOptFrontend):
                         sys.exit(1)
 
                     paramtypes = optclass.getParams()
-                    paramsearchtypes = optclass.getSearchParams()
+                    searchparamsspec = optclass.getSearchParams()
+                    searchparamstype = optclass.getSearchTypes() # Types for the search
 
                     # Go through optimizations parameters.
                     for p, v in tmpdict.iteritems():
+                        # Check if the fixed param type are correct. 
                         if p in paramtypes:
                             if type(v) <> paramtypes[p]:
                                 log.error("In {} optimization: {} value of" 
@@ -110,25 +114,53 @@ class YamlParser(AbstractOptFrontend):
                                     paramtypes[p], type(v)))
                                 sys.exit(1)
 
-                        elif p in paramsearchtypes:
-                            if type(v) not in paramsearchtypes[p]:
-                                log.error("In {} optimization: {} value of "
-                                "param: {}, {} is incorrect. Should be {} "
-                                "instead of {}.".format(kseq,currkey, p,v,
-                                    paramtypes[p], type(v)))
-                                sys.exit(1)
+                        elif p in searchparamsspec:
+                            # If there is no type on the optuni assume the 1st on in the
+                            # list inside 'type' key on transformation param specs.
+                            thetype = searchparamstype[p][0]
 
-                            # This should be added underneath to factor.
-                            # I can have 3 types of optimizations' params: 
-                            # have range, fixed , 
-                            if isinstance(v, str) and v.find("..") > 0:
-                                # append to the dict and remove the previous
-                                updict = YamlParser.parseIntRangeMinMax(v)
-                                opt[currkey][p] = updict
-                            elif isinstance(v, int):
-                                updict = {'min' : v, 'max': v, 'step': 1}
-                                opt[currkey][p] = updict
+                            # Get types of the search params correctly.
+                            if 'type' in paramtypes and 'type' in tmpdict:
+                                if tmpdict['type'].lower() == 'poweroftwo' and \
+                                        PowerOfTwo in searchparamstype:
+                                    thetype = PowerOfTwo
+                                elif tmpdict['type'].lower() == 'integer' and \
+                                        Integer in searchparamstype:
+                                    thetype = Integer
+                                else:
+                                    log.error("Could not find the correct type for the "
+                                              "param in opt {} param {} in "
+                                              "{}!".format(currkey,p,\
+                                              kseq))
+                                #endif
                             #endif
+
+                            if thetype == Integer or thetype == PowerOfTwo:
+                                # Parse min..max..step to opt structure
+                                if isinstance(v, str) and v.find("..") > 0:
+                                    # append to the dict and remove the previous
+                                    (_min, _max, _step) = YamlParser.parseIntRangeMinMax(v)
+                                    opt[currkey][p] = thetype(_min, _max, _step)
+                                elif isinstance(v, int):
+                                    #updict = {'min' : v, 'max': v, 'step': 1}
+                                    opt[currkey][p] = thetype(v, v, 1)
+                                #endif
+                            #endif
+
+
+                        # Check types of the search params.
+#                        elif p in searchparamsspec:
+#                            if type(v) searchparamsspec[p]:
+#                                log.error("In {} optimization: {} value of "
+#                                "param: {}, {} is incorrect. Should be {} "
+#                                "instead of {}.".format(kseq,currkey, p,v,
+#                                    paramtypes[p], type(v)))
+#                                sys.exit(1)
+                            
+
+#                        else:
+#                            log.warn("Parameter not found on the optimization "
+                                    #"spec.")
                         #endif
                     #endfor tmpdict
                     log.debug("After {}".format(opt[currkey]))
@@ -138,23 +170,27 @@ class YamlParser(AbstractOptFrontend):
                 # endfor vseq
             #endif
         #endfor
-        return optuni 
+        return optuni
 
     @staticmethod
     def parseIntRangeMinMax(inp):
         """ Parse parameters that contain start..end..step into three\
         different keys.\
         """
-        ret = {'min' : 0, 'max': 0, 'step': 1}
+        #ret = {'min' : 0, 'max': 0, 'step': 1}
+        ret = (0, 0, 1)
         if isinstance(inp,int): 
-            ret = {'min' : inp, 'max': inp, 'step': 1}
+            #ret = {'min' : inp, 'max': inp, 'step': 1}
+            ret = (inp, inp, 1)
         else:
             list_range = string.split(inp, "..")
             if len(list_range) == 2:
                 #list_values = range(int(list_range[0]),int(list_range[1])+1)
-                ret = {'min' : int(list_range[0]), 'max': int(list_range[1]), 'step': 1}
+                #ret = {'min' : int(list_range[0]), 'max': int(list_range[1]), 'step': 1}
+                ret = (int(list_range[0]), int(list_range[1]), 1)
             elif len(list_range) == 3:
-                ret = {'min' : int(list_range[0]), 'max': int(list_range[1]), 'step': int(list_range[2])}
+                #ret = {'min' : int(list_range[0]), 'max': int(list_range[1]), 'step': int(list_range[2])}
+                ret = (int(list_range[0]),int(list_range[1]),int(list_range[2]))
 
         log.debug("{}".format(ret))
 

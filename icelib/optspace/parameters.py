@@ -12,9 +12,10 @@ class Parameter(object):
 
 class Primitive(Parameter):
     """ Base class for primitive parameter """
-    def __init__(self, _min, _max):
+    def __init__(self, _min, _max, step):
         self.min = _min
         self.max = _max
+        self.step = step
 
 class Integer(Primitive):
     """ Range of integer values """

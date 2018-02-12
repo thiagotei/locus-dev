@@ -39,12 +39,12 @@ class RoseUiuc(AbstractOptTool):
         def getSearchParams():
             # The param order should come as string but the search is
             # used as boolean.
-            return {'order': [str]}
+            return {'order': str}
             #return {'order': Integer, 'type': [Permutation]}
 
         @staticmethod
         def getSearchTypes():
-            return [Boolean]
+            return {'order': [Boolean]}
 
         @staticmethod
         def apply():
@@ -67,13 +67,15 @@ class RoseUiuc(AbstractOptTool):
         @staticmethod
         def getSearchParams():
             """There are parameters related to the search.\
-            It depends on the search tool which one are mandatory."""
-            return {'factor': [str, int]}
+            It depends on the search tool which one are mandatory.
+            This is the type required by the tool."""
+            return {'factor': int}
 
         @staticmethod
         def getSearchTypes():
+            """This is the type used to decribe the optimization space."""
             """1st one is the defaut."""
-            return [Integer, PowerOfTwo]
+            return {'factor': [Integer, PowerOfTwo]}
 
         @staticmethod
         def apply():
@@ -93,11 +95,11 @@ class RoseUiuc(AbstractOptTool):
 
         @staticmethod
         def getSearchParams():
-            return {'factor': [str, int]}
+            return {'factor': int}
 
         @staticmethod
         def getSearchTypes():
-            return [Integer, PowerOfTwo]
+            return {'factor': [Integer, PowerOfTwo]}
         
         @staticmethod
         def apply():

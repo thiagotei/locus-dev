@@ -63,7 +63,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #
         for space in optuni:
             ind_opt = 0
-            for opt in space:
+            for opt in space.traverse():
                 log.debug("opt %s",opt.val.name)
 
                 # Loading the tool module (eg. RoseUiuc, Pips)
@@ -79,7 +79,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 # Getting the parameters about the search and the optimization
                 # to give to OpenTuner.
                 paramspec = optclass.getParams() # Types of fixed parameters
-                searchparamsspec = optclass.getSearchParams() # Types of parameters
+                searchparamsspec = optclass.getSearchParams() # Types of parameters required by the tool
                 searchparamstype = optclass.getSearchTypes() # Types for the search
 
                 paramtup = OpenTunerTool.getParamTup(opt.val.params, paramspec)
@@ -102,9 +102,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                         self.__manipulator.add_parameter(IntegerParameter(self.ToolSpec(space.name, toolclass, optclass, ind_opt, paramtup, self.ToolSpec.OPTTOOL), _min, _max))
 
                     else:
-                        log.error("Could not find the correct type for the\
-                                param in opt {} in\
-                                {}!".format(opt.val.name, space.name))
+                        log.error("Could not find the correct type for the "
+                                "param in opt {} in "
+                                "{}!".format(opt.val.name, space.name))
                     #endif
                 else:
                     # If there is no type on the optuni assume the 1st on in the
