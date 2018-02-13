@@ -10,6 +10,7 @@ from os.path import isfile, join
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend 
 from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
 from icelib.frontend.srccode.srcinterface import SourceCode
+from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.nosearchtool import NoSearchTool
 
@@ -164,7 +165,8 @@ class ICE(object):
             # one optimization sequence needs to be selected.
 			seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
 
-			#TODO Call codegen
+			# Call codegen
+			CodeGen.genCode(parsedsrcfiles, seqoptuni)
 
 
 	def listSrcFiles(self):

@@ -19,3 +19,25 @@ class AbstractOptTool(AbstractTool):
     def __init__(self, name):
         AbstractTool.__init__(self, name)
         log.debug("AbstractOptTools init")
+
+class AbstractOptToolOpt(object):
+    """ This is a meta class for optimizations inner class in the tools
+    """
+
+    __metaclass__ = ABCMeta
+
+    @abstractmethod
+    def apply(self):
+        pass
+
+    @abstractmethod
+    def getSearchTypes(self):
+        pass
+
+    @abstractmethod
+    def getParams(self):
+        pass
+
+    @abstractmethod
+    def getSearchParams(self):
+        pass

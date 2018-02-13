@@ -3,7 +3,7 @@
 @author: thiago
 '''
 
-import logging
+import logging,sys
 from annotparser import AnnotParser
 
 log = logging.getLogger('ReadSrcFile')
@@ -17,13 +17,15 @@ class ReadSrcFile(object):
 	def parseSrcFile(srcfilename, typefile):
 		code = None
 		# reading the file
-		try:
-			f = open(srcfilename, 'r')
+
+		with open(srcfilename, 'r') as f:
 			srccodebuf = f.read()
-			f.close()
+
+		try:
 			code = AnnotParser.parser(srccodebuf, typefile)
 		except Exception as e:
-			log.error("could not open and read the file %s - %s .", srcfilename, e )
+			log.error("Problem parsing the file %s - %s .", srcfilename, e )
+		else:
+			code.srcfilename = srcfilename
 
-		code.srcfilename = srcfilename	
 		return code

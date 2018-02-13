@@ -4,14 +4,17 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import sys
+
+from icelib.tools.opts.opttoolinterface import AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean
 
 class OptTool:
     """ Optimization tool class """
     
-    def __init__(self, name="Empty", params={}):
+    def __init__(self, name="Empty", params={}, classptr=AbstractOptToolOpt):
         self.name = name
         self.params = params
+        self.classptr = classptr
 
     def __str__(self):
         return "OptTool: "+str(self.name)+" params: "+str(self.params)

@@ -4,7 +4,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging
-from opttoolinterface import AbstractOptTool
+from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
 
@@ -24,9 +24,9 @@ class RoseUiuc(AbstractOptTool):
 #        AbstractOptTool.__init__(self, "RoseUiuc")
         log.debug("RoseUiuc init")
 
-    class Interchange(object):
+    class Interchange(AbstractOptToolOpt):
 
-        param_type = Parameter.PRIMITIVE
+#REMOVE        param_type = Parameter.PRIMITIVE
 
         def __init__(self):
             log.debug("Interchange")
@@ -47,12 +47,13 @@ class RoseUiuc(AbstractOptTool):
             return {'order': [Boolean]}
 
         @staticmethod
-        def apply():
+        def apply(srccode):
+            log.debug("start")
             pass
 
-    class Stripmine(object):
+    class Stripmine(AbstractOptToolOpt):
 
-        param_type = Parameter.PRIMITIVE
+#REMOVE        param_type = Parameter.PRIMITIVE
 
         def __init__(self):
             log.debug("Stripmine")
@@ -78,13 +79,14 @@ class RoseUiuc(AbstractOptTool):
             return {'factor': [Integer, PowerOfTwo]}
 
         @staticmethod
-        def apply():
+        def apply(srccode):
+            log.debug("start")
             pass
 
 
-    class UnrollAndJam(object):
+    class UnrollAndJam(AbstractOptToolOpt):
 
-        param_type = Parameter.PRIMITIVE
+#REMOVE        param_type = Parameter.PRIMITIVE
 
         def __init__(self):
             log.debug("UnrollAndJam")
@@ -102,6 +104,7 @@ class RoseUiuc(AbstractOptTool):
             return {'factor': [Integer, PowerOfTwo]}
         
         @staticmethod
-        def apply():
+        def apply(srccode):
+            log.debug("start")
             pass
 

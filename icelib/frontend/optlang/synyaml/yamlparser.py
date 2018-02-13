@@ -160,7 +160,7 @@ class YamlParser(AbstractOptFrontend):
 
                     #endfor paramdict
                     log.debug("After {}".format(opt[currkey]))
-                    nd = OptNode(OptTool(currkey,opt[currkey]))
+                    nd = OptNode(OptTool(currkey,opt[currkey], optclass))
                     optsp.addOptNode(nd)
 
                 #endfor vseq

@@ -3,6 +3,9 @@
 @author: thiago
 
 '''
+import logging, sys
+
+log = logging.getLogger("CodeRegionAnnot")
 
 class CodeRegionAnnot(object):
 	''' This represents source code that can have annotations to express places for optimizations.'''
@@ -19,6 +22,9 @@ class CodeRegionAnnot(object):
 		for key, var in self.__dict__.iteritems():
 			ret = ret + str(key) + ": " + str(var) + "\n"
 		return ret
+
+	def getCodeString(self):
+		return self.buffer
 
 class Annot(object):
 	'''This represents the annotation on source code 

@@ -3,6 +3,9 @@
 @author: thiago
 
 '''
+import logging, sys
+
+log = logging.getLogger("SourceCode")
 
 class SourceCode(object):
 	''' This represents source code that can have places for optimizations.'''
@@ -11,8 +14,20 @@ class SourceCode(object):
 		self.__code_seq = []
 		self.srcfilename = None
 
-	def addCodeRegion(self,cr):
-		self.__code_seq.append(cr)
+	def addCodeRegion(self, cr, index=None):
+		''' If no index provided is equivalent to append. '''
+		pos = len(self.__code_seq) if index is None else index
+		self.__code_seq.insert(pos, cr)
+
+#	def addCodeRegionIndex(self,cr,pos):
+#		self.__code_seq.insert(pos,cr)
+
+	def addBeforeCodeRegion(self,newcr,oldcr):
+		index = self.getCodeRegionIndex(oldcr)
+		self.addCodeRegion(newcr, index)
+
+	def getCodeRegionIndex(self,cr):
+		return self.__code_seq.index(cr)
 	
 	def dumpAll(self):
 		for c in self.__code_seq:
