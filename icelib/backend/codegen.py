@@ -15,7 +15,7 @@ class CodeGen(object):
         pass
 
     @staticmethod
-    def genCode(parsedsrcfiles, optuni):
+    def genCode(parsedsrcfiles, optuni, args):
         """ Go through the files with annotations and apply the curren sequence. """
 
         log.info("start")
@@ -26,14 +26,21 @@ class CodeGen(object):
             for coreg in srccode:
                 # Checks agains if that is annotated.
                 if coreg.annotated:
-                    space = optuni.getOptSpace(coreg.annotinfo.ident)
-                    log.debug("found space {}  in {}.".format(space.name,\
+                    try:
+                        space = optuni.getOptSpace(coreg.annotinfo.ident)
+                    except KeyError, e:
+                        log.debug("space {} has not been found on the"
+                        " optimization universe.".format(coreg.annotinfo.ident))
+                        continue
+
+                    log.debug("found space {} in {}.".format(space.name,\
                         filename))
+
                     # Apply optimizations to code region
                     for optnode in space.traverse():
-
                         optobj = optnode.val.classptr()
-                        optobj.apply(srccode, optnode.val.params, space.name)
+                        optobj.apply(srccode, optnode.val.params, space.name,\
+                                args)
                         
 
 

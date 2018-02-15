@@ -13,6 +13,7 @@ class SourceCode(object):
 	def __init__(self):
 		self.__code_seq = []
 		self.srcfilename = None
+		self.filetype = None
 
 	def addCodeRegion(self, cr, index=None):
 		''' If no index provided is equivalent to append. '''
@@ -21,6 +22,10 @@ class SourceCode(object):
 
 #	def addCodeRegionIndex(self,cr,pos):
 #		self.__code_seq.insert(pos,cr)
+
+	def replaceCodeRegion(self, oldcr, newcr):
+		index = self.getCodeRegionIndex(oldcr)
+		self.__code_seq[index] = newcr
 
 	def addBeforeCodeRegion(self,newcr,oldcr):
 		index = self.getCodeRegionIndex(oldcr)

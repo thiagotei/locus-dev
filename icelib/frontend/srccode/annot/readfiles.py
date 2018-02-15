@@ -14,7 +14,7 @@ class ReadSrcFile(object):
 		pass
 
 	@staticmethod
-	def parseSrcFile(srcfilename, typefile):
+	def parseSrcFile(srcfilename, filetype):
 		code = None
 		# reading the file
 
@@ -22,10 +22,11 @@ class ReadSrcFile(object):
 			srccodebuf = f.read()
 
 		try:
-			code = AnnotParser.parser(srccodebuf, typefile)
+			code = AnnotParser.parser(srccodebuf, filetype)
 		except Exception as e:
 			log.error("Problem parsing the file %s - %s .", srcfilename, e )
 		else:
 			code.srcfilename = srcfilename
+			code.filetype = filetype
 
 		return code

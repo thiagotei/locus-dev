@@ -14,9 +14,9 @@ def getDynClass(path, class_name):
         mod = importlib.import_module(path)
         ret = getattr(mod, class_name)
     except AttributeError, e:
-        log.error("getDynClass: AttrErr %s",e)
+        log.error("AttrErr {}".format(e))
     except Exception, e:
-        log.error("getDynClass: Err %s",e)
+        log.error("Loading Tool Class {}. {}".format(class_name, e))
     else:
         return ret
 
@@ -32,7 +32,7 @@ def getToolClass(path, classname):
         log.error("Attr Error %s. Attrs found are %s.",\
                 e, attrs)
     except Exception, e:
-        log.error("%s", e)
+        log.error("Loading Opt Class {}. {}".format(classname, e))
         sys.exit(1)
 
     return toolclass
@@ -45,8 +45,7 @@ def getOptClass(toolclass, optname):
         sys.exit(1)
     return optclass
 
-
-
-
-
-
+def readBuffer(filename):
+    with open(filename,'r') as f:
+        ret = f.read()
+    return ret

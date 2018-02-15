@@ -12,7 +12,8 @@ tuning: on
 rep:
       - Bultins.Altdesc:
                 source: ./replace.c
-
+      - OpenMP.OMPFor:
+              clauses: private(uh)
 #matmul:
 #      - RoseUiuc.Interchange:
 #                order: 0,3,2,1
