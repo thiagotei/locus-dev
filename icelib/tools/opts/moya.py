@@ -6,7 +6,6 @@
 import logging, sys, copy
 
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.backend.srccode.writefiles import Writer
 from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot
 from icelib.ice import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 
@@ -76,7 +75,7 @@ class Moya(AbstractOptTool):
             newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname,\
                     self.__MOYATYPE)
 
-            Writer.writesrccode(newsrccode, args)
+            return newsrccode
 
         @staticmethod
         def genClauses(params):
@@ -110,7 +109,7 @@ class Moya(AbstractOptTool):
             newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname,\
                     self.__MOYATYPE)
 
-            Writer.writesrccode(newsrccode, args)
+            return newsrccode
 
         @staticmethod
         def genClauses(params):

@@ -6,6 +6,8 @@
 
 import logging, sys
 
+from icelib.backend.srccode.writefiles import Writer
+
 log = logging.getLogger("CodeGen")
 
 class CodeGen(object):
@@ -23,6 +25,7 @@ class CodeGen(object):
         # Go through each file that has an annotation.
         for filename, srccode in parsedsrcfiles.iteritems():
             # Go through each code region in that file.
+            newsrccode = srccode
             for coreg in srccode:
                 # Checks agains if that is annotated.
                 if coreg.annotated:
@@ -39,11 +42,13 @@ class CodeGen(object):
                     # Apply optimizations to code region
                     for optnode in space.traverse():
                         optobj = optnode.val.classptr()
-                        optobj.apply(srccode, optnode.val.params, space.name,\
-                                args)
-                        
+                        newsrccode = optobj.apply(newsrccode, optnode.val.params, space.name,\
+                              args)
+                    #endfor
+                #endif coreg
+            #endfor srccode
+            log.info("Finished optimizing file {}.".format(filename))
+            Writer.writesrccode(newsrccode, args)
+        #endfor parsedsrcfiles
 
-
-            #for space
-                #apply opt
         log.info("end")

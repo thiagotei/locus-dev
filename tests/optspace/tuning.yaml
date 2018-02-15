@@ -11,7 +11,7 @@ tuning: on
 
 rep:
       - Bultins.Altdesc:
-                source: ./replace.c
+              source: ./replace.c
       - OpenMP.OMPFor:
               clauses: private(uh)
       - Moya.Specialize:

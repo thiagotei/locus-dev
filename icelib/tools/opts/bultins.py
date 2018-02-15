@@ -8,7 +8,6 @@ import logging, sys, copy
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
-from icelib.backend.srccode.writefiles import Writer
 from icelib.util.misc import readBuffer
 
 log = logging.getLogger("Bultins")
@@ -48,5 +47,4 @@ class Bultins(AbstractOptTool):
                     # Read the replacement code.
                     coreg.buffer = readBuffer(params['source'])
 
-            Writer.writesrccode(newsrccode, args)
-
+            return newsrccode

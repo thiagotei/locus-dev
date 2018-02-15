@@ -8,7 +8,6 @@ import logging, sys, copy
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
-from icelib.backend.srccode.writefiles import Writer
 from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot
 from icelib.util.misc import readBuffer
 from icelib.ice import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
@@ -43,7 +42,6 @@ class OpenMP(AbstractOptTool):
     class OMPBase(object):
 
         def addPragma(self, srccode, params, regiongoalname, OMPTYPE):
-            print type(self)
             newsrccode = copy.deepcopy(srccode)
 
             addpragmabefore = []
@@ -81,7 +79,7 @@ class OpenMP(AbstractOptTool):
             newsrccode = self.addPragma(srccode, params, regiongoalname,\
                     self.__OMPTYPE)
 
-            Writer.writesrccode(newsrccode, args)
+            return newsrccode
 
     class OMPParallel(AbstractOptToolOpt):
         __OMPTYPE = "parallel"
@@ -106,4 +104,4 @@ class OpenMP(AbstractOptTool):
             newsrccode = self.addPragma(srccode, params, regiongoalname,\
                     self.__OMPTYPE)
 
-            Writer.writesrccode(newsrccode, args)
+            return newsrccode
