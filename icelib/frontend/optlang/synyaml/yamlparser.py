@@ -109,6 +109,7 @@ class YamlParser(AbstractOptFrontend):
                     for p, v in paramdict.iteritems():
                         # Check if the fixed param type are correct. 
                         if p in paramtypes:
+                            #if paramtypes[p] is list:
                             if type(v) <> paramtypes[p]:
                                 log.error("In {} optimization: {} value of" 
                                         " param: {}, {} is incorrect. Should "

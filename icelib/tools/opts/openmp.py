@@ -98,16 +98,12 @@ class OpenMP(AbstractOptTool):
         def getSearchTypes():
             return {}
 
+        #TODO add open and end brackets
         @staticmethod
         def apply(srccode, params, regiongoal, args):
             log.debug("start {}".format(params))
 
-            newsrccode = copy.deepcopy(srccode)
-
-            for coreg in newsrccode:
-                if coreg.annotated and coreg.annotinfo.ident == regiongoalname:
-                    # Read the replacement code.
-                    coreg.buffer = readBuffer(params['source'])
+            newsrccode = self.addPragma(srccode, params, regiongoalname,\
+                    self.__OMPTYPE)
 
             Writer.writesrccode(newsrccode, args)
-
