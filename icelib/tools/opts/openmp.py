@@ -10,7 +10,7 @@ from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
 from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot
 from icelib.util.misc import readBuffer
-from icelib.ice import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
+from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 
 log = logging.getLogger("OpenMP")
 
@@ -54,6 +54,7 @@ class OpenMP(AbstractOptTool):
                 pragma = OpenMP.genPragma(srccode.filetype, OMPTYPE, params)
                 newcoreg = CodeRegionAnnot(pragma, False, None, 0, None )
                 newsrccode.addBeforeCodeRegion(newcoreg, coreg)
+                coreg.printannot = False # Do not print the ICE annotation
 
             return newsrccode
 
@@ -98,7 +99,7 @@ class OpenMP(AbstractOptTool):
 
         #TODO add open and end brackets
         @staticmethod
-        def apply(srccode, params, regiongoal, args):
+        def apply(srccode, params, regiongoalname, args):
             log.debug("start {}".format(params))
 
             newsrccode = self.addPragma(srccode, params, regiongoalname,\

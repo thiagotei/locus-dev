@@ -7,8 +7,7 @@
 import re, sys
 import logging
 
-#from icelib.ice import ICE #ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
-import icelib.ice
+from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 #from ..srcinterface import SourceCode
 from icelib.frontend.srccode.srcinterface import SourceCode
 from coderegionannot import CodeRegionAnnot, Annot
@@ -76,16 +75,16 @@ class AnnotParser(object):
 #        #else ... put all the modules here
 #        return module_id
 #    getAnnotModule = staticmethod(getAnnotModule)
-    
+
     def getAnnotVecRE():
         return AnnotParser.__annot_vec_re
     getAnnotVecRE = staticmethod(getAnnotVecRE)
     #---------------------------------------------
-    
+
     def parser(code, typefile, line_no = 1):        
 #        code_seq = []
         parsedcode = SourceCode()
-       
+
         FOUND_BLOCK = 1
         FOUND_ENDBLOCK = 2
         FOUND_LOOP = 3
@@ -94,13 +93,13 @@ class AnnotParser(object):
         last_ann_found = 0
 
         while True:
-            if typefile == icelib.ice.ICE_CODEFILE_C:
+            if typefile == ICE_CODEFILE_C:
                 match_obj = AnnotParser.__annot_begin_c_re.search(code)
-            elif typefile == icelib.ice.ICE_CODEFILE_CXX:
+            elif typefile == ICE_CODEFILE_CXX:
                 match_obj = AnnotParser.__annot_begin_cxx_re.search(code)
-            elif typefile == icelib.ice.ICE_CODEFILE_F:
+            elif typefile == ICE_CODEFILE_F:
                 match_obj = AnnotParser.__annot_begin_f_re.search(code)
-            
+
             # If could not find the annotation stop parsing this file.
             if not match_obj:
                 log.debug("Couldnt find anything else ")
@@ -109,7 +108,7 @@ class AnnotParser(object):
                     parsedcode.addCodeRegion(CodeRegionAnnot(code, False, line_no, 0, None ))
                 break
 
-       
+
             index_newl = 0
             # index_newl = code[match_obj.end():].find('\n')
             # print "index %d " % index_newl
@@ -150,7 +149,7 @@ class AnnotParser(object):
             if ann_found == FOUND_BLOCK or ann_found == FOUND_LOOP:
                 non_ann = code[:match_obj.start()]
                 non_annot_line_no = line_no
-                
+
                 if non_ann != '':
                     #code_seq.append((non_ann, non_annot_line_no, False, None))
                     parsedcode.addCodeRegion(CodeRegionAnnot(non_ann, False, non_annot_line_no, 0, None))
@@ -162,12 +161,12 @@ class AnnotParser(object):
                # code_seq.append((code_ann, ann_line_no, True, annot_keys))
                 parsedcode.addCodeRegion(CodeRegionAnnot(code_ann, True, ann_line_no, 0, annot_keys))
 
-            
+
             line_no += code[:match_obj.end()].count('\n')
             code = code[match_obj.end()+index_newl:]
 
             last_ann_found = ann_found
-        
+
         return parsedcode
     parser = staticmethod(parser) 
 

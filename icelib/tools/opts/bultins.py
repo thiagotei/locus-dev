@@ -46,5 +46,6 @@ class Bultins(AbstractOptTool):
                 if coreg.annotated and coreg.annotinfo.ident == regiongoalname:
                     # Read the replacement code.
                     coreg.buffer = readBuffer(params['source'])
+                    coreg.printannot = False
 
             return newsrccode

@@ -7,20 +7,14 @@ import logging
 from os import listdir
 from os.path import isfile, join
 
+from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
+ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F 
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend 
 from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
 from icelib.frontend.srccode.srcinterface import SourceCode
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.nosearchtool import NoSearchTool
-
-ICE_C_SUFFIX = ['c', 'h']
-ICE_CXX_SUFFIX = ['C', 'cc', 'cxx', 'cpp', 'H', 'hh', 'hpp']
-ICE_FORTRAN_SUFFIX = ['f90', 'fpp', 'f']
-
-ICE_CODEFILE_C = 0
-ICE_CODEFILE_F = 1
-ICE_CODEFILE_CXX = 2
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--srcfiles','-f',

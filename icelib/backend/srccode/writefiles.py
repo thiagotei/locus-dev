@@ -7,6 +7,8 @@
 import logging, sys, os
 import string
 
+from icelib.util.constants import stringCodefile
+
 log = logging.getLogger('Writer')
 
 class Writer(object):
@@ -19,9 +21,7 @@ class Writer(object):
     def writesrccode(srccode, args):
 
         if args.output == 'stdout':
-            for coreg in srccode:
-                buf = coreg.getCodeString()
-                sys.stdout.write(buf)
+            Writer.writer(sys.stdout.write, srccode)
 
         else:
             outputname = "undefined"
@@ -39,7 +39,13 @@ class Writer(object):
                 outputname = srccode.srcfilename
 
             with open(outputname, 'w') as f:
-                for coreg in srccode:
-                    buf = coreg.getCodeString()
-                    f.write(buf)
+                Writer.writer(f.write, coreg)
+
+    @staticmethod
+    def writer(writefunc, srccode):
+        log.debug("{} is of filetype {}.".format(srccode.srcfilename,\
+            stringCodefile(srccode.filetype)))
+        for coreg in srccode:
+            buf = coreg.getCodeString(srccode.filetype)
+            writefunc(buf)
 

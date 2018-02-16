@@ -22,7 +22,6 @@ class Moya(AbstractOptTool):
         """ filetype:c, c++, fortran """
         """ moyatype: specialize, declare"""
         """ clauses: given by user that omptypes can accept."""
-        print type(formclauses)
         if filetype == ICE_CODEFILE_C or inputtype == ICE_CODEFILE_CXX:
             ret = "#pragma moya " + moyatype + " " + formclauses + "\n"
         elif filetype == ICE_CODEFILE_F:
@@ -38,7 +37,6 @@ class Moya(AbstractOptTool):
     class MoyaBase(object):
 
         def addPragma(self, srccode, params, regiongoalname, MOYATYPE):
-            print type(self)
             newsrccode = copy.deepcopy(srccode)
 
             addpragmabefore = []
@@ -51,6 +49,7 @@ class Moya(AbstractOptTool):
                 pragma = Moya.genPragma(srccode.filetype, MOYATYPE, params)
                 newcoreg = CodeRegionAnnot(pragma, False, None, 0, None )
                 newsrccode.addBeforeCodeRegion(newcoreg, coreg)
+                coreg.printannot = False
 
             return newsrccode
 
@@ -71,7 +70,6 @@ class Moya(AbstractOptTool):
 
         def apply(self, srccode, params, regiongoalname, args):
             log.debug("start {}".format(params))
-            print "Specialize ",self.genClauses(params)
             newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname,\
                     self.__MOYATYPE)
 
@@ -81,7 +79,6 @@ class Moya(AbstractOptTool):
         def genClauses(params):
             formclauses = ""
             for k, c in params.iteritems():
-                print "c ", c
                 formclauses = formclauses + " " + k + "("+c+")"
 
             return formclauses
@@ -105,7 +102,6 @@ class Moya(AbstractOptTool):
         def apply(self, srccode, params, regiongoalname, args):
             log.debug("start {}".format(params))
 
-            print "declare ",self.genClauses(params)
             newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname,\
                     self.__MOYATYPE)
 
@@ -115,7 +111,6 @@ class Moya(AbstractOptTool):
         def genClauses(params):
             formclauses = ""
             for v in params.values():
-                print "v ", v
                 formclauses = formclauses + " " + v + " "
 
             return formclauses

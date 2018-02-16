@@ -4,6 +4,8 @@
 '''
 
 import logging,sys
+
+from icelib.util.constants import stringCodefile
 from annotparser import AnnotParser
 
 log = logging.getLogger('ReadSrcFile')
@@ -25,8 +27,11 @@ class ReadSrcFile(object):
 			code = AnnotParser.parser(srccodebuf, filetype)
 		except Exception as e:
 			log.error("Problem parsing the file %s - %s .", srcfilename, e )
+			sys.exit(1)
 		else:
 			code.srcfilename = srcfilename
 			code.filetype = filetype
+			log.debug("{} is of filetype {}.".format(code.srcfilename,\
+				stringCodefile(code.filetype)))
 
 		return code
