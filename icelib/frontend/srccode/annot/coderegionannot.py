@@ -61,6 +61,23 @@ class CodeRegionAnnot(object):
 		else:
 			return self.buffer
 
+	def check(self, other):
+		res = True
+		if self.annotated <> other.annotated:
+			log.warn("annotated attr is different! {} vs "
+					"{}".format(self.annotated,other.annotated))
+			res = False
+#			print self
+#			print "***"
+#			print other
+#			print "==="
+#			return False
+		if self.annotinfo:
+			res =  self.annotinfo.check(other.annotinfo)
+			if res == False:
+				log.warn("annotinfo is different! {} vs "
+					"{}".format(self.annotinfo,other.annotinfo))
+		return res
 
 class Annot(object):
 	'''This represents the annotation on source code 
@@ -75,3 +92,35 @@ class Annot(object):
 		self.type = itype
 		self.keys = keys
 
+	def check(self, other):
+		res = True
+		if self.ident <> other.ident:
+			log.warn("annot id different! {} vs "
+					"{}".format(self.ident,other.ident))
+			res = False
+		if self.type <> other.type:
+			log.warn("annot type different! {} vs "
+					"{}".format(Annot.getTypeStr(elf.type),Annot.getTypeStr(other.type)))
+			res = False
+		return res
+
+	@staticmethod
+	def getTypeStr(itype):
+		vartmp = "undef"
+		if itype == Annot.LOOP:
+			vartmp = "LOOP"
+		elif itype == Annot.BLOCK:
+			vartmp = "BLOCK"
+		return vartmp
+
+	def __str__(self):
+		ret = "\n"
+		for key, var in self.__dict__.iteritems():
+			vartmp = var
+			if key == "type":
+				if self.type == Annot.LOOP:
+					vartmp = "LOOP"
+				elif self.type == Annot.BLOCK:
+					vartmp = "BLOCK"
+			ret = ret + "\t" + str(key) + ": " + str(vartmp) + "\n"
+		return ret

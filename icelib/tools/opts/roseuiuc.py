@@ -3,10 +3,16 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging
+import logging, sys, copy, os
+
 from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot, Annot
+from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
+from icelib.backend.srccode.writefiles import Writer
+from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
+from icelib.util.cmds import Commands
 
 log = logging.getLogger("RoseUiuc")
 
@@ -32,35 +38,17 @@ class RoseUiuc(AbstractOptTool):
 #        AbstractOptTool.__init__(self, "RoseUiuc")
         log.debug("RoseUiuc init")
 
-    class Interchange(AbstractOptToolOpt):
+    class RoseClassBaseFactor(AbstractOptToolOpt):
+        def __init__(self, optname, pragmaname):
+            log.debug("{}".format("RoseClassBaseFactor"))
+            self.optname = optname
+            self.pragmaname = pragmaname
 
-        def __init__(self):
-            log.debug("Interchange")
-
-        @staticmethod
-        def getParams():
-            return {}
-
-        @staticmethod
-        def getSearchParams():
-            # The param order should come as string but the search is
-            # used as boolean.
-            return {'order': str}
-            #return {'order': Integer, 'type': [Permutation]}
-
-        @staticmethod
-        def getSearchTypes():
-            return {'order': [Boolean]}
-
-        @staticmethod
-        def apply(srccode):
-            log.debug("start")
-            pass
-
-    class Stripmine(AbstractOptToolOpt):
-
-        def __init__(self):
-            log.debug("Stripmine")
+        # This class cannot be instantiated. This is not an optimization.
+        def __new__(cls, *args, **kwargs):
+            if cls is RoseUiuc.RoseClassBaseFactor:
+                raise TypeError("base class may not be instantiated.")
+            return AbstractOptToolOpt.__new__(cls, *args, **kwargs)
 
         @staticmethod
         def getParams():
@@ -82,67 +70,77 @@ class RoseUiuc(AbstractOptTool):
             """1st one is the defaut."""
             return {'factor': [Integer, PowerOfTwo]}
 
-        @staticmethod
-        def apply(srccode):
+        def apply(self, srccode, params, regiongoalname, args):
             log.debug("start")
-            pass
+            combind = 2323
+            optid = 1818
+            try:
+                praginfo = self.pragmaname + " " + str(params.get('loop')) + " " +\
+                str(params.get('factor'))
+            except KeyError, e:
+                log.error("Could not find the info required. {}".format(e))
 
+            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
+                    combind, optid, self.optname, RoseUiuc.toolPath('loop'+self.optname), args)
+            return newsrccode
 
-    class UnrollAndJam(AbstractOptToolOpt):
+    class Interchange(AbstractOptToolOpt):
+        __PRAGMA = "uiuc_interchange"
 
         def __init__(self):
-            log.debug("UnrollAndJam")
+            log.debug("Interchange")
 
         @staticmethod
         def getParams():
-            return {'loop': int, 'type': str }
+            return {}
 
         @staticmethod
         def getSearchParams():
-            return {'factor': int}
+            # The param order should come as string but the search is
+            # used as boolean.
+            return {'order': str}
+            #return {'order': Integer, 'type': [Permutation]}
 
         @staticmethod
         def getSearchTypes():
-            return {'factor': [Integer, PowerOfTwo]}
-        
-        @staticmethod
-        def apply(srccode):
-            log.debug("start")
-            pass
+            return {'order': [Boolean]}
 
-    class Unroll(AbstractOptToolOpt):
-        __PRAGMA = "uiuc_unroll"
-
-        def __init__(self):
-            log.debug("Unroll")
-
-        @staticmethod
-        def getParams():
-            return {'loop': int, 'type': str }
-
-        @staticmethod
-        def getSearchParams():
-            return {'factor': int}
-
-        @staticmethod
-        def getSearchTypes():
-            return {'factor': [Integer, PowerOfTwo]}
-        
         @staticmethod
         def apply(srccode, params, regiongoalname, args):
             log.debug("start")
 
             try:
-                praginfo = self.__PRAGMA + " " + params.get('loop') + " " +\
-                params.get("factor")
+                praginfo = self.__PRAGMA + " " + params.get('order')
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode)
             return newsrccode
 
+    class Stripmine(RoseClassBaseFactor):
+        __PRAGMA = "uiuc_stripmine"
+
+        def __init__(self):
+            log.debug("{}".format(self.__class__.__name__))
+            super(RoseUiuc.Stripmine, self).__init__(self.__class__.__name__,\
+                    self.__PRAGMA)
+
+    class UnrollAndJam(RoseClassBaseFactor):
+        __PRAGMA = "uiuc_unrollandjam"
+
+        def __init__(self):
+            log.debug("{}".format(self.__class__.__name__))
+            super(RoseUiuc.UnrollAndJam, self).__init__(self.__class__.__name__, self.__PRAGMA)
+
+    class Unroll(RoseClassBaseFactor):
+        __PRAGMA = "uiuc_unroll"
+
+        def __init__(self):
+            log.debug("{}".format(self.__class__.__name__))
+            super(RoseUiuc.Unroll, self).__init__(self.__class__.__name__, self.__PRAGMA)
+
     @staticmethod
-    def transform(srccode, praginfo, regiongoalname, combind, optid, optname, args):
+    def transform(srccode, praginfo, regiongoalname, combind, optid, optname,  binarypath, args):
 
         # Add the loop annot required by the RoseUiuc tool
         newsrccode = RoseUiuc.addRoseUiucLoopAnnot(srccode, regiongoalname,\
@@ -152,60 +150,88 @@ class RoseUiuc(AbstractOptTool):
                     args.suffixinfo+'-comb-'+\
                     str(combind)+'-'+str(optid)+'-'+optname
 
-        if srccode.typefile == ICE_CODEFILE_C:
-            tmpfilename = tmpfilename + RoseUiuc.__tmp_file_extension_c
-        elif srccode.typefile == ICE_CODEFILE_CXX:
-            tmpfilename = tmpfilename + RoseUiuc.__tmp_file_extension_cxx
-        elif srccode.typefile == ICE_CODEFILE_F:
-            tmpfilename = tmpfilename + RoseUiuc.__tmp_file_extension_f
-
-        RoseUiuc.printCodeWithAnnot(newsrccode)
+        if srccode.filetype == ICE_CODEFILE_C:
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.__tmp_file_extension_c
+        elif srccode.filetype == ICE_CODEFILE_CXX:
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.__tmp_file_extension_cxx
+        elif srccode.filetype == ICE_CODEFILE_F:
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.__tmp_file_extension_f
 
         # Write the code with the required info added
+        RoseUiuc.printCodeWithAnnot(newsrccode, args, tmpfilename)
 
         # Look for .dep file 
         # If it exists use it appended to rose command
+        depcontent = RoseUiuc.readContent(srccode.srcfilename, '.dep')
 
         # Call Rose command
+        str_command = binarypath+' '+depcontent+' '+RoseUiuc.__file_dir+'/'+tmpfilename
+        log.debug("calling rose: {}".format(str_command))
+
+        #std, error = ("std output", "err output")#Commands.callCmd(str_command)
+        std, error = Commands.callCmd(str_command)
+
+        log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
+
+        if error != "":
+            log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
 
         # Read it back the resulting optimized file
+        transfsrcode = ReadSrcFile.parseSrcFile(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype)
+        #transfsrcode = ReadSrcFile.parseSrcFile("./tmp-22680-comb-2323-1818-Stripmine.c", srccode.filetype)
+
+        # Parse transformed regions
+        finaltransfcode = RoseUiucParser.parse(transfsrcode, regiongoalname)
 
         # Remove temporary information generated by rose
+        if not args.debug:
+            try:
+                # remove the tmp file input for rose
+                os.remove(RoseUiuc.__file_dir+'/'+tmpfilename)
+
+                # remove the file tmp output of rose already read and parsed.
+                os.remove(RoseUiuc.__file_dir+'/rose_'+tmpfilename)
+
+            except Exception, e:
+                log.error("Error removing tmp files. {}".format(e))
+                sys.exit(1)
 
         # Put back the info in the structure of the optimized code.
         # This is done to the next loop optimizations.
         # On the same loop, see the same keys.
+        finaltransfcode.makeMetadataCoherent(srccode)
 
-        
-        return newsrccode
+        return finaltransfcode
 
     @staticmethod
-    def printCodeWithAnnot(newsrccode, tmpfilename):
-        Writer.writesrccode(newsrccode, args)
+    def printCodeWithAnnot(newsrccode, args, tmpfilename):
+        Writer.writetmpsrccode(newsrccode, tmpfilename)
 
     @staticmethod
     def toolPath(name):
-        reltoolspath =
-        os.path.dirname(__file__)+"/"+RoseUiuc.__tool_dir+"/"+name+"/"+name
+        reltoolspath = os.path.dirname(__file__)+"/"+RoseUiuc.__tool_dir+"/"+name+"/"+name
         abstoolpath = os.path.abspath(reltoolspath)
         return abstoolpath
 
     @staticmethod
     def addRoseUiucLoopAnnot(srccode, regiongoalname, val):
-        newsrccode = copy.deepcopy(newsrccode)
+        newsrccode = copy.deepcopy(srccode)
 
         addpragmaaround = []
         for coreg in newsrccode:
             if coreg.annotated and coreg.annotinfo.ident == regiongoalname:
                 addpragmaaround.append(coreg)
 
-        if srccode.typefile == ICE_CODEFILE_C or \
+        if srccode.filetype == ICE_CODEFILE_C or \
                 srccode.typefile == ICE_CODEFILE_CXX:
-            annotbefore = "#pragma " + val
+            annotbefore = "#pragma " + val + "\n"
             annotafter = "// endlooptransformation"
-        else srccode.typefile == ICE_CODEFILE_F:
-            annotbefore = "!$ " + val
+        elif srccode.filetype == ICE_CODEFILE_F:
+            annotbefore = "!$ " + val + "\n"
             annotafter = "! endlooptransformation"
+        else:
+            log.error("Typefile unrecognized.")
+            sys.exit(1)
 
         for coreg in addpragmaaround:
             before = CodeRegionAnnot(annotbefore, False, None, 0, None)
@@ -214,5 +240,146 @@ class RoseUiuc(AbstractOptTool):
             after = CodeRegionAnnot(annotafter, False, None, 0, None)
             newsrccode.addAfterCodeRegion(after, coreg)
             coreg.printannot = False
+
+        return newsrccode
+
+
+    @staticmethod
+    def readContent(srcfilename, extension):
+        log.debug("Init {} {} .".format(srcfilename, extension))
+
+        result = ""
+
+        # Extract srcfilename without the extension
+        basename = os.path.splitext(srcfilename)[0]
+
+        # Add the extension given
+        newname = basename + extension
+        try: 
+            # Open it to read
+            with open(newname, 'r') as infile:
+                for line in infile:
+                    result = result + line
+        except IOError:
+            log.warn("File - {} - not found! Maybe it wasn't necessary.".format(newname))
+
+        return result.strip()
+
+class RoseUiucParser(object):
+    """  Parse the result generated from transformations from Rose. """
+    import re
+
+    __annot_base_c = '^[ \t]*#pragma[ \t]+'
+    __annot_base_cxx = __annot_base_c 
+    __annot_base_f = '^[ \t]*![ \t]*'
+
+    __annot_transf = 'uiuc_\w+'
+    __annot_transf_end = 'endlooptransformation'
+
+    __annot_transf_begin_c = r''+__annot_transf+'[ \t\w,.]*\n'
+    __annot_transf_end_c = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'
+
+    __annot_transf_begin_f = r'\$[ \t]+'+__annot_transf+'[ \t\w,.]*'
+    __annot_transf_end_f = r''+__annot_transf_end+'[ \t]*'
+
+    __annot_begin_f = r''+__annot_base_f+'('\
+    +__annot_transf_begin_f+'|'\
+    +__annot_transf_end_f+')\n'
+
+    __annot_begin_c = r'('+__annot_base_c+'('\
+    +__annot_transf_begin_c+')|'\
+    +__annot_transf_end_c+')'
+
+    __annot_transf_re = re.compile(__annot_transf, flags=re.MULTILINE)
+    __annot_transf_end_re = re.compile(__annot_transf_end, flags=re.MULTILINE)
+
+    __annot_begin_f_re = re.compile(__annot_begin_f, flags=re.MULTILINE)    
+    __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)    
+
+    def __init__(self):
+        pass
+
+    @staticmethod
+    def parse(srccode, regiongoalname):
+        """ This assumes parsing back the results of a one or more nonoverlapping code regions with the same id. """
+
+        newsrccode = copy.deepcopy(srccode)
+
+        lineno = 1
+        FOUND_NOTHING = 0
+        FOUND_TRANSF_BLOCK = 1
+        FOUND_TRANSF_ENDBLOCK = 2
+        lastannfound = FOUND_NOTHING
+
+        replmntDict = {}
+
+        for coreg in newsrccode:
+            codebuf = copy.deepcopy(coreg.buffer) # copying the buf for safety reasons
+            while True:
+                if newsrccode.filetype == ICE_CODEFILE_C or \
+                    newsrccode.filetype == ICE_CODEFILE_CXX:
+                    matchobj = RoseUiucParser.__annot_begin_c_re.search(codebuf)
+                elif newsrccode.filetype == ICE_CODEFILE_F:
+                    matchobj = RoseUiucParser.__annot_begin_f_re.search(codebuf)
+
+                if not matchobj:
+                    log.debug("Couldnt find anything!")
+                    if codebuf != '' and coreg in replmntDict:
+                        replmntDict[coreg].append(CodeRegionAnnot(codebuf, False, lineno, 0, None))
+                    break
+
+                indexnewl = 0
+                # index_newl = code[match_obj.end():].find('\n')
+                # print "index %d " % index_newl
+                ann = codebuf[matchobj.start():matchobj.end()+indexnewl]
+                annlineno = lineno + codebuf[:matchobj.start()].count('\n')
+                log.debug("Ann found {} line num {}".format(ann, annlineno))
+
+                #parse the annotation  
+                if(RoseUiucParser.__annot_transf_re.search(ann)):
+                    log.debug("Found uiuc transf open annotation!")
+                    annfound = FOUND_TRANSF_BLOCK
+
+                elif(RoseUiucParser.__annot_transf_end_re.search(ann)):
+                    log.debug("Found uiuc transf close annotation!")
+                    annfound = FOUND_TRANSF_ENDBLOCK
+                    if lastannfound != FOUND_TRANSF_BLOCK:
+                        log.error("Found an endtransf without an transf annotation!")
+
+                #get the leading non-annotation if that inside a opening block
+                if annfound == FOUND_TRANSF_BLOCK:
+                    non_ann = codebuf[:matchobj.start()]
+                    non_annot_line_no = lineno
+                    replmntDict[coreg] = []
+
+                    if non_ann != '':
+                        #code_seq.append((non_ann, non_annot_line_no, False, None))
+                        replmntDict[coreg].append(CodeRegionAnnot(non_ann, False, non_annot_line_no, 0, None)) # assuming that RoseUiuc only performs loop opts.
+                        log.debug("found_transf_block non_ann: {}".format( non_ann))
+
+                    #codeann = ann
+                    codeann = ""
+
+                elif annfound == FOUND_TRANSF_ENDBLOCK:
+                    codeann += codebuf[:matchobj.start()]
+                    replmntDict[coreg].append(CodeRegionAnnot(codeann, True, annlineno, 0, Annot(regiongoalname, Annot.LOOP, {})))
+                    log.debug("found_transf_endblock codeann: {}".format( codeann))
+
+
+                lineno += codebuf[:matchobj.end()].count('\n')
+                codebuf = codebuf[matchobj.end()+indexnewl:]
+
+                lastannfound = annfound
+            #end while true
+        #end for codereg
+
+        # Add new parsed code regions to the newsrccode
+        for origcoreg, newcoregs in replmntDict.iteritems():
+            # newcoderegs are in a list
+            for newcrg in newcoregs:
+                newsrccode.addBeforeCodeRegion(newcrg, origcoreg)
+            # endfor
+            newsrccode.deleteCodeRegion(origcoreg)
+        # endfor
 
         return newsrccode

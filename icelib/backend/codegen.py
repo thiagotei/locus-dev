@@ -47,8 +47,13 @@ class CodeGen(object):
                     #endfor
                 #endif coreg
             #endfor srccode
-            log.info("Finished optimizing file {}.".format(filename))
-            Writer.writesrccode(newsrccode, args)
+
+            if newsrccode is None:
+                log.warn("Error optimizing file {}.".format(filename))
+            else:
+                log.info("Finished optimizing file {}.".format(filename))
+                Writer.writesrccode(newsrccode, args)
+            #endif
         #endfor parsedsrcfiles
 
         log.info("end")

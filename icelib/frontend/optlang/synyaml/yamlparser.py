@@ -130,16 +130,16 @@ class YamlParser(AbstractOptFrontend):
                             # Get types of the search params correctly.
                             if 'type' in paramtypes and 'type' in paramdict:
                                 if paramdict['type'].lower() == 'poweroftwo' and \
-                                        PowerOfTwo in searchparamstype:
+                                        PowerOfTwo in searchparamstype[p]:
                                     thetype = PowerOfTwo
                                 elif paramdict['type'].lower() == 'integer' and \
-                                        Integer in searchparamstype:
+                                        Integer in searchparamstype[p]:
                                     thetype = Integer
                                 else:
                                     log.error("Could not find the correct type for the "
-                                              "param in opt {} param {} in "
-                                              "{}!".format(currkey,p,\
-                                              kseq))
+                                              "search param in opt {} param {} in "
+                                              "{}! Received {} .".format(currkey,p,\
+                                              kseq, paramdict['type'].lower()))
                                 #endif
                             #endif
 

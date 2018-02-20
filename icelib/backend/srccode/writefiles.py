@@ -39,7 +39,12 @@ class Writer(object):
                 outputname = srccode.srcfilename
 
             with open(outputname, 'w') as f:
-                Writer.writer(f.write, coreg)
+                Writer.writer(f.write, srccode)
+
+    @staticmethod
+    def writetmpsrccode(srccode, outputname):
+        with open(outputname, 'w') as f:
+            Writer.writer(f.write, srccode)
 
     @staticmethod
     def writer(writefunc, srccode):
