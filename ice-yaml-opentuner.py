@@ -27,6 +27,6 @@ if __name__ == '__main__':
     log.info("Main running!")
     args = argparser.parse_args() 
     yl = YamlParser(args.tuningfile) 
-    optuner = OpenTunerTool()
+    optuner = OpenTunerTool(args)
     ice_inst = ICE(yl, optuner, args)
     ice_inst.run()

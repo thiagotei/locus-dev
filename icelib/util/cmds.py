@@ -25,7 +25,7 @@ class Commands:
 #            log.debug(error_out)
 
             if p.returncode:
-                raise Exception(error_out)
+                raise RuntimeError(error_out)
 
         except Exception as e:
             log.error("{}".format(e))

@@ -218,9 +218,11 @@ class OptUniverse:
 class Search():
     ''' Holds the search object info '''
 
-    def __init__(self, tool, prebuildcmd=None, buildcmd=None, runcmd=None):
+    def __init__(self, tool, prebuildcmd=None, buildcmd=None, compiler=None, buildoptionsparams=None, runcmd=None):
         self.tool = tool
-        self.prebuildcmd = prebuildcmd 
+        self.prebuildcmd = prebuildcmd
         self.buildcmd = buildcmd
+        self.buildoptionsparams = buildoptionsparams
+        self.compiler = compiler
         self.runcmd = runcmd
 

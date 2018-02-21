@@ -11,6 +11,9 @@ ICE_CODEFILE_C = 0
 ICE_CODEFILE_F = 1
 ICE_CODEFILE_CXX = 2
 
+ICE_OUTPUT_MODE_STDOUT = 'stdout'
+ICE_OUTPUT_MODE_INPLACE = 'inplace'
+ICE_OUTPUT_MODE_SUFFIX = 'suffix'
 
 def stringCodefile(typefile):
     if typefile == ICE_CODEFILE_C:

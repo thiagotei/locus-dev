@@ -6,7 +6,8 @@ import argparse, logging, os
 from os.path import isfile, join
 
 from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
-ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F 
+ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
+ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend 
 from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
 from icelib.frontend.srccode.srcinterface import SourceCode
@@ -21,8 +22,10 @@ argparser.add_argument('--srcfiles','-f',
 argparser.add_argument('--srcdir','-s',
                         required=False, default='./',
                        help="Only enable when no srcfiles are provided. Dir with source files, default is ./ .")
-argparser.add_argument('--output','-o', default='stdout',
-							choices=['stdout','inplace','suffix'],
+argparser.add_argument('--output','-o', default=ICE_OUTPUT_MODE_STDOUT,
+							choices=[ICE_OUTPUT_MODE_STDOUT,
+									ICE_OUTPUT_MODE_INPLACE,
+									ICE_OUTPUT_MODE_SUFFIX],
 							help="Resulting optimized files be printed to "
 							"stdout, inplace or to a new file with a suffix.")
 argparser.add_argument('--suffix','-u', default="_ice", type=str,
@@ -36,7 +39,7 @@ argparser.add_argument('--search',
 argparser.add_argument('--debug',
                         required=False, default=False, action='store_true',
                        help="Print out debug information.")
-argparser.add_argument('--ntests','-n', type=int,
+argparser.add_argument('--ntests','-n', type=int, default=10,
                         required=False,
                        help="Specifies the limit of tests for the search tool.")
 argparser.add_argument('--suffixinfo','-a', type=str, default=str(os.getpid()),
@@ -159,7 +162,7 @@ class ICE(object):
 			self.searchtool.convertOptUni(self.optuni)
 
             # Performs the search and return results.
-			self.searchtool.search()
+			self.searchtool.search(parsedsrcfiles)
 		else:
             # Invoke the tools and apply the optimizations.
             # Sometimes the optimization space has multiple options, in the case with no search

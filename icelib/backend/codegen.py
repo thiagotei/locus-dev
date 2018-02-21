@@ -19,6 +19,7 @@ class CodeGen(object):
     @staticmethod
     def genCode(parsedsrcfiles, optuni, args):
         """ Go through the files with annotations and apply the curren sequence. """
+        undoBackup = []
 
         log.info("start")
         #for files
@@ -52,8 +53,11 @@ class CodeGen(object):
                 log.warn("Error optimizing file {}.".format(filename))
             else:
                 log.info("Finished optimizing file {}.".format(filename))
-                Writer.writesrccode(newsrccode, args)
+                filetuple = Writer.writesrccode(newsrccode, args)
+                if filetuple:
+                    undoBackup.append(filetuple)
             #endif
         #endfor parsedsrcfiles
 
         log.info("end")
+        return undoBackup

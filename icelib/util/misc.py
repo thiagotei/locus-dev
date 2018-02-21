@@ -49,3 +49,10 @@ def readBuffer(filename):
     with open(filename,'r') as f:
         ret = f.read()
     return ret
+
+def unwindBackup(nameorig, nametarget):
+    try:
+        os.rename(nameorig, nametarget)
+    except Exception, e:
+        log.error("{}".format(e))
+        sys.exit(1)
