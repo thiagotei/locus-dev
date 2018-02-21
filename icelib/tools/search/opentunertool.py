@@ -110,6 +110,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
                 # Going through the search params
                 for p, v in opt.val.params.iteritems():
+                    log.debug("sp {} = {} type {}".format(p,v,type(v)))
+                    # Check if there is any search params
+                    #TODO check if the attribute is a star, which means that the instruction 
+                    # So far star is not used with opentuner
+#                    if not searchparamsspec:
+#                        self.__manipulator
+#                    else:
                     if p in searchparamsspec:
                         if type(v) == PowerOfTwo:
                             self.__manipulator.add_parameter(\
@@ -130,6 +137,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                 "{}!".format(opt.val.name, space.name))
                         #endif
                     #endif searchparamsspec
+                    #endif
                 #endfor
 
                 ind_opt = ind_opt + 1
@@ -142,7 +150,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             for key, val in params_dict.iteritems(): 
                 self.__manipulator.add_parameter(IntegerParameter(key,val['min'],val['max']))
 
-        log.info("Search space size: {}".format(self.__manipulator.search_space_size()))
+        # Check if there is anything to search!
+        if not self.__manipulator.params:
+            return False
+        else:
+            log.info("Search space size: {}".format(self.__manipulator.search_space_size()))
+            return True
+
 
     @staticmethod
     def getMinMax(node_params):

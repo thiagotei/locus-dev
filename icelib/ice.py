@@ -159,18 +159,22 @@ class ICE(object):
         # Check if the programmer wants to search.
 		if self.args.search:
             # The search tool convert the optimization universe from ICE to their optimization space.
-			self.searchtool.convertOptUni(self.optuni)
-
-            # Performs the search and return results.
-			self.searchtool.search(parsedsrcfiles)
+			if self.searchtool.convertOptUni(self.optuni):
+				# Performs the search and return results.
+				self.searchtool.search(parsedsrcfiles)
+			else:
+				self.genCodeNoSearch(parsedsrcfiles)
 		else:
-            # Invoke the tools and apply the optimizations.
-            # Sometimes the optimization space has multiple options, in the case with no search
-            # one optimization sequence needs to be selected.
-			seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
+			self.genCodeNoSearch(parsedsrcfiles)
 
-			# Call codegen
-			CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args)
+	def genCodeNoSearch(self, parsedsrcfiles):
+		# Invoke the tools and apply the optimizations.
+		# Sometimes the optimization space has multiple options, in the case with no search
+		# one optimization sequence needs to be selected.
+		seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
+
+		# Call codegen
+		CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args)
 
 
 	def listSrcFiles(self):
