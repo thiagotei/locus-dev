@@ -19,9 +19,6 @@ class Primitive(Parameter):
 
 class Integer(Primitive):
     """ Range of integer values """
-    @staticmethod
-    def getReqInfo():
-        return {'min': int, 'max': int, 'step': int}
 
 class Float(Primitive):
     """ Range of float values """
@@ -44,15 +41,13 @@ class Complex(Parameter):
 class Boolean(Complex):
     """ Boolean parameter. """ 
 
-    @staticmethod
-    def getReqInfo():
-        return {}
-
 class Switch(Complex):
     """ Switch parameter. """ 
 
 class Enum(Complex):
     """ Enumarator """
+    def __init__(self, options):
+        self.options = list(options)
 
 class Permutation(Complex):
     """ Ordered list of values """

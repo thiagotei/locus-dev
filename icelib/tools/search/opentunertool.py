@@ -131,6 +131,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                         elif type(v) == Boolean:
                             self.__manipulator.add_parameter(BooleanParameter(\
                                 ToolSpec(space.name, toolname, optname, ind_opt, (v.info,)+paramtup, ToolSpec.OPTTOOL)))
+                        elif type(v) == Enum:
+                            self.__manipulator.add_parameter(EnumParameter(\
+                                ToolSpec(space.name, toolname, optname, ind_opt, (v.info,)+paramtup, ToolSpec.OPTTOOL)), v.options)
                         else:
                             log.error("Could not find the correct type for the "
                                 "param in opt {} in "

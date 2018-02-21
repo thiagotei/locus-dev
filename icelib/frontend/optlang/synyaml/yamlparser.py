@@ -8,7 +8,7 @@ import yaml, argparse, string, logging
 import sys, copy
 
 from icelib.optspace.parameters import Integer, PowerOfTwo, Parameter,\
-Primitive, Boolean
+Primitive, Boolean, Enum
 from icelib.optspace.optspaceinterface import OptSpace, OptUniverse,\
 OptNodeCond, OptNode, Search, OptTool
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend
@@ -107,6 +107,9 @@ class YamlParser(AbstractOptFrontend):
 
                     # Go through optimizations parameters.
                     for p, v in paramdict.iteritems():
+                        log.debug("{} {} - {} - {}".format(p, v,\
+                            searchparamsspec,\
+                            searchparamstype))
                         # Check if the fixed param type are correct. 
                         if p in paramtypes:
                             #if paramtypes[p] is list:
@@ -118,13 +121,22 @@ class YamlParser(AbstractOptFrontend):
                                 sys.exit(1)
 
                         elif p in searchparamsspec:
+                            # p (the parameters) must also be in
+                            # searchparamstype.
+                            assert p in searchparamstype
+
                             # If there is no type on the optuni assume the 1st on in the
                             # list inside 'type' key on transformation param specs.
                             try:
-                                thetype = searchparamstype[p][0]
+                                spt = searchparamstype[p]
+                                if spt is list:
+                                    thetype = spt[0]
+                                else:
+                                    thetype = spt
                             except Exception, e:
                                 log.error("Search Parameter must have a search "
-                                        "type in the tool definition.")
+                                        "type in the tool definition. "
+                                        "{}".format(e))
                                 sys.exit(1)
 
                             # Get types of the search params correctly.
@@ -154,6 +166,8 @@ class YamlParser(AbstractOptFrontend):
                                     opt[currkey][p] = thetype(v, v, 1)
                                 #endif
                             elif thetype == Boolean:
+                                opt[currkey][p] = thetype(v)
+                            elif thetype == Enum:
                                 opt[currkey][p] = thetype(v)
                             #endif
 
