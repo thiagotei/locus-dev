@@ -72,7 +72,7 @@ class OpenMP(AbstractOptTool):
 
         @staticmethod
         def getSearchTypes():
-            return {'schedule' : Enum, 'chunk' : [Integer]}
+            return {'schedule' : Enum, 'chunk' : Integer}
 
         def apply(self, srccode, params, regiongoalname, args):
             log.debug("start {}".format(params))

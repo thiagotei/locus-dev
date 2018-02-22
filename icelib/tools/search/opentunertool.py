@@ -5,17 +5,17 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging, sys
-import argparse
+import argparse, copy
 import adddeps
 import opentuner
 
 from opentuner.measurement import MeasurementInterface
 from opentuner.search.manipulator import ConfigurationManipulator,\
-BooleanParameter, PowerOfTwoParameter
+BooleanParameter, PowerOfTwoParameter, EnumParameter
 from opentuner import IntegerParameter, PermutationParameter
 
 from icelib.backend.codegen import CodeGen
-from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean
+from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
@@ -35,13 +35,19 @@ class ToolSpec():
     OPTTOOL = 0
     NOTOPTTOOL = 1
 
-    def __init__(self, optspacename, toolclass, optclass, ind, extra, _type=OPTTOOL):
-        self.optspacename = optspacename
-        self.toolclass = toolclass
-        self.optclass = optclass
-        self.ind = ind
-        self.type = _type
-        self.extra = extra
+    def __init__(self, optspacename, toolclass, optclass, ind, paramname, extra, _type=OPTTOOL):
+        self.optspacename = optspacename # code region optimization space name
+        self.toolclass = toolclass # ptr to the tool class
+        self.optclass = optclass # ptr to optimization class
+        self.ind = ind # index of the optimization in the optimzation space.
+        self.paramname = paramname # name of the parameter being optimized.
+        self.type = _type # OPTTOOL vs NOTOPTTOOL (22Feb2018) I dont what this means.
+        self.extra = extra # the other parameters on the optimization that are not searchable, maybe useless.
+
+    #This is used by the Opentuner to hash the parameter objects and store in database. they gotta be unique.
+    def __repr__(self):
+        return "{}_{}_{}_{}_{}_{}".format(self.optspacename, self.toolclass, self.optclass, self.ind, self.extra, self.type)
+        #return str((str(self.optspacename), str(self.toolclass), str(self.optclass), self.ind, self.extra, self.type))
 
 class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     """ Opentuner driver to search optimization space """
@@ -71,6 +77,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.toolclassdict = {}
         self.optclassdict = {}
 
+        # OpenTuner was returning weird error messages when passing the 
+        # ToolSpec object. So I pass the a string in place save the ToolSpec 
+        # obj in this dict.
+        self.otparamdict = {}
 
     def convertOptUni(self, optuni):
         log.debug("start")
@@ -118,22 +128,23 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 #                        self.__manipulator
 #                    else:
                     if p in searchparamsspec:
+                        obj = ToolSpec(space.name, toolname, optname, ind_opt, p, paramtup, ToolSpec.OPTTOOL)
+                        objrepr = repr(obj)
+                        self.otparamdict[objrepr] = obj
+
                         if type(v) == PowerOfTwo:
-                            self.__manipulator.add_parameter(\
-                                PowerOfTwoParameter(\
-                                    ToolSpec(space.name, toolname, optname, ind_opt, paramtup, ToolSpec.OPTTOOL),\
-                                        v.min, v.max))
+                            self.__manipulator.add_parameter(PowerOfTwoParameter(objrepr,v.min, v.max))
+
                         elif type(v) == Integer:
-                            self.__manipulator.add_parameter(\
-                                IntegerParameter(\
-                                    ToolSpec(space.name, toolname, optname, ind_opt, paramtup, ToolSpec.OPTTOOL),\
-                                        v.min, v.max))
+                            self.__manipulator.add_parameter(IntegerParameter(objrepr, v.min, v.max))
+
                         elif type(v) == Boolean:
-                            self.__manipulator.add_parameter(BooleanParameter(\
-                                ToolSpec(space.name, toolname, optname, ind_opt, (v.info,)+paramtup, ToolSpec.OPTTOOL)))
+                            # v.info are some parameters to perform the optimization.
+                            self.__manipulator.add_parameter(BooleanParameter(objrepr))
+
                         elif type(v) == Enum:
-                            self.__manipulator.add_parameter(EnumParameter(\
-                                ToolSpec(space.name, toolname, optname, ind_opt, (v.info,)+paramtup, ToolSpec.OPTTOOL)), v.options)
+                            self.__manipulator.add_parameter(EnumParameter(objrepr, v.options))
+
                         else:
                             log.error("Could not find the correct type for the "
                                 "param in opt {} in "
@@ -160,56 +171,50 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             log.info("Search space size: {}".format(self.__manipulator.search_space_size()))
             return True
 
-
-    @staticmethod
-    def getMinMax(node_params):
-        try:
-            _min = node_params['min']
-            _max = node_params['max']
-        except KeyError, e:
-            log.error("The frontend should have put {} as optimization parameter.".format(e))
-            sys.exit(1)
-        except Exception, e:
-            log.exception()
-            sys.exit(1)
-        #endtry
-        return (_min, _max)
-
-    @staticmethod
-    def getParamTup(node_params, paramspec):
-        try:
-            paramtup = ()
-            # get the non-search params ordered in a tuple as
-            # info to carry out transformations.
-            for p in sorted(paramspec.iterkeys()):
-                if p in node_params:
-                    paramtup = paramtup + (node_params[p],)
-        except KeyError, e:
-            log.error("The {} should be one of the parameter on the optimization.".format(e))
-            sys.exit(1)
-        except Exception, e:
-            log.exception()
-            sys.exit(1)
-        #endtry
-        return paramtup
-
     def manipulator(self):
         return self.__manipulator
 
     def search(self):
         log.debug("init")
 
-    @staticmethod
-    def convertDesiredResult(cfg):
-        # Convert cfg of this form
-        # {('matmul', 'stripmine', 3): 8, ('matmul', 'interchange'): ['0', '4', '1', '5', '3', '2'], ('matmul', 'stripmine', 4): 8} 
-        # that comes from a cfg to
-        # {'matmul': [{'stripmine': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}], 'matmulRepeat': [{'unroll': {'loop': 4, 'factor': 5}}, {'stripmine': {'loop': 3, 'factor': 3}}]}
-        #
-        print cfg
+    def convertDesiredResult(self, cfg):
+        # The otparamdict has the ToolSpec as values in dict.
+        # The cfg is the result of the search only for the optimizations parameters that are
+        # searchable.
+        # The goal here is to get the results of the search and put it in a new optimization universe.
 
-#          sorted(cfg) 
-        return cfg
+        # TODO so far *+ on optimizations are NOT supported, which means all the optimizations are executed.
+        # Here we will to differentiate a False from opt param from if the opt was chosen in the cfg to execute or not.
+        sortedcfg = {}
+        # Put cfg in a dict ordered by space and position
+        for key, val in cfg.iteritems():
+            obj = self.otparamdict[key]
+            if obj.optspacename not in sortedcfg:
+                sortedcfg[obj.optspacename] = {}
+            sortedcfg[obj.optspacename][obj.ind] = (obj,val)
+
+        log.debug("sortedcfg: {}".format(sortedcfg))
+
+        for space in cfgoptuni:
+            ind_opt = 0
+            for opt in space.traverse():
+                log.debug("opt %s",opt.val.name)
+
+                # Check if it has been in the search.
+                if space.name in sortedcfg and ind_opt in sortedcfg[space.name]:
+                    log.debug("updating a parameter")
+                    obj = sortedcfg[space.name][ind_opt][0]
+                    val = sortedcfg[space.name][ind_opt][1]
+
+                    if obj.paramname in opt.val.params:
+                        opt.val.params[obj.paramname] = val
+                    else:
+                        log.error("Could not find the parameter: {} opt: {} tool: {} space: {}".format(obj.paramname, opt.val.name, "X", space.name))
+                        sys.exit(1)
+
+                ind_opt += 1
+
+        return cfgoptuni
 
     def search(self, parsedsrcfiles):
         from opentuner.tuningrunmain import TuningRunMain
@@ -226,9 +231,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         #print "input ", input
         log.debug("cfg_id: {}\n{}".format(cfg_id, cfg))
-        cfgmap = OpenTunerTool.convertDesiredResult(cfg)
+        cfgmap = self.convertDesiredResult(cfg)
 
         log.debug("cfgmap:\n{}".format(cfgmap))
+        return 
 
         undoList = CodeGen.genCode(self.parsedsrcfiles, cfgmap, self.iceargs)
 
@@ -273,3 +279,36 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #TODO add external function parse metric
 
         log.info("end")
+
+    @staticmethod
+    def getMinMax(node_params):
+        try:
+            _min = node_params['min']
+            _max = node_params['max']
+        except KeyError, e:
+            log.error("The frontend should have put {} as optimization parameter.".format(e))
+            sys.exit(1)
+        except Exception, e:
+            log.exception()
+            sys.exit(1)
+        #endtry
+        return (_min, _max)
+
+    @staticmethod
+    def getParamTup(node_params, paramspec):
+        try:
+            paramtup = ()
+            # get the non-search params ordered in a tuple as
+            # info to carry out transformations.
+            for p in sorted(paramspec.iterkeys()):
+                if p in node_params:
+                    paramtup = paramtup + (node_params[p],)
+        except KeyError, e:
+            log.error("The {} should be one of the parameter on the optimization.".format(e))
+            sys.exit(1)
+        except Exception, e:
+            log.exception()
+            sys.exit(1)
+        #endtry
+        return paramtup
+

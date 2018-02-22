@@ -36,12 +36,6 @@ class NoSearchTool(object):
                         opt.val.params[p] = v.info
 #                log.debug(opt)
 
-#        log.info("start")
-#        for space in optuni:
-#            log.debug(space)
-#            for opt in space.traverse():
-#                log.debug(opt)
-
 
         log.info("end")
         return newoptuni
