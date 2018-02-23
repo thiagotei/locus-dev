@@ -162,6 +162,20 @@ class ICE(object):
 
         # Check if the programmer wants to search.
 		if self.args.search:
+
+			# Run the original
+			if self.optuni.search.measureorig and \
+				self.args.output <> ICE_OUTPUT_MODE_STDOUT:
+
+				if self.optuni.search.buildcmd:
+					Commands.callCmd(self.optuni.search.buildcmd)
+
+				if self.optuni.search.runcmd:
+					origmetric = executeTest(self.optuni.search.runcmd, self.args.tfunc)
+
+					log.info("Result metric for original {} .".format(origmetric))
+			#endif run orig
+
             # The search tool convert the optimization universe from ICE to their optimization space.
 			if self.searchtool.convertOptUni(self.optuni):
 				# Performs the search and return results.
@@ -222,3 +236,24 @@ class ICE(object):
 		log.debug("srcfilenames %s ", srcfilenames)
 		return srcfilenames
 
+def executeTest(runcmd, tfunc):
+	std, error = Commands.callCmd(runcmd)
+	if error != '':
+		log.warn("running the runcmd - {} - ret error msg! -->\n{}\n----".format(runcmd,error))
+	timingfunc = getTimingFunc(tfunc)
+	if timingfunc:
+		metric = timingfunc(std, error)
+	else:
+		metric = parserUnixTimeComm(std, error)
+	return metric
+
+def parserUnixTimeComm(std, error):
+    try:
+        m = re.split('\s*', error)
+        result = 'N/A' 
+        if m and len(m) >= 3:
+           result = float(m[2]) 
+    except Exception, e:
+        err(e, name="ice_main/getTiming")
+
+    return result

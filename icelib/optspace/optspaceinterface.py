@@ -220,6 +220,7 @@ class Search():
 
     def __init__(self, prebuildcmd=None, measureorig=None, buildcmd=None, buildoptions=None, runcmd=None):
         self.prebuildcmd = prebuildcmd # Executed before the tuning starts.
+        self.measureorig = measureorig
         self.buildcmd = buildcmd # Executed for each variant. (e.g. make realclean;  make CC={compiler} COPT={params})
         self.buildoptions = buildoptions # options such as compiler and flags are put here and keywords should match the buildcmd (e.g. {'icc': {'params': {'-O': {'default': 3, 'max': 3, 'min': 0}}}, 'gcc': {'params': {'-O': {'default': 3, 'max': 3, 'min': 0}}}}).
         self.runcmd = runcmd # Executed for each variant.
