@@ -218,11 +218,9 @@ class OptUniverse:
 class Search():
     ''' Holds the search object info '''
 
-    def __init__(self, tool, prebuildcmd=None, buildcmd=None, compiler=None, buildoptionsparams=None, runcmd=None):
-        self.tool = tool
-        self.prebuildcmd = prebuildcmd
-        self.buildcmd = buildcmd
-        self.buildoptionsparams = buildoptionsparams
-        self.compiler = compiler
-        self.runcmd = runcmd
+    def __init__(self, prebuildcmd=None, measureorig=None, buildcmd=None, buildoptions=None, runcmd=None):
+        self.prebuildcmd = prebuildcmd # Executed before the tuning starts.
+        self.buildcmd = buildcmd # Executed for each variant. (e.g. make realclean;  make CC={compiler} COPT={params})
+        self.buildoptions = buildoptions # options such as compiler and flags are put here and keywords should match the buildcmd (e.g. {'icc': {'params': {'-O': {'default': 3, 'max': 3, 'min': 0}}}, 'gcc': {'params': {'-O': {'default': 3, 'max': 3, 'min': 0}}}}).
+        self.runcmd = runcmd # Executed for each variant.
 

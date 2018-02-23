@@ -13,16 +13,18 @@ from opentuner.measurement import MeasurementInterface
 from opentuner.search.manipulator import ConfigurationManipulator,\
 BooleanParameter, PowerOfTwoParameter, EnumParameter
 from opentuner import IntegerParameter, PermutationParameter
+from opentuner import Result
 
 from icelib.backend.codegen import CodeGen
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
-unwindBackup
+unwindBackup, getTimingFunc
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
+from icelib.util.cmds import Commands
 
 argparser = argparse.ArgumentParser(add_help=False)
 
@@ -158,8 +160,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             #endfor opt
         #endfor space
 
-        if self.optuni.search.buildoptionsparams and 'params' in self.optuni.search.buildoptionsparams:
-            params_dict = self.optuni.search.buildoptionsparams['params']
+        if self.optuni.search.buildoptions and 'params' in self.optuni.search.buildoptions:
+            params_dict = self.optuni.search.buildoptions['params']
             # Iterate over the params
             for key, val in params_dict.iteritems(): 
                 self.__manipulator.add_parameter(IntegerParameter(key,val['min'],val['max']))
@@ -174,9 +176,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def manipulator(self):
         return self.__manipulator
 
-    def search(self):
-        log.debug("init")
-
     def convertDesiredResult(self, cfg):
         # The otparamdict has the ToolSpec as values in dict.
         # The cfg is the result of the search only for the optimizations parameters that are
@@ -185,6 +184,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         # TODO so far *+ on optimizations are NOT supported, which means all the optimizations are executed.
         # Here we will to differentiate a False from opt param from if the opt was chosen in the cfg to execute or not.
+
+        cfgoptuni = copy.deepcopy(self.optuni)
+
         sortedcfg = {}
         # Put cfg in a dict ordered by space and position
         for key, val in cfg.iteritems():
@@ -219,6 +221,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def search(self, parsedsrcfiles):
         from opentuner.tuningrunmain import TuningRunMain
         self.parsedsrcfiles = parsedsrcfiles
+
+        if self.optuni.search.prebuildcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+            Commands.callCmd(self.optuni.search.prebuildcmd)
+
         oj = TuningRunMain(self, self.otargs)
         oh = oj.main()
         return oj
@@ -234,38 +240,47 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         cfgmap = self.convertDesiredResult(cfg)
 
         log.debug("cfgmap:\n{}".format(cfgmap))
-        return 
 
         undoList = CodeGen.genCode(self.parsedsrcfiles, cfgmap, self.iceargs)
 
         #TODO define this properly with compiler selection and different types of flags
-        if self.optuni.buildcmd and \
+        tmpbuildcmd = self.optuni.search.buildcmd
+
+        if self.optuni.search.buildcmd and \
             self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
-            if self.optuni.search.buildoptionsparams and \
-                'params' in self.optuni.buildoptionsparam:
-                params_dict = self.optuni.buildoptionsparam['params']
-                for key in params_dict:
-                    # Check if the param is also part of the cfg.
-                    if key in cfg:
-                        paramsbuildcmd += " "+key+str(cfg[key])
+
+# TODO  Needs to find the compiler first. Either allow one single compiler, or do one search for each compiler, or 
+# make opentuner select a compiler.
+#            if self.optuni.search.buildoptions and \
+#                'params' in self.optuni.search.buildoptions:
+#
+ #               params_dict = self.optuni.search.buildoptions['params']
+ #               for key in params_dict:
+ #                   # Check if the param is also part of the cfg.
+ #                   if key in cfg:
+ #                       paramsbuildcmd += " "+key+str(cfg[key])
                     #endif
                 #end for
             #endif
 
-            if self.optuni.compiler and self.optuni.buildoptionsparam:
-                tmpbuildcmd = tmpbuildcmd.format(compiler=self.optuni.compiler,params="\""+paramsbuildcmd+"\"")
-            elif self.optuni.compiler:
-                tmpbuildcmd = tmpbuildcmd.format(compiler=self.optuni.compiler)
-            elif self.optuni.search.buildoptionsparams:
-                tmpbuildcmd = tmpbuildcmd.format(params=paramsbuildcmd)
+#            if self.optuni.search.compiler and self.optuni.search.buildoptions:
+#                tmpbuildcmd = tmpbuildcmd.format(compiler=self.optuni.search.compiler,params="\""+paramsbuildcmd+"\"")
+#            elif self.optuni.search.compiler:
+#                tmpbuildcmd = tmpbuildcmd.format(compiler=self.optuni.search.compiler)
+#            elif self.optuni.search.buildoptions:
+#                tmpbuildcmd = tmpbuildcmd.format(params=paramsbuildcmd)
 
             log.debug("buildcmd: {}".format(tmpbuildcmd))
             build_result = self.call_program(tmpbuildcmd)
+            print "stderr ", build_result['stdout']
+            print "stdout ", build_result['stderr']
             assert build_result['returncode'] == 0
         #endif
 
-        if self.optuni.runcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
-            runresult = self.call_program(self.optuni.runcmd)
+        if self.optuni.search.runcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+            runresult = self.call_program(self.optuni.search.runcmd)
+            print "stderr ", runresult['stdout']
+            print "stdout ", runresult['stderr']
             assert runresult['returncode'] == 0
         else:
             log.warn("no run cmd!")
@@ -276,9 +291,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             for ud in undoList:
                 unwindBackup(ud[1], ud[0])
 
-        #TODO add external function parse metric
+        # External function parse metric
+        timingfunc = getTimingFunc(self.iceargs.tfunc)
+        if timingfunc:
+            metric = timingfunc(runresult['stdout'], runresult['stderr'])
+            log.debug("Using external function to get kernel timing: {}".format(timingfunc))
+            log.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
+        else:
+            metric = run_result['time']
 
-        log.info("end")
+        log.info("[OpenTunerTool] Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id, metric, "X", cfg))
+        return Result(time=metric)
 
     @staticmethod
     def getMinMax(node_params):

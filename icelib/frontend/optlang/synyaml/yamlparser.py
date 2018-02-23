@@ -66,7 +66,7 @@ class YamlParser(AbstractOptFrontend):
         if not self.__optmization_map:
             raise RuntimeError("No map on the Yaml")
 
-        #FIXME (02Feb2018) What is this used for? 
+        # The search has a field in optuni. So it is removed from map.
         if 'search' in self.__keywords_map: 
             # put search in a object
             se = Search(**self.__keywords_map['search'])
