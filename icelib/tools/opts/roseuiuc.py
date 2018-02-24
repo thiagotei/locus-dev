@@ -69,10 +69,8 @@ class RoseUiuc(AbstractOptTool):
             return {'factor': [Integer, PowerOfTwo]}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args):
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
             log.debug("start")
-            combind = 2323
-            optid = 1818
             try:
                 praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
                 str(params.get('factor'))
@@ -109,10 +107,8 @@ class RoseUiuc(AbstractOptTool):
             return {'order': [Boolean]}
 
         @staticmethod
-        def apply(srccode, params, regiongoalname, args):
+        def apply(srccode, params, regiongoalname, args, combind, optid):
             log.debug("start")
-            combind = 2323
-            optid = 1818
 
             try:
                 praginfo = self._PRAGMA + " " + params.get('order')

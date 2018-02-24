@@ -87,7 +87,7 @@ class OpenMP(AbstractOptTool):
         def getSearchTypes():
             return {'schedule' : Enum, 'chunk' : Integer}
 
-        def apply(self, srccode, params, regiongoalname, args):
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             paramsstr = ""
@@ -109,7 +109,7 @@ class OpenMP(AbstractOptTool):
         _OMPTYPE = "parallel"
 
         @staticmethod
-        def apply(srccode, params, regiongoalname, args):
+        def apply(srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             newsrccode = self.addPragma(srccode, params, regiongoalname,\

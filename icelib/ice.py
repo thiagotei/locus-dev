@@ -181,19 +181,18 @@ class ICE(object):
 				# Performs the search and return results.
 				self.searchtool.search(parsedsrcfiles)
 			else:
-				self.genCodeNoSearch(parsedsrcfiles)
+				self.genCodeNoSearch(parsedsrcfiles, 1)
 		else:
-			self.genCodeNoSearch(parsedsrcfiles)
+			self.genCodeNoSearch(parsedsrcfiles, 1)
 
-	def genCodeNoSearch(self, parsedsrcfiles):
+	def genCodeNoSearch(self, parsedsrcfiles, combid):
 		# Invoke the tools and apply the optimizations.
 		# Sometimes the optimization space has multiple options, in the case with no search
 		# one optimization sequence needs to be selected.
 		seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
 
 		# Call codegen
-		CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args)
-
+		CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid)
 
 	def listSrcFiles(self):
 		srcfilenames = []

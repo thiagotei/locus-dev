@@ -78,7 +78,7 @@ class Moya(AbstractOptTool):
         def getParams():
             return {'ignore' : str, 'max': int}
 
-        def apply(self, srccode, params, regiongoalname, args):
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
             newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname)
 
@@ -105,7 +105,7 @@ class Moya(AbstractOptTool):
             return {'clauses' : str}
 
 
-        def apply(self, srccode, params, regiongoalname, args):
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname)

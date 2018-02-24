@@ -17,7 +17,7 @@ class CodeGen(object):
         pass
 
     @staticmethod
-    def genCode(parsedsrcfiles, optuni, args):
+    def genCode(parsedsrcfiles, optuni, args, combid):
         """ Go through the files with annotations and apply the curren sequence. """
         undoBackup = []
 
@@ -40,11 +40,13 @@ class CodeGen(object):
                     log.debug("found space {} in {}.".format(space.name,\
                         filename))
 
+                    optid = 0
                     # Apply optimizations to code region
                     for optnode in space.traverse():
                         optobj = optnode.val.classptr()
-                        newsrccode = optobj.apply(newsrccode, optnode.val.params, space.name,\
-                              args)
+                        newsrccode = optobj.apply(newsrccode, optnode.val.params,\
+                                        space.name, args, combid, optid)
+                        optid += 1
                     #endfor
                 #endif coreg
             #endfor srccode
