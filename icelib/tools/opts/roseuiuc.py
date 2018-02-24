@@ -39,10 +39,8 @@ class RoseUiuc(AbstractOptTool):
         log.debug("RoseUiuc init")
 
     class RoseClassBaseFactor(AbstractOptToolOpt):
-        def __init__(self, optname, pragmaname):
+        def __init__(self):
             log.debug("{}".format("RoseClassBaseFactor"))
-            self.optname = optname
-            self.pragmaname = pragmaname
 
         # This class cannot be instantiated. This is not an optimization.
         def __new__(cls, *args, **kwargs):
@@ -70,18 +68,19 @@ class RoseUiuc(AbstractOptTool):
             """1st one is the defaut."""
             return {'factor': [Integer, PowerOfTwo]}
 
-        def apply(self, srccode, params, regiongoalname, args):
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args):
             log.debug("start")
             combind = 2323
             optid = 1818
             try:
-                praginfo = self.pragmaname + " " + str(params.get('loop')) + " " +\
+                praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
                 str(params.get('factor'))
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, self.optname, RoseUiuc.toolPath('loop'+self.optname), args)
+                    combind, optid, cls.__class__.__name__, RoseUiuc.toolPath('loop'+self.optname), args)
             return newsrccode
 
         @staticmethod
@@ -89,7 +88,7 @@ class RoseUiuc(AbstractOptTool):
             return RoseUiuc.__class__.__name__
 
     class Interchange(AbstractOptToolOpt):
-        __PRAGMA = "uiuc_interchange"
+        _PRAGMA = "uiuc_interchange"
 
         def __init__(self):
             log.debug("Interchange")
@@ -112,13 +111,17 @@ class RoseUiuc(AbstractOptTool):
         @staticmethod
         def apply(srccode, params, regiongoalname, args):
             log.debug("start")
+            combind = 2323
+            optid = 1818
 
             try:
-                praginfo = self.__PRAGMA + " " + params.get('order')
+                praginfo = self._PRAGMA + " " + params.get('order')
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
-            newsrccode = RoseUiuc.transform(srccode)
+            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
+                    combind, optid, RoseUiuc.Interchange.__class__.__name__, RoseUiuc.toolPath('loop'+self.optname), args)
+ 
             return newsrccode
 
         @staticmethod
@@ -126,26 +129,25 @@ class RoseUiuc(AbstractOptTool):
             return RoseUiuc.__class__.__name__
 
     class Stripmine(RoseClassBaseFactor):
-        __PRAGMA = "uiuc_stripmine"
+        _PRAGMA = "uiuc_stripmine"
 
         def __init__(self):
             log.debug("{}".format(self.__class__.__name__))
-            super(RoseUiuc.Stripmine, self).__init__(self.__class__.__name__,\
-                    self.__PRAGMA)
+            super(RoseUiuc.Stripmine, self).__init__()
 
     class UnrollAndJam(RoseClassBaseFactor):
-        __PRAGMA = "uiuc_unrollandjam"
+        _PRAGMA = "uiuc_unrollandjam"
 
         def __init__(self):
             log.debug("{}".format(self.__class__.__name__))
-            super(RoseUiuc.UnrollAndJam, self).__init__(self.__class__.__name__, self.__PRAGMA)
+            super(RoseUiuc.UnrollAndJam, self).__init__()
 
     class Unroll(RoseClassBaseFactor):
-        __PRAGMA = "uiuc_unroll"
+        _PRAGMA = "uiuc_unroll"
 
         def __init__(self):
             log.debug("{}".format(self.__class__.__name__))
-            super(RoseUiuc.Unroll, self).__init__(self.__class__.__name__, self.__PRAGMA)
+            super(RoseUiuc.Unroll, self).__init__()
 
     @staticmethod
     def transform(srccode, praginfo, regiongoalname, combind, optid, optname,  binarypath, args):

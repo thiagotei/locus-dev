@@ -98,33 +98,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             for opt in space.traverse():
                 log.debug("opt %s",opt.val.name)
 
-                # Loading the tool module (eg. RoseUiuc, Pips)
-#                try:
-#                    toolname = str(opt.val.name).split('.')[0]
-#                    toolclass = getToolClass('icelib.tools.opts.', toolname)
-#
-#                    # Loading the nested class that represents the optimization.
-#                    optname = str(opt.val.name).split('.')[1]
-#                    optclass = getOptClass(toolclass, optname )
-#                except Exception, e:
-#                    log.error("%s", e)
-#                    sys.exit(1)
-#                else:
-#                    self.toolclassdict[toolname] = toolclass
-#                self.optclassdict[optname] = opt.val.classptr
-
                 # Getting the parameters about the search and the optimization
                 # to give to OpenTuner.
-#CLEAN                paramspec = optclass.getParams() # Types of fixed parameters
                 optclass = opt.val.classptr # get the optimization class
-                print type(optclass)#optclass.__dict__
                 optname = optclass.__class__.__name__
                 searchparamsspec = optclass.getSearchParams() # Types of parameters required by the tool
                 searchparamstype = optclass.getSearchTypes() # Types for the search
                 toolname = optclass.getToolName()
-
-#CLEAN                paramtup = OpenTunerTool.getParamTup(opt.val.params, paramspec)
-#CLEAN                log.debug("not searchabal params {}".format(paramtup))
 
                 # Going through the search params
                 for p, v in opt.val.params.iteritems():
@@ -286,15 +266,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             log.debug("buildcmd: {}".format(tmpbuildcmd))
             build_result = self.call_program(tmpbuildcmd)
-            print "stderr ", build_result['stdout']
-            print "stdout ", build_result['stderr']
+            if build_result['returncode']:
+                log.debug("stdout: {}\nstderr: "
+                        "{}".format(build_result['stdout'],build_result['stderr']))
             assert build_result['returncode'] == 0
         #endif
 
         if self.optuni.search.runcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
             runresult = self.call_program(self.optuni.search.runcmd)
-            print "stderr ", runresult['stdout']
-            print "stdout ", runresult['stderr']
+            if runresult['returncode']:
+                log.debug("stdout: {}\nstderr: "
+                        "{}".format(runresult['stdout'],runresult['stderr']))
             assert runresult['returncode'] == 0
         else:
             log.warn("no run cmd!")

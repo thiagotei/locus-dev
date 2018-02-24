@@ -34,9 +34,22 @@ class Moya(AbstractOptTool):
         return ret
 
 
-    class MoyaBase(object):
+    class MoyaBase(AbstractOptToolOpt):
 
-        def addPragma(self, srccode, params, regiongoalname, MOYATYPE):
+        @staticmethod
+        def getParams():
+            return {}
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def addPragma(cls, srccode, params, regiongoalname):
             newsrccode = copy.deepcopy(srccode)
 
             addpragmabefore = []
@@ -46,7 +59,7 @@ class Moya(AbstractOptTool):
                     addpragmabefore.append(coreg)
 
             for coreg in addpragmabefore:
-                pragma = Moya.genPragma(srccode.filetype, MOYATYPE, params)
+                pragma = Moya.genPragma(srccode.filetype, cls._MOYATYPE, params)
                 newcoreg = CodeRegionAnnot(pragma, False, None, 0, None )
                 newsrccode.addBeforeCodeRegion(newcoreg, coreg)
                 coreg.printannot = False
@@ -58,25 +71,16 @@ class Moya(AbstractOptTool):
             return Moya.__class__.__name__
 
 
-    class Specialize(AbstractOptToolOpt, MoyaBase):
-        __MOYATYPE = "specialize"
+    class Specialize(MoyaBase):
+        _MOYATYPE = "specialize"
 
         @staticmethod
         def getParams():
             return {'ignore' : str, 'max': int}
 
-        @staticmethod
-        def getSearchParams():
-            return {}
-
-        @staticmethod
-        def getSearchTypes():
-            return {}
-
         def apply(self, srccode, params, regiongoalname, args):
             log.debug("start {}".format(params))
-            newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname,\
-                    self.__MOYATYPE)
+            newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname)
 
             return newsrccode
 
@@ -88,27 +92,19 @@ class Moya(AbstractOptTool):
 
             return formclauses
 
-    class Declare(AbstractOptToolOpt, MoyaBase):
-        __MOYATYPE = "declare"
+    class Declare(MoyaBase):
+        _MOYATYPE = "declare"
 
         @staticmethod
         def getParams():
 #            return {'clauses' : ['allocator', 'memsafe', 'noanalyze']}
             return {'clauses' : str}
 
-        @staticmethod
-        def getSearchParams():
-            return {}
-
-        @staticmethod
-        def getSearchTypes():
-            return {}
 
         def apply(self, srccode, params, regiongoalname, args):
             log.debug("start {}".format(params))
 
-            newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname,\
-                    self.__MOYATYPE)
+            newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname)
 
             return newsrccode
 
