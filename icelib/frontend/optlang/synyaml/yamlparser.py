@@ -155,6 +155,9 @@ class YamlParser(AbstractOptFrontend):
                                 #endif
                             #endif
 
+                            log.debug("param: {} searchtype: {}".format(p,\
+                                thetype))
+
                             if thetype == Integer or thetype == PowerOfTwo:
                                 # Parse min..max..step to opt structure
                                 if isinstance(v, str) and v.find("..") > 0:
@@ -177,7 +180,7 @@ class YamlParser(AbstractOptFrontend):
                                     # Then the searchable parameters are not
                                     # used.
                                     opt[currkey][p] = v #thetype(v, v, 1)
-                                elif v is list:
+                                elif type(v) is list:
                                     opt[currkey][p] = thetype(v)
                                 else:
                                     log.error("this - {} - type - {}  - input should be a list or "

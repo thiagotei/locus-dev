@@ -85,7 +85,7 @@ class RoseUiuc(AbstractOptTool):
 
         @staticmethod
         def getToolName():
-            return RoseUiuc.__class__.__name__
+            return "RoseUiuc"
 
     class Interchange(AbstractOptToolOpt):
         _PRAGMA = "uiuc_interchange"
@@ -126,7 +126,11 @@ class RoseUiuc(AbstractOptTool):
 
         @staticmethod
         def getToolName():
-            return RoseUiuc.__class__.__name__
+            return "RoseUiuc"
+
+        @staticmethod
+        def getOptName():
+            return "Interchange"
 
     class Stripmine(RoseClassBaseFactor):
         _PRAGMA = "uiuc_stripmine"
@@ -135,6 +139,10 @@ class RoseUiuc(AbstractOptTool):
             log.debug("{}".format(self.__class__.__name__))
             super(RoseUiuc.Stripmine, self).__init__()
 
+        @staticmethod
+        def getOptName():
+            return "Stripmine"
+
     class UnrollAndJam(RoseClassBaseFactor):
         _PRAGMA = "uiuc_unrollandjam"
 
@@ -142,12 +150,20 @@ class RoseUiuc(AbstractOptTool):
             log.debug("{}".format(self.__class__.__name__))
             super(RoseUiuc.UnrollAndJam, self).__init__()
 
+        @staticmethod
+        def getOptName():
+            return "UnrollAndJam"
+
     class Unroll(RoseClassBaseFactor):
         _PRAGMA = "uiuc_unroll"
 
         def __init__(self):
             log.debug("{}".format(self.__class__.__name__))
             super(RoseUiuc.Unroll, self).__init__()
+
+        @staticmethod
+        def getOptName():
+            return "Unroll"
 
     @staticmethod
     def transform(srccode, praginfo, regiongoalname, combind, optid, optname,  binarypath, args):

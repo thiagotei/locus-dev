@@ -71,9 +71,9 @@ class OpenMP(AbstractOptTool):
 
             return newsrccode
 
-        @staticmethod
-        def getToolName():
-            return OpenMP.__class__.__name__
+        @classmethod
+        def getToolName(cls):
+            return "OpenMP"
 
     class OMPFor(OMPBase):
         _OMPTYPE = "parallel for"
@@ -101,6 +101,10 @@ class OpenMP(AbstractOptTool):
 
             return newsrccode
 
+        @staticmethod
+        def getOptName():
+            return "OMPFor"
+
     class OMPParallel(OMPBase):
         _OMPTYPE = "parallel"
 
@@ -112,3 +116,8 @@ class OpenMP(AbstractOptTool):
                     self.__OMPTYPE)
 
             return newsrccode
+
+        @staticmethod
+        def getOptName():
+            return "OMPParallel"
+

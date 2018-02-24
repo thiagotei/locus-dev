@@ -68,7 +68,7 @@ class Moya(AbstractOptTool):
 
         @staticmethod
         def getToolName():
-            return Moya.__class__.__name__
+            return "Moya" #Moya.__class__.__name__
 
 
     class Specialize(MoyaBase):
@@ -91,6 +91,10 @@ class Moya(AbstractOptTool):
                 formclauses = formclauses + " " + k + "("+c+")"
 
             return formclauses
+
+        @staticmethod
+        def getOptName():
+            return "Specialize"
 
     class Declare(MoyaBase):
         _MOYATYPE = "declare"
@@ -115,4 +119,8 @@ class Moya(AbstractOptTool):
                 formclauses = formclauses + " " + v + " "
 
             return formclauses
+
+        @staticmethod
+        def getOptName():
+            return "Declare"
 

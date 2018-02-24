@@ -28,7 +28,7 @@ from icelib.util.cmds import Commands
 
 argparser = argparse.ArgumentParser(add_help=False)
 
-log = logging.getLogger("OpenTunerTool")
+logice = logging.getLogger("OpenTunerTool")
 
 class ToolSpec():
     """ It is an class to define information that is attached to the optimizations space.\
@@ -62,7 +62,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         AbstractSearchTool.__init__(self, "OpenTuner")
 
-        log.debug("OpetunerTool init")
+        logice.debug("OpenTunerTool init")
 
         argparser_opentu = opentuner.default_argparser()
         self.otargs = argparser_opentu.parse_args(\
@@ -86,7 +86,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.otparamdict = {}
 
     def convertOptUni(self, optuni):
-        log.debug("start")
+        logice.debug("start")
         self.optuni = optuni
         self.__manipulator = ConfigurationManipulator()
 
@@ -96,19 +96,19 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         for space in self.optuni:
             ind_opt = 0
             for opt in space.traverse():
-                log.debug("opt %s",opt.val.name)
+                logice.debug("opt %s",opt.val.name)
 
                 # Getting the parameters about the search and the optimization
                 # to give to OpenTuner.
                 optclass = opt.val.classptr # get the optimization class
-                optname = optclass.__class__.__name__
+                optname = optclass.getOptName()
                 searchparamsspec = optclass.getSearchParams() # Types of parameters required by the tool
                 searchparamstype = optclass.getSearchTypes() # Types for the search
                 toolname = optclass.getToolName()
 
                 # Going through the search params
                 for p, v in opt.val.params.iteritems():
-                    log.debug("sp {} = {} type {}".format(p,v,type(v)))
+                    logice.debug("sp {} = {} type {}".format(p,v,type(v)))
                     # Check if there is any search params
                     #TODO check if the attribute is a star, which means that the instruction 
                     # So far star is not used with opentuner
@@ -139,11 +139,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                             # which means they dont need to be searchable.
                             # add them to the paramtup so they will be using
                             # when optimizing tool is called.
-                            log.warn("searchable param - {} = {} - do not require "
+                            logice.warn("searchable param - {} = {} - do not require "
                                     "search. ".format(p,v))
                         else:
-                            log.error("Could not find the correct type for the "
-                                "param in opt {} in "
+                            logice.error("Could not find the correct type for the "
+                                "param - {} - in opt {} in "
                                 "{}!".format(opt.val.name, space.name))
                         #endif
                     #endif searchparamsspec
@@ -164,7 +164,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         if not self.__manipulator.params:
             return False
         else:
-            log.info("Search space size: {}".format(self.__manipulator.search_space_size()))
+            logice.info("Search space size: {}".format(self.__manipulator.search_space_size()))
             return True
 
     def manipulator(self):
@@ -179,6 +179,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # TODO so far *+ on optimizations are NOT supported, which means all the optimizations are executed.
         # Here we will to differentiate a False from opt param from if the opt was chosen in the cfg to execute or not.
 
+        # Did not work! Opentuner messes up with logger, so I put it back in place.
+#        if self.iceargs.debug and not logice.isEnabledFor(logging.DEBUG):
+#            logging.root.setLevel(logging.DEBUG)
+#            print "set level *** DEBUG"
+
         cfgoptuni = copy.deepcopy(self.optuni)
 
         sortedcfg = {}
@@ -187,26 +192,32 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             obj = self.otparamdict[key]
             if obj.optspacename not in sortedcfg:
                 sortedcfg[obj.optspacename] = {}
-            sortedcfg[obj.optspacename][obj.ind] = (obj,val)
+            if obj.ind not in sortedcfg[obj.optspacename]:
+                sortedcfg[obj.optspacename][obj.ind] = {}
+            sortedcfg[obj.optspacename][obj.ind][obj.paramname] = (obj,val)
 
-        log.debug("sortedcfg: {}".format(sortedcfg))
+        logice.debug("sortedcfg: {}".format(sortedcfg))
 
         for space in cfgoptuni:
             ind_opt = 0
             for opt in space.traverse():
-                log.debug("opt %s",opt.val.name)
+                logice.debug("opt %s",opt.val.name)
 
                 # Check if it has been in the search.
                 if space.name in sortedcfg and ind_opt in sortedcfg[space.name]:
-                    log.debug("updating a parameter")
-                    obj = sortedcfg[space.name][ind_opt][0]
-                    val = sortedcfg[space.name][ind_opt][1]
 
-                    if obj.paramname in opt.val.params:
-                        opt.val.params[obj.paramname] = val
-                    else:
-                        log.error("Could not find the parameter: {} opt: {} tool: {} space: {}".format(obj.paramname, opt.val.name, "X", space.name))
-                        sys.exit(1)
+                    # Go through all parameters for the same optimization that
+                    # were searched.
+                    for p in sortedcfg[space.name][ind_opt]:
+                        logice.debug("updating a parameter - {} - ".format(p))
+                        obj = sortedcfg[space.name][ind_opt][p][0]
+                        val = sortedcfg[space.name][ind_opt][p][1]
+
+                        if obj.paramname in opt.val.params:
+                            opt.val.params[obj.paramname] = val
+                        else:
+                            logice.error("Could not find the parameter: {} opt: {} tool: {} space: {}".format(obj.paramname, opt.val.name, "X", space.name))
+                            sys.exit(1)
 
                 ind_opt += 1
 
@@ -224,16 +235,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         return oj
 
     def compile_and_run(self, desired_result, input, limit):
-        log.info("start")
+        logice.info("start")
 
         cfg = desired_result.configuration.data
         cfg_id = desired_result.configuration_id
 
         #print "input ", input
-        log.debug("cfg_id: {}\n{}".format(cfg_id, cfg))
+        logice.debug("cfg_id: {}\n{}".format(cfg_id, cfg))
         cfgoptuni = self.convertDesiredResult(cfg)
 
-        log.debug("cfgoptuni:\n{}".format(cfgoptuni))
+        logice.debug("cfgoptuni:\n{}".format(cfgoptuni))
 
         undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni, self.iceargs)
 
@@ -264,10 +275,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 #            elif self.optuni.search.buildoptions:
 #                tmpbuildcmd = tmpbuildcmd.format(params=paramsbuildcmd)
 
-            log.debug("buildcmd: {}".format(tmpbuildcmd))
+            logice.debug("buildcmd: {}".format(tmpbuildcmd))
             build_result = self.call_program(tmpbuildcmd)
             if build_result['returncode']:
-                log.debug("stdout: {}\nstderr: "
+                logice.debug("stdout: {}\nstderr: "
                         "{}".format(build_result['stdout'],build_result['stderr']))
             assert build_result['returncode'] == 0
         #endif
@@ -275,15 +286,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         if self.optuni.search.runcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
             runresult = self.call_program(self.optuni.search.runcmd)
             if runresult['returncode']:
-                log.debug("stdout: {}\nstderr: "
+                logice.debug("stdout: {}\nstderr: "
                         "{}".format(runresult['stdout'],runresult['stderr']))
             assert runresult['returncode'] == 0
         else:
-            log.warn("no run cmd!")
+            logice.warn("no run cmd!")
 
         # Undo the if changes are in place for next tests.
         if self.iceargs.output == ICE_OUTPUT_MODE_INPLACE:
-            log.debug("undolist after each run: {}".format(undoList))
+            logice.debug("undolist after each run: {}".format(undoList))
             for ud in undoList:
                 unwindBackup(ud[1], ud[0])
 
@@ -291,12 +302,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         timingfunc = getTimingFunc(self.iceargs.tfunc)
         if timingfunc:
             metric = timingfunc(runresult['stdout'], runresult['stderr'])
-            log.debug("Using external function to get kernel timing: {}".format(timingfunc))
-            log.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
+            logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
+            logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
         else:
             metric = run_result['time']
 
-        log.info("[OpenTunerTool] Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id, metric, "X", cfg))
+        logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id, metric, "X", cfg))
         return Result(time=metric)
 
     @staticmethod
@@ -305,10 +316,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             _min = node_params['min']
             _max = node_params['max']
         except KeyError, e:
-            log.error("The frontend should have put {} as optimization parameter.".format(e))
+            logice.error("The frontend should have put {} as optimization parameter.".format(e))
             sys.exit(1)
         except Exception, e:
-            log.exception()
+            logice.exception()
             sys.exit(1)
         #endtry
         return (_min, _max)
@@ -323,10 +334,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 if p in node_params:
                     paramtup = paramtup + (node_params[p],)
         except KeyError, e:
-            log.error("The {} should be one of the parameter on the optimization.".format(e))
+            logice.error("The {} should be one of the parameter on the optimization.".format(e))
             sys.exit(1)
         except Exception, e:
-            log.exception()
+            logice.exception()
             sys.exit(1)
         #endtry
         return paramtup
