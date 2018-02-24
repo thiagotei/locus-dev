@@ -38,8 +38,7 @@ class YamlParser(AbstractOptFrontend):
 
     def __init__(self, optmization_file_name):
         #debug(" Init - {}".format(optmization_file_name), name="TuningParser", level=1)
-        
-        
+
         self.__keywords_map = {}
         self.__optmization_map  = None
 
@@ -163,13 +162,26 @@ class YamlParser(AbstractOptFrontend):
                                     (_min, _max, _step) = YamlParser.parseIntRangeMinMax(v)
                                     opt[currkey][p] = thetype(_min, _max, _step)
                                 elif isinstance(v, int):
-                                    #updict = {'min' : v, 'max': v, 'step': 1}
-                                    opt[currkey][p] = thetype(v, v, 1)
+                                    # Assuming here that the parameter does not
+                                    # need search since it is a single value.
+                                    # Then the searchable parameters are not
+                                    # used.
+                                    opt[currkey][p] = v #thetype(v, v, 1)
                                 #endif
                             elif thetype == Boolean:
                                 opt[currkey][p] = thetype(v)
                             elif thetype == Enum:
-                                opt[currkey][p] = thetype(v)
+                                if isinstance(v, str):
+                                    # Assuming here that the parameter does not
+                                    # need search since it is a single value.
+                                    # Then the searchable parameters are not
+                                    # used.
+                                    opt[currkey][p] = v #thetype(v, v, 1)
+                                elif v is list:
+                                    opt[currkey][p] = thetype(v)
+                                else:
+                                    log.error("this - {} - type - {}  - input should be a list or "
+                                            "string.".format(v, type(v)))
                             #endif
 
                         #endif
@@ -207,7 +219,7 @@ class YamlParser(AbstractOptFrontend):
         log.debug("{}".format(ret))
 
         return ret 
-        
+
 
     def parseWithCond(self):
         """ Parse the optimization file and create the optspace data """

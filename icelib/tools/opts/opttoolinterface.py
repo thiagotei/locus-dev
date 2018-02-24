@@ -41,3 +41,7 @@ class AbstractOptToolOpt(object):
     @abstractmethod
     def getSearchParams(self):
         pass
+
+    @abstractmethod
+    def getToolName():
+        pass

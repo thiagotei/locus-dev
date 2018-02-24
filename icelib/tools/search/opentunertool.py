@@ -48,7 +48,8 @@ class ToolSpec():
 
     #This is used by the Opentuner to hash the parameter objects and store in database. they gotta be unique.
     def __repr__(self):
-        return "{}_{}_{}_{}_{}_{}".format(self.optspacename, self.toolclass, self.optclass, self.ind, self.extra, self.type)
+        return "{}_{}_{}_{}_{}_{}_{}".format(self.optspacename, self.toolclass,\
+                self.optclass, self.ind, self.paramname, self.extra, self.type)
         #return str((str(self.optspacename), str(self.toolclass), str(self.optclass), self.ind, self.extra, self.type))
 
 class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
@@ -76,8 +77,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # In the same way the toolclass and optclass cannot be passed to
         # the ToolSpec. So I created a dict to not have to find them again
         # through getToolClass and getOptClass.
-        self.toolclassdict = {}
-        self.optclassdict = {}
+#REMOVE        self.toolclassdict = {}
+#Remove        self.optclassdict = {}
 
         # OpenTuner was returning weird error messages when passing the 
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
@@ -98,27 +99,32 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 log.debug("opt %s",opt.val.name)
 
                 # Loading the tool module (eg. RoseUiuc, Pips)
-                try:
-                    toolname = str(opt.val.name).split('.')[0]
-                    toolclass = getToolClass('icelib.tools.opts.', toolname)
-
-                    # Loading the nested class that represents the optimization.
-                    optname = str(opt.val.name).split('.')[1]
-                    optclass = getOptClass(toolclass, optname )
-                except Exception, e:
-                    log.error("%s", e)
-                    sys.exit(1)
-                finally:
-                    self.toolclassdict[toolname] = toolclass
-                    self.optclassdict[optname] = optclass
+#                try:
+#                    toolname = str(opt.val.name).split('.')[0]
+#                    toolclass = getToolClass('icelib.tools.opts.', toolname)
+#
+#                    # Loading the nested class that represents the optimization.
+#                    optname = str(opt.val.name).split('.')[1]
+#                    optclass = getOptClass(toolclass, optname )
+#                except Exception, e:
+#                    log.error("%s", e)
+#                    sys.exit(1)
+#                else:
+#                    self.toolclassdict[toolname] = toolclass
+#                self.optclassdict[optname] = opt.val.classptr
 
                 # Getting the parameters about the search and the optimization
                 # to give to OpenTuner.
-                paramspec = optclass.getParams() # Types of fixed parameters
+#CLEAN                paramspec = optclass.getParams() # Types of fixed parameters
+                optclass = opt.val.classptr # get the optimization class
+                print type(optclass)#optclass.__dict__
+                optname = optclass.__class__.__name__
                 searchparamsspec = optclass.getSearchParams() # Types of parameters required by the tool
                 searchparamstype = optclass.getSearchTypes() # Types for the search
+                toolname = optclass.getToolName()
 
-                paramtup = OpenTunerTool.getParamTup(opt.val.params, paramspec)
+#CLEAN                paramtup = OpenTunerTool.getParamTup(opt.val.params, paramspec)
+#CLEAN                log.debug("not searchabal params {}".format(paramtup))
 
                 # Going through the search params
                 for p, v in opt.val.params.iteritems():
@@ -130,7 +136,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 #                        self.__manipulator
 #                    else:
                     if p in searchparamsspec:
-                        obj = ToolSpec(space.name, toolname, optname, ind_opt, p, paramtup, ToolSpec.OPTTOOL)
+                        obj = ToolSpec(space.name, toolname, optname, ind_opt,\
+                                p, None, ToolSpec.OPTTOOL)
                         objrepr = repr(obj)
                         self.otparamdict[objrepr] = obj
 
@@ -147,6 +154,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                         elif type(v) == Enum:
                             self.__manipulator.add_parameter(EnumParameter(objrepr, v.options))
 
+                        elif type(v) == str or type(v) == int:
+                            # Here the searchable parameter have only option,
+                            # which means they dont need to be searchable.
+                            # add them to the paramtup so they will be using
+                            # when optimizing tool is called.
+                            log.warn("searchable param - {} = {} - do not require "
+                                    "search. ".format(p,v))
                         else:
                             log.error("Could not find the correct type for the "
                                 "param in opt {} in "
@@ -237,11 +251,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         #print "input ", input
         log.debug("cfg_id: {}\n{}".format(cfg_id, cfg))
-        cfgmap = self.convertDesiredResult(cfg)
+        cfgoptuni = self.convertDesiredResult(cfg)
 
-        log.debug("cfgmap:\n{}".format(cfgmap))
+        log.debug("cfgoptuni:\n{}".format(cfgoptuni))
 
-        undoList = CodeGen.genCode(self.parsedsrcfiles, cfgmap, self.iceargs)
+        undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni, self.iceargs)
 
         #TODO define this properly with compiler selection and different types of flags
         tmpbuildcmd = self.optuni.search.buildcmd

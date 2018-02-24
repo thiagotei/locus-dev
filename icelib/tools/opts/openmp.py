@@ -25,9 +25,9 @@ class OpenMP(AbstractOptTool):
         """ omptype: for, parallel """
         """ clauses: given by user that omptypes can accept."""
 
-        formclauses = ""
-        for c in clauses.values():
-            formclauses = formclauses + " " + c
+        formclauses = clauses
+#        for c in clauses.values():
+#            formclauses = formclauses + " " + str(c)
 
         if filetype == ICE_CODEFILE_C or inputtype == ICE_CODEFILE_CXX:
             ret = "#pragma omp " + omptype + " " + formclauses + "\n"
@@ -39,9 +39,22 @@ class OpenMP(AbstractOptTool):
 
         return ret
 
-    class OMPBase(object):
+    class OMPBase(AbstractOptToolOpt):
 
-        def addPragma(self, srccode, params, regiongoalname, OMPTYPE):
+        @staticmethod
+        def getParams():
+            return {'clauses' : str}
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def addPragma(cls, srccode, params, regiongoalname):
             newsrccode = copy.deepcopy(srccode)
 
             addpragmabefore = []
@@ -51,19 +64,19 @@ class OpenMP(AbstractOptTool):
                     addpragmabefore.append(coreg)
 
             for coreg in addpragmabefore:
-                pragma = OpenMP.genPragma(srccode.filetype, OMPTYPE, params)
+                pragma = OpenMP.genPragma(srccode.filetype, cls._OMPTYPE, params)
                 newcoreg = CodeRegionAnnot(pragma, False, None, 0, None )
                 newsrccode.addBeforeCodeRegion(newcoreg, coreg)
                 coreg.printannot = False # Do not print the ICE annotation
 
             return newsrccode
 
-    class OMPFor(AbstractOptToolOpt, OMPBase):
-        __OMPTYPE = "for"
-
         @staticmethod
-        def getParams():
-            return {'clauses' : str}
+        def getToolName():
+            return OpenMP.__class__.__name__
+
+    class OMPFor(OMPBase):
+        _OMPTYPE = "parallel for"
 
         @staticmethod
         def getSearchParams():
@@ -77,27 +90,20 @@ class OpenMP(AbstractOptTool):
         def apply(self, srccode, params, regiongoalname, args):
             log.debug("start {}".format(params))
 
-            newsrccode = self.addPragma(srccode, params, regiongoalname,\
-                    self.__OMPTYPE)
+            paramsstr = ""
+            if 'schedule' in params and 'chunk' in params:
+                paramsstr = "schedule("+params['schedule']+\
+                        ","+str(params['chunk'])+")"
+            elif 'schedule' in params:
+                paramsstr = "schedule("+params['schedule']+")"
+
+            newsrccode = self.addPragma(srccode, paramsstr, regiongoalname)
 
             return newsrccode
 
-    class OMPParallel(AbstractOptToolOpt):
-        __OMPTYPE = "parallel"
+    class OMPParallel(OMPBase):
+        _OMPTYPE = "parallel"
 
-        @staticmethod
-        def getParams():
-            return {'clauses' : str}
-
-        @staticmethod
-        def getSearchParams():
-            return {}
-
-        @staticmethod
-        def getSearchTypes():
-            return {}
-
-        #TODO add open and end brackets
         @staticmethod
         def apply(srccode, params, regiongoalname, args):
             log.debug("start {}".format(params))

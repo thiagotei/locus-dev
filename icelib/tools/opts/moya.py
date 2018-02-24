@@ -53,6 +53,11 @@ class Moya(AbstractOptTool):
 
             return newsrccode
 
+        @staticmethod
+        def getToolName():
+            return Moya.__class__.__name__
+
+
     class Specialize(AbstractOptToolOpt, MoyaBase):
         __MOYATYPE = "specialize"
 

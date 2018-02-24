@@ -84,6 +84,10 @@ class RoseUiuc(AbstractOptTool):
                     combind, optid, self.optname, RoseUiuc.toolPath('loop'+self.optname), args)
             return newsrccode
 
+        @staticmethod
+        def getToolName():
+            return RoseUiuc.__class__.__name__
+
     class Interchange(AbstractOptToolOpt):
         __PRAGMA = "uiuc_interchange"
 
@@ -116,6 +120,10 @@ class RoseUiuc(AbstractOptTool):
 
             newsrccode = RoseUiuc.transform(srccode)
             return newsrccode
+
+        @staticmethod
+        def getToolName():
+            return RoseUiuc.__class__.__name__
 
     class Stripmine(RoseClassBaseFactor):
         __PRAGMA = "uiuc_stripmine"
