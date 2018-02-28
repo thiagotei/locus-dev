@@ -67,7 +67,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         argparser_opentu = opentuner.default_argparser()
         self.otargs = argparser_opentu.parse_args(\
                 ['--no-dups','--test-limit',str(self.iceargs.ntests),'--parallelism','1',\
-                '--results-log-details','./log-details-'+self.iceargs.suffixinfo])
+                '--results-log-details','./opentuner-log-details-'+self.iceargs.suffixinfo])
 
         MeasurementInterface.__init__(self, self.otargs)
 

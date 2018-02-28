@@ -112,8 +112,7 @@ class OpenMP(AbstractOptTool):
         def apply(srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
-            newsrccode = self.addPragma(srccode, params, regiongoalname,\
-                    self.__OMPTYPE)
+            newsrccode = self.addPragma(srccode, params, regiongoalname)
 
             return newsrccode
 
