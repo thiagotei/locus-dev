@@ -258,10 +258,10 @@ class RoseUiuc(AbstractOptTool):
         if srccode.filetype == ICE_CODEFILE_C or \
                 srccode.typefile == ICE_CODEFILE_CXX:
             annotbefore = "#pragma " + val + "\n"
-            annotafter = "// endlooptransformation"
+            annotafter = "// endlooptransformation\n"
         elif srccode.filetype == ICE_CODEFILE_F:
             annotbefore = "!$ " + val + "\n"
-            annotafter = "! endlooptransformation"
+            annotafter = "! endlooptransformation\n"
         else:
             log.error("Typefile unrecognized.")
             sys.exit(1)
@@ -313,7 +313,7 @@ class RoseUiucParser(object):
     __annot_transf_end_c = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'
 
     __annot_transf_begin_f = r'\$[ \t]+'+__annot_transf+'[ \t\w,.]*'
-    __annot_transf_end_f = r''+__annot_transf_end+'[ \t]*'
+    __annot_transf_end_f = r'\$[ \t]+'+__annot_transf_end+'[ \t]*'
 
     __annot_begin_f = r''+__annot_base_f+'('\
     +__annot_transf_begin_f+'|'\
