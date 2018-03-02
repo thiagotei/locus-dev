@@ -10,7 +10,8 @@ from pyps import *
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
-from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot
+from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
+from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot, Annot
 from icelib.util.misc import readBuffer
 from icelib.backend.srccode.writefiles import Writer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
@@ -24,8 +25,10 @@ class Pips(AbstractOptTool):
     _tmp_file_extension_c = "c"
     _tmp_file_extension_cxx = "cpp"
     _initial_file_mark = "beginning of the file is here!"
-    _initial_loop_mark = "beginlooptransformation"
-    _final_loop_mark = ""
+    #_initial_loop_mark = "beginlooptransformation2032:"
+    _initial_loop_mark = "beginloopopt"
+    _final_loop_mark = "endloopopt"
+    _annotpreamble = ""
 
     def __init__(self):
         pass
@@ -79,6 +82,7 @@ class Pips(AbstractOptTool):
             ws = workspace(tmpfilenameext, name=tmpfilename,deleteOnClose=False)
 
             ws.props.ABORT_ON_USER_ERROR = True
+            ws.props.LABEL_EXCEPTION = Pips._initial_loop_mark
 
             if 'matrix' not in params:
                 log.error("Expecting param matrix!")
@@ -87,18 +91,43 @@ class Pips(AbstractOptTool):
             #TODO We need to implement different labels for Pips if the same
             #code regions appears more than once in the same file
 
-            #FIXME  Change this to all functions
-            fct = ws.fun.main
-            loop = fct.loops(regiongoalname)
-            if loop:
-                loop.loop_tiling(matrix=params['matrix'])
-            else:
-                log.error("Could not find label - {} - in Pipsi "
-                        "input.".format(regiongoalname))
-                sys.exit(1)
+            #TODO add include with functions from /home/thiago/Documents/pips/MYPIPS/prod/pips
+            for fct in ws.all_functions:
+                log.debug("Function {}".format(fct))
+                loop = Pips.findLoopWithLabel(fct.loops(),\
+                        Pips._initial_loop_mark)
+                if loop:
+                    loop.loop_tiling(matrix=params['matrix'])
+                else:
+                    log.warn("Function {} no loop with "
+                            "label {}.".format(fct.name, Pips._initial_loop_mark))
+                #fct.display()
+#                for loop in fct.loops():
+#                    log.debug("Loop {}".format(loop.label))
+#                    for loop1 in loop.loops():
+                    #fct.display()
+#                        log.debug("-- Loop {}".format(loop1.label))
+#                loop1 = fct.loops(Pips._initial_loop_mark)
+#                if loop1 and loop1.label == Pips._initial_loop_mark:
+#                loop1.loop_tiling(matrix=params['matrix'])
+#                else:
+#                    log.warn("Function {} does not loop with "
+#                            "label.".format(fct.name))
 
-            fct.clean_labels()
-            fct.unsplit() # Reunite the optmized file as a single one 
+#            loop = fct.loops(Pips._initial_loop_mark)
+            #loop = fct.loops(regiongoalname)
+#            if loop:
+#                loop.loop_tiling(matrix=params['matrix'])
+#            else:
+#                log.error("Could not find label - {} - in Pipsi "
+#                        "input.".format(regiongoalname))
+#                sys.exit(1)
+            # Remove all the labels in the code that are not on LABEL_EXCEPTION
+            # pattern
+            for fct in ws.all_functions:
+                fct.clean_labels()
+
+            ws.all.unsplit() # Reunite the optmized file and all functions as a single file.
 #            fct.display()
 
             tranfsrccode = ReadSrcFile.parseSrcFile(\
@@ -124,6 +153,25 @@ class Pips(AbstractOptTool):
             return finaltransfcode
 
     @staticmethod
+    def findLoopWithLabel(loops, label):
+        """This function is to be used with loops type from the tools Pips.
+        It recursively look for a label on the loop nests. It assumes each label
+        is unique in each function."""
+
+        for l1 in loops:
+#            log.debug("Loop {}".format(l1.label))
+            if l1.label == label:
+#                log.debug("Found!!! {}".format(l1.label))
+                return l1
+            else:
+#                log.debug("Down one level. ".format())
+                ret = Pips.findLoopWithLabel(l1.loops(), label)
+#                log.debug("Up one level. Ret {}".format(None if ret == None else ret.label))
+                if ret:
+                    return ret
+        return None
+
+    @staticmethod
     def printCodeWithAnnot(newsrccode, args, tmpfilename):
         Writer.writetmpsrccode(newsrccode, tmpfilename)
 
@@ -133,12 +181,16 @@ class Pips(AbstractOptTool):
 
         if srccode.filetype == ICE_CODEFILE_C or \
                 srccode.typefile == ICE_CODEFILE_CXX:
-            annotbefore = "// " + Pips._initial_loop_mark + "\n" + regiongoalname + ":\n"
-            annotafter = "// "+ Pips._final_loop_mark + "\n"
-            initialMark = "// "+ Pips._initial_file_mark + "\n"
+            #annotbefore = Pips._annotpreamble + Pips._initial_loop_mark + ";\n" +\
+            #            regiongoalname + ":\n"
+
+            annotbefore = Pips._annotpreamble + Pips._initial_loop_mark + ":\n"
+            annotafter = Pips._annotpreamble + Pips._final_loop_mark + ";\n"
+            initialMark = "// " + Pips._initial_file_mark + "\n"
         elif srccode.filetype == ICE_CODEFILE_F:
+            # FIXME it has not been tested with fortran so far
             annotbefore = regiongoalname + ""
-            annotbefore = "! " + Pips._initial_loop_mark + "\n"+ regiongoalname + ":\n"
+            annotbefore = "! " + Pips._initial_loop_mark + "\n\n"+ regiongoalname + ":\n"
             annotafter = "! " + Pips._final_loop_mark + "\n"
             initialMark = "! "+ Pips._initial_file_mark + "\n"
         else:
@@ -228,11 +280,11 @@ class PipsParser(object):
 
         for coreg in srccode:
             codebuf = coreg.buffer
-            if newsrccode.filetype == ICE_CODEFILE_C or \
-                newsrccode.filetype == ICE_CODEFILE_CXX:
-                matchobj = RoseUiucParser.__annot_initfile_c_re.search(codebuf)
-            elif newsrccode.filetype == ICE_CODEFILE_F:
-                matchobj = RoseUiucParser.__annot_initfile_f_re.search(codebuf)
+            if srccode.filetype == ICE_CODEFILE_C or \
+                srccode.filetype == ICE_CODEFILE_CXX:
+                matchobj = PipsParser.__annot_initfile_c_re.search(codebuf)
+            elif srccode.filetype == ICE_CODEFILE_F:
+                matchobj = PipsParser.__annot_initfile_f_re.search(codebuf)
 
             if matchobj:
                 coreg.buffer = codebuf[matchobj.end():]
@@ -259,9 +311,9 @@ class PipsParser(object):
             while True:
                 if newsrccode.filetype == ICE_CODEFILE_C or \
                     newsrccode.filetype == ICE_CODEFILE_CXX:
-                    matchobj = RoseUiucParser.__annot_begin_c_re.search(codebuf)
+                    matchobj = PipsParser.__annot_begin_c_re.search(codebuf)
                 elif newsrccode.filetype == ICE_CODEFILE_F:
-                    matchobj = RoseUiucParser.__annot_begin_f_re.search(codebuf)
+                    matchobj = PipsParser.__annot_begin_f_re.search(codebuf)
 
                 if not matchobj:
                     log.debug("Couldnt find anything!")
@@ -277,11 +329,11 @@ class PipsParser(object):
                 log.debug("Ann found {} line num {}".format(ann, annlineno))
 
                 #parse the annotation  
-                if(RoseUiucParser.__annot_transf_re.search(ann)):
+                if(PipsParser.__annot_transf_re.search(ann)):
                     log.debug("Found uiuc transf open annotation!")
                     annfound = FOUND_TRANSF_BLOCK
 
-                elif(RoseUiucParser.__annot_transf_end_re.search(ann)):
+                elif(PipsParser.__annot_transf_end_re.search(ann)):
                     log.debug("Found uiuc transf close annotation!")
                     annfound = FOUND_TRANSF_ENDBLOCK
                     if lastannfound != FOUND_TRANSF_BLOCK:
