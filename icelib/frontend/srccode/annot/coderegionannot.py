@@ -94,6 +94,9 @@ class Annot(object):
 
 	def check(self, other):
 		res = True
+		if other is None:
+			log.error("the other is None.")
+			return False
 		if self.ident <> other.ident:
 			log.warn("annot id different! {} vs "
 					"{}".format(self.ident,other.ident))
