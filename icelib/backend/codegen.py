@@ -6,6 +6,8 @@
 
 import logging, sys
 
+from icelib.util.misc import unwindBackup
+
 from icelib.backend.srccode.writefiles import Writer
 
 log = logging.getLogger("CodeGen")
@@ -27,29 +29,65 @@ class CodeGen(object):
         for filename, srccode in parsedsrcfiles.iteritems():
             # Go through each code region in that file.
             newsrccode = srccode
+
+            #FIXED We should get annotation in file and loop over
+            #that. Not loop over codereg. if there are the same annotation with
+            #in different code regions this will apply all the tranformations n
+            #times on the same file.
+            allannots = []
             for coreg in srccode:
                 # Checks agains if that is annotated.
                 if coreg.annotated:
                     try:
                         space = optuni.getOptSpace(coreg.annotinfo.ident)
+                        allannots.append((coreg.annotinfo.ident, space))
                     except KeyError, e:
-                        log.debug("space {} has not been found on the"
-                        " optimization universe.".format(coreg.annotinfo.ident))
+                        log.debug("space {}. {}".format(coreg.annotinfo.ident, e))
                         continue
+                    except Exception, e:
+                        log.debug("looking for space {}. "
+                                "{}".format(coreg.annotinfo.ident,e))
+                        raise
 
                     log.debug("found space {} in {}.".format(space.name,\
                         filename))
+                #endif coreg.annotated
+            #endif srccode
 
-                    optid = 0
-                    # Apply optimizations to code region
-                    for optnode in space.traverse():
-                        optobj = optnode.val.classptr()
+            # Apply optimizations in all annotations
+            # Different code regions with the same name will be optimized at the
+            # same time.
+            for annot in allannots:
+                annotname = annot[0]
+                space = annot[1]
+                optid = 0
+
+                log.debug("optimizing space {} in {}.".format(space.name,\
+                        filename))
+
+                # Apply optimizations to code region
+                for optnode in space.traverse():
+                    optobj = optnode.val.classptr()
+                    try:
                         newsrccode = optobj.apply(newsrccode, optnode.val.params,\
-                                        space.name, args, combid, optid)
+                                    space.name, args, combid, optid)
+                    except Exception, e:
+                        # If one optimization fail undo all files and
+                        # return. So it is possible to go to the next
+                        # sequence. 
+                        log.warn("Failed opt - {} - on file - {} - at "
+                                "annotation - {}.".format(optnode.val.name,\
+                                    filename, annotname))
+
+                        for ud in undoBackup:
+                            unwindBackup(ud[1], ud[0])
+
+                        raise
+                    finally:
                         optid += 1
-                    #endfor
-                #endif coreg
-            #endfor srccode
+
+                #endfor space.traverse
+            #endif allannots
 
             if newsrccode is None:
                 log.warn("Error optimizing file {}.".format(filename))

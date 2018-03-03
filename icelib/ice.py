@@ -192,7 +192,10 @@ class ICE(object):
 		seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
 
 		# Call codegen
-		CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid)
+		try:
+			CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid)
+		except Exception, e:
+			log.error("CodeGen failed. {}".format(e))
 
 	def listSrcFiles(self):
 		srcfilenames = []

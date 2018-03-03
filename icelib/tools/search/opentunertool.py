@@ -246,8 +246,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         logice.debug("cfgoptuni:\n{}".format(cfgoptuni))
 
-        undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
+        try:
+            undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
                 self.iceargs, cfg_id)
+        except Exception, e:
+            # Code generation failed, go to next!
+            # FIXME What to return to OpenTuner when experiment fail?
+            return None
 
         #TODO define this properly with compiler selection and different types of flags
         tmpbuildcmd = self.optuni.search.buildcmd

@@ -40,7 +40,19 @@ class SourceCode(object):
 		self.addCodeRegion(newcr, index+1)
 
 	def getCodeRegionIndex(self,cr):
-		return self.__code_seq.index(cr)
+		ret = [i for i,x in enumerate(self.__code_seq) if cr == x]
+		length = len(ret)
+		if length > 1:
+			log.warn("found multiple - {} - coderegions equal.".format(len(ret)))
+			raise LookupError
+		elif length < 1:
+			raise IndexError
+		return ret[0]
+#		tmp = self.__code_seq.index(cr)
+#		while tmp:
+#			ret.append(tmp)
+#			tmp = 
+#		return self.__code_seq.index(cr)
 
 	def makeMetadataCoherent(self, other):
 		if self.srcfilename <> other.srcfilename:

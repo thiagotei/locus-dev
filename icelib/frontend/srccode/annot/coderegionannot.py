@@ -12,9 +12,12 @@ log = logging.getLogger("CodeRegionAnnot")
 
 class CodeRegionAnnot(object):
 	''' This represents source code that can have annotations to express places for optimizations.'''
+	__id = 0
 
 	def __init__(self, buf=None, annted=False, lstart=None, lend=None,\
 			annotinfo=None):
+		self.id = CodeRegionAnnot.__id
+		CodeRegionAnnot.__id += 1
 		self.buffer = buf
 		self.linestart = lstart
 		self.lineend = lend
