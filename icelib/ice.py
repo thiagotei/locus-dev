@@ -2,7 +2,7 @@
 @author: Thiago Teixeira
 '''
 
-import argparse, logging, os
+import argparse, logging, os, traceback, sys
 from os.path import isfile, join
 
 from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
@@ -195,6 +195,8 @@ class ICE(object):
 		try:
 			CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid)
 		except Exception, e:
+			exc_type, exc_value, exc_traceback = sys.exc_info()
+			traceback.print_tb(exc_traceback, file=sys.stdout)
 			log.error("CodeGen failed. {}".format(e))
 
 	def listSrcFiles(self):

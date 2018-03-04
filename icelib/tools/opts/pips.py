@@ -223,7 +223,7 @@ class Pips(AbstractOptTool):
             crindex += 1
     
 #        print  "**==##----\n", newsrccode 
-        return newsrccode
+        return newsrccode, crindex
 
     @staticmethod
     def removeTmpFiles(tmpfilename):
@@ -353,7 +353,8 @@ class PipsParser(object):
                 if annfound == FOUND_TRANSF_BLOCK:
                     non_ann = codebuf[:matchobj.start()]
                     non_annot_line_no = lineno
-                    replmntDict[coreg] = []
+                    if coreg not in replmntDict:
+                        replmntDict[coreg] = []
 
                     if non_ann != '':
                         #code_seq.append((non_ann, non_annot_line_no, False, None))

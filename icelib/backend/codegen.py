@@ -34,13 +34,14 @@ class CodeGen(object):
             #that. Not loop over codereg. if there are the same annotation with
             #in different code regions this will apply all the tranformations n
             #times on the same file.
-            allannots = []
+            allannots = {}
             for coreg in srccode:
                 # Checks agains if that is annotated.
                 if coreg.annotated:
                     try:
                         space = optuni.getOptSpace(coreg.annotinfo.ident)
-                        allannots.append((coreg.annotinfo.ident, space))
+                        if coreg.annotinfo.ident not in allannots:
+                            allannots[coreg.annotinfo.ident] = space
                     except KeyError, e:
                         log.debug("space {}. {}".format(coreg.annotinfo.ident, e))
                         continue
@@ -57,11 +58,8 @@ class CodeGen(object):
             # Apply optimizations in all annotations
             # Different code regions with the same name will be optimized at the
             # same time.
-            for annot in allannots:
-                annotname = annot[0]
-                space = annot[1]
+            for annotname, space in allannots.iteritems():
                 optid = 0
-
                 log.debug("optimizing space {} in {}.".format(space.name,\
                         filename))
 
