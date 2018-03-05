@@ -106,7 +106,7 @@ class Annot(object):
 			res = False
 		if self.type <> other.type:
 			log.warn("annot type different! {} vs "
-					"{}".format(Annot.getTypeStr(elf.type),Annot.getTypeStr(other.type)))
+					"{}".format(Annot.getTypeStr(self.type),Annot.getTypeStr(other.type)))
 			res = False
 		return res
 

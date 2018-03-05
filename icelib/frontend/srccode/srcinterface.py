@@ -54,14 +54,27 @@ class SourceCode(object):
 #			tmp = 
 #		return self.__code_seq.index(cr)
 
+	#FIXED This does not work when they have different number of coderegions. 
+	# Very often code regions are added to srccode as optimizations occur.
+	# Reimplement this by checking only the annotated regions.
 	def makeMetadataCoherent(self, other):
 		if self.srcfilename <> other.srcfilename:
 			self.srcfilename = other.srcfilename
 		if self.filetype <> other.filetype:
 			self.filetype = other.filetype
+		
+		selfcrannoted = []
+		for secr in self.__code_seq:
+			if secr.annotated:
+				selfcrannoted.append(secr)
+
+		othercrannoted = []
+		for otcr in other.__code_seq:
+			if otcr.annotated:
+				othercrannoted.append(otcr)
 
 		# Just check metadata of the code regions
-		for secr, otcr in itertools.izip(self.__code_seq, other.__code_seq):
+		for secr, otcr in itertools.izip(selfcrannoted, othercrannoted):
 			if not secr.check(otcr):
 				log.warn("coderegions are different!")
 #				return False
@@ -79,6 +92,10 @@ class SourceCode(object):
 			ret = ret + str(c)
 		return ret
 #		return "SourceCode being called!"
+
+	def __getitem__(self, key):
+		return self.__code_seq[key]
+
 	
 
 
