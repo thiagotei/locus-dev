@@ -71,15 +71,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         MeasurementInterface.__init__(self, self.otargs)
 
-        # Opentuner uses sqlalchemy that uses pickle.
-        # Pickle cannot deserialize objects with nested class.
-        # So, I cannot have ToolSpec insing OpenTunerTOol anymore.
-        # In the same way the toolclass and optclass cannot be passed to
-        # the ToolSpec. So I created a dict to not have to find them again
-        # through getToolClass and getOptClass.
-#REMOVE        self.toolclassdict = {}
-#Remove        self.optclassdict = {}
-
         # OpenTuner was returning weird error messages when passing the 
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
         # obj in this dict.
@@ -251,8 +242,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 self.iceargs, cfg_id)
         except Exception, e:
             # Code generation failed, go to next!
-            # FIXME What to return to OpenTuner when experiment fail?
-            return None
+            # Fixed What to return to OpenTuner when experiment fail?
+            return Result(state='ERROR',time=float('inf'))
 
         #TODO define this properly with compiler selection and different types of flags
         tmpbuildcmd = self.optuni.search.buildcmd

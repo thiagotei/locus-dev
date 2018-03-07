@@ -612,5 +612,6 @@ __inline__ mytype pips_max_2(mytype i1, mytype i2)
 X_pips_decl(mytype, pips_min_decl)
 // declaration of pips_max_n functions
 X_pips_decl(mytype, pips_max_decl)
+#define  EDIV(x,y) ((x<0)?((x-y+1)/y):((x)/y))
 #endif
 """
