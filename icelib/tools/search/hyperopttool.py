@@ -7,18 +7,29 @@
 import logging, sys
 import argparse, copy
 import adddeps
-from hyperopt import hp
+try:
+    from hyperopt import hp, fmin, tpe, STATUS_OK as HP_STATUS_OK, STATUS_FAIL as \
+                    HP_STATUS_FAIL, Trials
+except ImportError, e:
+    print "You need to install hyperopt (I've used pip for it)!"
+    raise
+
+from searchtoolinterface import AbstractSearchTool
+from icelib.util.cmds import Commands
 
 argparser = argparse.ArgumentParser(add_help=False)
 
 logice = logging.getLogger("HyperOptTool")
 
-class HyperOptTool(AbstractSearchTool, MeasurementInterface):
+class HyperOptTool(AbstractSearchTool):
     """ HyperOpt driver to search optimization space """
 
     def __init__(self, iceargs):
         self.iceargs = iceargs
         self.optuni = None
+        self.hyopspace = None
+        # Results are saved here
+        self.trials = None
 
         logice.debug("HyperOptTool init")
 
@@ -36,7 +47,7 @@ class HyperOptTool(AbstractSearchTool, MeasurementInterface):
         #                         'factor2': hp.quniform('factor2_int', v2.min,
         #                       v2.max, 1)}
         #}
-        hyopspace = {}
+        self.hyopspace = {}
 
         #
         # Going through the optimization space in optimization universe.
@@ -62,7 +73,7 @@ class HyperOptTool(AbstractSearchTool, MeasurementInterface):
                 # None here means it put on the space of optimization the non
                 # use of this optimization.
                 hyopparams = {}
-                hyopspace[hyopname] = hp.choice('{}_choice'.format(hyopname),
+                self.hyopspace[hyopname] = hp.choice('{}_choice'.format(hyopname),
                         [None,hyopparams])
 
                 # Going through the search params of current optimization
@@ -119,20 +130,51 @@ class HyperOptTool(AbstractSearchTool, MeasurementInterface):
             params_dict = self.optuni.search.buildoptions['params']
             # Iterate over the params
             for key, val in params_dict.iteritems(): 
-                if key in hyopspace:
+                if key in self.hyopspace:
                     #TODO raise and exception instead
                     log.error("Code region has the name of a param!")
                     sys.exit(1)
 
-                hyopspace[key] = h.quniform(key+"_int",val['min'],val['max'],1)
+                self.hyopspace[key] = h.quniform(key+"_int",val['min'],val['max'],1)
 
         # Check if there is anything to search!
-        if not hyopspace:
+        if not self.hyopspace:
             return False
         else:
-            logice.info("Search space size: {} keys".format(len(hyopspace))))
+            logice.info("Search space size: {} keys".format(len(self.hyopspace)))
             return True
+
+    def convertDesiredResult(self, cfg):
+        
+        return cfgoptuni
+
+    def compile_and_run(self, space):
+        logice.info("start")
+
+        logice.debug("cfg: {}".format(space))
+
+        try:
+            undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
+                self.iceargs, cfg_id)
+        except Exception, e:
+            # Code generation failed, go to next!
+            # Fixed What to return to HyperOpt when experiment fail?
+            return {'status': HP_STATUS_FAIL}
+
+        #TODO define this properly with compiler selection and different types of flags
+        tmpbuildcmd = self.optuni.search.buildcmd
+
+        if self.optuni.search.buildcmd and \
+            self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+
 
 
     def search(self, parsedsrcfiles):
-        pass
+        logice.debug("{}".format(self.hyopspace))
+
+        self.trials = Trials()
+        best = fmin(self.compile_and_run,
+                space=self.hyopspace,
+                algo=tpe.suggest,
+                max_evals=,
+                trials=self.trials)

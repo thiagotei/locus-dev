@@ -5,24 +5,21 @@
 import argparse
 import logging
 
-#import icelib.ice
-#import icelib.frontend.optlang.synyaml.yamlparser
-#import icelib.tools.search.hyperopttool
-
-from icelib.ice import ICE
-from icelib.frontend.optlang.synyaml.yamlparser import YamlParser
-from icelib.tools.search.hyperopttool import HyperOptTool
+from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
+from icelib.frontend.optlang.synyaml.yamlparser import YamlParser, argparser as\
+            yamlargparser
+from icelib.tools.search.hyperopttool import HyperOptTool, argparser as hyopargparser
 
 log = logging.getLogger('Ice-Yaml-Hyperopt')
 
 argparser = argparse.ArgumentParser(add_help=True,
-        parents=[icelib.ice.argparser,
-                icelib.frontend.optlang.synyaml.yamlparser.argparser,
-                 icelib.tools.search.opentunertool.argparser])
+        parents=[iceargparser,
+                yamlargparser,
+                 hyopargparser])
 
 
 if __name__ == '__main__':
-    icelib.ice.init_logging()
+    iceinit_logging()
 #    print "Main running"
     log.info("Main running!")
     args = argparser.parse_args() 

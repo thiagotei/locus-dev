@@ -24,7 +24,6 @@ unwindBackup, getTimingFunc
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
-from icelib.util.cmds import Commands
 
 argparser = argparse.ArgumentParser(add_help=False)
 
@@ -219,11 +218,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.parsedsrcfiles = parsedsrcfiles
 
         if self.optuni.search.prebuildcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
-            Commands.callCmd(self.optuni.search.prebuildcmd)
+            prebuildres = self.call_program(self.optuni.search.prebuildcmd)
+            assert prebuildres['returncode'] == 0
 
         oj = TuningRunMain(self, self.otargs)
         oh = oj.main()
         return oj
+
+    def save_final_config(self, configuration):
+        log.info("Final config: {}".format(configuration.data))
 
     def compile_and_run(self, desired_result, input, limit):
         logice.info("start")
