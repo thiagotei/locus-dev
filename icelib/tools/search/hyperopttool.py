@@ -16,6 +16,9 @@ except ImportError, e:
 
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.cmds import Commands
+from icelib.util.misc import getDefaultTiming
+from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, \
+                    Enum
 
 argparser = argparse.ArgumentParser(add_help=False)
 
@@ -87,22 +90,22 @@ class HyperOptTool(AbstractSearchTool):
 #                    else:
                     paramname = "{}_{}".format(hyopname,p)
                     if p in searchparamsspec:
-                        obj = ToolSpec(space.name, toolname, optname, ind_opt,\
-                                p, None, ToolSpec.OPTTOOL)
-                        objrepr = repr(obj)
-                        self.otparamdict[objrepr] = obj
+                        #obj = ToolSpec(space.name, toolname, optname, ind_opt,\
+                        #        p, None, ToolSpec.OPTTOOL)
+                        #objrepr = repr(obj)
+                        #self.otparamdict[objrepr] = obj
 
                         if type(v) == PowerOfTwo:
-                            hyopparams[paramname] = h.quniform("{}_int".format(paramname), v.min, v.max, 1)
+                            hyopparams[paramname] = hp.quniform("{}_int".format(paramname), v.min, v.max, 1)
 
                         elif type(v) == Integer:
-                            hyopparams[paramname] = h.quniform("{}_int".format(paramname), v.min, v.max, 1)
+                            hyopparams[paramname] = hp.quniform("{}_int".format(paramname), v.min, v.max, 1)
 
                         elif type(v) == Boolean:
-                            hyopparams[paramname] = h.choice("{}_bool".format(paramname), [True, False])
+                            hyopparams[paramname] = hp.choice("{}_bool".format(paramname), [True, False])
 
                         elif type(v) == Enum:
-                            hyopparams[paramname] = h.choice("{}_enum".format(paramname), v.options)
+                            hyopparams[paramname] = hp.choice("{}_enum".format(paramname), v.options)
 
                         elif type(v) == str or type(v) == int:
                             # Here the searchable parameter have only option,
@@ -144,14 +147,20 @@ class HyperOptTool(AbstractSearchTool):
             logice.info("Search space size: {} keys".format(len(self.hyopspace)))
             return True
 
-    def convertDesiredResult(self, cfg):
-        
+    def convertCurrentCfg(self, cfg):
+
+        cfgoptuni = copy.deepcopy(self.optuni)
+
+        logice.debug("cfg: {}".format(cfg))
+
         return cfgoptuni
 
-    def compile_and_run(self, space):
+    def compile_and_run(self, cfg):
         logice.info("start")
 
-        logice.debug("cfg: {}".format(space))
+        logice.debug("cfg: {}".format(cfg))
+
+        cfgoptuni = self.convertCurrentCfg(cfg)
 
         try:
             undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
@@ -167,7 +176,55 @@ class HyperOptTool(AbstractSearchTool):
         if self.optuni.search.buildcmd and \
             self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
 
+            logice.debug("buildcmd: {}".format(tmpbuildcmd))
+            try:
+                stdout, error = Commands.callCmd(tmpbuildcmd)
 
+            except RuntimeError, e:
+                log.error("{}".format(e))
+                return {'status': HP_STATUS_FAIL}
+
+            except Exception, e:
+                log.exception("{}".format(e))
+                return {'status': HP_STATUS_FAIL}
+            else:
+                log.debug("stdout: {}\nstderr: {}".format(stdout, error))
+
+
+        if self.optuni.search.runcmd and \
+                self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+            logice.debug("buildcmd: {}".format(tmpbuildcmd))
+            try:
+                stdout, error = Commands.callCmd(self.optuni.search.runcmd)
+
+            except RuntimeError, e:
+                log.error("{}".format(e))
+                return {'status': HP_STATUS_FAIL}
+
+            except Exception, e:
+                log.exception("{}".format(e))
+                return {'status': HP_STATUS_FAIL}
+
+            else:
+                log.debug("stdout: {}\nstderr: {}".format(stdout, error))
+
+        if self.iceargs.output == ICE_OUTPUT_MODE_INPLACE:
+            logice.debug("undolist after each run: {}".format(undoList))
+            for ud in undoList:
+                unwindBackup(ud[1], ud[0])
+
+        timingfunc = getTimingFunc(self.iceargs.tfunc)
+        if timingfunc:
+            metric = timingfunc(stdout, stderr)
+            logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
+            logice.debug("Output:\n {} \nErr:\n {}".format(stdout, stderr))
+        else:
+            metric = getDefaultTiming(stdout, stderr)
+
+        logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format("?", metric,
+            "?", cfg))
+
+        return {'loss': metric, 'status': HP_STATUS_OK}
 
     def search(self, parsedsrcfiles):
         logice.debug("{}".format(self.hyopspace))
@@ -176,5 +233,7 @@ class HyperOptTool(AbstractSearchTool):
         best = fmin(self.compile_and_run,
                 space=self.hyopspace,
                 algo=tpe.suggest,
-                max_evals=,
+                max_evals=self.iceargs.ntests,
                 trials=self.trials)
+
+        print best

@@ -99,3 +99,18 @@ def getTimingFunc(tfunc):
 
     if moduleExists(timemodule):
         return functionExists(timemodule, timefunc)
+
+#
+# General function to get time from time command  on linux.
+#
+def getDefaultTiming(std, error):
+    try:
+        m = re.split('\s*', error)
+        result = 'N/A' 
+        if m and len(m) >= 3:
+           result = float(m[2]) 
+    except Exception, e:
+        err(e, name="ice_main/getTiming")
+
+    return result
+
