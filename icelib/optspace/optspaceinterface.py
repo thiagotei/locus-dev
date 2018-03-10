@@ -25,8 +25,15 @@ class OptNode:
     __cur = None
     
     def __init__(self, val):
+        self.__prev = None
         self.__next = None
         self.val = val #opt
+
+    def setPrev(self, prev):
+        self.__prev = prev
+
+    def getPrev(self):
+        return self.__prev
 
     def setNext(self, nxt):
         self.__next = nxt
@@ -115,8 +122,25 @@ class OptSpace:
             self.__root = optnode 
             self.__last = optnode
         else:
+            optnode.setPrev(self.__last)
             self.__last.setNext(optnode)
             self.__last = optnode
+
+    def delOptNode(self, optnode):
+        if self.__root <> None:
+            prevo = optnode.getPrev()
+            nexto = optnode.getNext()
+            if prevo:
+                prevo.setNext(nexto)
+
+            if nexto:
+                nexto.setPrev(prevo)
+
+            if self.__root == optnode:
+                self.__root = nexto
+
+            if self.__last == optnode:
+                self.__last = prevo
 
     def __str__(self):
         ret = self.name + ":"

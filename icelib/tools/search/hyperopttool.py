@@ -14,11 +14,13 @@ except ImportError, e:
     print "You need to install hyperopt (I've used pip for it)!"
     raise
 
+from icelib.backend.codegen import CodeGen
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.cmds import Commands
 from icelib.util.misc import getDefaultTiming
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, \
                     Enum
+from icelib.tools.search.opentunertool import ToolSpec
 
 argparser = argparse.ArgumentParser(add_help=False)
 
@@ -31,10 +33,15 @@ class HyperOptTool(AbstractSearchTool):
         self.iceargs = iceargs
         self.optuni = None
         self.hyopspace = None
+        self.parsedsrcfiles = None
         # Results are saved here
         self.trials = None
 
         logice.debug("HyperOptTool init")
+
+        # Used to save info about the optimizations that are used later.
+        self.otparamdict = {}
+
 
     def convertOptUni(self, optuni):
         logice.debug("start")
@@ -71,14 +78,18 @@ class HyperOptTool(AbstractSearchTool):
                 hyopname = "{}_{}_{}_{}".format(space.name, toolname, optname,
                         ind_opt)
 
+                if hyopname not in self.otparamdict:
+                    self.otparamdict[hyopname] = {}
+
+                if 'info' not in self.otparamdict[hyopname]:
+                    self.otparamdict[hyopname]['info'] = {'spacename':space.name,'toolname': toolname,
+                            'optname': optname, 'indopt': ind_opt}
+
                 # TODO check if it is case of not having this optmizations
                 # (check * and +)
                 # None here means it put on the space of optimization the non
                 # use of this optimization.
                 hyopparams = {}
-                self.hyopspace[hyopname] = hp.choice('{}_choice'.format(hyopname),
-                        [None,hyopparams])
-
                 # Going through the search params of current optimization
                 for p, v in opt.val.params.iteritems():
                     logice.debug("sp {} = {} type {}".format(p,v,type(v)))
@@ -88,24 +99,25 @@ class HyperOptTool(AbstractSearchTool):
 #                    if not searchparamsspec:
 #                        self.__manipulator
 #                    else:
-                    paramname = "{}_{}".format(hyopname,p)
+#                    paramname = "{}_{}".format(hyopname,p)
                     if p in searchparamsspec:
-                        #obj = ToolSpec(space.name, toolname, optname, ind_opt,\
-                        #        p, None, ToolSpec.OPTTOOL)
-                        #objrepr = repr(obj)
-                        #self.otparamdict[objrepr] = obj
+                        obj = ToolSpec(space.name, toolname, optname, ind_opt,\
+                                p, None, ToolSpec.OPTTOOL)
+                        paramname = repr(obj)
+                        print "$$$$ ",paramname
+                        self.otparamdict[hyopname][paramname] = obj
 
                         if type(v) == PowerOfTwo:
-                            hyopparams[paramname] = hp.quniform("{}_int".format(paramname), v.min, v.max, 1)
+                            hyopparams[paramname] = hp.quniform("{}_param".format(paramname), v.min, v.max, 1)
 
                         elif type(v) == Integer:
-                            hyopparams[paramname] = hp.quniform("{}_int".format(paramname), v.min, v.max, 1)
+                            hyopparams[paramname] = hp.quniform("{}_param".format(paramname), v.min, v.max, 1)
 
                         elif type(v) == Boolean:
-                            hyopparams[paramname] = hp.choice("{}_bool".format(paramname), [True, False])
+                            hyopparams[paramname] = hp.choice("{}_param".format(paramname), [True, False])
 
                         elif type(v) == Enum:
-                            hyopparams[paramname] = hp.choice("{}_enum".format(paramname), v.options)
+                            hyopparams[paramname] = hp.choice("{}_param".format(paramname), v.options)
 
                         elif type(v) == str or type(v) == int:
                             # Here the searchable parameter have only option,
@@ -120,8 +132,15 @@ class HyperOptTool(AbstractSearchTool):
                                 "{}!".format(opt.val.name, space.name))
                         #endif
                     #endif searchparamsspec
-                    #endif
                 #endfor
+
+                if not hyopparams:
+                    #FIXME if the instruction must be executed this need to be
+                    # something else
+                    hyopparams = True
+
+                self.hyopspace[hyopname] = hp.choice('{}_choice'.format(hyopname),
+                            [False,hyopparams])
 
                 ind_opt = ind_opt + 1
             #endfor opt
@@ -153,22 +172,119 @@ class HyperOptTool(AbstractSearchTool):
 
         logice.debug("cfg: {}".format(cfg))
 
+        sortedcfg = {}
+
+        #
+        # Put cfg in a dict ordered by space and position
+        # First level is the optimization and the 2nd the params of the
+        # optimization.
+        #
+        for key, val in cfg.iteritems():
+
+            try:
+                info = self.otparamdict[key]['info']
+                optspacename = info['spacename']
+                indopt = info['indopt']
+            except KeyError, e:
+                raise KeyError("Info field from otparamdict not correct.")
+
+            if optspacename not in sortedcfg:
+                sortedcfg[optspacename] = {}
+            if optspacename not in sortedcfg[optspacename]:
+                sortedcfg[optspacename][indopt] = {}
+
+            # val true means that this optimization should be executed.
+            if val:
+                # here it can be a dictionary or a True.
+                # dict means parameters searched. True means just execute this
+                # optimization.
+                if isinstance(val, dict):
+                    for kpar, vpar in val.iteritems():
+                        obj = self.otparamdict[key][kpar]
+                        if vpar:
+                            sortedcfg[optspacename][indopt][obj.paramname] = (obj, vpar)
+                else:
+                    sortedcfg[optspacename][indopt] = (key, True)
+            else:
+                sortedcfg[optspacename][indopt] = (key, False)
+
+
+        logice.debug("sortedcfg: {}".format(sortedcfg))
+
+        #
+        # Traverse a copy of the optimization space filling the gaps of the
+        # selected parameters and optimizations.
+        # This is done so the parameters that are not searched are already in
+        # place.
+        #
+        for space in cfgoptuni:
+            ind_opt = 0
+            nodeToDel = []
+            for opt in space.traverse():
+                logice.debug("opt {}".format(opt.val.name))
+
+                # Check if it has been in the search.
+                if space.name in sortedcfg and ind_opt in sortedcfg[space.name]:
+
+                    if isinstance(val, dict):
+                        # Go through all parameters for the same optimization that
+                        # were searched.
+                        for p in sortedcfg[space.name][ind_opt]:
+                            # here p can be none which means no search param, but
+                            # the optimization should be executed.
+                            if p:
+                                logice.debug("updating a parameter: {}".format(p))
+                                obj = sortedcfg[space.name][ind_opt][p][0]
+                                val = sortedcfg[space.name][ind_opt][p][1]
+
+                                if obj.paramname in opt.val.params:
+                                    opt.val.params[obj.paramname] = val
+                                else:
+                                    logice.error("Could not find the parameter: {} opt: {} tool: {} space: {}".format(obj.paramname, opt.val.name, "X", space.name))
+                                    raise KeyError("The param was not where it was"
+                                            "supposed to be")
+                                    sys.exit(1)
+                                #endif
+                            #endif p
+                        #endfor sortedcfg
+                    else:
+                        tmpkey, useit = sortedcfg[space.name][ind_opt]
+                        if not useit:
+                            nodeToDel.append(opt)
+
+                    #endif isinstance
+                #endif
+                ind_opt += 1
+            #endfor space.traverse
+
+            # Remove the opts that were selected to not be used.
+            for nd in nodeToDel:
+                space.delOptNode(nd)
+                logice.debug("Deleting opt of current cfg: {}".format(tmpkey))
+
+        #endfor cfgoptuni
+        logice.debug("*** End")
         return cfgoptuni
 
     def compile_and_run(self, cfg):
-        logice.info("start")
+        cfg_id = self.totalcfgs
+        self.totalcfgs += 1
+        logice.info("start {}".format(cfg_id))
 
         logice.debug("cfg: {}".format(cfg))
 
-        cfgoptuni = self.convertCurrentCfg(cfg)
-
         try:
+            cfgoptuni = self.convertCurrentCfg(cfg)
+
+            logice.debug("optuni from cfg: {}".format(cfgoptuni))
+
             undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
                 self.iceargs, cfg_id)
         except Exception, e:
+            logice.exception("Error while converting and generating code. {}".format(e))
             # Code generation failed, go to next!
             # Fixed What to return to HyperOpt when experiment fail?
-            return {'status': HP_STATUS_FAIL}
+            return {'loss':sys.float_info.max, 'status': HP_STATUS_FAIL}
 
         #TODO define this properly with compiler selection and different types of flags
         tmpbuildcmd = self.optuni.search.buildcmd
@@ -228,6 +344,10 @@ class HyperOptTool(AbstractSearchTool):
 
     def search(self, parsedsrcfiles):
         logice.debug("{}".format(self.hyopspace))
+        
+        self.totalcfgs = 0
+
+        self.parsedsrcfiles = parsedsrcfiles
 
         self.trials = Trials()
         best = fmin(self.compile_and_run,
