@@ -58,84 +58,78 @@ class Pips(AbstractOptTool):
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
-            newsrccode, nlabels = Pips.addLoopLabel(srccode, regiongoalname)
-
-            tmpfilename = Pips._tmp_file_name+'-'+\
-                args.suffixinfo+'-comb-'+\
-                str(combid)+'-'+str(optid)+'-'+self.getOptName()
-
-            if srccode.filetype == ICE_CODEFILE_C:
-                tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_c
-            elif srccode.filetype == ICE_CODEFILE_CXX:
-                tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_cxx
-            elif srccode.filetype == ICE_CODEFILE_F:
-                tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_f
-
-            Pips.printCodeWithAnnot(newsrccode, args, tmpfilenameext)
-
-            # removing previous output
-            if os.path.isdir(tmpfilename+".database"):
-                shutil.rmtree(tmpfilename+".database", True)
-
-            if args.debug:
-                pipsdelonclose = False
-            else:
-                pipsdelonclose = True
-                
-            ws = workspace(tmpfilenameext, name=tmpfilename,deleteOnClose=pipsdelonclose)
-
-            ws.props.ABORT_ON_USER_ERROR = True
-            ws.props.LABEL_EXCEPTION = Pips._base_codereg_mark
-
-            if 'matrix' not in params:
-                log.error("Expecting param matrix!")
-                sys.exit(1)
-
-            #Different labels for Pips if the same
-            #code regions appears more than once in the same file
-            for cur in xrange(nlabels):
-                curlabel = Pips._initial_loop_mark+str(cur)
-                for fct in ws.all_functions:
-                    log.debug("Function {}".format(fct))
-                    loop = Pips.findLoopWithLabel(fct.loops(),\
-                            curlabel)
-                    if loop:
-                        loop.loop_tiling(matrix=params['matrix'])
-                    else:
-                        log.warn("Function {} no loop with "
-                                "label {}.".format(fct.name, curlabel))
-                    #fct.display()
-
-            # Remove all the labels in the code that are not on LABEL_EXCEPTION
-            # pattern
-            for fct in ws.all_functions:
-                fct.clean_labels()
-
-            # Reunite the optmized file and all functions as a single file.
-            ws.all.unsplit() 
-
             try:
+                newsrccode, nlabels = Pips.addLoopLabel(srccode, regiongoalname)
+
+                tmpfilename = Pips._tmp_file_name+'-'+\
+                    args.suffixinfo+'-comb-'+\
+                    str(combid)+'-'+str(optid)+'-'+self.getOptName()
+
+                if srccode.filetype == ICE_CODEFILE_C:
+                    tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_c
+                elif srccode.filetype == ICE_CODEFILE_CXX:
+                    tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_cxx
+                elif srccode.filetype == ICE_CODEFILE_F:
+                    tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_f
+
+                Pips.printCodeWithAnnot(newsrccode, args, tmpfilenameext)
+
+                # removing previous output
+                if os.path.isdir(tmpfilename+".database"):
+                    shutil.rmtree(tmpfilename+".database", True)
+
+                ws = workspace(tmpfilenameext, name=tmpfilename,deleteOnClose=not args.debug)
+
+                ws.props.ABORT_ON_USER_ERROR = True
+                ws.props.LABEL_EXCEPTION = Pips._base_codereg_mark
+
+                if 'matrix' not in params:
+                    log.error("Expecting param matrix!")
+                    sys.exit(1)
+
+                #Different labels for Pips if the same
+                #code regions appears more than once in the same file
+                for cur in xrange(nlabels):
+                    curlabel = Pips._initial_loop_mark+str(cur)
+                    for fct in ws.all_functions:
+                        log.debug("Function {}".format(fct))
+                        loop = Pips.findLoopWithLabel(fct.loops(),\
+                                curlabel)
+                        if loop:
+                            loop.loop_tiling(matrix=params['matrix'])
+                        else:
+                            log.warn("Function {} no loop with "
+                                    "label {}.".format(fct.name, curlabel))
+                        #fct.display()
+
+                # Remove all the labels in the code that are not on LABEL_EXCEPTION
+                # pattern
+                for fct in ws.all_functions:
+                    fct.clean_labels()
+
+                # Reunite the optmized file and all functions as a single file.
+                ws.all.unsplit() 
+
                 tranfsrccode = ReadSrcFile.parseSrcFile(\
                         tmpfilename+".database/Src/"+tmpfilenameext, srccode.filetype)
 
-
                 # Removes the headers info that Pips adds after optimizes the file.
-				if srccode.filetype == ICE_CODEFILE_C or \
-						srccode.filetype == ICE_CODEFILE_CXX:
-               		nopipsheader = PipsParser.fixPipsHeader(tranfsrccode)
+                if srccode.filetype == ICE_CODEFILE_C or \
+                        srccode.filetype == ICE_CODEFILE_CXX:
+                    nopipsheader = PipsParser.fixPipsHeader(tranfsrccode)
 
-				else:
-					nopipsheader = tranfsrccode
+                else:
+                    nopipsheader = tranfsrccode
 
                 finaltransfcode = PipsParser.parse(nopipsheader, regiongoalname)
 
             except Exception,e:
                 #  return the original
-                log.error("problem on parser: {}".format(e)) 
-                raise 
+                log.error("problem on optimizing with Pips: {}".format(e)) 
+                raise
 
             finally:
-                log.error("Closing")
+                log.debug("Closing")
 
                 # Close Pips workspace
                 ws.close()

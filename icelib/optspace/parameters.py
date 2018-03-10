@@ -17,6 +17,9 @@ class Primitive(Parameter):
         self.max = _max
         self.step = step
 
+    def __str__(self):
+        return "{}..{}..{}".format(self.min, self.max, self.step)
+
 class Integer(Primitive):
     """ Range of integer values """
 
@@ -48,6 +51,9 @@ class Enum(Complex):
     """ Enumarator """
     def __init__(self, options):
         self.options = list(options)
+
+    def __str__(self):
+        return str(self.options)
 
 class Permutation(Complex):
     """ Ordered list of values """

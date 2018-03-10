@@ -120,7 +120,9 @@ class Annot(object):
 		return vartmp
 
 	def __str__(self):
-		ret = "\n"
+		trail = " " #"\n"
+		lead = "" #"\t"
+		ret = trail
 		for key, var in self.__dict__.iteritems():
 			vartmp = var
 			if key == "type":
@@ -128,5 +130,5 @@ class Annot(object):
 					vartmp = "LOOP"
 				elif self.type == Annot.BLOCK:
 					vartmp = "BLOCK"
-			ret = ret + "\t" + str(key) + ": " + str(vartmp) + "\n"
+			ret = ret + lead + str(key) + ": " + str(vartmp) + trail
 		return ret

@@ -120,7 +120,7 @@ class AnnotParser(object):
                 log.debug("Found block annotation!" ) 
                 ann_found = FOUND_BLOCK
                 annot_keys = AnnotParser.parserAnnot(ann)
-                log.debug("Keys %s",annot_keys) 
+                log.debug("Keys {}".format(annot_keys)) 
             elif(AnnotParser.__annot_loop_re.search(ann)): 
                 log.debug("Found loop annotation!")
                 ann_found = FOUND_LOOP

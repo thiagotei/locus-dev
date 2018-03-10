@@ -17,10 +17,12 @@ except ImportError, e:
 from icelib.backend.codegen import CodeGen
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.cmds import Commands
-from icelib.util.misc import getDefaultTiming
+from icelib.util.misc import getDefaultTiming, unwindBackup, getTimingFunc
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, \
                     Enum
 from icelib.tools.search.opentunertool import ToolSpec
+from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
+                                ICE_OUTPUT_MODE_INPLACE
 
 argparser = argparse.ArgumentParser(add_help=False)
 
@@ -104,7 +106,6 @@ class HyperOptTool(AbstractSearchTool):
                         obj = ToolSpec(space.name, toolname, optname, ind_opt,\
                                 p, None, ToolSpec.OPTTOOL)
                         paramname = repr(obj)
-                        print "$$$$ ",paramname
                         self.otparamdict[hyopname][paramname] = obj
 
                         if type(v) == PowerOfTwo:
@@ -154,7 +155,7 @@ class HyperOptTool(AbstractSearchTool):
             for key, val in params_dict.iteritems(): 
                 if key in self.hyopspace:
                     #TODO raise and exception instead
-                    log.error("Code region has the name of a param!")
+                    logice.error("Code region has the name of a param!")
                     sys.exit(1)
 
                 self.hyopspace[key] = h.quniform(key+"_int",val['min'],val['max'],1)
@@ -170,7 +171,7 @@ class HyperOptTool(AbstractSearchTool):
 
         cfgoptuni = copy.deepcopy(self.optuni)
 
-        logice.debug("cfg: {}".format(cfg))
+        #logice.debug("cfg: {}".format(cfg))
 
         sortedcfg = {}
 
@@ -250,7 +251,7 @@ class HyperOptTool(AbstractSearchTool):
                     else:
                         tmpkey, useit = sortedcfg[space.name][ind_opt]
                         if not useit:
-                            nodeToDel.append(opt)
+                            nodeToDel.append((tmpkey,opt))
 
                     #endif isinstance
                 #endif
@@ -258,7 +259,7 @@ class HyperOptTool(AbstractSearchTool):
             #endfor space.traverse
 
             # Remove the opts that were selected to not be used.
-            for nd in nodeToDel:
+            for tmpkey, nd in nodeToDel:
                 space.delOptNode(nd)
                 logice.debug("Deleting opt of current cfg: {}".format(tmpkey))
 
@@ -294,35 +295,34 @@ class HyperOptTool(AbstractSearchTool):
 
             logice.debug("buildcmd: {}".format(tmpbuildcmd))
             try:
-                stdout, error = Commands.callCmd(tmpbuildcmd)
+                stdout, stderr = Commands.callCmd(tmpbuildcmd)
 
             except RuntimeError, e:
-                log.error("{}".format(e))
+                logice.error("{}".format(e))
                 return {'status': HP_STATUS_FAIL}
 
             except Exception, e:
-                log.exception("{}".format(e))
+                logice.exception("{}".format(e))
                 return {'status': HP_STATUS_FAIL}
             else:
-                log.debug("stdout: {}\nstderr: {}".format(stdout, error))
-
+                logice.debug("buildcmd stdout: {}\nstderr: {}".format(stdout, stderr))
 
         if self.optuni.search.runcmd and \
                 self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
-            logice.debug("buildcmd: {}".format(tmpbuildcmd))
+            logice.debug("runcmd: {}".format(tmpbuildcmd))
             try:
-                stdout, error = Commands.callCmd(self.optuni.search.runcmd)
+                stdout, stderr = Commands.callCmd(self.optuni.search.runcmd)
 
             except RuntimeError, e:
-                log.error("{}".format(e))
+                logice.error("{}".format(e))
                 return {'status': HP_STATUS_FAIL}
 
             except Exception, e:
-                log.exception("{}".format(e))
+                logice.exception("{}".format(e))
                 return {'status': HP_STATUS_FAIL}
 
             else:
-                log.debug("stdout: {}\nstderr: {}".format(stdout, error))
+                logice.debug("runcmd stdout: {}\nstderr: {}".format(stdout, stderr))
 
         if self.iceargs.output == ICE_OUTPUT_MODE_INPLACE:
             logice.debug("undolist after each run: {}".format(undoList))
@@ -337,14 +337,14 @@ class HyperOptTool(AbstractSearchTool):
         else:
             metric = getDefaultTiming(stdout, stderr)
 
-        logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format("?", metric,
+        logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id, metric,
             "?", cfg))
 
         return {'loss': metric, 'status': HP_STATUS_OK}
 
     def search(self, parsedsrcfiles):
         logice.debug("{}".format(self.hyopspace))
-        
+
         self.totalcfgs = 0
 
         self.parsedsrcfiles = parsedsrcfiles
@@ -356,4 +356,4 @@ class HyperOptTool(AbstractSearchTool):
                 max_evals=self.iceargs.ntests,
                 trials=self.trials)
 
-        print best
+        logice.info("Best: {}".format(best))

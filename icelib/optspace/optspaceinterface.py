@@ -151,12 +151,10 @@ class OptSpace:
     def traverse(self):
         #print "OptSpace traverse" 
         self.__traverse = self.__root
-        while True:
+        while self.__traverse:
             yield self.__traverse
-            if self.__traverse.getNext():
-                self.__traverse = self.__traverse.getNext()
-            else:
-                raise StopIteration
+            self.__traverse = self.__traverse.getNext()
+        raise StopIteration
 
 #    def __iter__(self):
 #        print "OptSpace __iter__"
