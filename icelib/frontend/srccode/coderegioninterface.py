@@ -1,0 +1,25 @@
+'''
+
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+
+import logging, sys
+from abc import ABCMeta, abstractmethod
+
+from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
+ICE_CODEFILE_F, stringCodefile
+
+log = logging.getLogger("CodeRegionInterface")
+
+class CodeRegionInterface(object):
+    """This represents all the annotated code regions in the application optimization process"""
+    
+    __metaclass__ = ABCMeta
+    __id = 0
+
+    def __init__(self, name=None):
+        self.name = name
+        self.id = __id
+        CodeRegionInterface.__id += 1
+
