@@ -8,7 +8,7 @@ import logging, sys
 
 from icelib.util.misc import unwindBackup
 
-from icelib.backend.srccode.writefiles import Writer
+from icelib.backend.srccode.regex.writefiles import Writer
 
 log = logging.getLogger("CodeGen")
 

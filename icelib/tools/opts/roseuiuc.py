@@ -6,11 +6,11 @@
 import logging, sys, copy, os
 
 from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot, Annot
-from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
+from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
+from icelib.frontend.srccode.regex.readfiles import ReadSrcFile
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
-from icelib.backend.srccode.writefiles import Writer
+from icelib.backend.srccode.regex.writefiles import Writer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from icelib.util.cmds import Commands
 

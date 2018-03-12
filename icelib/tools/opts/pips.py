@@ -10,10 +10,10 @@ from pyps import *
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
-from icelib.frontend.srccode.annot.readfiles import ReadSrcFile
-from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot, Annot
+from icelib.frontend.srccode.readfiles import ReadSrcFile
+from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
 from icelib.util.misc import readBuffer
-from icelib.backend.srccode.writefiles import Writer
+from icelib.backend.srccode.regex.writefiles import Writer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 
 log = logging.getLogger("Pips")

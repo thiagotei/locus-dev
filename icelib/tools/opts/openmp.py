@@ -8,7 +8,7 @@ import logging, sys, copy
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
-from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot
+from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.util.misc import readBuffer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 

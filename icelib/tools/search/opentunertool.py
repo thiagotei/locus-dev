@@ -226,7 +226,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         return oj
 
     def save_final_config(self, configuration):
-        log.info("Final config: {}".format(configuration.data))
+        logice.info("Final config: {}".format(configuration.data))
 
     def compile_and_run(self, desired_result, input, limit):
         logice.info("start")

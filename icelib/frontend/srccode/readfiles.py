@@ -7,7 +7,7 @@
 import logging,sys
 
 from icelib.util.constants import stringCodefile
-from annotparser import AnnotParser
+from icelib.frontend.srccode.regex.annotparser import AnnotParser
 
 log = logging.getLogger('ReadSrcFile')
 
