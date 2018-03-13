@@ -6,7 +6,7 @@
 
 import logging, sys
 import argparse, copy
-import adddeps
+#import adddeps
 import opentuner
 
 from opentuner.measurement import MeasurementInterface
