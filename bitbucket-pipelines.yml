@@ -20,6 +20,7 @@ pipelines:
   branches:
     refact2.0:
       - step:
+         deployment: test
          caches:
            - pip
          script:
