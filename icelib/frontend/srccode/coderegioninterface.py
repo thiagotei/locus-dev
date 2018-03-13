@@ -8,7 +8,7 @@ import logging, sys
 from abc import ABCMeta, abstractmethod
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
-ICE_CODEFILE_F, stringCodefile
+ICE_CODEFILE_F, stringCodeType
 
 log = logging.getLogger("CodeRegionInterface")
 
@@ -16,10 +16,9 @@ class CodeRegionInterface(object):
     """This represents all the annotated code regions in the application optimization process"""
 
     __metaclass__ = ABCMeta
-    __id = 0
+    __index = 0
 
-    def __init__(self, name=None):
-        self.name = name
-        self.id = __id
-        CodeRegionInterface.__id += 1
-
+    def __init__(self, label=None):
+        self.label = label
+        self.index = CodeRegionInterface.__index
+        CodeRegionInterface.__index += 1

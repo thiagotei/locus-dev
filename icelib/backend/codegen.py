@@ -35,15 +35,15 @@ class CodeGen(object):
             allannots = {}
             for coreg in srccode.annotated():
                 try:
-                    space = optuni.getOptSpace(coreg.annotinfo.ident)
-                    if coreg.annotinfo.ident not in allannots:
-                        allannots[coreg.annotinfo.ident] = space
+                    space = optuni.getOptSpace(coreg.label)
+                    if coreg.label not in allannots:
+                        allannots[coreg.label] = space
                 except KeyError, e:
-                    log.debug("space {}. {}".format(coreg.annotinfo.ident, e))
+                    log.debug("space {}. {}".format(coreg.label, e))
                     continue
                 except Exception, e:
                     log.debug("looking for space {}. "
-                            "{}".format(coreg.annotinfo.ident,e))
+                            "{}".format(coreg.label,e))
                     raise
 
                 log.debug("found space {} in {}.".format(space.name,\
