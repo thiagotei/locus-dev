@@ -10,11 +10,10 @@ from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
 ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
 ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.optinterface import AbstractOptFrontend 
-from icelib.frontend.srccode.readfiles import ReadSrcFile
-#from icelib.frontend.srccode.srcinterface import SourceCode
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.nosearchtool import NoSearchTool
+from icelib.frontend.srccode.regex.srccodestructure import SourceCode
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--srcfiles','-f',
@@ -129,10 +128,20 @@ class ICE(object):
         parsedsrcfiles = {}
         for sfi in srcfilesinfo:
             log.info("Reading and Parsing %s ", sfi.name)
+
             #ReadSrcFile returns a SourceCode type comprised of CodeRegionAnnot.
-            parsedsrcfiles[sfi.name] = ReadSrcFile.parseSrcFile(sfi.name, sfi.srctype)
-            #log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
-            log.debug("Parsed file %s", sfi.name)
+            try:
+                if sfi.name in parsedsrcfiles:
+                    raise KeyError("Another file with this name - {} - has been"
+                            " parsed.".format(sfi.name))
+
+                parsedsrcfiles[sfi.name] = SourceCode(sfi.name, sfi.srctype).readandparse()
+
+            except Exception, e:
+                log.exception("Reading and Parsing Failed")
+            else:
+                #log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
+                log.debug("Parsed file %s", sfi.name)
 
         #
         # Generate an intersection of them with the optimization space.

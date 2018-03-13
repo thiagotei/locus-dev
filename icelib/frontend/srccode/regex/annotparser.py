@@ -8,8 +8,7 @@ import re, sys
 import logging
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
-#from ..srcinterface import SourceCode
-from icelib.frontend.srccode.regex.srccodestructure import SourceCode
+#from icelib.frontend.srccode.regex.srccodestructure import SourceCode
 from coderegionannot import CodeRegionAnnot, Annot
 
 log = logging.getLogger('AnnotParser')
@@ -81,9 +80,8 @@ class AnnotParser(object):
     getAnnotVecRE = staticmethod(getAnnotVecRE)
     #---------------------------------------------
 
-    def parser(code, typefile, line_no = 1):        
+    def parser(code, typefile, parsedcode, line_no = 1):
 #        code_seq = []
-        parsedcode = SourceCode()
 
         FOUND_BLOCK = 1
         FOUND_ENDBLOCK = 2

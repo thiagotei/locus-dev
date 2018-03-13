@@ -10,7 +10,7 @@ from pyps import *
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
-from icelib.frontend.srccode.readfiles import ReadSrcFile
+from icelib.frontend.srccode.regex.srccodestructure import SourceCode
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
 from icelib.util.misc import readBuffer
 from icelib.backend.srccode.regex.writefiles import Writer
@@ -110,8 +110,9 @@ class Pips(AbstractOptTool):
                 # Reunite the optmized file and all functions as a single file.
                 ws.all.unsplit() 
 
-                tranfsrccode = ReadSrcFile.parseSrcFile(\
-                        tmpfilename+".database/Src/"+tmpfilenameext, srccode.filetype)
+                tranfsrccode = SourceCode(
+                        tmpfilename+".database/Src/"+tmpfilenameext,
+                        srccode.filetype).readandparse()
 
                 # Removes the headers info that Pips adds after optimizes the file.
                 if srccode.filetype == ICE_CODEFILE_C or \

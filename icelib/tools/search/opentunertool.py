@@ -245,6 +245,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 self.iceargs, cfg_id)
         except Exception, e:
             # Code generation failed, go to next!
+            logice.exception(e)
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))
 

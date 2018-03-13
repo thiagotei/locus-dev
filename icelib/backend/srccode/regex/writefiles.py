@@ -7,7 +7,7 @@
 import logging, sys, os
 import string
 
-from icelib.util.constants import stringCodefile, ICE_OUTPUT_MODE_STDOUT,\
+from icelib.util.constants import stringCodeType, ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 
 log = logging.getLogger('Writer')
@@ -58,7 +58,7 @@ class Writer(object):
     @staticmethod
     def writer(writefunc, srccode):
         log.debug("{} is of filetype {}.".format(srccode.srcfilename,\
-            stringCodefile(srccode.filetype)))
+            stringCodeType(srccode.filetype)))
         for coreg in srccode:
             buf = coreg.getCodeString(srccode.filetype)
             writefunc(buf)

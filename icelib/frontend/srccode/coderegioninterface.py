@@ -14,7 +14,7 @@ log = logging.getLogger("CodeRegionInterface")
 
 class CodeRegionInterface(object):
     """This represents all the annotated code regions in the application optimization process"""
-    
+
     __metaclass__ = ABCMeta
     __id = 0
 

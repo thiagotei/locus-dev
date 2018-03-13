@@ -14,9 +14,16 @@ class SourceCodeInterface(object):
 
     __metaclass__ = ABCMeta
 
-    def __init__(self):
+    def __init__(self, name=None, ft=None):
         # Represents a list of code regions
         self.__code_regions = []
-        self.srcfilename = None
-        self.filetype = None
+        self.srcfilename = name
+        self.filetype = ft
 
+    @abstractmethod
+    def readandparse(self):
+        pass
+
+    @abstractmethod
+    def unparseandwrite(self):
+        pass

@@ -6,7 +6,7 @@
 import logging, sys
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
-ICE_CODEFILE_F, stringCodefile
+ICE_CODEFILE_F, stringCodeType
 
 log = logging.getLogger("CodeRegionAnnot")
 
@@ -32,7 +32,7 @@ class CodeRegionAnnot(object):
         return ret
 
     def getCodeString(self, typefile):
-    #   log.debug("filetype {}".format(stringCodefile(typefile)))
+    #   log.debug("filetype {}".format(stringCodeType(typefile)))
         if self.annotated and self.printannot:
             annotid  = "undef"
             endannot = "undef"

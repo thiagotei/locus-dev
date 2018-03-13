@@ -15,7 +15,7 @@ ICE_OUTPUT_MODE_STDOUT = 'stdout'
 ICE_OUTPUT_MODE_INPLACE = 'inplace'
 ICE_OUTPUT_MODE_SUFFIX = 'suffix'
 
-def stringCodefile(typefile):
+def stringCodeType(typefile):
     if typefile == ICE_CODEFILE_C:
         strres = "ICE_CODEFILE_C"
     elif typefile == ICE_CODEFILE_CXX:
