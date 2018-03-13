@@ -8,8 +8,6 @@ import logging, sys
 
 from icelib.util.misc import unwindBackup
 
-from icelib.backend.srccode.regex.writefiles import Writer
-
 log = logging.getLogger("CodeGen")
 
 class CodeGen(object):
@@ -91,7 +89,7 @@ class CodeGen(object):
                 log.warn("Error optimizing file {}.".format(filename))
             else:
                 log.info("Finished optimizing file {}.".format(filename))
-                filetuple = Writer.writesrccode(newsrccode, args)
+                filetuple = newsrccode.writeoutput(args)
                 if filetuple:
                     undoBackup.append(filetuple)
             #endif

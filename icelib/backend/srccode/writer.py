@@ -7,6 +7,7 @@
 import logging, sys, os
 import string
 
+from abc import ABCMeta, abstractmethod
 from icelib.util.constants import stringCodeType, ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 
@@ -15,51 +16,47 @@ log = logging.getLogger('Writer')
 class Writer(object):
     """Write a src file to be optimized """
 
+    __metaclass__ = ABCMeta
+
     BACKUP_SUFFIX = '.bkp'
 
     def __init__(self):
         pass
 
-    @staticmethod
-    def writesrccode(srccode, args):
+    def writeoutput(self, args):
+        """ Write the final result according to the options passed by the user."""
 
         if args.output == 'stdout':
-            Writer.writer(sys.stdout.write, srccode)
+            self.unparseandwrite(sys.stdout.write)
 
         else:
             outputname = "undefined"
             undoBackup = None
 
             if args.output == ICE_OUTPUT_MODE_SUFFIX:
-                brokenstr = string.rsplit(srccode.srcfilename, '.', 1)
+                brokenstr = string.rsplit(self.srcfilename, '.', 1)
                 if len(brokenstr) == 2:
                     outputname = brokenstr[0] + args.suffix + "." + brokenstr[1]
                 else:
-                    outputname = srccode.srcfilename + args.suffix
+                    outputname = self.srcfilename + args.suffix
 
             elif args.output == ICE_OUTPUT_MODE_INPLACE:
-                bkpname = srccode.srcfilename+Writer.BACKUP_SUFFIX
-                os.rename(srccode.srcfilename, bkpname)
-                outputname = srccode.srcfilename
+                bkpname = self.srcfilename+Writer.BACKUP_SUFFIX
+                os.rename(self.srcfilename, bkpname)
+                outputname = self.srcfilename
                 # Only used if output mode is inplace that needs to undo file
                 # to original version.
-                undoBackup = (srccode.srcfilename, bkpname)
+                undoBackup = (self.srcfilename, bkpname)
 
-            with open(outputname, 'w') as f:
-                Writer.writer(f.write, srccode)
+            self.writetofile(outputname)
 
             return undoBackup
 
-    @staticmethod
-    def writetmpsrccode(srccode, outputname):
+    def writetofile(self,  outputname):
+        """Write to file in any way."""
         with open(outputname, 'w') as f:
-            Writer.writer(f.write, srccode)
+            self.unparseandwrite(f.write)
 
-    @staticmethod
-    def writer(writefunc, srccode):
-        log.debug("{} is of filetype {}.".format(srccode.srcfilename,\
-            stringCodeType(srccode.filetype)))
-        for coreg in srccode:
-            buf = coreg.getCodeString(srccode.filetype)
-            writefunc(buf)
-
+    @abstractmethod
+    def unparseandwrite(self, writefunc):
+        raise NotImplementedError()

@@ -8,15 +8,16 @@ import logging, sys, itertools
 
 from icelib.frontend.srccode.srcinterface import SourceCodeInterface
 from icelib.frontend.srccode.regex.annotparser import AnnotParser
+from icelib.backend.srccode.writer import Writer
 from icelib.util.constants import stringCodeType
 
 log = logging.getLogger("SourceCode")
 
-class SourceCode(SourceCodeInterface):
+class SourceCode(SourceCodeInterface, Writer):
     ''' This represents source code that can have places for optimizations.'''
 
     def __init__(self, name=None, ft=None):
-        super(SourceCode, self).__init__(name, ft)
+        SourceCodeInterface.__init__(self, name, ft)
         self.__code_seq = []
 
     def addCodeRegion(self, cr, index=None):
@@ -111,12 +112,14 @@ class SourceCode(SourceCodeInterface):
             log.error("Problem parsing the file %s - %s .", self.srcfilename, e )
             raise
         else:
-            log.debug("{} is of filetype {}.".format(self.srcfilename,\
+            log.debug("{} is of filetype {}.".format(self.srcfilename,
                 stringCodeType(self.filetype)))
 
         return self
 
-    def unparseandwrite(self):
-        pass
-
-
+    def unparseandwrite(self, writefunc):
+        log.debug("{} is of filetype {}.".format(self.srcfilename,
+            stringCodeType(self.filetype)))
+        for coreg in self.__code_seq:
+            buf = coreg.getCodeString(self.filetype)
+            writefunc(buf)

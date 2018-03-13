@@ -13,7 +13,7 @@ from icelib.frontend.optlang.optinterface import AbstractOptFrontend
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.nosearchtool import NoSearchTool
-from icelib.frontend.srccode.regex.srccodestructure import SourceCode
+from icelib.frontend.srccode.regex.sourcecode import SourceCode
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--srcfiles','-f',
@@ -59,18 +59,15 @@ class LogFormatter(logging.Formatter):
             # python 2.7
             return super(LogFormatter, self).format(record)
         except:
-            # python 2.6
-            return _OldFormatter.format(self, record)
+            raise
 
-_OldFormatter = logging.Formatter
 logging.Formatter = LogFormatter
 
 try:
   # python 2.7
     from logging.config import dictConfig
 except:
-  # python 2.6
-    from .utils.dictconfig import dictConfig
+    raise
 
 the_logging_config = {
   'version': 1,

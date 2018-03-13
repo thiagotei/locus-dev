@@ -8,7 +8,6 @@ import re, sys
 import logging
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
-#from icelib.frontend.srccode.regex.srccodestructure import SourceCode
 from coderegionannot import CodeRegionAnnot, Annot
 
 log = logging.getLogger('AnnotParser')

@@ -10,10 +10,9 @@ from pyps import *
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
-from icelib.frontend.srccode.regex.srccodestructure import SourceCode
+from icelib.frontend.srccode.regex.sourcecode import SourceCode
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
 from icelib.util.misc import readBuffer
-from icelib.backend.srccode.regex.writefiles import Writer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 
 log = logging.getLogger("Pips")
@@ -72,14 +71,28 @@ class Pips(AbstractOptTool):
                 elif srccode.filetype == ICE_CODEFILE_F:
                     tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_f
 
-                Pips.printCodeWithAnnot(newsrccode, args, tmpfilenameext)
+                newsrccode.writetofile(tmpfilenameext)
 
                 # removing previous output
                 if os.path.isdir(tmpfilename+".database"):
                     shutil.rmtree(tmpfilename+".database", True)
 
+            except Exception, e:
+                #  return the original
+                log.error("problem on preparing input for Pips: {}".format(e)) 
+                raise
+
+            try:
                 ws = workspace(tmpfilenameext, name=tmpfilename,deleteOnClose=not args.debug)
 
+                if not ws:
+                    raise RuntimeError("")
+
+            except Exception, e:
+                log.error("problem Pips workspace: {}".format(e)) 
+                raise
+
+            try:
                 ws.props.ABORT_ON_USER_ERROR = True
                 ws.props.LABEL_EXCEPTION = Pips._base_codereg_mark
 
@@ -126,7 +139,7 @@ class Pips(AbstractOptTool):
 
             except Exception,e:
                 #  return the original
-                log.error("problem on optimizing with Pips: {}".format(e)) 
+                log.exception("problem on optimizing with Pips: {}".format(e)) 
                 raise
 
             finally:
@@ -165,10 +178,6 @@ class Pips(AbstractOptTool):
                 if ret:
                     return ret
         return None
-
-    @staticmethod
-    def printCodeWithAnnot(newsrccode, args, tmpfilename):
-        Writer.writetmpsrccode(newsrccode, tmpfilename)
 
     @staticmethod
     def addLoopLabel(srccode, regiongoalname):
