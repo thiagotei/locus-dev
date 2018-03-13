@@ -101,6 +101,9 @@ class SourceCode(SourceCodeInterface, Writer):
     def __getitem__(self, key):
         return self.__code_seq[key]
 
+    def annotated(self):
+        return itertools.ifilter(lambda cr: cr.annotated, self.__code_seq)
+
     def readandparse(self):
         # reading the file
         with open(self.srcfilename, 'r') as f:

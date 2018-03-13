@@ -33,24 +33,21 @@ class CodeGen(object):
             #in different code regions this will apply all the tranformations n
             #times on the same file.
             allannots = {}
-            for coreg in srccode:
-                # Checks agains if that is annotated.
-                if coreg.annotated:
-                    try:
-                        space = optuni.getOptSpace(coreg.annotinfo.ident)
-                        if coreg.annotinfo.ident not in allannots:
-                            allannots[coreg.annotinfo.ident] = space
-                    except KeyError, e:
-                        log.debug("space {}. {}".format(coreg.annotinfo.ident, e))
-                        continue
-                    except Exception, e:
-                        log.debug("looking for space {}. "
-                                "{}".format(coreg.annotinfo.ident,e))
-                        raise
+            for coreg in srccode.annotated():
+                try:
+                    space = optuni.getOptSpace(coreg.annotinfo.ident)
+                    if coreg.annotinfo.ident not in allannots:
+                        allannots[coreg.annotinfo.ident] = space
+                except KeyError, e:
+                    log.debug("space {}. {}".format(coreg.annotinfo.ident, e))
+                    continue
+                except Exception, e:
+                    log.debug("looking for space {}. "
+                            "{}".format(coreg.annotinfo.ident,e))
+                    raise
 
-                    log.debug("found space {} in {}.".format(space.name,\
-                        filename))
-                #endif coreg.annotated
+                log.debug("found space {} in {}.".format(space.name,\
+                    filename))
             #endif srccode
 
             # Apply optimizations in all annotations

@@ -25,3 +25,13 @@ class SourceCodeInterface(object):
     @abstractmethod
     def unparseandwrite(self):
         pass
+
+    @abstractmethod
+    def annotated():
+        """This should return only the coderegions annotated. This a backward
+        compatibility for the codegen to work sourcecode from regex and cparser.
+        Remember that regex/sourcecode also includes coderegions that are not
+        annoatated, whereas cparsers/sourcecode only has pointers to the
+        annotated coderegions on the AST tree."""
+        pass
+
