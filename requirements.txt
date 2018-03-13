@@ -1,0 +1,5 @@
+pyyaml
+opentuner
+git+https://github.com/hyperopt/hyperopt.git
+pycparser
+
