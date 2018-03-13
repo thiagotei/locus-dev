@@ -149,7 +149,7 @@ class ICE(object):
             #Loop over the srccode regions and find matches
             for k_psf, v_psf in parsedsrcfiles.iteritems():
                 psflistdel.append(k_psf)
-                for creg in v_psf:
+                for creg in v_psf.annotated():
                     if creg.annotated and creg.annotinfo.ident == spacename:
                         log.debug("%s and %s the same! %s kept!", spacename,\
                                 creg.annotinfo.ident, k_psf)
