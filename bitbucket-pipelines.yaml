@@ -1,0 +1,27 @@
+# This is a sample build configuration for Python.
+# Check our guides at https://confluence.atlassian.com/x/x4UWN for more examples.
+# Only use spaces to indent your .yml configuration.
+# -----
+# You can specify a custom docker image from Docker Hub as your build environment.
+image: python:2.7.12
+options:
+  max-time: 5
+clone:
+  depth: 1
+  
+pipelines:
+#  default:
+#    - step:
+#        caches:
+#          - pip
+#        script: # Modify the commands below to build your repository.
+#          - pip install -r requirements.txt
+#          - python ice-yaml-opentuner.py
+  branches:
+    refact2.0:
+      - step:
+        caches:
+          - pip
+        script:
+          - pip install -r requirements.txt
+          - python ice-yaml-opentuner.py

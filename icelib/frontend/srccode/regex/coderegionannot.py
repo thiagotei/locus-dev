@@ -6,17 +6,17 @@
 import logging, sys
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
-ICE_CODEFILE_F, stringCodeType
-from icelib.frontend.srccode.coderegioninterface import CodeRegionInterface
+                                    ICE_CODEFILE_F, stringCodeType
+from icelib.frontend.srccode.coderegioninterface import CodeRegionInterface as CRI
 
 log = logging.getLogger("CodeRegionAnnot")
 
-class CodeRegionAnnot(CodeRegionInterface):
+class CodeRegionAnnot(CRI):
     ''' This represents source code that can have annotations to express places for optimizations.'''
 
     def __init__(self, buf=None, annted=False, lstart=None, lend=None,\
             annotinfo=None):
-        super(CodeRegionAnnot, self).__init__(annotinfo.ident if annotinfo
+        super(CodeRegionAnnot, self).__init__(annotinfo.label if annotinfo
                 else None)
         self.buffer = buf
         self.linestart = lstart
@@ -36,11 +36,11 @@ class CodeRegionAnnot(CodeRegionInterface):
         if self.annotated and self.printannot:
             annotid  = "undef"
             endannot = "undef"
-            if self.annotinfo.type == Annot.BLOCK:
-                annotid = "block="+self.annotinfo.ident
+            if self.annotinfo.type == CodeRegionAnnot.BLOCK:
+                annotid = "block="+self.annotinfo.label
                 endannot = "endblock"
-            elif self.annotinfo.type == Annot.LOOP:
-                annotid = "loop="+self.annotinfo.ident
+            elif self.annotinfo.type == CodeRegionAnnot.LOOP:
+                annotid = "loop="+self.annotinfo.label
                 endannot = "endloop"
             else:
                 log.error("Annotation type unrecognized.")
@@ -87,11 +87,9 @@ class Annot(object):
         Ident is the name of the annotation and the type could be loop or block.
         The annotation might accept other info that will be put in a dict.
     '''
-    LOOP=0
-    BLOCK=1
 
-    def __init__(self, ident, itype, keys):
-        self.ident = ident
+    def __init__(self, label, itype, keys):
+        self.label = label
         self.type = itype
         self.keys = keys
 
@@ -100,9 +98,9 @@ class Annot(object):
         if other is None:
             log.error("the other is None.")
             return False
-        if self.ident <> other.ident:
+        if self.label <> other.label:
             log.warn("annot id different! {} vs "
-                    "{}".format(self.ident,other.ident))
+                    "{}".format(self.label,other.label))
             res = False
         if self.type <> other.type:
             log.warn("annot type different! {} vs "
@@ -113,9 +111,9 @@ class Annot(object):
     @staticmethod
     def getTypeStr(itype):
         vartmp = "undef"
-        if itype == Annot.LOOP:
+        if itype == CodeRegionAnnot.LOOP:
             vartmp = "LOOP"
-        elif itype == Annot.BLOCK:
+        elif itype == CodeRegionAnnot.BLOCK:
             vartmp = "BLOCK"
         return vartmp
 
@@ -126,9 +124,9 @@ class Annot(object):
         for key, var in self.__dict__.iteritems():
             vartmp = var
             if key == "type":
-                if self.type == Annot.LOOP:
+                if self.type == CodeRegionAnnot.LOOP:
                     vartmp = "LOOP"
-                elif self.type == Annot.BLOCK:
+                elif self.type == CodeRegionAnnot.BLOCK:
                     vartmp = "BLOCK"
             ret = ret + lead + str(key) + ": " + str(vartmp) + trail
         return ret

@@ -1,0 +1,173 @@
+'''
+
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+
+import logging, sys, itertools
+
+try:
+    from pycparser import c_parser, c_ast, parse_file, c_generator,\
+                            preprocess_file
+except ImportError, e:
+    print "You need to install pycparser (I've used pip for it)!"
+    raise
+
+from icelib.frontend.srccode.srcinterface import SourceCodeInterface
+from icelib.frontend.srccode.cparser.coderegion import CodeRegion
+from icelib.backend.srccode.writer import Writer
+
+log = logging.getLogger("SourceCodeCParser")
+
+ENDBLOCK = 1003 # this to help the prama parser
+
+class SourceCode(SourceCodeInterface, Writer):
+    ''' This represents source code that can have places for optimizations.
+        It only keeps the annotated code regions.
+    '''
+
+    def __init__(self, name=None, ft=None):
+        SourceCodeInterface.__init__(self, name, ft)
+        # Represents a list of code regions
+        self.__code_regions = []
+        self.ast = None
+
+    def readandparse(self):
+        # TODO save the includes and put a function as a mark.
+
+        # Gen the AST
+#        self.ast = parse_file(self.srcfilename, use_cpp=True,
+#                     cpp_args=r'-I./fake_libc_include')
+        text = self.readandpreprocess()
+        self.parseandtraverse(text)
+
+    def readandpreprocess(self):
+        import os
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+        return preprocess_file(self.srcfilename,
+                cpp_path='cpp',
+                cpp_args=r'-I'+dir_path+'/fake_libc_include')
+
+    def parseandtraverse(self, text):
+        self.ast = c_parser.CParser().parse(text, self.srcfilename)
+
+        v = PragmaVisitor(self.__code_regions)
+        v.visit(self.ast)
+
+    def unparseandwrite(self, writefunc):
+        generator = c_generator.CGenerator()
+        writefunc(generator.visit(self.ast))
+
+    def __iter__(self):
+        return self.__code_regions.__iter__()
+
+    def annotated(self):
+        #Keep only the annotated regions so no need for filter
+        return self.__iter__()
+
+
+class PragmaVisitor(c_ast.NodeVisitor):
+    
+    def __init__(self, code_regions):
+        self.__code_regions = code_regions
+        self.current_parent = None
+        self.blockstack = [] # To know which block code region is ending
+
+    def generic_visit(self, node):
+        if isinstance(node, c_ast.Pragma):
+            node.show()
+
+            pragmainfo = parsePragma(node.string)
+            if pragmainfo:
+                ptype, plabel = pragmainfo
+                print("pragmainfo: ",pragmainfo)
+                # self.current_parent.show()
+                print(self.current_parent)
+                if isinstance(self.current_parent, c_ast.Compound):
+                    try:
+                        posindex = []
+                        index = self.current_parent.block_items.index(node)
+                        while index:
+                            posindex.append(index)
+                            index = self.current_parent.block_items.index(node, index+1)
+                    except ValueError, e:
+                        pass
+
+                    # Get all indexes of all nodes referring the pragma with same
+                    # annotations. Just change the 1st one.
+                    if posindex:
+                        if len(posindex) > 1: log.warn("Found multiple objects on"
+                                "the list! Using the 1st one.")
+                        index = posindex[0]
+
+                        if ptype == CodeRegion.LOOP or \
+                            ptype == CodeRegion.BLOCK:
+
+                            if index < len(self.current_parent.block_items)-1:
+                                startstmt= self.current_parent.block_items[index+1]
+
+                                cr = CodeRegion(plabel, node, None, starstmt, None, ptype)
+                                self.__code_regions.append(cr)
+
+                                # Add to the stack waiting to update the endnode
+                                if ptype == CodeRegion.BLOCK:
+                                    self.blockstack.append(cr)
+                            else:
+                                log.error("Pragma being the last in this"
+                                        " Compound is Weird.")
+                        elif ptype == ENDBLOCK:
+                            if index > 0:
+                                endstmt= self.current_parent.block_items[index-1]
+                                cr = self.blockstack.pop()
+                                cr.endnode = endstmt
+                                cr.pragmaend = node
+
+                        #endif ptype
+                    else:
+                        log.error("Could not find node on parent's children.")
+                    # endif posindex
+
+
+        oldparent = self.current_parent
+        self.current_parent = node
+#        print(node)
+        for name, c in node.children():
+#            print(name)
+            ret = self.visit(c)
+        self.current_parent = oldparent
+
+def parsePragma(string):
+    import re
+    __annot_mod_block = '(block)[ \t]*=[ \t]*(\w+)'
+    __annot_mod_endblock = '(endblock)'
+    __annot_mod_loop = '(loop)[ \t]*=[ \t]*(\w+)'
+    __annot_begin_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
+    +__annot_mod_block+'|'\
+    +__annot_mod_endblock+'|'\
+    +__annot_mod_loop+')[ \t]*\n'
+
+    __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)
+
+    match = __annot_begin_c_re.search(string)
+    if not match:
+#        print "No match"
+        return None
+
+    log.debug("{}".format(match.groups()))
+
+    # Regex Group | Mean
+    #       2     | block
+    #       3     | block label
+    #       4     | endblock
+    #       5     | loop 
+    #       6     | loop label
+    if match.group(2) and match.group(3):
+        return (CodeRegion.BLOCK, match.group(3))
+    elif match.group(4):
+        return (ENDBLOCK)
+    elif match.group(5) and match.group(6):
+        return (CodeRegion.LOOP, match.group(6))
+    else:
+        log.error("Not found the correct matches!")
+        return None

@@ -184,11 +184,11 @@ class AnnotParser(object):
         itype = None
         if 'loop' in annotAttr:
             ident = annotAttr['loop']
-            itype = Annot.LOOP
+            itype = CodeRegionAnnot.LOOP
             del annotAttr['loop']
         elif 'block' in annotAttr:
             ident = annotAttr['block']
-            itype = Annot.BLOCK
+            itype = CodeRegionAnnot.BLOCK
             del annotAttr['block']
         else:
             log.warning("could not find block or loop on the\
