@@ -74,15 +74,15 @@ class SourceCode(SourceCodeInterface, Writer):
             if cr.label == targetlabel:
                 cr.pragmabegin.string = newpragma
 
+                # Needs to remove the pragma for endblock
                 if cr.type == CodeRegion.BLOCK:
-                    # Needs to remove the pragma for endblock
                     if isinstance(cr.parent, c_ast.Compound):
                         try:
                             posindex = []
-                            index = cr.parent.block_items.index(node)
+                            index = cr.parent.block_items.index(cr.pragmaend)
                             while index:
                                 posindex.append(index)
-                                index = cr.parent.block_items.index(node, index+1)
+                                index = cr.parent.block_items.index(cr.pragmaend, index+1)
                         except ValueError, e:
                             pass
 
@@ -97,6 +97,8 @@ class SourceCode(SourceCodeInterface, Writer):
                             log.error("Could not find node on parent's children.")
 
                     else:
+                        #TODO implement for other type when the block is around
+                        #a function.
                         raise NotImplementedError("need to implement for kindo "
                                 "of parent node.")
                     #endif isinstance

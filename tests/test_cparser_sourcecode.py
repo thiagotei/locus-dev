@@ -115,9 +115,21 @@ class Test_cparser_sourcecode(unittest.TestCase):
         else:
             return True
 
+    def test_replace_pragmas(self):
+        sr =  icecparser.SourceCode('mmc_fake.c', ICE_CODEFILE_C)
+        sr.parseandtraverse(code1)
+
+        # test replacing a loop code region.
+        target = 'matmul'
+        sr.replaceWithPragma(target, 'rose_uiuc 10 4')
+        #sr.unparseandwrite(sys.stdout.write)
+
+        # test replacing a block code region.
+        target = 'rep'
+        sr.replaceWithPragma(target, 'moya all blah')
+        sr.unparseandwrite(sys.stdout.write)
+
+
 if __name__ == '__main__':
     unittest.main()
-
-
-
 
