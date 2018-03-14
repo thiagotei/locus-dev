@@ -18,6 +18,9 @@ class CodeRegionInterface(object):
     __metaclass__ = ABCMeta
     __index = 0
 
+    LOOP = 0
+    BLOCK = 1
+
     def __init__(self, label=None):
         self.label = label
         self.index = CodeRegionInterface.__index
