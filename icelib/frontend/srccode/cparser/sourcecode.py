@@ -50,10 +50,12 @@ class SourceCode(SourceCodeInterface, Writer):
                 cpp_args=r'-I'+dir_path+'/fake_libc_include')
 
     def parseandtraverse(self, text):
+        log.debug("start")
         self.ast = c_parser.CParser().parse(text, self.srcfilename)
 
         v = PragmaVisitor(self.__code_regions)
         v.visit(self.ast)
+        log.debug("end")
 
     def unparseandwrite(self, writefunc):
         generator = c_generator.CGenerator()
@@ -70,6 +72,7 @@ class SourceCode(SourceCodeInterface, Writer):
 class PragmaVisitor(c_ast.NodeVisitor):
     
     def __init__(self, code_regions):
+        log.debug("start")
         self.__code_regions = code_regions
         self.current_parent = None
         self.blockstack = [] # To know which block code region is ending
@@ -77,13 +80,14 @@ class PragmaVisitor(c_ast.NodeVisitor):
     def generic_visit(self, node):
         if isinstance(node, c_ast.Pragma):
             node.show()
-
+            print node.string
             pragmainfo = parsePragma(node.string)
+            print pragmainfo
             if pragmainfo:
                 ptype, plabel = pragmainfo
-                print("pragmainfo: ",pragmainfo)
+                print"pragmainfo: ",pragmainfo
                 # self.current_parent.show()
-                print(self.current_parent)
+                print self.current_parent
                 if isinstance(self.current_parent, c_ast.Compound):
                     try:
                         posindex = []
@@ -107,7 +111,8 @@ class PragmaVisitor(c_ast.NodeVisitor):
                             if index < len(self.current_parent.block_items)-1:
                                 startstmt= self.current_parent.block_items[index+1]
 
-                                cr = CodeRegion(plabel, node, None, starstmt, None, ptype)
+                                cr = CodeRegion(plabel, node, None, startstmt,
+                                        None, self.current_parent, ptype)
                                 self.__code_regions.append(cr)
 
                                 # Add to the stack waiting to update the endnode
@@ -136,19 +141,23 @@ class PragmaVisitor(c_ast.NodeVisitor):
 #            print(name)
             ret = self.visit(c)
         self.current_parent = oldparent
+        #log.debug("code_regions size {}".format(len(self.__code_regions)))
 
 def parsePragma(string):
     import re
     __annot_mod_block = '(block)[ \t]*=[ \t]*(\w+)'
     __annot_mod_endblock = '(endblock)'
     __annot_mod_loop = '(loop)[ \t]*=[ \t]*(\w+)'
-    __annot_begin_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
+    #__annot_begin_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
+    __annot_begin_c = r'^[ \t]*@ICE[ \t]*('\
     +__annot_mod_block+'|'\
     +__annot_mod_endblock+'|'\
-    +__annot_mod_loop+')[ \t]*\n'
+    +__annot_mod_loop+')[ \t]*'
+#    +__annot_mod_loop+')[ \t]*\n'
 
     __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)
 
+    log.debug("init {}".format(string))
     match = __annot_begin_c_re.search(string)
     if not match:
 #        print "No match"
@@ -165,7 +174,7 @@ def parsePragma(string):
     if match.group(2) and match.group(3):
         return (CodeRegion.BLOCK, match.group(3))
     elif match.group(4):
-        return (ENDBLOCK)
+        return (ENDBLOCK, None)
     elif match.group(5) and match.group(6):
         return (CodeRegion.LOOP, match.group(6))
     else:

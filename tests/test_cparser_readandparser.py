@@ -15,6 +15,15 @@ from icelib.frontend.srccode.cparser.coderegion import CodeRegion
 import icelib.frontend.srccode.cparser.sourcecode as icecparser
 from icelib.util.constants import ICE_CODEFILE_C
 
+root = logging.getLogger()
+root.setLevel(logging.DEBUG)
+
+ch = logging.StreamHandler(sys.stdout)
+ch.setLevel(logging.DEBUG)
+formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
+ch.setFormatter(formatter)
+root.addHandler(ch)
+
 code1=r'''
 double matA[100*100], matB[100*100], matC[100*100];
 
@@ -53,36 +62,29 @@ int main(int argc, char *argv[])
     return 0;
 }
 '''
-root = logging.getLogger()
-root.setLevel(logging.DEBUG)
-
-ch = logging.StreamHandler(sys.stdout)
-ch.setLevel(logging.INFO)
-formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
-ch.setFormatter(formatter)
-root.addHandler(ch)
 
 class Test_readandparser(unittest.TestCase):
 
     def test_parse_pragma(self):
-        string = "#pragma @ICE loop = matmul\n"
+        string = "@ICE loop = matmul"
         res = icecparser.parsePragma(string)
         self.assertEqual(res, (CodeRegion.LOOP , 'matmul'))
 
-        string = "#pragma @ICE block=urbana\n"
+        string = "@ICE block=urbana"
         res = icecparser.parsePragma(string)
         self.assertEqual(res, (CodeRegion.BLOCK, 'urbana'))
 
-        string = "#pragma @ICE endblock\n"
+        string = "@ICE endblock"
         res = icecparser.parsePragma(string)
-        self.assertEqual(res, icecparser.ENDBLOCK)
+        self.assertEqual(res, (icecparser.ENDBLOCK , None))
 
     def test_gen_coderegs(self):
         sr =  icecparser.SourceCode('mmc_fake.c', ICE_CODEFILE_C)
-#        sr =  SourceCode('tests/refact/mmc.c', ICE_CODEFILE_C)
         sr.parseandtraverse(code1)
+#        sr =  SourceCode('tests/refact/mmc.c', ICE_CODEFILE_C)
         #sr.readandparse()
 
+        root.debug("CodeRegions:")
         for cr in sr:
             root.debug(cr)
 

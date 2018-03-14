@@ -25,3 +25,12 @@ class CodeRegionInterface(object):
         self.label = label
         self.index = CodeRegionInterface.__index
         CodeRegionInterface.__index += 1
+
+    @staticmethod
+    def typeString(val):
+        if val == CodeRegionInterface.LOOP:
+            return "LOOP"
+        elif val == CodeRegionInterface.BLOCK:
+            return "BLOCK"
+        else:
+            raise ValueError("No other types accepted.")
