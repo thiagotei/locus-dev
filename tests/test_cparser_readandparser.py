@@ -13,6 +13,8 @@ from icelib.util.constants import ICE_CODEFILE_C
 import logging
 import sys
 
+sys.path.insert(0, '..')
+
 root = logging.getLogger()
 root.setLevel(logging.DEBUG)
 
