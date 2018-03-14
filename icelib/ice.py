@@ -150,9 +150,9 @@ class ICE(object):
             for k_psf, v_psf in parsedsrcfiles.iteritems():
                 psflistdel.append(k_psf)
                 for creg in v_psf.annotated():
-                    if creg.annotated and creg.annotinfo.ident == spacename:
+                    if creg.label == spacename:
                         log.debug("%s and %s the same! %s kept!", spacename,\
-                                creg.annotinfo.ident, k_psf)
+                                creg.label, k_psf)
                         psflistdel.pop()
                         break
 

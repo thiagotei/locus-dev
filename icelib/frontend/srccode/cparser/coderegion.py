@@ -15,12 +15,15 @@ class CodeRegion(CodeRegionInterface):
     pycparser.
     """
 
-    def __init__(self, name=None, coords=None, atype=None, keys={}):
-        super(CodeRegion, self).__init__(name)
+    def __init__(self, label=None, pragmabegin=None, pragmaend=None, startnode=None, endnode=None, atype=None, keys={}):
+        super(CodeRegion, self).__init__(label)
 
         # if loop the coords of the loopi,
         # if a block a tuple of begin and end of coords
-        self.coords = coords
+        self.pragmabegin = pragmabegin
+        self.pragmaend = pragmaend
+        self.startnode = startnode
+        self.endnode = endnode
         self.type = atype
         self.keys = keys
 

@@ -7,46 +7,71 @@
 import logging, sys, itertools
 
 try:
-    from pycparser import c_parser, c_ast, parse_file, c_generator
+    from pycparser import c_parser, c_ast, parse_file, c_generator,\
+                            preprocess_file
 except ImportError, e:
     print "You need to install pycparser (I've used pip for it)!"
     raise
 
 from icelib.frontend.srccode.srcinterface import SourceCodeInterface
 from icelib.frontend.srccode.cparser.coderegion import CodeRegion
+from icelib.backend.srccode.writer import Writer
 
 log = logging.getLogger("SourceCodeCParser")
 
 ENDBLOCK = 1003 # this to help the prama parser
 
-class SourceCode(SourceCodeInterface):
+class SourceCode(SourceCodeInterface, Writer):
     ''' This represents source code that can have places for optimizations.
         It only keeps the annotated code regions.
     '''
 
     def __init__(self, name=None, ft=None):
-        super(SourceCode, self).__init__(name, ft)
+        SourceCodeInterface.__init__(self, name, ft)
         # Represents a list of code regions
         self.__code_regions = []
+        self.ast = None
 
     def readandparse(self):
         # TODO save the includes and put a function as a mark.
 
         # Gen the AST
-        ast = parse_file(filename, use_cpp=True,
-                     cpp_args=r'-I./fake_libc_include')
+#        self.ast = parse_file(self.srcfilename, use_cpp=True,
+#                     cpp_args=r'-I./fake_libc_include')
+        text = self.readandpreprocess()
+        self.parseandtraverse(text)
 
-        v  = PragmaVisitor()
+    def readandpreprocess(self):
+        import os
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+        return preprocess_file(self.srcfilename,
+                cpp_path='cpp',
+                cpp_args=r'-I'+dir_path+'/fake_libc_include')
 
+    def parseandtraverse(self, text):
+        self.ast = c_parser.CParser().parse(text, self.srcfilename)
 
-    def unparseandwrite(self):
-        pass
+        v = PragmaVisitor(self.__code_regions)
+        v.visit(self.ast)
+
+    def unparseandwrite(self, writefunc):
+        generator = c_generator.CGenerator()
+        writefunc(generator.visit(self.ast))
+
+    def __iter__(self):
+        return self.__code_regions.__iter__()
+
+    def annotated(self):
+        #Keep only the annotated regions so no need for filter
+        return self.__iter__()
 
 
 class PragmaVisitor(c_ast.NodeVisitor):
     
-    def __init__(self):
-        self.current_parent
+    def __init__(self, code_regions):
+        self.__code_regions = code_regions
+        self.current_parent = None
         self.blockstack = [] # To know which block code region is ending
 
     def generic_visit(self, node):
@@ -55,7 +80,7 @@ class PragmaVisitor(c_ast.NodeVisitor):
 
             pragmainfo = parsePragma(node.string)
             if pragmainfo:
-                ptype, pname = pragmainfo
+                ptype, plabel = pragmainfo
                 print("pragmainfo: ",pragmainfo)
                 # self.current_parent.show()
                 print(self.current_parent)
@@ -72,37 +97,45 @@ class PragmaVisitor(c_ast.NodeVisitor):
                     # Get all indexes of all nodes referring the pragma with same
                     # annotations. Just change the 1st one.
                     if posindex:
-                        if len(posindex) > 1: printf("Warning! Found multiple objects on"
+                        if len(posindex) > 1: log.warn("Found multiple objects on"
                                 "the list! Using the 1st one.")
                         index = posindex[0]
-                        if index < len(self.current_parent.block_items)-1:
-                            # Remove the following stmt to become child of the
-                            # label.
-                            labelchild = self.current_parent.block_items[index+1]
-                            self.current_parent.block_items.pop(index+1)
 
-                            self.current_parent.block_items.pop(index)
-                            label = c_ast.Label(self.labelbasename 
-                                    +str(self.labelindex),
-                                    labelchild,
-                                    node.coord)
-                            self.labelindex += 1
-                            self.current_parent.block_items.insert(index, label)
+                        if ptype == CodeRegion.LOOP or \
+                            ptype == CodeRegion.BLOCK:
 
-    #                self.current_parent.block_items.remove(node)
-                    print("removed {}".format(node))
-                    return True
+                            if index < len(self.current_parent.block_items)-1:
+                                startstmt= self.current_parent.block_items[index+1]
+
+                                cr = CodeRegion(plabel, node, None, starstmt, None, ptype)
+                                self.__code_regions.append(cr)
+
+                                # Add to the stack waiting to update the endnode
+                                if ptype == CodeRegion.BLOCK:
+                                    self.blockstack.append(cr)
+                            else:
+                                log.error("Pragma being the last in this"
+                                        " Compound is Weird.")
+                        elif ptype == ENDBLOCK:
+                            if index > 0:
+                                endstmt= self.current_parent.block_items[index-1]
+                                cr = self.blockstack.pop()
+                                cr.endnode = endstmt
+                                cr.pragmaend = node
+
+                        #endif ptype
+                    else:
+                        log.error("Could not find node on parent's children.")
+                    # endif posindex
+
 
         oldparent = self.current_parent
         self.current_parent = node
 #        print(node)
-        ret = False
         for name, c in node.children():
 #            print(name)
             ret = self.visit(c)
-            if ret: break
         self.current_parent = oldparent
-        return ret
 
 def parsePragma(string):
     import re
