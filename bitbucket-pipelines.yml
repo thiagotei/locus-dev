@@ -25,4 +25,4 @@ pipelines:
            - pip
          script:
            - pip install -r requirements.txt
-           - python ice-yaml-opentuner.py
+           - python tests/all_tests.py
