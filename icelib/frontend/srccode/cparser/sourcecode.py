@@ -34,8 +34,6 @@ class SourceCode(SourceCodeInterface, Writer):
         self.includes = []
 
     def readandparse(self):
-        # TODO save the includes and put a function as a mark.
-
         # Gen the AST
 #        self.ast = parse_file(self.srcfilename, use_cpp=True,
 #                     cpp_args=r'-I./fake_libc_include')
@@ -43,7 +41,7 @@ class SourceCode(SourceCodeInterface, Writer):
         self.parseandtraverse(text)
 
     def readandpreprocess(self):
-        import os
+        # TODO save the includes and put a function as a mark.
         path = os.path.abspath(__file__)
         dir_path = os.path.dirname(path)
         return preprocess_file(self.srcfilename,
@@ -54,13 +52,15 @@ class SourceCode(SourceCodeInterface, Writer):
         log.debug("start")
         self.ast = c_parser.CParser().parse(text, self.srcfilename)
 
+        #TODO add functioncall here as a mark 
+
         v = PragmaVisitor(self.__code_regions)
         v.visit(self.ast)
         log.debug("end")
 
     def unparseandwrite(self, writefunc):
         generator = c_generator.CGenerator()
-        writefunc(generator.visit(self.ast))
+        return writefunc(generator.visit(self.ast))
 
     def __iter__(self):
         return self.__code_regions.__iter__()

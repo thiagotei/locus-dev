@@ -64,6 +64,59 @@ int main(int argc, char *argv[])
 }
 '''
 
+code2=r'''double matA[100 * 100];
+double matB[100 * 100];
+double matC[100 * 100];
+double mysecond(void);
+void dummy(double *a, double *b, double *c);
+int main(int argc, char *argv[])
+{
+  double tStart;
+  double tEnd;
+  double tLoop;
+  double rate;
+  double t;
+  int i;
+  int j;
+  int k;
+  int tests;
+  #pragma moya all blah
+  for (i = 0; i < 100; i++)
+    for (j = 0; j < 100; j++)
+  {
+    matA[(i * 100) + j] = 1.0 + i;
+    matB[(i * 100) + j] = 1.0 + j;
+    matC[(i * 100) + j] = 0.0;
+  }
+
+
+  tLoop = 1.0e10;
+  for (tests = 0; tests < maxTest; tests++)
+  {
+    tStart = mysecond();
+    #pragma rose_uiuc 10 4
+    for (i = 0; i < 100; i++)
+      for (j = 0; j < 100; j++)
+    {
+      for (k = 0; k < 100; k++)
+        matC[(i * 100) + j] += matA[(i * 100) + k] * matB[(k * 100) + j];
+
+    }
+
+
+    tEnd = mysecond();
+    t = tEnd - tStart;
+    dummy(matA, matB, matC);
+    if (t < tLoop)
+      tLoop = t;
+
+  }
+
+  return 0;
+}
+
+'''
+
 class Test_cparser_sourcecode(unittest.TestCase):
 
     def test_parse_pragma(self):
@@ -127,7 +180,8 @@ class Test_cparser_sourcecode(unittest.TestCase):
         # test replacing a block code region.
         target = 'rep'
         sr.replaceWithPragma(target, 'moya all blah')
-        sr.unparseandwrite(sys.stdout.write)
+        result = sr.unparseandwrite(lambda x: x)
+        self.assertEqual(code2, result)
 
 
 if __name__ == '__main__':
