@@ -429,7 +429,8 @@ class PipsParser(object):
                 elif annfound == FOUND_TRANSF_ENDBLOCK:
                     codeann += codebuf[:matchobj.start()]
                     try:
-                        replmntDict[coreg].append(CodeRegionAnnot(codeann, True, annlineno, 0, Annot(regiongoalname, Annot.LOOP, {})))
+                        replmntDict[coreg].append(CodeRegionAnnot(codeann, True,
+                            annlineno, 0, Annot(regiongoalname, CodeRegionAnnot.LOOP, {})))
                     except KeyError, ke:
                         log.error("replmntDict do not contain:\n{}.".format(coreg))
                         raise
