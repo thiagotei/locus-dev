@@ -77,14 +77,8 @@ class SourceCode(SourceCodeInterface, Writer):
                 # Needs to remove the pragma for endblock
                 if cr.type == CodeRegion.BLOCK:
                     if isinstance(cr.parent, c_ast.Compound):
-                        try:
-                            posindex = []
-                            index = cr.parent.block_items.index(cr.pragmaend)
-                            while index:
-                                posindex.append(index)
-                                index = cr.parent.block_items.index(cr.pragmaend, index+1)
-                        except ValueError, e:
-                            pass
+
+                        posindex = findingCompoundChild(cr.parent, cr.pragmaend)
 
                         # Get all indexes of all nodes referring the pragma with same
                         # annotations. Just change the 1st one.
@@ -107,6 +101,18 @@ class SourceCode(SourceCodeInterface, Writer):
         #endfor self
 
 
+def findingCompoundChild(parent, child):
+    posindex = []
+    if isinstance(parent, c_ast.Compound):
+        try:
+            index = parent.block_items.index(child)
+            while index:
+                posindex.append(index)
+                index = parent.block_items.index(child, index+1)
+        except ValueError, e:
+            pass
+
+        return posindex
 
 class PragmaVisitor(c_ast.NodeVisitor):
 
@@ -124,14 +130,8 @@ class PragmaVisitor(c_ast.NodeVisitor):
                 ptype, plabel = pragmainfo
                 # self.current_parent.show()
                 if isinstance(self.current_parent, c_ast.Compound):
-                    try:
-                        posindex = []
-                        index = self.current_parent.block_items.index(node)
-                        while index:
-                            posindex.append(index)
-                            index = self.current_parent.block_items.index(node, index+1)
-                    except ValueError, e:
-                        pass
+
+                    posindex = findingCompoundChild(self.current_parent, node)
 
                     # Get all indexes of all nodes referring the pragma with same
                     # annotations. Just change the 1st one.
