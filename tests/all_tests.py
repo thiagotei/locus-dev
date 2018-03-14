@@ -9,7 +9,8 @@ import sys, unittest
 sys.path[0:0] = ['.', '..']
 
 suite = unittest.TestLoader().loadTestsFromNames(
-        ['test_cparser_sourcecode'
+        ['test_cparser_sourcecode',
+        'test_regex_sourcecode'
         ]
 )
 

@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import re, unittest, sys, logging, itertools
+import re, unittest, sys, logging, itertools, os
 
 if '.' not in sys.path:
     sys.path.insert(0,'.')
@@ -17,7 +17,7 @@ from icelib.util.constants import ICE_CODEFILE_C
 from pycparser import c_ast
 
 root = logging.getLogger()
-root.setLevel(logging.INFO)
+root.setLevel(logging.DEBUG)
 
 ch = logging.StreamHandler(sys.stdout)
 ch.setLevel(logging.DEBUG)
@@ -182,6 +182,13 @@ class Test_cparser_sourcecode(unittest.TestCase):
         sr.replaceWithPragma(target, 'moya all blah')
         result = sr.unparseandwrite(lambda x: x)
         self.assertEqual(code2, result)
+
+    def test_get_includes(self):
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+        sr =  icecparser.SourceCode(dir_path+'/data/mmc.c', ICE_CODEFILE_C)
+        sr.saveincludes()
+        root.debug("Uow Uow")
 
 
 if __name__ == '__main__':

@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys, os, itertools
+import re, logging, sys, os, itertools
 
 try:
     from pycparser import c_parser, c_ast, parse_file, c_generator,\
@@ -16,6 +16,7 @@ except ImportError, e:
 from icelib.frontend.srccode.srcinterface import SourceCodeInterface
 from icelib.frontend.srccode.cparser.coderegion import CodeRegion
 from icelib.backend.srccode.writer import Writer
+from icelib.util.constants import stringCodeType, ICE_CODEFILE_C
 
 log = logging.getLogger("SourceCodeCParser")
 
@@ -27,6 +28,10 @@ class SourceCode(SourceCodeInterface, Writer):
     '''
 
     def __init__(self, srcname=None, ft=None):
+        if ft != ICE_CODEFILE_C:
+            raise RuntimeError("Only implemented for C files. Received "
+                    "{} of type {}.".format(srcname, stringCodeType(ft)))
+
         SourceCodeInterface.__init__(self, srcname, ft)
         # Represents a list of code regions
         self.__code_regions = []
@@ -47,6 +52,20 @@ class SourceCode(SourceCodeInterface, Writer):
         return preprocess_file(self.srcfilename,
                 cpp_path='cpp',
                 cpp_args=r'-I'+dir_path+'/fake_libc_include')
+
+    def saveincludes(self):
+        log.debug("start")
+
+        with open(self.srcfilename, 'r') as f:
+            buf =  f.read()
+
+        includes = '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
+        include_re = re.compile(includes, flags=re.MULTILINE)
+        matchobj = include_re.findall(buf)
+        if matchobj:
+            log.debug(matchobj)
+            #TODO write the function after last include. here or in the AST?
+
 
     def parseandtraverse(self, text):
         log.debug("start")
