@@ -42,8 +42,8 @@ class Bultins(AbstractOptTool):
 
             newsrccode = copy.deepcopy(srccode)
 
-            for coreg in newsrccode:
-                if coreg.annotated and coreg.annotinfo.ident == regiongoalname:
+            for coreg in newsrccode.annotated():
+                if coreg.label == regiongoalname:
                     # Read the replacement code.
                     coreg.buffer = readBuffer(params['source'])
                     coreg.printannot = False

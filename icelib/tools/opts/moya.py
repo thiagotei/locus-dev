@@ -53,8 +53,8 @@ class Moya(AbstractOptTool):
             newsrccode = copy.deepcopy(srccode)
 
             addpragmabefore = []
-            for coreg in newsrccode:
-                if coreg.annotated and coreg.annotinfo.ident == regiongoalname:
+            for coreg in newsrccode.annotated():
+                if coreg.label == regiongoalname:
                     # Add the pragmas before the code regions.
                     addpragmabefore.append(coreg)
 

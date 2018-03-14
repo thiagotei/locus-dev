@@ -86,7 +86,7 @@ class Pips(AbstractOptTool):
                 ws = workspace(tmpfilenameext, name=tmpfilename,deleteOnClose=not args.debug)
 
                 if not ws:
-                    raise RuntimeError("")
+                    raise RuntimeError("Could not create Pips workspace.")
 
             except Exception, e:
                 log.error("problem Pips workspace: {}".format(e)) 
@@ -211,8 +211,8 @@ class Pips(AbstractOptTool):
 #        newsrccode.addCodeRegion(markCR, 0)
 
         addlabelaround = []
-        for coreg in newsrccode:
-            if coreg.annotated and coreg.annotinfo.ident == regiongoalname:
+        for coreg in newsrccode.annotated():
+            if coreg.label == regiongoalname:
                 addlabelaround.append(coreg)
 
         crindex = 0

@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys, itertools
+import logging, sys, os, itertools
 
 try:
     from pycparser import c_parser, c_ast, parse_file, c_generator,\
@@ -31,6 +31,7 @@ class SourceCode(SourceCodeInterface, Writer):
         # Represents a list of code regions
         self.__code_regions = []
         self.ast = None
+        self.includes = []
 
     def readandparse(self):
         # TODO save the includes and put a function as a mark.
@@ -70,7 +71,7 @@ class SourceCode(SourceCodeInterface, Writer):
 
 
 class PragmaVisitor(c_ast.NodeVisitor):
-    
+
     def __init__(self, code_regions):
         log.debug("start")
         self.__code_regions = code_regions
