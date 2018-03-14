@@ -9,7 +9,7 @@ import sys, unittest
 sys.path[0:0] = ['.', '..']
 
 suite = unittest.TestLoader().loadTestsFromNames(
-        ['test_cparser_readandparser'
+        ['test_cparser_sourcecode'
         ]
 )
 

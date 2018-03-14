@@ -26,8 +26,8 @@ class SourceCode(SourceCodeInterface, Writer):
         It only keeps the annotated code regions.
     '''
 
-    def __init__(self, name=None, ft=None):
-        SourceCodeInterface.__init__(self, name, ft)
+    def __init__(self, srcname=None, ft=None):
+        SourceCodeInterface.__init__(self, srcname, ft)
         # Represents a list of code regions
         self.__code_regions = []
         self.ast = None
@@ -69,6 +69,42 @@ class SourceCode(SourceCodeInterface, Writer):
         #Keep only the annotated regions so no need for filter
         return self.__iter__()
 
+    def replaceWithPragma(self, targetlabel, newpragma):
+        for cr in self:
+            if cr.label == targetlabel:
+                cr.pragmabegin.string = newpragma
+
+                if cr.type == CodeRegion.BLOCK:
+                    # Needs to remove the pragma for endblock
+                    if isinstance(cr.parent, c_ast.Compound):
+                        try:
+                            posindex = []
+                            index = cr.parent.block_items.index(node)
+                            while index:
+                                posindex.append(index)
+                                index = cr.parent.block_items.index(node, index+1)
+                        except ValueError, e:
+                            pass
+
+                        # Get all indexes of all nodes referring the pragma with same
+                        # annotations. Just change the 1st one.
+                        if posindex:
+                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                                    "the list! Using the 1st one.")
+                            index = posindex[0]
+                            cr.parent.block_items.pop(index)
+                        else:
+                            log.error("Could not find node on parent's children.")
+
+                    else:
+                        raise NotImplementedError("need to implement for kindo "
+                                "of parent node.")
+                    #endif isinstance
+                #endif cr.type
+            #endif cr.label
+        #endfor self
+
+
 
 class PragmaVisitor(c_ast.NodeVisitor):
 
@@ -80,15 +116,11 @@ class PragmaVisitor(c_ast.NodeVisitor):
 
     def generic_visit(self, node):
         if isinstance(node, c_ast.Pragma):
-            node.show()
-            print node.string
+            #node.show()
             pragmainfo = parsePragma(node.string)
-            print pragmainfo
             if pragmainfo:
                 ptype, plabel = pragmainfo
-                print"pragmainfo: ",pragmainfo
                 # self.current_parent.show()
-                print self.current_parent
                 if isinstance(self.current_parent, c_ast.Compound):
                     try:
                         posindex = []

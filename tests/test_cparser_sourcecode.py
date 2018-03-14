@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import re, unittest, sys, logging
+import re, unittest, sys, logging, itertools
 
 if '.' not in sys.path:
     sys.path.insert(0,'.')
@@ -14,9 +14,10 @@ if '..' not in sys.path:
 from icelib.frontend.srccode.cparser.coderegion import CodeRegion
 import icelib.frontend.srccode.cparser.sourcecode as icecparser
 from icelib.util.constants import ICE_CODEFILE_C
+from pycparser import c_ast
 
 root = logging.getLogger()
-root.setLevel(logging.DEBUG)
+root.setLevel(logging.INFO)
 
 ch = logging.StreamHandler(sys.stdout)
 ch.setLevel(logging.DEBUG)
@@ -63,7 +64,7 @@ int main(int argc, char *argv[])
 }
 '''
 
-class Test_readandparser(unittest.TestCase):
+class Test_cparser_sourcecode(unittest.TestCase):
 
     def test_parse_pragma(self):
         string = "@ICE loop = matmul"
@@ -83,13 +84,40 @@ class Test_readandparser(unittest.TestCase):
         sr.parseandtraverse(code1)
 #        sr =  SourceCode('tests/refact/mmc.c', ICE_CODEFILE_C)
         #sr.readandparse()
+    
+        srcheck = []
+        srcheck.append(CodeRegion('rep', c_ast.Pragma('none'),
+                                    c_ast.Pragma('none'),
+                                    c_ast.For(None, None, None, None), 
+                                    c_ast.For(None, None, None, None),
+                                    c_ast.Compound([]), CodeRegion.BLOCK))
+        srcheck.append(CodeRegion('matmul', c_ast.Pragma('none'), None,
+                                    c_ast.For(None, None, None, None), None,
+                                    c_ast.Compound([]), CodeRegion.LOOP))
 
-        root.debug("CodeRegions:")
-        for cr in sr:
-            root.debug(cr)
+
+#        root.debug("CodeRegions:")
+        for cr1,cr2 in itertools.izip(sr,srcheck):
+            self.assertEqual(Test_cparser_sourcecode.comparecoderegions(cr1,cr2),
+                True)
+#            root.debug(cr)
+
+    @staticmethod
+    def comparecoderegions(cr1, cr2):
+        if type(cr1.parent) != type(cr2.parent) or \
+           type(cr1.startnode) != type(cr2.startnode) or \
+           type(cr1.endnode) != type(cr2.endnode) or \
+           type(cr1.pragmabegin) != type(cr2.pragmabegin) or \
+           type(cr1.pragmaend) != type(cr2.pragmaend) or \
+           cr1.label != cr2.label or \
+           cr1.type != cr2.type:
+            return False
+        else:
+            return True
 
 if __name__ == '__main__':
     unittest.main()
+
 
 
 
