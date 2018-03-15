@@ -57,9 +57,15 @@ class SourceCode(SourceCodeInterface, Writer):
         path = os.path.abspath(__file__)
 
         dir_path = os.path.dirname(path)
-        return preprocess_file(filetouse,
+        preprocres = preprocess_file(filetouse,
                 cpp_path='cpp',
                 cpp_args=r'-I'+dir_path+'/fake_libc_include')
+
+        # remove the file created$
+        if os.path.isfile(tmpfilename):
+            os.remove(tmpfilename)
+
+        return preprocres
 
     @classmethod
     def saveincludes(cls, srcfilename, outputfilename, includes):
@@ -107,15 +113,9 @@ class SourceCode(SourceCodeInterface, Writer):
 
         return retname
 
-            #for line in f:
-            #    matchobj = include_re.findall(line)
-                    #TODO write the function after last include. here or in the AST?
-
     def parseandtraverse(self, text):
         log.debug("start")
         self.ast = c_parser.CParser().parse(text, self.srcfilename)
-
-        #TODO add functioncall here as a mark 
 
         v = PragmaVisitor(self.__code_regions)
         v.visit(self.ast)
@@ -123,7 +123,18 @@ class SourceCode(SourceCodeInterface, Writer):
 
     def unparseandwrite(self, writefunc):
         generator = c_generator.CGenerator()
-        return writefunc(generator.visit(self.ast))
+        buf = generator.visit(self.ast)
+
+        # remove funcmark and add back the includes
+        pos = buf.find(self._funcinitmark)
+        if pos >= 0:
+            buf = "\n".join(self.includes) + "\n" + \
+                    buf[pos+len(self._funcinitmark):]
+        else:
+            log.warn("could not finde the func mark!")
+
+        return writefunc(buf)
+#        return writefunc(generator.visit(self.ast))
 
     def __iter__(self):
         return self.__code_regions.__iter__()
