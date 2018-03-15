@@ -186,10 +186,17 @@ class Test_cparser_sourcecode(unittest.TestCase):
     def test_get_includes(self):
         path = os.path.abspath(__file__)
         dir_path = os.path.dirname(path)
-        sr =  icecparser.SourceCode(dir_path+'/data/mmc.c', ICE_CODEFILE_C)
-        sr.saveincludes()
-        root.debug("Uow Uow")
+        fileinput = dir_path+'/data/mmc.c'
+        fileoutput = dir_path+"/data/ice_mmc.c"
 
+        sr =  icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
+        filetouse = sr.saveincludes(fileinput, fileoutput)
+
+        self.assertEqual(filetouse, fileoutput)
+
+        # remove the file created
+        if os.path.isfile(fileoutput):
+            os.remove(fileoutput)
 
 if __name__ == '__main__':
     unittest.main()

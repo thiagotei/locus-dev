@@ -53,19 +53,52 @@ class SourceCode(SourceCodeInterface, Writer):
                 cpp_path='cpp',
                 cpp_args=r'-I'+dir_path+'/fake_libc_include')
 
-    def saveincludes(self):
+    @classmethod
+    def saveincludes(cls, srcfilename, outputfilename):
         log.debug("start")
-
-        with open(self.srcfilename, 'r') as f:
-            buf =  f.read()
 
         includes = '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
         include_re = re.compile(includes, flags=re.MULTILINE)
-        matchobj = include_re.findall(buf)
-        if matchobj:
-            log.debug(matchobj)
-            #TODO write the function after last include. here or in the AST?
+        # return the file to use
+        retname = srcfilename
+        with open(srcfilename, 'r') as f:
+            buf =  f.read()
+            matchobj = include_re.findall(buf)
+            if matchobj:
+                log.debug(matchobj)
+                # find the position of the last match
+                pos = buf.rfind(matchobj[-1])
+                if pos >= 0:
+                    #find the first newline after the 
+                    posslashn = buf[pos:].find('\n')
+                    if posslashn >= 0:
+                        placetoput = pos+posslashn+1
+                        newbuf = buf[:placetoput] \
+                                + "void dummyinitmark(void *a);\n" \
+                                + buf[placetoput:]
+                        with open(outputfilename, 'w') as f:
+                            f.write(newbuf)
 
+                        retname = outputfilename
+                        log.debug("Written changes to file "
+                                "{}.".format(outputfilename))
+                    else:
+                        log.error("Could not find newline after last "
+                                "include at file {}.".format(srcfilename))
+                    #endif posslashn
+                else:
+                    log.error("Could not find the last "
+                    "match position file {}.".format(srcfilename))
+                #endif pos
+            else:
+                log.warn("No includes found at {}.".format(srcfilename))
+            #endif matchobj
+
+        return retname
+
+            #for line in f:
+            #    matchobj = include_re.findall(line)
+                    #TODO write the function after last include. here or in the AST?
 
     def parseandtraverse(self, text):
         log.debug("start")
