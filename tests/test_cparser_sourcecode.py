@@ -21,7 +21,7 @@ root.setLevel(logging.DEBUG)
 
 ch = logging.StreamHandler(sys.stdout)
 ch.setLevel(logging.DEBUG)
-formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
+formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(funcName)s %(message)s -- %(lineno)d')
 ch.setFormatter(formatter)
 root.addHandler(ch)
 
@@ -160,7 +160,6 @@ int main(int argc, char *argv[])
     }
 
 
-    #pragma @ICE endloop
     tEnd = mysecond();
     t = tEnd - tStart;
     dummy(matA, matB, matC);
@@ -191,7 +190,6 @@ int main(int argc, char *argv[])
     }
 
 
-    #pragma @ICE endloop
     tEnd = mysecond();
     t = tEnd - tStart;
     dummy(matA, matB, matC);
@@ -313,6 +311,21 @@ class Test_cparser_sourcecode(unittest.TestCase):
         res = sr.unparseandwrite(lambda x: x)
         #root.debug(res)
         self.assertEqual(code3, res)
+
+    def test_add_label(self):
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+        fileinput = dir_path+'/data/mmc.c'
+
+        sr = icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
+        sr.readandparse()
+
+        worked = sr.replacePragmaWithLabel('matmul', 'pipslabel', "0.0.0")
+
+        res = sr.unparseandwrite(lambda x: x)
+#        root.debug(res)
+        self.assertEqual(True, worked)
+
 
 if __name__ == '__main__':
     unittest.main()

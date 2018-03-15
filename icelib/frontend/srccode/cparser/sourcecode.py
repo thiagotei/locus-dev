@@ -69,7 +69,7 @@ class SourceCode(SourceCodeInterface, Writer):
 
     @classmethod
     def saveincludes(cls, srcfilename, outputfilename, includes):
-        log.debug("start")
+        #log.debug("start")
 
         incl = '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
         include_re = re.compile(incl, flags=re.MULTILINE)
@@ -82,7 +82,6 @@ class SourceCode(SourceCodeInterface, Writer):
                 # save the includes
                 includes.extend(matchobj)
 
-                log.debug(matchobj)
                 # find the position of the last match
                 pos = buf.rfind(matchobj[-1])
                 if pos >= 0:
@@ -97,8 +96,8 @@ class SourceCode(SourceCodeInterface, Writer):
                             f.write(newbuf)
 
                         retname = outputfilename
-                        log.debug("Written changes to file "
-                                "{}.".format(outputfilename))
+                   #     log.debug("Written changes to file "
+                   #             "{}.".format(outputfilename))
                     else:
                         log.error("Could not find newline after last "
                                 "include at file {}.".format(srcfilename))
@@ -114,12 +113,12 @@ class SourceCode(SourceCodeInterface, Writer):
         return retname
 
     def parseandtraverse(self, text):
-        log.debug("start")
+        #log.debug("start")
         self.ast = c_parser.CParser().parse(text, self.srcfilename)
 
         v = PragmaVisitor(self.__code_regions)
         v.visit(self.ast)
-        log.debug("end")
+        #log.debug("end")
 
     def unparseandwrite(self, writefunc):
         generator = c_generator.CGenerator()
@@ -176,8 +175,8 @@ class SourceCode(SourceCodeInterface, Writer):
 
     # Replace the target pragma with label using relative position.
     # This can be used to put label on inner loops.
-    def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos=1):
-        self.addLabel(tgtpragmalbl, newlabelname, pos)
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos="0"):
+        return self.addLabel(tgtpragmalbl, newlabelname, pos)
 
     # Add label to a specific position relative to the target pragma.
     # The pos is specified by number with dots. each . specifies a level and the
@@ -187,7 +186,7 @@ class SourceCode(SourceCodeInterface, Writer):
     # nest, and the 1st loop on the last nest.
     # if it is a block it considers any statement.
     # THIS IS ONLY FOR LOOPS FOR NOW.
-    def addLabel(self, tgtpragmalbl, newlabelname, pos=0):
+    def addLabel(self, tgtpragmalbl, newlabelname, pos="0"):
         labelindex = 0
         for cr in self:
             if cr.label == tgtpragmalbl:
@@ -199,7 +198,7 @@ class SourceCode(SourceCodeInterface, Writer):
                 tgtloop = None
                 tgtloopparent = None
                 if listpos:
-                    curindex = listpos[0]
+                    curindex = int(listpos[0])
                     if curindex == 0:
                         if len(listpos) == 1:
                             tgtloop= cr.startnode
@@ -209,7 +208,7 @@ class SourceCode(SourceCodeInterface, Writer):
                         #endif len
 
                     elif curindex > 0:
-                        if isinstance(parent, c_ast.Compound):
+                        if isinstance(cr.parent, c_ast.Compound):
                             # index of the startnode of current loop code region
                             # in the compound list.
                             indexpragma = findingCompoundChild(cr.parent, cr.startnode)
@@ -220,7 +219,7 @@ class SourceCode(SourceCodeInterface, Writer):
                         #endif isinstance
                     #endif curindex
 
-                    if not tgtloop:
+                    if tgtloop is None:
                         log.error("Could not find loop on position - {} -.".format(pos))
                         return False
                 else:
@@ -237,7 +236,12 @@ class SourceCode(SourceCodeInterface, Writer):
                 # remove tgtloop from parent and label in its place
                 if isinstance(tgtloopparent, c_ast.Compound):
                     indextgtloop = findingCompoundChild(tgtloopparent, tgtloop)
-                    tgtloopparent.block_items[indextgtloop] = c_ast_label
+                    if indextgtloop:
+                        tgtloopparent.block_items[indextgtloop[0]] = c_ast_label
+                    else:
+                        log.error("Could not find tgt loop {} in parent "
+                                "{}!".format(tgtloop, tgtloopparent))
+                        return False
 
                 elif isinstance(tgtloopparent, c_ast.For):
                     tgtloopparent.stmt = c_ast_label
@@ -249,14 +253,15 @@ class SourceCode(SourceCodeInterface, Writer):
         return True
 
     # Find a loop recursively
-    def findloop(node, listpos, relativepos=0):
+    @classmethod
+    def findloop(cls, node, listpos, relativepos=0):
         curlist = list(listpos)
 
         if not curlist:
             log.error("curlist is empty. weird!")
             return None
 
-        curindex = curlist.pop(0)
+        curindex = int(curlist.pop(0))
 
         retnode = None
         if isinstance(node, c_ast.Compound):
@@ -284,8 +289,14 @@ class SourceCode(SourceCodeInterface, Writer):
         #endif isinstance
 
         if curlist:
-            return self.findloop(retnode, curlist)
+            return cls.findloop(retnode, curlist)
         else:
+            #print "Parant"
+            #node.show()
+            #print "=="
+            #retnode.show()
+            #log.debug("return {} | parent: "
+            #        "{}".format(retnode, node))
             return retnode, node
 
     # After adding a pragma  
@@ -296,19 +307,30 @@ def findingCompoundChild(parent, child):
     posindex = []
     if isinstance(parent, c_ast.Compound):
         try:
+#            log.debug("All elements in {}".format(parent))
+#            for i in parent.block_items:
+#                log.debug("{} ".format(i))
+
             index = parent.block_items.index(child)
-            while index:
+            while index >= 0:
                 posindex.append(index)
                 index = parent.block_items.index(child, index+1)
-        except ValueError, e:
-            pass
 
-        return posindex
+        except ValueError as e:
+            pass
+        except Exception as e:
+            log.error("Error looking for item {}.".format(child))
+    else:
+        log.error("Not received a Compound type!")
+    #endif isinstance
+
+#    log.debug("{}.".format(posindex))
+    return posindex
 
 class PragmaVisitor(c_ast.NodeVisitor):
 
     def __init__(self, code_regions):
-        log.debug("start")
+        #log.debug("start")
         self.__code_regions = code_regions
         self.current_parent = None
         self.blockstack = [] # To know which block code region is ending
@@ -383,13 +405,13 @@ def parsePragma(string):
 
     __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)
 
-    log.debug("init {}".format(string))
+#    log.debug("init {}".format(string))
     match = __annot_begin_c_re.search(string)
     if not match:
 #        print "No match"
         return None
 
-    log.debug("{}".format(match.groups()))
+#    log.debug("{}".format(match.groups()))
 
     # Regex Group | Mean
     #       2     | block
