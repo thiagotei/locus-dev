@@ -26,6 +26,7 @@ class SourceCode(SourceCodeInterface, Writer):
     ''' This represents source code that can have places for optimizations.
         It only keeps the annotated code regions.
     '''
+    _funcinitmark = "void dummyinitmark(void *a);\n" \
 
     def __init__(self, srcname=None, ft=None):
         if ft != ICE_CODEFILE_C:
@@ -46,25 +47,35 @@ class SourceCode(SourceCodeInterface, Writer):
         self.parseandtraverse(text)
 
     def readandpreprocess(self):
-        # TODO save the includes and put a function as a mark.
+        # save the includes and put a function as a mark.
+        basefilename, extfilename = os.path.splitext(self.srcfilename)
+        tmpfilename = basefilename + "ice_Xfha_" + extfilename
+
+        filetouse = self.saveincludes(self.srcfilename, tmpfilename,
+                self.includes)
+
         path = os.path.abspath(__file__)
+
         dir_path = os.path.dirname(path)
-        return preprocess_file(self.srcfilename,
+        return preprocess_file(filetouse,
                 cpp_path='cpp',
                 cpp_args=r'-I'+dir_path+'/fake_libc_include')
 
     @classmethod
-    def saveincludes(cls, srcfilename, outputfilename):
+    def saveincludes(cls, srcfilename, outputfilename, includes):
         log.debug("start")
 
-        includes = '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
-        include_re = re.compile(includes, flags=re.MULTILINE)
+        incl = '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
+        include_re = re.compile(incl, flags=re.MULTILINE)
         # return the file to use
         retname = srcfilename
         with open(srcfilename, 'r') as f:
             buf =  f.read()
             matchobj = include_re.findall(buf)
             if matchobj:
+                # save the includes
+                includes.extend(matchobj)
+
                 log.debug(matchobj)
                 # find the position of the last match
                 pos = buf.rfind(matchobj[-1])
@@ -74,7 +85,7 @@ class SourceCode(SourceCodeInterface, Writer):
                     if posslashn >= 0:
                         placetoput = pos+posslashn+1
                         newbuf = buf[:placetoput] \
-                                + "void dummyinitmark(void *a);\n" \
+                                + cls._funcinitmark \
                                 + buf[placetoput:]
                         with open(outputfilename, 'w') as f:
                             f.write(newbuf)

@@ -188,15 +188,18 @@ class Test_cparser_sourcecode(unittest.TestCase):
         dir_path = os.path.dirname(path)
         fileinput = dir_path+'/data/mmc.c'
         fileoutput = dir_path+"/data/ice_mmc.c"
+        checkincludes = ["#include <stdio.h>","#include <stdlib.h>"]
 
         sr =  icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
-        filetouse = sr.saveincludes(fileinput, fileoutput)
-
-        self.assertEqual(filetouse, fileoutput)
+        filetouse = sr.saveincludes(fileinput, fileoutput, sr.includes)
 
         # remove the file created
         if os.path.isfile(fileoutput):
             os.remove(fileoutput)
+
+        self.assertEqual(filetouse, fileoutput)
+        self.assertEqual(checkincludes, sr.includes)
+
 
 if __name__ == '__main__':
     unittest.main()
