@@ -271,12 +271,12 @@ class Test_cparser_sourcecode(unittest.TestCase):
 
         # test replacing a loop code region.
         target = 'matmul'
-        sr.replaceWithPragma(target, 'rose_uiuc 10 4')
+        sr.replacePragmaWithPragma(target, 'rose_uiuc 10 4')
         #sr.unparseandwrite(sys.stdout.write)
 
         # test replacing a block code region.
         target = 'rep'
-        sr.replaceWithPragma(target, 'moya all blah')
+        sr.replacePragmaWithPragma(target, 'moya all blah')
         result = sr.unparseandwrite(lambda x: x)
         self.assertEqual(code2, result)
 

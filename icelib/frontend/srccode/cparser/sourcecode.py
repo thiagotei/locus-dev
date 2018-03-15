@@ -143,9 +143,9 @@ class SourceCode(SourceCodeInterface, Writer):
         #Keep only the annotated regions so no need for filter
         return self.__iter__()
 
-    def replaceWithPragma(self, targetlabel, newpragma):
+    def replacePragmaWithPragma(self, tgtpragmalbl, newpragma):
         for cr in self:
-            if cr.label == targetlabel:
+            if cr.label == tgtpragmalbl:
                 cr.pragmabegin.string = newpragma
 
                 # Needs to remove the pragma for endblock
@@ -174,6 +174,123 @@ class SourceCode(SourceCodeInterface, Writer):
             #endif cr.label
         #endfor self
 
+    # Replace the target pragma with label using relative position.
+    # This can be used to put label on inner loops.
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos=1):
+        self.addLabel(tgtpragmalbl, newlabelname, pos)
+
+    # Add label to a specific position relative to the target pragma.
+    # The pos is specified by number with dots. each . specifies a level and the
+    # number the for loop in that level if the notation is  LOOP.
+    # It is relative to the pragma position and start from 0!!
+    # Example: 0.1.0 denotes 1st loop on the current level, 2 loop on the next
+    # nest, and the 1st loop on the last nest.
+    # if it is a block it considers any statement.
+    # THIS IS ONLY FOR LOOPS FOR NOW.
+    def addLabel(self, tgtpragmalbl, newlabelname, pos=0):
+        labelindex = 0
+        for cr in self:
+            if cr.label == tgtpragmalbl:
+                if cr.type != CodeRegion.LOOP:
+                    raise NotImplementedError("For now this is just for loops.")
+                #endif cr.type
+
+                listpos = pos.split(".")
+                tgtloop = None
+                tgtloopparent = None
+                if listpos:
+                    curindex = listpos[0]
+                    if curindex == 0:
+                        if len(listpos) == 1:
+                            tgtloop= cr.startnode
+                            tgtloopparent = cr.parent
+                        else:
+                            tgtloop, tgtloopparent = self.findloop(cr.startnode, listpos)
+                        #endif len
+
+                    elif curindex > 0:
+                        if isinstance(parent, c_ast.Compound):
+                            # index of the startnode of current loop code region
+                            # in the compound list.
+                            indexpragma = findingCompoundChild(cr.parent, cr.startnode)
+                            tgtloop, tgtloopparent = self.findloop(cr.parent,
+                                    listpos, indexpragma[0])
+                        else:
+                            log.error("For curindex > 0 parent got be Compound")
+                        #endif isinstance
+                    #endif curindex
+
+                    if not tgtloop:
+                        log.error("Could not find loop on position - {} -.".format(pos))
+                        return False
+                else:
+                    log.error("Position - {} - received is not "
+                            "conforming.".format(pos))
+                    return False
+                #endif listpos
+
+                #Add the label to tgt loop
+                c_ast_label = c_ast.Label(newlabelname + str(labelindex),
+                                            tgtloop, tgtloop.coord)
+                labelindex += 1
+
+                # remove tgtloop from parent and label in its place
+                if isinstance(tgtloopparent, c_ast.Compound):
+                    indextgtloop = findingCompoundChild(tgtloopparent, tgtloop)
+                    tgtloopparent.block_items[indextgtloop] = c_ast_label
+
+                elif isinstance(tgtloopparent, c_ast.For):
+                    tgtloopparent.stmt = c_ast_label
+                else:
+                    raise NotImplementedError()
+
+            #endif cr.label
+        #endfor self
+        return True
+
+    # Find a loop recursively
+    def findloop(node, listpos, relativepos=0):
+        curlist = list(listpos)
+
+        if not curlist:
+            log.error("curlist is empty. weird!")
+            return None
+
+        curindex = curlist.pop(0)
+
+        retnode = None
+        if isinstance(node, c_ast.Compound):
+            if len(node.block_items) < relativepos+curindex+1:
+                log.error("Compound did not have the proper number of children. "
+                        "Expected {} at least but found"
+                        " {}.".format(relativepos+curindex+1,
+                            len(node.block_items)))
+                return None
+
+            else:
+                retnode = node.block_items[relativepos+curindex]
+            #endif len
+
+        elif isinstance(node, c_ast.For):
+            if curindex+relativepos > 0:
+                log.error("Node For only can have one loop in the body and index "
+                    "is {}.".format(relativepos+curindex))
+                return None
+            else:
+                retnode = node.stmt
+            #endif curindex
+        else:
+            raise NotImplementedError()
+        #endif isinstance
+
+        if curlist:
+            return self.findloop(retnode, curlist)
+        else:
+            return retnode, node
+
+    # After adding a pragma  
+    def replaceLabelWithPragma(self, ):
+        pass
 
 def findingCompoundChild(parent, child):
     posindex = []

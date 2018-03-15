@@ -36,7 +36,7 @@ class SourceCodeInterface(object):
         pass
 
     @abstractmethod
-    def replaceWithPragma(self, crlabel, newpragma):
+    def replacePragmaWithPragma(self, crlabel, newpragma):
         """This puts another pragma on top of ICE's pragma."""
         pass
 
