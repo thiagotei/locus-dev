@@ -9,7 +9,7 @@ import sys, unittest, logging
 sys.path[0:0] = ['.', '..']
 
 log = logging.getLogger()
-log.setLevel(logging.DEBUG)
+log.setLevel(logging.INFO)
 
 ch = logging.StreamHandler(sys.stdout)
 ch.setLevel(logging.DEBUG)

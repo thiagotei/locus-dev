@@ -130,7 +130,7 @@ class SourceCode(SourceCodeInterface, Writer):
             buf = "\n".join(self.includes) + "\n" + \
                     buf[pos+len(self._funcinitmark):]
         else:
-            log.warn("could not finde the func mark!")
+            log.debug("could not finde the func mark!")
 
         return writefunc(buf)
 
