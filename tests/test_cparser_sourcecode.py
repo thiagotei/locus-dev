@@ -16,14 +16,7 @@ import icelib.frontend.srccode.cparser.sourcecode as icecparser
 from icelib.util.constants import ICE_CODEFILE_C
 from pycparser import c_ast
 
-root = logging.getLogger()
-root.setLevel(logging.DEBUG)
-
-ch = logging.StreamHandler(sys.stdout)
-ch.setLevel(logging.DEBUG)
-formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(funcName)s %(message)s -- %(lineno)d')
-ch.setFormatter(formatter)
-root.addHandler(ch)
+log = logging.getLogger(__name__)
 
 code1=r'''
 double matA[100*100], matB[100*100], matC[100*100];
@@ -244,11 +237,11 @@ class Test_cparser_sourcecode(unittest.TestCase):
                                     c_ast.Compound([]), CodeRegion.LOOP))
 
 
-#        root.debug("CodeRegions:")
+#        log.debug("CodeRegions:")
         for cr1,cr2 in itertools.izip(sr,srcheck):
             self.assertEqual(Test_cparser_sourcecode.comparecoderegions(cr1,cr2),
                 True)
-#            root.debug(cr)
+           # log.debug(cr1)
 
     @staticmethod
     def comparecoderegions(cr1, cr2):
@@ -309,7 +302,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
         sr.readandparse()
 
         res = sr.unparseandwrite(lambda x: x)
-        #root.debug(res)
+        #log.debug(res)
         self.assertEqual(code3, res)
 
     def test_add_label(self):
@@ -323,7 +316,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
         worked = sr.replacePragmaWithLabel('matmul', 'pipslabel', "0.0.0")
 
         res = sr.unparseandwrite(lambda x: x)
-#        root.debug(res)
+#        log.debug(res)
         self.assertEqual(True, worked)
 
 

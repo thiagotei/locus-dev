@@ -6,7 +6,6 @@
 import logging, sys, copy
 
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.frontend.srccode.annot.coderegionannot import CodeRegionAnnot
 from icelib.ice import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 
 
@@ -33,7 +32,6 @@ class Moya(AbstractOptTool):
 
         return ret
 
-
     class MoyaBase(AbstractOptToolOpt):
 
         @staticmethod
@@ -47,24 +45,6 @@ class Moya(AbstractOptTool):
         @staticmethod
         def getSearchTypes():
             return {}
-
-        @classmethod
-        def addPragma(cls, srccode, params, regiongoalname):
-            newsrccode = copy.deepcopy(srccode)
-
-            addpragmabefore = []
-            for coreg in newsrccode.annotated():
-                if coreg.label == regiongoalname:
-                    # Add the pragmas before the code regions.
-                    addpragmabefore.append(coreg)
-
-            for coreg in addpragmabefore:
-                pragma = Moya.genPragma(srccode.filetype, cls._MOYATYPE, params)
-                newcoreg = CodeRegionAnnot(pragma, False, None, 0, None )
-                newsrccode.addBeforeCodeRegion(newcoreg, coreg)
-                coreg.printannot = False
-
-            return newsrccode
 
         @staticmethod
         def getToolName():
@@ -80,9 +60,12 @@ class Moya(AbstractOptTool):
 
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
-            newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname)
 
-            return newsrccode
+            srccode.replacePragmaWithPragma(regiongoalname,
+                    Moya.genPragma(srccode.filetype, self._MOYATYPE,
+                        self.genClauses(params)) )
+
+            return srccode
 
         @staticmethod
         def genClauses(params):
@@ -108,9 +91,11 @@ class Moya(AbstractOptTool):
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
-            newsrccode = self.addPragma(srccode, self.genClauses(params), regiongoalname)
+            srccode.replacePragmaWithPragma(regiongoalname,
+                    Moya.genPragma(srccode.filetype, self._MOYATYPE,
+                        self.genClauses(params)))
 
-            return newsrccode
+            return srccode
 
         @staticmethod
         def genClauses(params):

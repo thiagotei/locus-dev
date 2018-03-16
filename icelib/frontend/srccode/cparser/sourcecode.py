@@ -133,7 +133,6 @@ class SourceCode(SourceCodeInterface, Writer):
             log.warn("could not finde the func mark!")
 
         return writefunc(buf)
-#        return writefunc(generator.visit(self.ast))
 
     def __iter__(self):
         return self.__code_regions.__iter__()

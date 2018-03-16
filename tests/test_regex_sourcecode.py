@@ -15,14 +15,7 @@ from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 import icelib.frontend.srccode.regex.sourcecode as icecparser
 from icelib.util.constants import ICE_CODEFILE_C
 
-root = logging.getLogger(__name__)
-root.setLevel(logging.INFO)
-
-ch = logging.StreamHandler(sys.stdout)
-ch.setLevel(logging.DEBUG)
-formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
-ch.setFormatter(formatter)
-root.addHandler(ch)
+log = logging.getLogger(__name__)
 
 code1=r'''
 double matA[100*100], matB[100*100], matC[100*100];
