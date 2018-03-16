@@ -22,7 +22,7 @@ class CodeRegionAnnot(CRI):
         self.linestart = lstart
         self.lineend = lend
         self.annotated = annted
-        self.annotinfo = annotinfo
+        self._annotinfo = annotinfo
         self.printannot = True
     
     def __str__(self):
@@ -36,11 +36,11 @@ class CodeRegionAnnot(CRI):
         if self.annotated and self.printannot:
             annotid  = "undef"
             endannot = "undef"
-            if self.annotinfo.type == CodeRegionAnnot.BLOCK:
-                annotid = "block="+self.annotinfo.label
+            if self._annotinfo.type == CodeRegionAnnot.BLOCK:
+                annotid = "block="+self._annotinfo.label
                 endannot = "endblock"
-            elif self.annotinfo.type == CodeRegionAnnot.LOOP:
-                annotid = "loop="+self.annotinfo.label
+            elif self._annotinfo.type == CodeRegionAnnot.LOOP:
+                annotid = "loop="+self._annotinfo.label
                 endannot = "endloop"
             else:
                 log.error("Annotation type unrecognized.")
@@ -75,12 +75,20 @@ class CodeRegionAnnot(CRI):
 #           print other
 #           print "==="
 #           return False
-        if self.annotinfo:
-            res =  self.annotinfo.check(other.annotinfo)
+        if self._annotinfo:
+            res =  self._annotinfo.check(other._annotinfo)
             if res == False:
                 log.warn("annotinfo is different! {} vs "
-                    "{}".format(self.annotinfo,other.annotinfo))
+                    "{}".format(self._annotinfo,other._annotinfo))
         return res
+
+    @property
+    def type(self):
+        return self._annotinfo.type
+
+    @property
+    def keys(self):
+        return self._annotinfo.keys
 
 class Annot(object):
     '''This represents the annotation on source code 

@@ -4,12 +4,25 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import sys, unittest
+import sys, unittest, logging
 
 sys.path[0:0] = ['.', '..']
 
+log = logging.getLogger()
+log.setLevel(logging.INFO)
+
+ch = logging.StreamHandler(sys.stdout)
+ch.setLevel(logging.DEBUG)
+formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(funcName)s %(message)s -- %(lineno)d')
+ch.setFormatter(formatter)
+log.addHandler(ch)
+
+
 suite = unittest.TestLoader().loadTestsFromNames(
-        ['test_cparser_readandparser'
+        ['test_cparser_sourcecode',
+        'test_regex_sourcecode',
+        'test_opt_moya',
+        'test_opt_openmp'
         ]
 )
 

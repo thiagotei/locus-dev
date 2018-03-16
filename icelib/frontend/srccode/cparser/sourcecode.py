@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys, itertools
+import re, logging, sys, os, itertools
 
 try:
     from pycparser import c_parser, c_ast, parse_file, c_generator,\
@@ -16,6 +16,7 @@ except ImportError, e:
 from icelib.frontend.srccode.srcinterface import SourceCodeInterface
 from icelib.frontend.srccode.cparser.coderegion import CodeRegion
 from icelib.backend.srccode.writer import Writer
+from icelib.util.constants import stringCodeType, ICE_CODEFILE_C
 
 log = logging.getLogger("SourceCodeCParser")
 
@@ -25,16 +26,20 @@ class SourceCode(SourceCodeInterface, Writer):
     ''' This represents source code that can have places for optimizations.
         It only keeps the annotated code regions.
     '''
+    _funcinitmark = "void dummyinitmark(void *a);\n" \
 
-    def __init__(self, name=None, ft=None):
-        SourceCodeInterface.__init__(self, name, ft)
+    def __init__(self, srcname=None, ft=None):
+        if ft != ICE_CODEFILE_C:
+            raise RuntimeError("Only implemented for C files. Received "
+                    "{} of type {}.".format(srcname, stringCodeType(ft)))
+
+        SourceCodeInterface.__init__(self, srcname, ft)
         # Represents a list of code regions
         self.__code_regions = []
         self.ast = None
+        self.includes = []
 
     def readandparse(self):
-        # TODO save the includes and put a function as a mark.
-
         # Gen the AST
 #        self.ast = parse_file(self.srcfilename, use_cpp=True,
 #                     cpp_args=r'-I./fake_libc_include')
@@ -42,22 +47,92 @@ class SourceCode(SourceCodeInterface, Writer):
         self.parseandtraverse(text)
 
     def readandpreprocess(self):
-        import os
+        # save the includes and put a function as a mark.
+        basefilename, extfilename = os.path.splitext(self.srcfilename)
+        tmpfilename = basefilename + "ice_Xfha_" + extfilename
+
+        filetouse = self.saveincludes(self.srcfilename, tmpfilename,
+                self.includes)
+
         path = os.path.abspath(__file__)
+
         dir_path = os.path.dirname(path)
-        return preprocess_file(self.srcfilename,
+        preprocres = preprocess_file(filetouse,
                 cpp_path='cpp',
                 cpp_args=r'-I'+dir_path+'/fake_libc_include')
 
+        # remove the file created$
+        if os.path.isfile(tmpfilename):
+            os.remove(tmpfilename)
+
+        return preprocres
+
+    @classmethod
+    def saveincludes(cls, srcfilename, outputfilename, includes):
+        #log.debug("start")
+
+        incl = '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
+        include_re = re.compile(incl, flags=re.MULTILINE)
+        # return the file to use
+        retname = srcfilename
+        with open(srcfilename, 'r') as f:
+            buf =  f.read()
+            matchobj = include_re.findall(buf)
+            if matchobj:
+                # save the includes
+                includes.extend(matchobj)
+
+                # find the position of the last match
+                pos = buf.rfind(matchobj[-1])
+                if pos >= 0:
+                    #find the first newline after the 
+                    posslashn = buf[pos:].find('\n')
+                    if posslashn >= 0:
+                        placetoput = pos+posslashn+1
+                        newbuf = buf[:placetoput] \
+                                + cls._funcinitmark \
+                                + buf[placetoput:]
+                        with open(outputfilename, 'w') as f:
+                            f.write(newbuf)
+
+                        retname = outputfilename
+                   #     log.debug("Written changes to file "
+                   #             "{}.".format(outputfilename))
+                    else:
+                        log.error("Could not find newline after last "
+                                "include at file {}.".format(srcfilename))
+                    #endif posslashn
+                else:
+                    log.error("Could not find the last "
+                    "match position file {}.".format(srcfilename))
+                #endif pos
+            else:
+                log.warn("No includes found at {}.".format(srcfilename))
+            #endif matchobj
+
+        return retname
+
     def parseandtraverse(self, text):
+        #log.debug("start")
         self.ast = c_parser.CParser().parse(text, self.srcfilename)
 
         v = PragmaVisitor(self.__code_regions)
         v.visit(self.ast)
+        #log.debug("end")
 
     def unparseandwrite(self, writefunc):
         generator = c_generator.CGenerator()
-        writefunc(generator.visit(self.ast))
+        buf = generator.visit(self.ast)
+
+        # remove funcmark and add back the includes
+        pos = buf.find(self._funcinitmark)
+        if pos >= 0:
+            buf = "\n".join(self.includes) + "\n" + \
+                    buf[pos+len(self._funcinitmark):]
+        else:
+            log.debug("could not finde the func mark!")
+
+        return writefunc(buf)
 
     def __iter__(self):
         return self.__code_regions.__iter__()
@@ -66,33 +141,272 @@ class SourceCode(SourceCodeInterface, Writer):
         #Keep only the annotated regions so no need for filter
         return self.__iter__()
 
+    def replacePragmaWithPragma(self, tgtpragmalbl, newpragma):
+        for cr in self:
+            if cr.label == tgtpragmalbl:
+                cr.pragmabegin.string = newpragma
+
+                # Needs to remove the pragma for endblock
+                if cr.type == CodeRegion.BLOCK:
+                    if isinstance(cr.parent, c_ast.Compound):
+
+                        posindex = _findingCompoundChild(cr.parent, cr.pragmaend)
+
+                        # Get all indexes of all nodes referring the pragma with same
+                        # annotations. Just change the 1st one.
+                        if posindex:
+                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                                    "the list! Using the 1st one.")
+                            index = posindex[0]
+                            cr.parent.block_items.pop(index)
+                        else:
+                            log.error("Could not find node on parent's children.")
+
+                    else:
+                        #TODO implement for other type when the block is around
+                        #a function.
+                        raise NotImplementedError("need to implement for kind "
+                                "of parent node %s.",cr.parent)
+                       #endif isinstance
+                #endif cr.type
+            #endif cr.label
+        #endfor self
+
+    # Replace the target pragma with label using relative position.
+    # This can be used to put label on inner loops.
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos="0"):
+        raise NotImplementedError()
+
+    def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
+        for cr in self:
+            if cr.label == tgtpragmalbl:
+                if cr.type != CodeRegion.LOOP:
+                    raise NotImplementedError("For now this is just for loops.")
+                #endif cr.type
+
+                tgtanswer = self._getTargetLoop(cr, pos)
+                if tgtanswer:
+                    tgtloop, tgtloopparent = tgtanswer
+                    log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
+                            tgtloopparent)
+
+                    #Add the label to tgt loop
+                    c_ast_pragma = c_ast.Pragma(newpragma, tgtloop.coord)
+
+                    # remove tgtloop from parent and label in its place
+                    if isinstance(tgtloopparent, c_ast.Compound):
+                        indextgtloop = _findingCompoundChild(tgtloopparent, tgtloop)
+                        if indextgtloop:
+                            tgtloopparent.block_items.insert(indextgtloop[0],
+                                    c_ast_pragma)
+                        else:
+                            log.error("Could not find tgt loop {} in parent "
+                                    "{}!".format(tgtloop, tgtloopparent))
+                            return False
+
+                    elif isinstance(tgtloopparent, c_ast.For):
+                        # In this case needs to create a Compound.
+                        block_items = [c_ast_pragma, tgtloop]
+                        tgtloopparent.stmt = c_ast.Compound(block_items,
+                                tgtloop.coord)
+                    else:
+                        raise NotImplementedError()
+                else:
+                    return False
+
+            #endif cr.label
+        #endfor self
+        return True
+
+    # Add label to a specific position relative to the target pragma.
+    # The pos is specified by number with dots. each . specifies a level and the
+    # number the for loop in that level if the notation is  LOOP.
+    # It is relative to the pragma position and start from 0!!
+    # Example: 0.1.0 denotes 1st loop on the current level, 2 loop on the next
+    # nest, and the 1st loop on the last nest.
+    # if it is a block it considers any statement.
+    # THIS IS ONLY FOR LOOPS FOR NOW.
+    def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):
+        labelindex = 0
+        for cr in self:
+            if cr.label == tgtpragmalbl:
+                if cr.type != CodeRegion.LOOP:
+                    raise NotImplementedError("For now this is just for loops.")
+                #endif cr.type
+
+                tgtanswer = self._getTargetLoop(cr, pos)
+                if tgtanswer:
+                    tgtloop, tgtloopparent = tgtanswer
+                    log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
+                            tgtloopparent)
+
+                    #Add the label to tgt loop
+                    c_ast_label = c_ast.Label(newlabelname + str(labelindex),
+                                                tgtloop, tgtloop.coord)
+                    labelindex += 1
+
+                    # remove tgtloop from parent and label in its place
+                    if isinstance(tgtloopparent, c_ast.Compound):
+                        indextgtloop = _findingCompoundChild(tgtloopparent, tgtloop)
+                        if indextgtloop:
+                            tgtloopparent.block_items[indextgtloop[0]] = c_ast_label
+                        else:
+                            log.error("Could not find tgt loop {} in parent "
+                                    "{}!".format(tgtloop, tgtloopparent))
+                            return False
+
+                    elif isinstance(tgtloopparent, c_ast.For):
+                        tgtloopparent.stmt = c_ast_label
+                    else:
+                        raise NotImplementedError()
+                else:
+                    return False
+
+            #endif cr.label
+        #endfor self
+        return True
+
+    def _getTargetLoop(self, cr, pos):
+
+        listpos = pos.split(".")
+        tgtloop = None
+        tgtloopparent = None
+        if listpos:
+            curindex = int(listpos[0])
+            if curindex == 0:
+                    tgtloop, tgtloopparent = self._findloop(cr.parent, cr.startnode, listpos)
+
+            elif curindex > 0:
+                if isinstance(cr.parent, c_ast.Compound):
+                    # index of the startnode of current loop code region
+                    # in the compound list.
+                    indexpragma = _findingCompoundChild(cr.parent, cr.startnode)
+                    tgtloop, tgtloopparent = self._findloop(None, cr.parent,
+                            listpos, indexpragma[0])
+                else:
+                    log.error("For curindex > 0 parent got be Compound "
+                            ": %s recved.",curindex)
+                #endif isinstance
+            #endif curindex
+
+            if tgtloop is None:
+                log.error("Could not find loop on position - {} -.".format(pos))
+                return False
+        else:
+            log.error("Position - {} - received is not "
+                    "conforming.".format(pos))
+            return False
+        #endif listpos
+
+        return tgtloop, tgtloopparent 
+
+    # Find a loop recursively
+    @classmethod
+    def _findloop(cls, parent, node, listpos, relativepos=0):
+        curlist = list(listpos)
+
+        if not curlist:
+            log.error("curlist is empty. weird!")
+            return None, None
+
+        curindex = int(curlist[0])
+
+        child = None
+        if isinstance(node, c_ast.Compound):
+            if len(node.block_items) < relativepos+curindex+1:
+                log.error("Compound did not have the proper number of children. "
+                        "Expected {} at least but found"
+                        " {}.".format(relativepos+curindex+1,
+                            len(node.block_items)))
+                return None, None
+
+            else:
+                loopindexsearch = 0
+                foundaloop = False
+                # Find 1st For after the initial thought value.
+                for bkn in node.block_items[relativepos+curindex:]:
+                    if isinstance(bkn, c_ast.For):
+                        foundaloop = True
+                        break
+                    else:
+                        loopindexsearch += 1
+
+                if not foundaloop:
+                    log.error("Could not find loop on Compound after index "
+                            "{}".format(relativepos+curindex))
+                    return None, None
+
+                child = node.block_items[relativepos+curindex+loopindexsearch]
+                return cls._findloop(node, child, curlist)
+            #endif len
+
+        elif isinstance(node, c_ast.Label):
+            child = node.stmt
+            return cls._findloop(node, child, curlist)
+
+        elif isinstance(node, c_ast.For):
+            if curindex+relativepos > 0:
+                log.error("Node For only can have one loop in the body and index "
+                    "is {}.".format(relativepos+curindex))
+                return None, None
+            else:
+                curlist.pop(0)
+                if curlist:
+                    child = node.stmt
+                    return cls._findloop(node, child, curlist)
+                else:
+                    return node, parent
+            #endif curindex
+        else:
+            raise NotImplementedError("this is not recognized {}".format(node))
+        #endif isinstance
+
+    # After adding a pragma  
+    def replaceLabelWithPragma(self, ):
+        pass
+
+def _findingCompoundChild(parent, child):
+    posindex = []
+    if isinstance(parent, c_ast.Compound):
+        try:
+#            log.debug("All elements in {}".format(parent))
+#            for i in parent.block_items:
+#                log.debug("{} ".format(i))
+
+            index = parent.block_items.index(child)
+            while index >= 0:
+                posindex.append(index)
+                index = parent.block_items.index(child, index+1)
+
+        except ValueError as e:
+            pass
+        except Exception as e:
+            log.error("Error looking for item {}.".format(child))
+    else:
+        log.error("Not received a Compound type!")
+    #endif isinstance
+
+#    log.debug("{}.".format(posindex))
+    return posindex
 
 class PragmaVisitor(c_ast.NodeVisitor):
-    
+
     def __init__(self, code_regions):
+        #log.debug("start")
         self.__code_regions = code_regions
         self.current_parent = None
         self.blockstack = [] # To know which block code region is ending
 
     def generic_visit(self, node):
         if isinstance(node, c_ast.Pragma):
-            node.show()
-
+            #node.show()
             pragmainfo = parsePragma(node.string)
             if pragmainfo:
                 ptype, plabel = pragmainfo
-                print("pragmainfo: ",pragmainfo)
                 # self.current_parent.show()
-                print(self.current_parent)
                 if isinstance(self.current_parent, c_ast.Compound):
-                    try:
-                        posindex = []
-                        index = self.current_parent.block_items.index(node)
-                        while index:
-                            posindex.append(index)
-                            index = self.current_parent.block_items.index(node, index+1)
-                    except ValueError, e:
-                        pass
+
+                    posindex = _findingCompoundChild(self.current_parent, node)
 
                     # Get all indexes of all nodes referring the pragma with same
                     # annotations. Just change the 1st one.
@@ -107,7 +421,8 @@ class PragmaVisitor(c_ast.NodeVisitor):
                             if index < len(self.current_parent.block_items)-1:
                                 startstmt= self.current_parent.block_items[index+1]
 
-                                cr = CodeRegion(plabel, node, None, starstmt, None, ptype)
+                                cr = CodeRegion(plabel, node, None, startstmt,
+                                        None, self.current_parent, ptype)
                                 self.__code_regions.append(cr)
 
                                 # Add to the stack waiting to update the endnode
@@ -136,25 +451,29 @@ class PragmaVisitor(c_ast.NodeVisitor):
 #            print(name)
             ret = self.visit(c)
         self.current_parent = oldparent
+        #log.debug("code_regions size {}".format(len(self.__code_regions)))
 
 def parsePragma(string):
     import re
     __annot_mod_block = '(block)[ \t]*=[ \t]*(\w+)'
     __annot_mod_endblock = '(endblock)'
     __annot_mod_loop = '(loop)[ \t]*=[ \t]*(\w+)'
-    __annot_begin_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
+    #__annot_begin_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
+    __annot_begin_c = r'^[ \t]*@ICE[ \t]*('\
     +__annot_mod_block+'|'\
     +__annot_mod_endblock+'|'\
-    +__annot_mod_loop+')[ \t]*\n'
+    +__annot_mod_loop+')[ \t]*'
+#    +__annot_mod_loop+')[ \t]*\n'
 
     __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)
 
+#    log.debug("init {}".format(string))
     match = __annot_begin_c_re.search(string)
     if not match:
 #        print "No match"
         return None
 
-    log.debug("{}".format(match.groups()))
+#    log.debug("{}".format(match.groups()))
 
     # Regex Group | Mean
     #       2     | block
@@ -165,7 +484,7 @@ def parsePragma(string):
     if match.group(2) and match.group(3):
         return (CodeRegion.BLOCK, match.group(3))
     elif match.group(4):
-        return (ENDBLOCK)
+        return (ENDBLOCK, None)
     elif match.group(5) and match.group(6):
         return (CodeRegion.LOOP, match.group(6))
     else:

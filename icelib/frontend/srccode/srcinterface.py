@@ -14,8 +14,8 @@ class SourceCodeInterface(object):
 
     __metaclass__ = ABCMeta
 
-    def __init__(self, name=None, ft=None):
-        self.srcfilename = name
+    def __init__(self, srcname=None, ft=None):
+        self.srcfilename = srcname
         self.filetype = ft
 
     @abstractmethod
@@ -27,7 +27,7 @@ class SourceCodeInterface(object):
         pass
 
     @abstractmethod
-    def annotated():
+    def annotated(self):
         """This should return only the coderegions annotated. This a backward
         compatibility for the codegen to work sourcecode from regex and cparser.
         Remember that regex/sourcecode also includes coderegions that are not
@@ -35,3 +35,26 @@ class SourceCodeInterface(object):
         annotated coderegions on the AST tree."""
         pass
 
+    @abstractmethod
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel):
+        """This puts label on top of ICE's pragma."""
+        pass
+
+    @abstractmethod
+    def replacePragmaWithPragma(self, tgtpragmalbl, newpragma):
+        """This puts another pragma on top of ICE's pragma."""
+        pass
+
+    @abstractmethod
+    def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):
+        """"This puts label in a loop with pos relative to pragma @ICE.
+            This does NOT remove pragma @ICE.
+        """
+        pass
+
+    @abstractmethod
+    def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
+        """Add a pragma to a loop with pos relative to pragma @ICE.
+            This does NOT remove pragma @ICE.
+        """
+        pass

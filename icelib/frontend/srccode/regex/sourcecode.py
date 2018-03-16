@@ -8,6 +8,7 @@ import logging, sys, itertools
 
 from icelib.frontend.srccode.srcinterface import SourceCodeInterface
 from icelib.frontend.srccode.regex.annotparser import AnnotParser
+from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.backend.srccode.writer import Writer
 from icelib.util.constants import stringCodeType
 
@@ -118,11 +119,38 @@ class SourceCode(SourceCodeInterface, Writer):
             log.debug("{} is of filetype {}.".format(self.srcfilename,
                 stringCodeType(self.filetype)))
 
-        return self
-
     def unparseandwrite(self, writefunc):
         log.debug("{} is of filetype {}.".format(self.srcfilename,
             stringCodeType(self.filetype)))
-        for coreg in self.__code_seq:
-            buf = coreg.getCodeString(self.filetype)
-            writefunc(buf)
+        buf = ""
+        for coreg in self:
+            buf += coreg.getCodeString(self.filetype)
+
+        return writefunc(buf)
+
+    def replacePragmaWithPragma(self, tgtpragmalbl, newpragma):
+        addpragmabefore = []
+        for coreg in self.annotated():
+            if coreg.label == tgtpragmalbl:
+                addpragmabefore.append(coreg)
+
+        for coreg in addpragmabefore:
+            newcoreg = CodeRegionAnnot(newpragma, False, None, 0, None)
+            self.addBeforeCodeRegion(newcoreg, coreg)
+            coreg.printannot = False
+
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel):
+        raise NotImplementedError()
+
+    def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):
+        """Not impossible to implement this using the regex for pos different
+        than "0", or the outermost loop.
+        """
+        raise NotImplementedError
+
+    def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
+        """Not impossible to implement this using the regex for pos different
+        than "0", or the outermost loop.
+        """
+        raise NotImplementedError
+

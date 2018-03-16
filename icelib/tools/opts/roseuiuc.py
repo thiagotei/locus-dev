@@ -251,8 +251,8 @@ class RoseUiuc(AbstractOptTool):
         newsrccode = copy.deepcopy(srccode)
 
         addpragmaaround = []
-        for coreg in newsrccode:
-            if coreg.annotated and coreg.annotinfo.ident == regiongoalname:
+        for coreg in newsrccode.annotated():
+            if coreg.label == regiongoalname:
                 addpragmaaround.append(coreg)
 
         if srccode.filetype == ICE_CODEFILE_C or \
