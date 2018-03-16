@@ -57,7 +57,7 @@ class Test_opt_moya(unittest.TestCase):
         with open(dir_path+'/data/mmc_test_moya_declare_regex.c', 'r') as f:
             codeAnswer1 = f.read()
 
-#        self.assertEqual(codeAnswer1, buf)
+        self.assertEqual(codeAnswer1, buf)
         #log.debug(buf)
 
     def test_moya_specialize_cparser(self):

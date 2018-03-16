@@ -54,24 +54,6 @@ class OpenMP(AbstractOptTool):
             return {}
 
         @classmethod
-        def addPragma(cls, srccode, params, regiongoalname):
-            newsrccode = copy.deepcopy(srccode)
-
-            addpragmabefore = []
-            for coreg in newsrccode.annotated():
-                if coreg.label == regiongoalname:
-                    # Add the pragmas before the code regions.
-                    addpragmabefore.append(coreg)
-
-            for coreg in addpragmabefore:
-                pragma = OpenMP.genPragma(srccode.filetype, cls._OMPTYPE, params)
-                newcoreg = CodeRegionAnnot(pragma, False, None, 0, None )
-                newsrccode.addBeforeCodeRegion(newcoreg, coreg)
-                coreg.printannot = False # Do not print the ICE annotation
-
-            return newsrccode
-
-        @classmethod
         def getToolName(cls):
             return "OpenMP"
 
@@ -97,9 +79,10 @@ class OpenMP(AbstractOptTool):
             elif 'schedule' in params:
                 paramsstr = "schedule("+params['schedule']+")"
 
-            newsrccode = self.addPragma(srccode, paramsstr, regiongoalname)
+            srccode.replacePragmaWithPragma(regiongoalname, 
+                    OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr))
 
-            return newsrccode
+            return srccode
 
         @staticmethod
         def getOptName():
@@ -112,9 +95,10 @@ class OpenMP(AbstractOptTool):
         def apply(srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
-            newsrccode = self.addPragma(srccode, params, regiongoalname)
+            srccode.replacePragmaWithPragma(regiongoalname, 
+                    OpenMP.genPragma(srccode.filetype, self._OMPTYPE, params))
 
-            return newsrccode
+            return srccode
 
         @staticmethod
         def getOptName():
