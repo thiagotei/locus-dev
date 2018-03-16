@@ -313,7 +313,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
         sr = icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        worked = sr.replacePragmaWithLabel('matmul', 'pipslabel', "0.0.0")
+        worked = sr.addLabelLoop('matmul', 'pipslabel', "0.0.0")
 
         res = sr.unparseandwrite(lambda x: x)
 #        log.debug(res)

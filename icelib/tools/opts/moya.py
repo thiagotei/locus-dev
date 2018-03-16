@@ -61,6 +61,7 @@ class Moya(AbstractOptTool):
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
+            #Moya can only be applied to functions
             srccode.replacePragmaWithPragma(regiongoalname,
                     Moya.genPragma(srccode.filetype, self._MOYATYPE,
                         self.genClauses(params)) )
@@ -91,6 +92,7 @@ class Moya(AbstractOptTool):
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
+            #Moya can only be applied to functions
             srccode.replacePragmaWithPragma(regiongoalname,
                     Moya.genPragma(srccode.filetype, self._MOYATYPE,
                         self.genClauses(params)))

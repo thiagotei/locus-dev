@@ -138,3 +138,19 @@ class SourceCode(SourceCodeInterface, Writer):
             newcoreg = CodeRegionAnnot(newpragma, False, None, 0, None)
             self.addBeforeCodeRegion(newcoreg, coreg)
             coreg.printannot = False
+
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel):
+        raise NotImplementedError()
+
+    def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):
+        """Not impossible to implement this using the regex for pos different
+        than "0", or the outermost loop.
+        """
+        raise NotImplementedError
+
+    def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
+        """Not impossible to implement this using the regex for pos different
+        than "0", or the outermost loop.
+        """
+        raise NotImplementedError
+
