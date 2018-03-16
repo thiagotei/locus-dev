@@ -271,6 +271,32 @@ class Test_cparser_sourcecode(unittest.TestCase):
         result = sr.unparseandwrite(lambda x: x)
         self.assertEqual(code2, result)
 
+    def test_add_pragmas(self):
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+
+        sr =  icecparser.SourceCode('mmc_fake.c', ICE_CODEFILE_C)
+        sr.parseandtraverse(code1)
+
+        # test replacing a loop code region.
+        target = 'matmul'
+        sr.addPragmaLoop(target, 'rose_uiuc 10 4')
+        #sr.unparseandwrite(sys.stdout.write)
+
+        # test replacing a block code region.
+        target = 'matmul'
+        sr.addPragmaLoop(target, 'parallel for 1', "0.0")
+
+        target = 'matmul'
+        sr.addPragmaLoop(target, 'parallel for 2', "0.0.0")
+
+        result = sr.unparseandwrite(lambda x: x)
+        with open(dir_path+'/data/mmc_test_add_pragmas_cparser.c' , 'r') as f:
+            codeAnswer = f.read()
+
+#        log.info(result)
+        self.assertEqual(codeAnswer, result)
+
     # Test getting the includes, adding function mark
     # and generate the tmp file that will be parsed.
     def test_get_includes(self):
@@ -313,12 +339,15 @@ class Test_cparser_sourcecode(unittest.TestCase):
         sr = icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        worked = sr.addLabelLoop('matmul', 'pipslabel', "0.0.0")
+        worked = sr.addLabelLoop('matmul', 'pipslabel', "0.0")
+        worked = sr.addLabelLoop('matmul', 'otherlabel', "0.0.0")
 
         res = sr.unparseandwrite(lambda x: x)
-#        log.debug(res)
-        self.assertEqual(True, worked)
+        with open(dir_path+'/data/mmc_test_add_label_cparser.c' , 'r') as f:
+            codeAnswer = f.read()
 
+#        log.info("add_label:\n%s",res)
+        self.assertEqual(codeAnswer, res)
 
 if __name__ == '__main__':
     unittest.main()

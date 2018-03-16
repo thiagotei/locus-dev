@@ -187,10 +187,11 @@ class SourceCode(SourceCodeInterface, Writer):
                 tgtanswer = self._getTargetLoop(cr, pos)
                 if tgtanswer:
                     tgtloop, tgtloopparent = tgtanswer
+                    log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
+                            tgtloopparent)
 
                     #Add the label to tgt loop
                     c_ast_pragma = c_ast.Pragma(newpragma, tgtloop.coord)
-                    labelindex += 1
 
                     # remove tgtloop from parent and label in its place
                     if isinstance(tgtloopparent, c_ast.Compound):
@@ -207,7 +208,7 @@ class SourceCode(SourceCodeInterface, Writer):
                         # In this case needs to create a Compound.
                         block_items = [c_ast_pragma, tgtloop]
                         tgtloopparent.stmt = c_ast.Compound(block_items,
-                                tgtloop.coords)
+                                tgtloop.coord)
                     else:
                         raise NotImplementedError()
                 else:
@@ -236,6 +237,8 @@ class SourceCode(SourceCodeInterface, Writer):
                 tgtanswer = self._getTargetLoop(cr, pos)
                 if tgtanswer:
                     tgtloop, tgtloopparent = tgtanswer
+                    log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
+                            tgtloopparent)
 
                     #Add the label to tgt loop
                     c_ast_label = c_ast.Label(newlabelname + str(labelindex),
@@ -271,22 +274,18 @@ class SourceCode(SourceCodeInterface, Writer):
         if listpos:
             curindex = int(listpos[0])
             if curindex == 0:
-                if len(listpos) == 1:
-                    tgtloop= cr.startnode
-                    tgtloopparent = cr.parent
-                else:
-                    tgtloop, tgtloopparent = self._findloop(cr.startnode, listpos)
-                #endif len
+                    tgtloop, tgtloopparent = self._findloop(cr.parent, cr.startnode, listpos)
 
             elif curindex > 0:
                 if isinstance(cr.parent, c_ast.Compound):
                     # index of the startnode of current loop code region
                     # in the compound list.
                     indexpragma = _findingCompoundChild(cr.parent, cr.startnode)
-                    tgtloop, tgtloopparent = self._findloop(cr.parent,
+                    tgtloop, tgtloopparent = self._findloop(None, cr.parent,
                             listpos, indexpragma[0])
                 else:
-                    log.error("For curindex > 0 parent got be Compound")
+                    log.error("For curindex > 0 parent got be Compound "
+                            ": %s recved.",curindex)
                 #endif isinstance
             #endif curindex
 
@@ -303,50 +302,64 @@ class SourceCode(SourceCodeInterface, Writer):
 
     # Find a loop recursively
     @classmethod
-    def _findloop(cls, node, listpos, relativepos=0):
+    def _findloop(cls, parent, node, listpos, relativepos=0):
         curlist = list(listpos)
 
         if not curlist:
             log.error("curlist is empty. weird!")
-            return None
+            return None, None
 
-        curindex = int(curlist.pop(0))
+        curindex = int(curlist[0])
 
-        retnode = None
+        child = None
         if isinstance(node, c_ast.Compound):
             if len(node.block_items) < relativepos+curindex+1:
                 log.error("Compound did not have the proper number of children. "
                         "Expected {} at least but found"
                         " {}.".format(relativepos+curindex+1,
                             len(node.block_items)))
-                return None
+                return None, None
 
             else:
-                retnode = node.block_items[relativepos+curindex]
+                loopindexsearch = 0
+                foundaloop = False
+                # Find 1st For after the initial thought value.
+                for bkn in node.block_items[relativepos+curindex:]:
+                    if isinstance(bkn, c_ast.For):
+                        foundaloop = True
+                        break
+                    else:
+                        loopindexsearch += 1
+
+                if not foundaloop:
+                    log.error("Could not find loop on Compound after index "
+                            "{}".format(relativepos+curindex))
+                    return None, None
+
+                child = node.block_items[relativepos+curindex+loopindexsearch]
+                return cls._findloop(node, child, curlist)
             #endif len
+
+        elif isinstance(node, c_ast.Label):
+            child = node.stmt
+            return cls._findloop(node, child, curlist)
 
         elif isinstance(node, c_ast.For):
             if curindex+relativepos > 0:
                 log.error("Node For only can have one loop in the body and index "
                     "is {}.".format(relativepos+curindex))
-                return None
+                return None, None
             else:
-                retnode = node.stmt
+                curlist.pop(0)
+                if curlist:
+                    child = node.stmt
+                    return cls._findloop(node, child, curlist)
+                else:
+                    return node, parent
             #endif curindex
         else:
-            raise NotImplementedError()
+            raise NotImplementedError("this is not recognized {}".format(node))
         #endif isinstance
-
-        if curlist:
-            return cls._findloop(retnode, curlist)
-        else:
-            #print "Parant"
-            #node.show()
-            #print "=="
-            #retnode.show()
-            #log.debug("return {} | parent: "
-            #        "{}".format(retnode, node))
-            return retnode, node
 
     # After adding a pragma  
     def replaceLabelWithPragma(self, ):
