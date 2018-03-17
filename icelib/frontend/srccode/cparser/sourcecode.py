@@ -49,7 +49,7 @@ class SourceCode(SourceCodeInterface, Writer):
     def readandpreprocess(self):
         # save the includes and put a function as a mark.
         basefilename, extfilename = os.path.splitext(self.srcfilename)
-        tmpfilename = basefilename + "ice_Xfha_" + extfilename
+        tmpfilename = basefilename + "_ice_Xfha_" + extfilename
 
         filetouse = self.saveincludes(self.srcfilename, tmpfilename,
                 self.includes)
