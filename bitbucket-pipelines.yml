@@ -3,7 +3,7 @@
 # Only use spaces to indent your .yml configuration.
 # -----
 # You can specify a custom docker image from Docker Hub as your build environment.
-image: hiagotei/ubuntu-pips-py27 #atlassian/default-image:2 #python:2.7.12
+image: thiagotei/ubuntu-pips-py27 #atlassian/default-image:2 #python:2.7.12
 options:
   max-time: 5
 clone:
