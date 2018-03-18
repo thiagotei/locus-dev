@@ -41,6 +41,11 @@ class SourceCodeInterface(object):
         pass
 
     @abstractmethod
+    def replaceLabelWithPragma(self, oldlabel, tgtpragmalbl):
+        """This puts back the ICE pragma on the place of label."""
+        pass
+
+    @abstractmethod
     def replacePragmaWithPragma(self, tgtpragmalbl, newpragma):
         """This puts another pragma on top of ICE's pragma."""
         pass

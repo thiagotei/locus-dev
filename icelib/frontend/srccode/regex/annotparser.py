@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent
 
-import re, sys
+import re, sys, copy
 import logging
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
@@ -79,7 +79,8 @@ class AnnotParser(object):
     getAnnotVecRE = staticmethod(getAnnotVecRE)
     #---------------------------------------------
 
-    def parser(code, typefile, parsedcode, line_no = 1):
+    @staticmethod
+    def parse(code, typefile, parsedcode, line_no = 1):
 #        code_seq = []
 
         FOUND_BLOCK = 1
@@ -165,7 +166,6 @@ class AnnotParser(object):
             last_ann_found = ann_found
 
         return parsedcode
-    parser = staticmethod(parser) 
 
     # get the attributes of the annotation found and form a dictionary
     def parserAnnot(annotcode):        
@@ -195,4 +195,148 @@ class AnnotParser(object):
                     annotation.",)
         return Annot(ident, itype, annotAttr)
     parserAnnot = staticmethod(parserAnnot)
+
+class LabelParser(object):
+    """  Parse the result generated from transformations from Label. """
+    import re
+
+
+    def __init__(self):
+        pass
+
+    @staticmethod
+    def parse(srccode, regiongoalname, base_label_mark, 
+            initial="begin",
+            final="end"):
+        """ This assumes parsing back the results of a one or more
+        nonoverlapping code regions with the same id. This means that the
+        srccode is already in the ICE srccode data structure."""
+
+        # loop_marks + id number + :
+        __annot_transf = base_label_mark + initial + '[\d]*:'
+        __annot_transf_end = base_label_mark + final + '[\d]*:[ \t]*;'
+
+        __annot_transf_begin_c = r'^[ \t]*'+__annot_transf+'[ \t]*\n'
+        __annot_transf_end_c = r'^[ \t]*'+__annot_transf_end+'[ \t]*\n'
+
+        # Not tested with Fortran
+        __annot_transf_begin_f = r'^\$[ \t]+'+__annot_transf+'[ \t]*'
+        __annot_transf_end_f = r'^\$[ \t]+'+__annot_transf_end+'[ \t]*'
+
+        __annot_begin_f = r'('\
+        +__annot_transf_begin_f+'|'\
+        +__annot_transf_end_f+')\n'
+
+        __annot_begin_c = r'('\
+        +__annot_transf_begin_c+'|'\
+        +__annot_transf_end_c+')'
+
+        __annot_transf_re = re.compile(__annot_transf, flags=re.MULTILINE)
+        __annot_transf_end_re = re.compile(__annot_transf_end, flags=re.MULTILINE)
+
+        __annot_begin_f_re = re.compile(__annot_begin_f, flags=re.MULTILINE)
+        __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)
+
+        #newsrccode = copy.deepcopy(srccode)
+        newsrccode = srccode
+
+        lineno = 1
+        FOUND_NOTHING = 0
+        FOUND_TRANSF_BLOCK = 1
+        FOUND_TRANSF_ENDBLOCK = 2
+        lastannfound = FOUND_NOTHING
+
+        replmntDict = {}
+
+        for coreg in newsrccode:
+            codebuf = copy.deepcopy(coreg.buffer) # copying the buf for safety reasons
+            log.debug("coreg:\n{}".format(codebuf[-200:]))
+            while True:
+                if newsrccode.filetype == ICE_CODEFILE_C or \
+                    newsrccode.filetype == ICE_CODEFILE_CXX:
+                    matchobj = __annot_begin_c_re.search(codebuf)
+                elif newsrccode.filetype == ICE_CODEFILE_F:
+                    matchobj = __annot_begin_f_re.search(codebuf)
+
+                if not matchobj:
+                    log.debug("Couldnt find anything!")
+                    if codebuf != '' and coreg in replmntDict:
+                        replmntDict[coreg].append(CodeRegionAnnot(codebuf, False, lineno, 0, None))
+                    break
+
+                indexnewl = 0
+                # index_newl = code[match_obj.end():].find('\n')
+                # print "index %d " % index_newl
+                ann = codebuf[matchobj.start():matchobj.end()+indexnewl]
+                annlineno = lineno + codebuf[:matchobj.start()].count('\n')
+                log.debug("Ann found {} line num {}".format(ann, annlineno))
+
+                #parse the annotation  
+                if(__annot_transf_re.search(ann)):
+                    log.debug("Found label open annotation!")
+                    annfound = FOUND_TRANSF_BLOCK
+
+                elif(__annot_transf_end_re.search(ann)):
+                    log.debug("Found label close annotation!")
+                    annfound = FOUND_TRANSF_ENDBLOCK
+                    if lastannfound != FOUND_TRANSF_BLOCK:
+                        log.error("Found an endtransf without an transf annotation!")
+
+                #get the leading non-annotation if that inside a opening block
+                if annfound == FOUND_TRANSF_BLOCK:
+                    non_ann = codebuf[:matchobj.start()]
+                    non_annot_line_no = lineno
+                    if coreg not in replmntDict:
+                        replmntDict[coreg] = []
+
+                    if non_ann != '':
+                        #code_seq.append((non_ann, non_annot_line_no, False, None))
+                        try:
+                            replmntDict[coreg].append(CodeRegionAnnot(non_ann, False, non_annot_line_no, 0, None))
+                        except KeyError, ke:
+                            log.error("replmntDict do not contain:\n{}.".format(coreg))
+                            raise
+                        except Exception, e:
+                            _, _, exc_tb = sys.exc_info()
+                            log.error("{} - line {}".format(e,exc_tb.tb_lineno))
+                            raise
+                        else:
+                            log.debug("found_transf_block non_ann: {}".format( non_ann))
+
+
+                    #codeann = ann
+                    codeann = ""
+
+                elif annfound == FOUND_TRANSF_ENDBLOCK:
+                    codeann += codebuf[:matchobj.start()]
+                    try:
+                        replmntDict[coreg].append(CodeRegionAnnot(codeann, True,
+                            annlineno, 0, Annot(regiongoalname, CodeRegionAnnot.LOOP, {})))
+                    except KeyError, ke:
+                        log.error("replmntDict do not contain:\n{}.".format(coreg))
+                        raise
+                    except Exception, e:
+                        _, _, exc_tb = sys.exc_info()
+                        log.error("{} - line {}".format(e,exc_tb.tb_lineno))
+                        raise
+                    else:
+                        log.debug("found_transf_endblock codeann: {}".format( codeann))
+
+                lineno += codebuf[:matchobj.end()].count('\n')
+                codebuf = codebuf[matchobj.end()+indexnewl:]
+
+                lastannfound = annfound
+            #end while true
+        #end for codereg
+
+        # Add new parsed code regions to the newsrccode
+        for origcoreg, newcoregs in replmntDict.iteritems():
+            # newcoderegs are in a list
+            for newcrg in newcoregs:
+                newsrccode.addBeforeCodeRegion(newcrg, origcoreg)
+            # endfor
+            newsrccode.deleteCodeRegion(origcoreg)
+        # endfor
+
+        return newsrccode
 

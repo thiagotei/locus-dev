@@ -11,7 +11,7 @@ from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolO
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
 from icelib.frontend.srccode.regex.sourcecode import SourceCode
-from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
+from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.util.misc import readBuffer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 
@@ -59,9 +59,9 @@ class Pips(AbstractOptTool):
 
             try:
 
-                #newsrccode, nlabels = Pips.addLabelLoop(srccode, regiongoalname)
-                #TODO change this to addLabe to be coformant with srcinterface
-                #of cparser, or add and if base on the srccode type.
+                # pips needs the labels and cannot have a pragma ICE before. 
+                # So we need to add the label and not have ICE pragma on
+                # printing out code for Pips.
                 nlabels = srccode.replacePragmaWithLabel(regiongoalname,
                         Pips._base_codereg_mark)
 
@@ -114,9 +114,8 @@ class Pips(AbstractOptTool):
             try:
                 ws.props.PRETTYPRINT_DIV_INTRINSICS = False
                 ws.props.ABORT_ON_USER_ERROR = True
-                #TODO if I dont remove the ICE pragma no label is required to
-#                mark the code region when coming back.i Then there is no need
-#                for label exception.
+                # Tell Pips that some labels are for marking code regions and
+                # cannot be remove.
                 ws.props.LABEL_EXCEPTION = Pips._base_codereg_mark
 
                 if 'matrix' not in params:
@@ -158,7 +157,14 @@ class Pips(AbstractOptTool):
                 else:
                     nopipsheader = tranfsrccode
 
-                finaltransfcode = PipsParser.parse(nopipsheader, regiongoalname)
+                # Put back the ICE pragma
+                finaltransfcode = nopipsheader.replaceLabelWithPragma(
+                        Pips._base_codereg_mark,
+                        regiongoalname)
+
+                # Needs to put orignal name file, otherwise it write on the file
+                # result from Pips.
+                finaltransfcode.srcfilename = srccode.srcfilename
 
             except Exception,e:
                 #  return the original
@@ -179,7 +185,7 @@ class Pips(AbstractOptTool):
             # Put back the info in the structure of the optimized code.
             # This is done to the next loop optimizations.
             # On the same loop, see the same keys.
-            finaltransfcode.makeMetadataCoherent(srccode)
+#            finaltransfcode.makeMetadataCoherent(srccode)
 
             return finaltransfcode
 
@@ -203,62 +209,6 @@ class Pips(AbstractOptTool):
         return None
 
     @staticmethod
-    def DEPRECATEDaddLabelLoop(srccode, regiongoalname):
-        newsrccode = copy.deepcopy(srccode)
-
-        if srccode.filetype == ICE_CODEFILE_C or \
-                srccode.typefile == ICE_CODEFILE_CXX:
-            #annotbefore = Pips._annotpreamble + Pips._initial_loop_mark + ";\n" +\
-            #            regiongoalname + ":\n"
-
-            annotbefore = Pips._annotpreamble + Pips._initial_loop_mark + ""
-            annotafter = Pips._annotpreamble + Pips._final_loop_mark + ""
-            #initialMark = "// " + Pips._initial_file_mark + "\n"
-        elif srccode.filetype == ICE_CODEFILE_F:
-            # FIXME it has not been tested with fortran so far
-            annotbefore = regiongoalname + ""
-            annotbefore = "! " + Pips._initial_loop_mark + "\n\n"+ regiongoalname + ":\n"
-            annotafter = "! " + Pips._final_loop_mark + "\n"
-            #initialMark = "! "+ Pips._initial_file_mark + "\n"
-        else:
-            log.error("Typefile unrecognized.")
-            sys.exit(1)
-
-        # Also add mark in the beggining to the file so after Pips a  lot of
-        # header information before the beginning when get the original file
-        # without all the heards information.
-        # add the mark after the includes because Pips replaces all the
-        # includes.
-        # Latest: This is unecessary I'm using the own mark from pips.
-#        markCR = CodeRegionAnnot(initialMark, False, None, 0, None)
-#        newsrccode.addCodeRegion(markCR, 0)
-
-        addlabelaround = []
-        for coreg in newsrccode.annotated():
-            if coreg.label == regiongoalname:
-                addlabelaround.append(coreg)
-
-        crindex = 0
-        for coreg in addlabelaround:
-            log.debug("{}\n{}".format(crindex, coreg.buffer))
-
-            annotbeforetmp = annotbefore + str(crindex) + ":\n"
-            before = CodeRegionAnnot(annotbeforetmp, False, None, 0, None)
-            log.debug("repr before\n{}".format(before))
-            newsrccode.addBeforeCodeRegion(before, coreg)
-
-            annotaftertmp = annotafter+str(crindex)+":;\n"
-            after = CodeRegionAnnot(annotaftertmp, False, None, 0, None)
-            log.debug("repr after\n{}".format(after))
-            newsrccode.addAfterCodeRegion(after, coreg)
-            coreg.printannot = False
-
-            crindex += 1
-    
-#        print  "**==##----\n", newsrccode 
-        return newsrccode, crindex
-
-    @staticmethod
     def removeTmpFiles(tmpfilename):
         try:
             # remove the tmp file input for rose
@@ -274,39 +224,6 @@ class PipsParser(object):
     __annot_init_file_c = r'^[ \t]*//[ \t]+' + Pips._initial_file_mark + \
     '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
     __annot_init_file_f = r'^\$[ \t]+' + Pips._initial_file_mark + '[ \t]*\n'
-
-#    __annot_base_c = '^[ \t]*#pragma[ \t]+'
-#    __annot_base_cxx = __annot_base_c 
-#    __annot_base_f = '^[ \t]*![ \t]*'
-
-    # loop_marks + id number + :
-    __annot_transf = Pips._initial_loop_mark + '[\d]*:'
-    __annot_transf_end = Pips._final_loop_mark + '[\d]*:[ \t]*;'
-
-    __annot_transf_begin_c = r'^[ \t]*'+__annot_transf+'[ \t]*\n'
-    __annot_transf_end_c = r'^[ \t]*'+__annot_transf_end+'[ \t]*\n'
-
-    # Not tested with Fortran
-    __annot_transf_begin_f = r'^\$[ \t]+'+__annot_transf+'[ \t]*'
-    __annot_transf_end_f = r'^\$[ \t]+'+__annot_transf_end+'[ \t]*'
-
-    __annot_begin_f = r'('\
-    +__annot_transf_begin_f+'|'\
-    +__annot_transf_end_f+')\n'
-
-#    __annot_begin_c = r'('+__annot_base_c+'('\
-#    +__annot_transf_begin_c+')|'\
-#    +__annot_transf_end_c+')'
-
-    __annot_begin_c = r'('\
-    +__annot_transf_begin_c+'|'\
-    +__annot_transf_end_c+')'
-
-    __annot_transf_re = re.compile(__annot_transf, flags=re.MULTILINE)
-    __annot_transf_end_re = re.compile(__annot_transf_end, flags=re.MULTILINE)
-
-    __annot_begin_f_re = re.compile(__annot_begin_f, flags=re.MULTILINE)
-    __annot_begin_c_re = re.compile(__annot_begin_c, flags=re.MULTILINE)
 
     __annot_initfile_f_re = re.compile(__annot_init_file_f, flags=re.MULTILINE)
     __annot_initfile_c_re = re.compile(__annot_init_file_c, flags=re.MULTILINE)
@@ -371,114 +288,6 @@ class PipsParser(object):
         newcrg = CodeRegionAnnot(_pips_function_h, False, lineno, 0, None)
         firstcoreg = newsrccode[0]
         newsrccode.addBeforeCodeRegion(newcrg, firstcoreg)
-
-        return newsrccode
-
-    @staticmethod
-    def parse(srccode, regiongoalname):
-        """ This assumes parsing back the results of a one or more
-        nonoverlapping code regions with the same id. This means that the
-        srccode is already in the ICE srccode data structure."""
-
-        newsrccode = copy.deepcopy(srccode)
-
-        lineno = 1
-        FOUND_NOTHING = 0
-        FOUND_TRANSF_BLOCK = 1
-        FOUND_TRANSF_ENDBLOCK = 2
-        lastannfound = FOUND_NOTHING
-
-        replmntDict = {}
-
-        for coreg in newsrccode:
-            codebuf = copy.deepcopy(coreg.buffer) # copying the buf for safety reasons
-            log.debug("coreg:\n{}".format(codebuf[-200:]))
-            while True:
-                if newsrccode.filetype == ICE_CODEFILE_C or \
-                    newsrccode.filetype == ICE_CODEFILE_CXX:
-                    matchobj = PipsParser.__annot_begin_c_re.search(codebuf)
-                elif newsrccode.filetype == ICE_CODEFILE_F:
-                    matchobj = PipsParser.__annot_begin_f_re.search(codebuf)
-
-                if not matchobj:
-                    log.debug("Couldnt find anything!")
-                    if codebuf != '' and coreg in replmntDict:
-                        replmntDict[coreg].append(CodeRegionAnnot(codebuf, False, lineno, 0, None))
-                    break
-
-                indexnewl = 0
-                # index_newl = code[match_obj.end():].find('\n')
-                # print "index %d " % index_newl
-                ann = codebuf[matchobj.start():matchobj.end()+indexnewl]
-                annlineno = lineno + codebuf[:matchobj.start()].count('\n')
-                log.debug("Ann found {} line num {}".format(ann, annlineno))
-
-                #parse the annotation  
-                if(PipsParser.__annot_transf_re.search(ann)):
-                    log.debug("Found label open annotation!")
-                    annfound = FOUND_TRANSF_BLOCK
-
-                elif(PipsParser.__annot_transf_end_re.search(ann)):
-                    log.debug("Found label close annotation!")
-                    annfound = FOUND_TRANSF_ENDBLOCK
-                    if lastannfound != FOUND_TRANSF_BLOCK:
-                        log.error("Found an endtransf without an transf annotation!")
-
-                #get the leading non-annotation if that inside a opening block
-                if annfound == FOUND_TRANSF_BLOCK:
-                    non_ann = codebuf[:matchobj.start()]
-                    non_annot_line_no = lineno
-                    if coreg not in replmntDict:
-                        replmntDict[coreg] = []
-
-                    if non_ann != '':
-                        #code_seq.append((non_ann, non_annot_line_no, False, None))
-                        try:
-                            replmntDict[coreg].append(CodeRegionAnnot(non_ann, False, non_annot_line_no, 0, None))
-                        except KeyError, ke:
-                            log.error("replmntDict do not contain:\n{}.".format(coreg))
-                            raise
-                        except Exception, e:
-                            _, _, exc_tb = sys.exc_info()
-                            log.error("{} - line {}".format(e,exc_tb.tb_lineno))
-                            raise
-                        else:
-                            log.debug("found_transf_block non_ann: {}".format( non_ann))
-
-
-                    #codeann = ann
-                    codeann = ""
-
-                elif annfound == FOUND_TRANSF_ENDBLOCK:
-                    codeann += codebuf[:matchobj.start()]
-                    try:
-                        replmntDict[coreg].append(CodeRegionAnnot(codeann, True,
-                            annlineno, 0, Annot(regiongoalname, CodeRegionAnnot.LOOP, {})))
-                    except KeyError, ke:
-                        log.error("replmntDict do not contain:\n{}.".format(coreg))
-                        raise
-                    except Exception, e:
-                        _, _, exc_tb = sys.exc_info()
-                        log.error("{} - line {}".format(e,exc_tb.tb_lineno))
-                        raise
-                    else:
-                        log.debug("found_transf_endblock codeann: {}".format( codeann))
-
-                lineno += codebuf[:matchobj.end()].count('\n')
-                codebuf = codebuf[matchobj.end()+indexnewl:]
-
-                lastannfound = annfound
-            #end while true
-        #end for codereg
-
-        # Add new parsed code regions to the newsrccode
-        for origcoreg, newcoregs in replmntDict.iteritems():
-            # newcoderegs are in a list
-            for newcrg in newcoregs:
-                newsrccode.addBeforeCodeRegion(newcrg, origcoreg)
-            # endfor
-            newsrccode.deleteCodeRegion(origcoreg)
-        # endfor
 
         return newsrccode
 

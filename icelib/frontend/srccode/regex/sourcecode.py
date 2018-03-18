@@ -7,7 +7,7 @@
 import logging, sys, itertools
 
 from icelib.frontend.srccode.srcinterface import SourceCodeInterface
-from icelib.frontend.srccode.regex.annotparser import AnnotParser
+from icelib.frontend.srccode.regex.annotparser import AnnotParser, LabelParser
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.backend.srccode.writer import Writer
 from icelib.util.constants import stringCodeType, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
@@ -17,8 +17,8 @@ log = logging.getLogger("SourceCode")
 class SourceCode(SourceCodeInterface, Writer):
     ''' This represents source code that can have places for optimizations.'''
 
-    def __init__(self, name=None, ft=None):
-        SourceCodeInterface.__init__(self, name, ft)
+    def __init__(self, srcfilename=None, ft=None):
+        SourceCodeInterface.__init__(self, srcfilename, ft)
         self.__code_seq = []
 
     def addCodeRegion(self, cr, index=None):
@@ -68,7 +68,7 @@ class SourceCode(SourceCodeInterface, Writer):
             self.srcfilename = other.srcfilename
         if self.filetype <> other.filetype:
             self.filetype = other.filetype
-        
+
         selfcrannoted = []
         for secr in self.__code_seq:
             if secr.annotated:
@@ -111,7 +111,7 @@ class SourceCode(SourceCodeInterface, Writer):
             srccodebuf = f.read()
 
         try:
-            AnnotParser.parser(srccodebuf, self.filetype, self)
+            AnnotParser.parse(srccodebuf, self.filetype, self)
         except Exception as e:
             log.error("Problem parsing the file %s - %s .", self.srcfilename, e )
             raise
@@ -151,7 +151,7 @@ class SourceCode(SourceCodeInterface, Writer):
 
             annotbefore = newlabel + initmark
             annotafter = newlabel + finalmark
-        elif srccode.filetype == ICE_CODEFILE_F:
+        elif self.filetype == ICE_CODEFILE_F:
             raise NotImplementedError()
             #annotbefore = regiongoalname + ""$
             #annotbefore = "! " + Pips._initial_loop_mark + "\n\n"+ regiongoalname + ":\n"$
@@ -181,29 +181,63 @@ class SourceCode(SourceCodeInterface, Writer):
 
         return lblindex
 
+    # Remove the labels and add a coderegion.
+    def replaceLabelWithPragma(self, oldlabel, tgtpragmalbl):
+        try:
+            LabelParser.parse(self, tgtpragmalbl, oldlabel)
+        except Exception as e:
+            log.error("Problem parsing the file %s - %s .", self.srcfilename, e )
+            raise
+        else:
+            log.debug("{} is of filetype {}.".format(self.srcfilename,
+                stringCodeType(self.filetype)))
+
+        return self
+
+
+    # Add lable and keep ICE pragma
     def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):
         """Not impossible to implement this using the regex for pos different
         than "0", or the outermost loop.
         """
         if pos == "0":
-            for coreg in self.annotated():
-                if coreg.label == tgtpragmalbl:
-                    if srccode.filetype == ICE_CODEFILE_C or \
-                        srccode.typefile == ICE_CODEFILE_CXX:
-                        coreg.buffer = newlabelname + "\n" + coreg.buffer
-                    else:
-                        raise NotImplementedError(
-                            "Not implemented for this filetype.".format(
-                               stringCodeType(self.filetype)))
-                    #endif filetype
-                #endif core.label 
-            #endfor coreg
+            counter = self._addCore(tgtpragmalbl, newlabelname, counter=0, epilog=":\n")
         else:
             raise NotImplementedError
 
+        return counter
+
+    # Add pragma and keep ICE pragma
     def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
         """Not impossible to implement this using the regex for pos different
         than "0", or the outermost loop.
         """
-        raise NotImplementedError
+        if pos == "0":
+            self._addCore(tgtpragmalbl, newpragma)
+        else:
+            raise NotImplementedError
+
+    def _addCore(self, tgtpragmalbl, newinfo, counter=None, prolog="", epilog="\n"):
+
+        log.debug("Begin%% Counter %s",counter)
+        for coreg in self.annotated():
+            if coreg.label == tgtpragmalbl:
+                if self.filetype == ICE_CODEFILE_C or \
+                    self.typefile == ICE_CODEFILE_CXX:
+                    log.debug("%% Counter UOW %s",counter)
+                    if counter is not None:
+                        finalinfo = newinfo + str(counter)
+                        counter += 1
+                        log.debug("%% Counter %s",counter)
+                    else:
+                        finalinfo = newinfo
+                    coreg.buffer = prolog + finalinfo + epilog + coreg.buffer
+                else:
+                    raise NotImplementedError(
+                        "Not implemented for this filetype.".format(
+                           stringCodeType(self.filetype)))
+                #endif filetype
+            #endif core.label 
+        #endfor coreg
+        return counter
 
