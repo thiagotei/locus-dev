@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys
+import logging, sys, copy
 
 from icelib.util.misc import unwindBackup
 
@@ -26,7 +26,10 @@ class CodeGen(object):
         # Go through each file that has an annotation.
         for filename, srccode in parsedsrcfiles.iteritems():
             # Go through each code region in that file.
-            newsrccode = srccode
+
+            # Save the original version to be used by future 
+            # code variants.
+            newsrccode = copy.deepcopy(srccode)
 
             #FIXED We should get annotation in file and loop over
             #that. Not loop over codereg. if there are the same annotation with
@@ -38,10 +41,10 @@ class CodeGen(object):
                     space = optuni.getOptSpace(coreg.label)
                     if coreg.label not in allannots:
                         allannots[coreg.label] = space
-                except KeyError, e:
+                except KeyError as e:
                     log.debug("space {}. {}".format(coreg.label, e))
                     continue
-                except Exception, e:
+                except Exception as e:
                     log.debug("looking for space {}. "
                             "{}".format(coreg.label,e))
                     raise
@@ -64,7 +67,7 @@ class CodeGen(object):
                     try:
                         newsrccode = optobj.apply(newsrccode, optnode.val.params,\
                                     space.name, args, combid, optid)
-                    except Exception, e:
+                    except Exception as e:
                         # If one optimization fail undo all files and
                         # return. So it is possible to go to the next
                         # sequence. 
@@ -76,7 +79,7 @@ class CodeGen(object):
                             unwindBackup(ud[1], ud[0])
 
                         raise
-                    finally:
+                    else:
                         optid += 1
 
                 #endfor space.traverse

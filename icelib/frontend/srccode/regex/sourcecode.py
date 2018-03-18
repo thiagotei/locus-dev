@@ -10,7 +10,7 @@ from icelib.frontend.srccode.srcinterface import SourceCodeInterface
 from icelib.frontend.srccode.regex.annotparser import AnnotParser
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.backend.srccode.writer import Writer
-from icelib.util.constants import stringCodeType
+from icelib.util.constants import stringCodeType, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 
 log = logging.getLogger("SourceCode")
 
@@ -119,6 +119,8 @@ class SourceCode(SourceCodeInterface, Writer):
             log.debug("{} is of filetype {}.".format(self.srcfilename,
                 stringCodeType(self.filetype)))
 
+        return self
+
     def unparseandwrite(self, writefunc):
         log.debug("{} is of filetype {}.".format(self.srcfilename,
             stringCodeType(self.filetype)))
@@ -139,14 +141,65 @@ class SourceCode(SourceCodeInterface, Writer):
             self.addBeforeCodeRegion(newcoreg, coreg)
             coreg.printannot = False
 
-    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel):
-        raise NotImplementedError()
+    # This adds a label mark in the beggining and in the end, 
+    # so we can recognize the code region again.
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel, initmark="begin",
+            finalmark="end"):
+
+        if self.filetype == ICE_CODEFILE_C or \
+                self.typefile == ICE_CODEFILE_CXX:
+
+            annotbefore = newlabel + initmark
+            annotafter = newlabel + finalmark
+        elif srccode.filetype == ICE_CODEFILE_F:
+            raise NotImplementedError()
+            #annotbefore = regiongoalname + ""$
+            #annotbefore = "! " + Pips._initial_loop_mark + "\n\n"+ regiongoalname + ":\n"$
+            #annotafter = "! " + Pips._final_loop_mark + "\n"$
+            #initialMark = "! "+ Pips._initial_file_mark + "\n"$
+        else:
+            log.error("Typefile unrecognized - {}.".format(stringCodeType(self.filetype)))
+            return 0
+
+        addlabelaround = []
+        for coreg in self.annotated():
+            if coreg.label == tgtpragmalbl:
+                addlabelaround.append(coreg)
+
+        lblindex = 0
+        for coreg in addlabelaround:
+            newlabelindex = annotbefore + str(lblindex) + ":\n"
+            newcoreg = CodeRegionAnnot(newlabelindex, False, None, 0, None)
+            self.addBeforeCodeRegion(newcoreg, coreg)
+
+            newlabelindex = annotafter + str(lblindex) + ":;\n"
+            newcoreg = CodeRegionAnnot(newlabelindex, False, None, 0, None)
+            self.addAfterCodeRegion(newcoreg, coreg)
+            coreg.printannot = False
+
+            lblindex += 1
+
+        return lblindex
 
     def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):
         """Not impossible to implement this using the regex for pos different
         than "0", or the outermost loop.
         """
-        raise NotImplementedError
+        if pos == "0":
+            for coreg in self.annotated():
+                if coreg.label == tgtpragmalbl:
+                    if srccode.filetype == ICE_CODEFILE_C or \
+                        srccode.typefile == ICE_CODEFILE_CXX:
+                        coreg.buffer = newlabelname + "\n" + coreg.buffer
+                    else:
+                        raise NotImplementedError(
+                            "Not implemented for this filetype.".format(
+                               stringCodeType(self.filetype)))
+                    #endif filetype
+                #endif core.label 
+            #endfor coreg
+        else:
+            raise NotImplementedError
 
     def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
         """Not impossible to implement this using the regex for pos different

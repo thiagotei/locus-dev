@@ -55,5 +55,8 @@ class Enum(Complex):
     def __str__(self):
         return str(self.options)
 
+    def __getitem__(self, key):
+        return self.options[key]
+
 class Permutation(Complex):
     """ Ordered list of values """

@@ -6,7 +6,7 @@
 
 import logging, sys, copy
 
-from icelib.optspace.parameters import Integer, PowerOfTwo, Boolean
+from icelib.optspace.parameters import Integer, PowerOfTwo, Boolean, Enum
 
 log = logging.getLogger("NoSearchTool")
 
@@ -34,6 +34,8 @@ class NoSearchTool(object):
                         opt.val.params[p] = v.min
                     elif type(v) == Boolean:
                         opt.val.params[p] = v.info
+                    elif type(v) == Enum:
+                        opt.val.params[p] = v[0]
 #                log.debug(opt)
 
 

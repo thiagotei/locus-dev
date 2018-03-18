@@ -46,6 +46,8 @@ class SourceCode(SourceCodeInterface, Writer):
         text = self.readandpreprocess()
         self.parseandtraverse(text)
 
+        return self
+
     def readandpreprocess(self):
         # save the includes and put a function as a mark.
         basefilename, extfilename = os.path.splitext(self.srcfilename)
@@ -253,18 +255,18 @@ class SourceCode(SourceCodeInterface, Writer):
                         else:
                             log.error("Could not find tgt loop {} in parent "
                                     "{}!".format(tgtloop, tgtloopparent))
-                            return False
+                            return 0
 
                     elif isinstance(tgtloopparent, c_ast.For):
                         tgtloopparent.stmt = c_ast_label
                     else:
                         raise NotImplementedError()
                 else:
-                    return False
+                    return 0
 
             #endif cr.label
         #endfor self
-        return True
+        return labelindex
 
     def _getTargetLoop(self, cr, pos):
 
