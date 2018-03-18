@@ -112,6 +112,7 @@ class Pips(AbstractOptTool):
                 raise
 
             try:
+                ws.props.PRETTYPRINT_DIV_INTRINSICS = False
                 ws.props.ABORT_ON_USER_ERROR = True
                 #TODO if I dont remove the ICE pragma no label is required to
 #                mark the code region when coming back.i Then there is no need
@@ -640,5 +641,6 @@ X_pips_decl(mytype, pips_min_decl)
 // declaration of pips_max_n functions
 X_pips_decl(mytype, pips_max_decl)
 #define  EDIV(x,y) ((x<0)?((x-y+1)/y):((x)/y))
+#define  pips_div(x,y) ((x<0)?((x-y+1)/y):((x)/y))
 #endif
 """
