@@ -13,7 +13,10 @@ from icelib.frontend.optlang.optinterface import AbstractOptFrontend
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.nosearchtool import NoSearchTool
-from icelib.frontend.srccode.regex.sourcecode import SourceCode
+from icelib.frontend.srccode.regex.sourcecode \
+        import SourceCode as SourceCodeRegex
+from icelib.frontend.srccode.cparser.sourcecode \
+        import SourceCode as SourceCodeCparser
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--srcfiles','-f',
@@ -132,10 +135,22 @@ class ICE(object):
                     raise KeyError("Another file with this name - {} - has been"
                             " parsed.".format(sfi.name))
 
-                parsedsrcfiles[sfi.name] = SourceCode(sfi.name, sfi.srctype).readandparse()
+                # The Regex is a very simple parser. But for C there ice uses a
+                # cpyparser to actually manipulate the AST. Needs to implement
+                # one for C++ (maybe using clang).
+                if sfi.srctype == ICE_CODEFILE_C:
+                    parsedsrcfiles[sfi.name] = SourceCodeCparser(sfi.name, sfi.srctype).readandparse()
 
-            except Exception, e:
-                log.exception("Reading and Parsing Failed")
+                elif sfi.srctype == ICE_CODEFILE_F or \
+                    sfi.srccode == ICE_CODEFILE_CXX:
+                    parsedsrcfiles[sfi.name] = SourceCodeRegex(sfi.name, sfi.srctype).readandparse()
+
+                else:
+                    raise ValueError("Does not recgonize this filetype"
+                            " %s.",sfi.srctype)
+
+            except Exception as e:
+                log.exception("Reading and Parsing %s Failed.",sfi.name)
             else:
                 #log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
                 log.debug("Parsed file %s", sfi.name)
@@ -201,7 +216,7 @@ class ICE(object):
         # Call codegen
         try:
             CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid)
-        except Exception, e:
+        except Exception as e:
             log.exception("CodeGen failed. {}".format(e))
 
     def listSrcFiles(self):
@@ -262,7 +277,7 @@ def parserUnixTimeComm(std, error):
         result = 'N/A' 
         if m and len(m) >= 3:
            result = float(m[2]) 
-    except Exception, e:
+    except Exception as e:
         err(e, name="ice_main/getTiming")
 
     return result

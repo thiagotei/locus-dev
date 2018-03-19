@@ -349,6 +349,24 @@ class Test_cparser_sourcecode(unittest.TestCase):
 #        log.info("add_label:\n%s",res)
         self.assertEqual(codeAnswer, res)
 
+    def test_replace_pragma_with_label(self):
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+        fileinput = dir_path+'/data/mmc.c'
+
+        sr = icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
+        sr.readandparse()
+
+        # test replacing a block code region.
+        target = 'matmul'
+        sr.replacePragmaWithLabel(target, 'coreglabel', pos="0")
+        result = sr.unparseandwrite(lambda x: x)
+#        log.info(result)
+        with open(dir_path+'/data/mmc_test_replace_pragma_with_label_cparser.c' , 'r') as f:
+            codeAnswer = f.read()
+
+        self.assertEqual(codeAnswer, result)
+
 if __name__ == '__main__':
     unittest.main()
 

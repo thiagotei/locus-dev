@@ -176,9 +176,32 @@ class SourceCode(SourceCodeInterface, Writer):
 
     # Replace the target pragma with label using relative position.
     # This can be used to put label on inner loops.
+    # If pos references  inner loops the ICE pragma is kept there.
     def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos="0"):
-        raise NotImplementedError()
+        ret = self.addLabelLoop(tgtpragmalbl, newlabelname, pos)
 
+        # Needs to remove the pragma.
+        if pos == "0":
+            for cr in self:
+                if cr.label == tgtpragmalbl:
+                    if cr.type != CodeRegion.LOOP:
+                        raise NotImplementedError("For now this is just for loops.")
+                    #endif cr.type
+
+                    if isinstance(cr.parent, c_ast.Compound):
+                        indextgtloop = _findingCompoundChild(cr.parent, cr.pragmabegin)
+                        if indextgtloop:
+                            cr.parent.block_items.pop(indextgtloop[0])
+                            cr.pragmabegin = None
+                        else:
+                            log.error("Could not find the pragma statement to remove."
+                                    "node %s, parent %s .",cr.pragmabegin, cr.parent)
+
+                    else:
+                        raise NotImplementedError()
+        return ret
+
+    # Used by OpenMP tool to add pragmas in any loop level.
     def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
         for cr in self:
             if cr.label == tgtpragmalbl:
@@ -192,7 +215,7 @@ class SourceCode(SourceCodeInterface, Writer):
                     log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
                             tgtloopparent)
 
-                    #Add the label to tgt loop
+                    #Create the label to tgt loop
                     c_ast_pragma = c_ast.Pragma(newpragma, tgtloop.coord)
 
                     # remove tgtloop from parent and label in its place
@@ -283,11 +306,17 @@ class SourceCode(SourceCodeInterface, Writer):
                     # index of the startnode of current loop code region
                     # in the compound list.
                     indexpragma = _findingCompoundChild(cr.parent, cr.startnode)
-                    tgtloop, tgtloopparent = self._findloop(None, cr.parent,
+                    if indexpragma:
+                        tgtloop, tgtloopparent = self._findloop(None, cr.parent,
                             listpos, indexpragma[0])
+                    else:
+                        log.error("Could not find tgt loop {} in parent "
+                                    "{}!".format(cr.parent, cr.startnode))
+                        return False
                 else:
                     log.error("For curindex > 0 parent got be Compound "
                             ": %s recved.",curindex)
+                    return False
                 #endif isinstance
             #endif curindex
 
@@ -300,7 +329,7 @@ class SourceCode(SourceCodeInterface, Writer):
             return False
         #endif listpos
 
-        return tgtloop, tgtloopparent 
+        return tgtloop, tgtloopparent
 
     # Find a loop recursively
     @classmethod
@@ -368,6 +397,14 @@ class SourceCode(SourceCodeInterface, Writer):
         pass
 
 def _findingCompoundChild(parent, child):
+    if parent is None:
+        log.error("parent is none!")
+        return None
+
+    if child is None:
+        log.error("child is none!")
+        return None
+
     posindex = []
     if isinstance(parent, c_ast.Compound):
         try:

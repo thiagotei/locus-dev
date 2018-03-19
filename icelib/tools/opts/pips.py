@@ -10,7 +10,10 @@ from pyps import *
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
-from icelib.frontend.srccode.regex.sourcecode import SourceCode
+from icelib.frontend.srccode.regex.sourcecode \
+        import SourceCode as SourceCodeRegex
+from icelib.frontend.srccode.cparser.sourcecode \
+        import SourceCode as SourceCodeCparser
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.util.misc import readBuffer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
@@ -62,6 +65,7 @@ class Pips(AbstractOptTool):
                 # pips needs the labels and cannot have a pragma ICE before. 
                 # So we need to add the label and not have ICE pragma on
                 # printing out code for Pips.
+                # TODO Using diff pos here!! for cparser.
                 nlabels = srccode.replacePragmaWithLabel(regiongoalname,
                         Pips._base_codereg_mark)
 
@@ -86,7 +90,7 @@ class Pips(AbstractOptTool):
                 if os.path.isdir(tmpfilename+".database"):
                     shutil.rmtree(tmpfilename+".database", True)
 
-            except Exception, e:
+            except Exception as e:
                 #  return the original
                 log.error("problem on preparing input for Pips: {}".format(e)) 
 
@@ -145,10 +149,14 @@ class Pips(AbstractOptTool):
                 # Reunite the optmized file and all functions as a single file.
                 ws.all.unsplit()
 
-                tranfsrccode = SourceCode(
+                # Construct the object with the same type from the input (e.g.
+                # cparser, regex)
+                tranfsrccode = type(srccode)(
                         tmpfilename+".database/Src/"+tmpfilenameext,
                         srccode.filetype).readandparse()
 
+                #TODO do this in a file level before instatiating the
+                #SourceCode.
                 # Removes the headers info that Pips adds after optimizes the file.
                 if srccode.filetype == ICE_CODEFILE_C or \
                         srccode.filetype == ICE_CODEFILE_CXX:
@@ -166,7 +174,7 @@ class Pips(AbstractOptTool):
                 # result from Pips.
                 finaltransfcode.srcfilename = srccode.srcfilename
 
-            except Exception,e:
+            except Exception as e:
                 #  return the original
                 log.exception("problem on optimizing with Pips: {}".format(e)) 
                 raise
