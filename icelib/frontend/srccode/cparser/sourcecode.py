@@ -250,8 +250,9 @@ class SourceCode(SourceCodeInterface, Writer):
     # Replace the target pragma with label using relative position.
     # This can be used to put label on inner loops.
     # If pos references  inner loops the ICE pragma is kept there.
-    def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos="0"):
-        ret = self.addLabelLoop(tgtpragmalbl, newlabelname, pos)
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos="0",
+            initmark="begin", finalmark="end"):
+        ret = self.addLabelLoop(tgtpragmalbl, newlabelname+initmark, pos)
 
         # Needs to remove the pragma.
         if pos == "0":

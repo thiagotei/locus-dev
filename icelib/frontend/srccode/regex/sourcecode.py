@@ -143,8 +143,12 @@ class SourceCode(SourceCodeInterface, Writer):
 
     # This adds a label mark in the beggining and in the end, 
     # so we can recognize the code region again.
-    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel, initmark="begin",
+    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel, pos="0", initmark="begin",
             finalmark="end"):
+
+        if pos != "0":
+            raise NotImplementedError("For regex pos cannot be different than"
+                    " \"0\".")
 
         if self.filetype == ICE_CODEFILE_C or \
                 self.typefile == ICE_CODEFILE_CXX:
