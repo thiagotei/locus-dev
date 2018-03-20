@@ -148,30 +148,23 @@ class Pips(AbstractOptTool):
                 # Reunite the optmized file and all functions as a single file.
                 ws.all.unsplit()
 
+                transffilename = tmpfilename+".database/Src/"+tmpfilenameext
+
+                # Removes the headers info that Pips adds after optimizes the file.
+                PipsParser.fixPipsHeader(transffilename, srccode.filetype)
+
                 # Construct the object with the same type from the input (e.g.
                 # cparser, regex)
-                tranfsrccode = type(srccode)(
-                        tmpfilename+".database/Src/"+tmpfilenameext,
+                tranfsrccode = type(srccode)(transffilename,
                         srccode.filetype).readandparse()
 
-                #TODO do this in a file level before instatiating the
-                #SourceCode.
-                # Removes the headers info that Pips adds after optimizes the file.
-                if srccode.filetype == ICE_CODEFILE_C or \
-                        srccode.filetype == ICE_CODEFILE_CXX:
-                    nopipsheader = PipsParser.fixPipsHeader(tranfsrccode)
-
-                else:
-                    nopipsheader = tranfsrccode
-
                 # Put back the ICE pragma
-                finaltransfcode = nopipsheader.replaceLabelWithPragma(
-                        Pips._base_codereg_mark,
+                tranfsrccode.replaceLabelWithPragma(Pips._base_codereg_mark,
                         regiongoalname)
 
                 # Needs to put orignal name file, otherwise it write on the file
                 # result from Pips.
-                finaltransfcode.srcfilename = srccode.srcfilename
+                tranfsrccode.srcfilename = srccode.srcfilename
 
             except Exception as e:
                 #  return the original
@@ -194,7 +187,7 @@ class Pips(AbstractOptTool):
             # On the same loop, see the same keys.
 #            finaltransfcode.makeMetadataCoherent(srccode)
 
-            return finaltransfcode
+            return tranfsrccode
 
     @staticmethod
     def findLoopWithLabel(loops, label):
@@ -239,7 +232,39 @@ class PipsParser(object):
         pass
 
     @staticmethod
-    def fixPipsHeader(srccode):
+    def fixPipsHeader(srcfilename, filetype):
+        """ Find all includes that Pips replaced and put them back in
+            proper way.
+        """
+
+        with open(srcfilename, 'r') as f:
+            codebuf = f.read()
+
+        newcodebuf = ''
+        while True:
+            if filetype == ICE_CODEFILE_C or \
+                    filetype == ICE_CODEFILE_CXX:
+                matchobj = PipsParser.__annot_initfile_c_re.search(codebuf)
+
+            elif filetype == ICE_CODEFILE_F:
+        #        matchobj = PipsParser.__annot_initfile_f_re.search(codebuf)
+                raise NotImplementedError()
+
+            if not matchobj:
+                log.debug("No more matches found!")
+                if codebuf != '':
+                    newcodebuf += codebuf
+                break
+
+            strinclude = matchobj.group(1)+'\n'
+            newcodebuf += strinclude
+            codebuf = codebuf[matchobj.end():]
+
+        with open(srcfilename, 'w') as f:
+            f.write(newcodebuf)
+
+    @staticmethod
+    def DEPRECATEDfixPipsHeader(srccode):
         """ Pips adds a lot of header info to their transformed files. This is
         to remove it. The mark I'm looking for here is assumed to happen only
         once. As soon as it is found all the info before it is discarded on the
