@@ -250,6 +250,8 @@ class SourceCode(SourceCodeInterface, Writer):
     # Replace the target pragma with label using relative position.
     # This can be used to put label on inner loops.
     # If pos references  inner loops the ICE pragma is kept there.
+    # Thge initmark and finalmark are here for coherence with regex version. 
+    # The cparser version only use the initial mark.
     def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos="0",
             initmark="begin", finalmark="end"):
         ret = self.addLabelLoop(tgtpragmalbl, newlabelname+initmark, pos)
