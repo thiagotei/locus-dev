@@ -174,6 +174,79 @@ class SourceCode(SourceCodeInterface, Writer):
             #endif cr.label
         #endfor self
 
+    # Replace the labels found by Loop CodeRegion.
+    def replaceLabelWithPragma(self, oldlabel, tgtpragmalbl):
+
+        # This is a sanity check of the parsing.
+        for cr in self:
+            if cr.label == tgtpragmalbl:
+                log.error("This is a bad sign, another code region has the same"
+                        " label - %s -  as the one you're trying to replace the"
+                        " label.", tgtpragmalbl)
+                return False
+        #endfor
+
+        lv = LabelVisitor(oldlabel)
+        lv.visit(self.ast)
+        if lv.alllabels:
+            for lbl in lv.alllabels:
+                lblparent, lblnode = lbl
+
+                c_ast_pragma = c_ast.Pragma("@ICE loop="+tgtpragmalbl, lblnode.coord)
+
+                pragmaparent = None
+                if isinstance(lblparent, c_ast.Compound):
+                    indexlblnode = _findingCompoundChild(lblparent, lblnode)
+                    if indexlblnode:
+                        # Remove the node
+                        lblparent.block_items.pop(indexlblnode[0])
+
+                        lblparent.block_items.insert(indexlblnode[0],
+                            c_ast_pragma)
+                        lblparent.block_items.insert(indexlblnode[0]+1,
+                            lblnode.stmt)
+                        pragmaparent = lblparent
+
+                    else:
+                        log.error("Could not find tgt loop {} in parent "
+                                    "{}!".format(tgtloop, tgtloopparent))
+                        return False
+
+                elif isinstance(lblparent, c_ast.For):
+                    block_items = [c_ast_pragma, lblnode.stmt]
+                    lblparent.stmt = c_ast.Compound(block_items,
+                                lblnode.coord)
+                    pragmaparent = lblparent.stmt
+
+                else:
+                    raise NotImplementedError()
+
+                # Remove label node from AST and replace with a Pragma Node.
+                newcr = CodeRegion(tgtpragmalbl, c_ast_pragma, None, lblnode.stmt,
+                        None, pragmaparent, CodeRegion.LOOP)
+
+                # Find the correct position to insert the new CodeRegion in the
+                # list.
+                indexcr = None
+                for i, cr in enumerate(self.__code_regions):
+                    if cr.pragmabegin \
+                        and cr.pragmabegin.coord \
+                        and cr.pragmabegin.coord.line > c_ast_pragma.coord.line:
+                            log.debug("Found a cr later in the code. l%s (%s) > l%s "
+                                    "(addedpragma).", cr.pragmabegin.coord.line,
+                                    cr.label,
+                                    c_ast_pragma.coord.line)
+                            indexcr = i
+                            break
+                    #endif
+                #endif
+
+                if indexcr is not None:
+                    self.__code_regions.insert(indexcr, newcr)
+                else:
+                    self.__code_regions.append(newcr)
+        return True
+
     # Replace the target pragma with label using relative position.
     # This can be used to put label on inner loops.
     # If pos references  inner loops the ICE pragma is kept there.
@@ -199,6 +272,10 @@ class SourceCode(SourceCodeInterface, Writer):
 
                     else:
                         raise NotImplementedError()
+                    #endif isinstance
+                #endif cr.label
+            #endfor
+        #endif
         return ret
 
     # Used by OpenMP tool to add pragmas in any loop level.
@@ -392,10 +469,6 @@ class SourceCode(SourceCodeInterface, Writer):
             raise NotImplementedError("this is not recognized {}".format(node))
         #endif isinstance
 
-    # After adding a pragma  
-    def replaceLabelWithPragma(self, ):
-        pass
-
 def _findingCompoundChild(parent, child):
     if parent is None:
         log.error("parent is none!")
@@ -427,6 +500,27 @@ def _findingCompoundChild(parent, child):
 
 #    log.debug("{}.".format(posindex))
     return posindex
+
+class LabelVisitor(c_ast.NodeVisitor):
+    """ Get all the labels that starts with tgtlabel and return in a list. """
+    def __init__(self, tgtlabel):
+        self.alllabels = []
+        self.baselabel = tgtlabel
+        self.current_parent = None
+
+#    def visit_Label(self, node):
+#        if node.name.startswith(self.baselabel):
+#            self.alllabels.append(node)
+
+    def generic_visit(self, node):
+        if isinstance(node, c_ast.Label):
+            self.alllabels.append((self.current_parent, node))
+
+        oldparent = self.current_parent
+        self.current_parent = node
+        for name, c in node.children():
+            ret = self.visit(c)
+        self.current_parent = oldparent
 
 class PragmaVisitor(c_ast.NodeVisitor):
 
@@ -481,6 +575,8 @@ class PragmaVisitor(c_ast.NodeVisitor):
                     else:
                         log.error("Could not find node on parent's children.")
                     # endif posindex
+                else:
+                    raise NotImplementedError()
 
 
         oldparent = self.current_parent

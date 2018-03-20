@@ -62,6 +62,9 @@ class Pips(AbstractOptTool):
 
             try:
 
+                if 'matrix' not in params:
+                    raise ValueError("Expecting a matrix param.")
+
                 # pips needs the labels and cannot have a pragma ICE before. 
                 # So we need to add the label and not have ICE pragma on
                 # printing out code for Pips.
@@ -121,10 +124,6 @@ class Pips(AbstractOptTool):
                 # Tell Pips that some labels are for marking code regions and
                 # cannot be remove.
                 ws.props.LABEL_EXCEPTION = Pips._base_codereg_mark
-
-                if 'matrix' not in params:
-                    log.error("Expecting param matrix!")
-                    sys.exit(1)
 
                 #Different labels for Pips if the same
                 #code regions appears more than once in the same file
