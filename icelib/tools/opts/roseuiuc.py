@@ -52,14 +52,17 @@ class RoseUiuc(AbstractOptTool):
         def getParams():
             """There are mandatory parameters of the optimizations\
             They do not have anything to search or optimize. 
-            The type is the type of the search."""
+            The 'type' key here is to specify how the search tool will expose
+            the 'factor' parameter to the search."""
             return {'loop': int, 'type': str}
 
         @staticmethod
         def getSearchParams():
             """There are parameters related to the search.\
-            It depends on the search tool which one are mandatory.
-            This is the type required by the tool."""
+            It depends on the search tool which one is mandatory.
+            This is the type required by the be the optimization tool.
+            For instance, the Rose optimizations require factor as an integer.
+            """
             return {'factor': int}
 
         @staticmethod

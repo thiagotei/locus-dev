@@ -35,42 +35,65 @@ class Pips(AbstractOptTool):
     def __init__(self):
         pass
 
-    class Tiling(AbstractOptToolOpt):
+    @staticmethod
+    def findLoopWithLabel(loops, label):
+        """This function is to be used with loops type from the tools Pips.
+        It recursively look for a label on the loop nests. It assumes each label
+        is unique in each function."""
+
+        for l1 in loops:
+#            log.debug("Loop {}".format(l1.label))
+            if l1.label == label:
+#                log.debug("Found!!! {}".format(l1.label))
+                return l1
+            else:
+#                log.debug("Down one level. ".format())
+                ret = Pips.findLoopWithLabel(l1.loops(), label)
+#                log.debug("Up one level. Ret {}".format(None if ret == None else ret.label))
+                if ret:
+                    return ret
+        return None
+
+    #end findLoopWithLabel
+
+    @staticmethod
+    def removeTmpFiles(tmpfilename):
+        try:
+            # remove the tmp file input for rose
+            os.remove(tmpfilename)
+
+        except Exception, e:
+            log.error("Error removing tmp files. {}".format(e))
+
+    #end removeTmpFiles
+
+    class LoopOpt(AbstractOptToolOpt):
+
         @staticmethod
         def getParams():
-            return {'matrix' : str}
-
-        @staticmethod
-        def getSearchParams():
-            return {}
-
-        @staticmethod
-        def getSearchTypes():
-            return {}
+            """No search on these fields. """
+            return {'loop' : str}
 
         @classmethod
         def getToolName(cls):
             return "Pips"
 
-        @staticmethod
-        def getOptName():
-            return "Tiling"
-
-        #TODO Make this reusable by other optimzations Remove it from this class
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        @classmethod
+        def applyLoopOpt(cls, srccode, params, pipsfunc, optParams, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             try:
+                if 'loop' not in params:
+                    raise ValueError("Expecting a loop param."
+                        "Recved {}".format(params))
 
-                if 'matrix' not in params:
-                    raise ValueError("Expecting a matrix param.")
+                paramloop = params['loop']
 
                 # pips needs the labels and cannot have a pragma ICE before. 
                 # So we need to add the label and not have ICE pragma on
                 # printing out code for Pips.
-                # TODO Using diff pos here!! for cparser.
                 nlabels = srccode.replacePragmaWithLabel(regiongoalname,
-                        Pips._base_codereg_mark)
+                        Pips._base_codereg_mark, paramloop)
 
                 if nlabels == 0:
                     raise RuntimeError("Added {} labels which means could not"
@@ -78,7 +101,7 @@ class Pips(AbstractOptTool):
 
                 tmpfilename = Pips._tmp_file_name+'-'+\
                     args.suffixinfo+'-comb-'+\
-                    str(combid)+'-'+str(optid)+'-'+self.getOptName()
+                    str(combid)+'-'+str(optid)+'-'+cls.getOptName()
 
                 if srccode.filetype == ICE_CODEFILE_C:
                     tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_c
@@ -86,6 +109,10 @@ class Pips(AbstractOptTool):
                     tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_cxx
                 elif srccode.filetype == ICE_CODEFILE_F:
                     tmpfilenameext = tmpfilename +'.'+ Pips._tmp_file_extension_f
+
+#                with open("./Thiago"+tmpfilenameext, 'w') as f:
+                    #sr.unparseandwrite(lambda x: x)
+#                    srccode.unparseandwrite(f.write)
 
                 srccode.writetofile(tmpfilenameext)
 
@@ -121,9 +148,18 @@ class Pips(AbstractOptTool):
             try:
                 ws.props.PRETTYPRINT_DIV_INTRINSICS = False
                 ws.props.ABORT_ON_USER_ERROR = True
+                ws.props.MEMORY_EFFECTS_ONLY = False
+                ws.activate("MUST_REGIONS")
+                ws.activate("RICE_REGIONS_DEPENDENCE_GRAPH")
                 # Tell Pips that some labels are for marking code regions and
                 # cannot be remove.
-                ws.props.LABEL_EXCEPTION = Pips._base_codereg_mark
+                if paramloop == "0":
+                    log.debug("Setting LABEL_EXCEPTION to %s.",
+                            Pips._base_codereg_mark)
+                    ws.props.LABEL_EXCEPTION = Pips._base_codereg_mark
+                else:
+                    log.debug("No LABEL_EXCEPTION.")
+                    ws.props.LABEL_EXCEPTION = ""
 
                 #Different labels for Pips if the same
                 #code regions appears more than once in the same file
@@ -134,7 +170,8 @@ class Pips(AbstractOptTool):
                         loop = Pips.findLoopWithLabel(fct.loops(),\
                                 curlabel)
                         if loop:
-                            loop.loop_tiling(matrix=params['matrix'])
+                            #loop.loop_tiling(matrix=matrixstr)
+                            pipsfunc(fct, loop, optParams)
                         else:
                             log.warn("Function {} no loop with "
                                     "label {}.".format(fct.name, curlabel))
@@ -159,7 +196,8 @@ class Pips(AbstractOptTool):
                         srccode.filetype).readandparse()
 
                 # Put back the ICE pragma
-                tranfsrccode.replaceLabelWithPragma(Pips._base_codereg_mark,
+                if paramloop == "0":
+                    tranfsrccode.replaceLabelWithPragma(Pips._base_codereg_mark,
                         regiongoalname)
 
                 # Needs to put orignal name file, otherwise it write on the file
@@ -182,40 +220,94 @@ class Pips(AbstractOptTool):
                     Pips.removeTmpFiles(tmpfilenameext)
             #end try
 
-            # Put back the info in the structure of the optimized code.
-            # This is done to the next loop optimizations.
-            # On the same loop, see the same keys.
-#            finaltransfcode.makeMetadataCoherent(srccode)
-
             return tranfsrccode
 
-    @staticmethod
-    def findLoopWithLabel(loops, label):
-        """This function is to be used with loops type from the tools Pips.
-        It recursively look for a label on the loop nests. It assumes each label
-        is unique in each function."""
+    #endclass LoopOpt
 
-        for l1 in loops:
-#            log.debug("Loop {}".format(l1.label))
-            if l1.label == label:
-#                log.debug("Found!!! {}".format(l1.label))
-                return l1
-            else:
-#                log.debug("Down one level. ".format())
-                ret = Pips.findLoopWithLabel(l1.loops(), label)
-#                log.debug("Up one level. Ret {}".format(None if ret == None else ret.label))
-                if ret:
-                    return ret
-        return None
+    class Unroll(LoopOpt):
 
-    @staticmethod
-    def removeTmpFiles(tmpfilename):
-        try:
-            # remove the tmp file input for rose
-            os.remove(tmpfilename)
+        @staticmethod
+        def getSearchParams():
+            """factor is a searchable parameter. """
+            return {'factor' : int}
 
-        except Exception, e:
-            log.error("Error removing tmp files. {}".format(e))
+        @staticmethod
+        def getSearchTypes():
+            """ It can be searched by as an integer values or only on the power
+            of two values in that range. The latter may improve speed of the
+            search.
+            """
+            return {'factor' : [Integer, PowerOfTwo]} 
+
+        @staticmethod
+        def getOptName():
+            return "Unroll"
+
+        @staticmethod
+        def unrollopts(fct, loop, optParams):
+            loop.unroll(**optParams)
+
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+
+            if 'factor' not in params or 'loop' not in params:
+                raise ValueError("Expecting a factor param."
+                        "Recved {}".format(params))
+
+            log.debug("{}".format(params))
+
+            optParams = {}
+            optParams['UNROLL_RATE'] = params['factor']
+
+            return self.applyLoopOpt(srccode, params, Pips.Unroll.unrollopts, optParams, regiongoalname, args, combid, optid)
+
+    #endclass unroll
+
+    class Tiling(LoopOpt):
+
+        @staticmethod
+        def getSearchParams():
+            return {'factor' : list} # list of integers
+
+        @staticmethod
+        def getSearchTypes():
+            return {'factor' : [[Integer, PowerOfTwo]]} 
+
+        @staticmethod
+        def getOptName():
+            return "Tiling"
+
+        @staticmethod
+        def squareMatrix(factors):
+            n = len(factors)
+            lmatrix = [[str(factors[i]) if j == i else 0
+                        for j in xrange(n)]
+                            for i in xrange(n)]
+            a = [" ".join(map(str,row)) for row in lmatrix]
+            a = ",".join(a)
+            return a
+
+        @staticmethod
+        def tilingopts(fct, loop, optParams):
+            loop.loop_tiling(**optParams)
+#            fct.partial_eval()
+
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+
+            if 'factor' not in params or 'loop' not in params:
+                raise ValueError("Expecting a factor param."
+                        "Recved {}".format(params))
+
+            matrixstr = Pips.Tiling.squareMatrix(params['factor'])
+            log.debug("matrix {}, loop {}".format(matrixstr, loop))
+
+            optParams = {}
+            optParams['matrix'] = matrixstr
+
+            return self.applyLoopOpt(srccode, params, Pips.Tiling.tilingopts, optParams, regiongoalname, args, combid, optid)
+
+    #endclass tiling
+
+#endclass Pips
 
 class PipsParser(object):
     """  Parse the result generated from transformations from Pips. """
@@ -253,6 +345,7 @@ class PipsParser(object):
             if not matchobj:
                 log.debug("No more matches found!")
                 if codebuf != '':
+                    #newcodebuf += _pips_function_h+"\n\n"
                     newcodebuf += codebuf
                 break
 
@@ -263,65 +356,7 @@ class PipsParser(object):
         with open(srcfilename, 'w') as f:
             f.write(newcodebuf)
 
-    @staticmethod
-    def DEPRECATEDfixPipsHeader(srccode):
-        """ Pips adds a lot of header info to their transformed files. This is
-        to remove it. The mark I'm looking for here is assumed to happen only
-        once. As soon as it is found all the info before it is discarded on the
-        code region buffer."""
-
-        lineno = 1
-        newsrccode = copy.deepcopy(srccode)
-        replmntDict = {}
-
-        # these headear are supposed to be in 1st coreg always.
-        coreg = newsrccode[0]
-
-        codebuf = coreg.buffer
-        #loop through the coreg, it may have multiples includes to find 
-        while True:
-            if srccode.filetype == ICE_CODEFILE_C or \
-                    srccode.filetype == ICE_CODEFILE_CXX:
-                matchobj = PipsParser.__annot_initfile_c_re.search(codebuf)
-
-            elif srccode.filetype == ICE_CODEFILE_F:
-                matchobj = PipsParser.__annot_initfile_f_re.search(codebuf)
-
-            if not matchobj:
-                log.debug("Couldnt find anything!")
-                if codebuf != '' and coreg in replmntDict:
-                    replmntDict[coreg].append(CodeRegionAnnot(codebuf, False, lineno, 0, None))
-                break
-
-            # Found the mark for includes
-            if coreg not in replmntDict:
-                replmntDict[coreg] = []
-
-            strinclude = matchobj.group(1)+'\n'
-            replmntDict[coreg].append(CodeRegionAnnot(strinclude, False, lineno, 0, None))
-
-            log.debug("found pips header and replacing by: {}".format(strinclude))
-
-            lineno += 1 
-            codebuf = codebuf[matchobj.end():]
-
-        #end while true
-
-        # Add new parsed code regions to the newsrccode
-        for origcoreg, newcoregs in replmntDict.iteritems():
-            # newcoderegs are in a list
-            for newcrg in newcoregs:
-                newsrccode.addBeforeCodeRegion(newcrg, origcoreg)
-            # endfor
-            newsrccode.deleteCodeRegion(origcoreg)
-        # endfor
-
-        # add include of pips functions
-        newcrg = CodeRegionAnnot(_pips_function_h, False, lineno, 0, None)
-        firstcoreg = newsrccode[0]
-        newsrccode.addBeforeCodeRegion(newcrg, firstcoreg)
-
-        return newsrccode
+#endclass PipsParser
 
 _pips_function_h = r"""#ifndef PIPS_HEADER_
 #define PIPS_HEADER_
@@ -454,7 +489,8 @@ _pips_function_h = r"""#ifndef PIPS_HEADER_
 // {
 //   return i1 < i2? i1: i2;
 // }
-__inline__ mytype pips_min_2(mytype i1, mytype i2)
+//__inline__ mytype pips_min_2(mytype i1, mytype i2)
+ mytype pips_min_2(mytype i1, mytype i2)
 {
   mytype r;
   if (i1<i2)
@@ -467,7 +503,8 @@ __inline__ mytype pips_min_2(mytype i1, mytype i2)
 // {
 //   return i1 > i2? i1: i2;
 // }
-__inline__ mytype pips_max_2(mytype i1, mytype i2)
+//__inline__ mytype pips_max_2(mytype i1, mytype i2)
+mytype pips_max_2(mytype i1, mytype i2)
 {
   mytype r;
   if (i1>i2)
