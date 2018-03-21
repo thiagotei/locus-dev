@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
   for (tests = 0; tests < 100; tests++)
   {
     tStart = mysecond();
-    coreglabel0:
+    coreglabelbegin0:
     for (i = 0; i < 100; i++)
       for (j = 0; j < 100; j++)
     {
@@ -62,7 +62,7 @@ int main(int argc, char *argv[])
   for (tests2 = 0; tests2 < 100; tests2++)
   {
     tStart = mysecond();
-    coreglabel1:
+    coreglabelbegin1:
     for (i2 = 0; i2 < 100; i2++)
       for (j2 = 0; j2 < 100; j2++)
     {
