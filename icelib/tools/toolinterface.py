@@ -13,5 +13,5 @@ class AbstractTool(object):
     __metaclass__ = ABCMeta
 
     def __init__(self, name):
-        log.debug("Init Tools class")
+#        log.debug("Init Tools class")
         self.toolname = name

@@ -4,14 +4,14 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
-import yaml, argparse, string, logging
+import yaml, string, logging
 import sys, copy
 
 from icelib.optspace.parameters import Integer, PowerOfTwo, Parameter,\
 Primitive, Boolean, Enum
 from icelib.optspace.optspaceinterface import OptSpace, OptUniverse,\
 OptNodeCond, OptNode, Search, OptTool
-from icelib.frontend.optlang.optinterface import AbstractOptFrontend
+from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.util.misc import getDynClass, getOptClass, getToolClass
 
 #  _                                    _
@@ -24,14 +24,14 @@ from icelib.util.misc import getDynClass, getOptClass, getToolClass
 #  -                                    -
 # This parser require each optspace gotta have at least one cond.
 
-argparser = argparse.ArgumentParser(add_help=False)
-argparser.add_argument('--tuningfile','-t', type=str,
-                        required=True,
-                       help="Specifies the tuning file.")
+#argparser = argparse.ArgumentParser(add_help=False)
+#argparser.add_argument('--optfile','-t', type=str,
+#                        required=True,
+#                       help="Specifies the optimization file.")
 
 log = logging.getLogger("YamlParser")
 
-class YamlParser(AbstractOptFrontend):
+class YamlParser(AbstractOptLang):
     """ Parser the optimization file in yaml format to optspace  """
 
     _keywords = ['compilers', 'prebuildcmd', 'buildcmd', 'runcmd', 'tuning', 'search']
@@ -49,10 +49,8 @@ class YamlParser(AbstractOptFrontend):
          #       info("Using optmization file: %s " % optmization_file_name) 
                 self.__optmization_map = yaml.safe_load(optmization_file)
 
-            except Exception, e:
-                log.error("Error reading yaml {}".format(e))
-                sys.exit()
-                #exit(str(e),1,True)
+            except Exception as e:
+                raise
          
         if self.__optmization_map:
             for k in YamlParser._keywords:
@@ -97,9 +95,8 @@ class YamlParser(AbstractOptFrontend):
                         toolclass = getToolClass('icelib.tools.opts.', classname)
                         # Loading the nested class that represents the optimization.
                         optclass = getOptClass(toolclass, str(currkey).split('.')[1])
-                    except Exception, e:
-                        log.error("%s", e)
-                        sys.exit(1)
+                    except Exception as e:
+                        raise
 
                     paramtypes = optclass.getParams()
                     searchparamsspec = optclass.getSearchParams()
@@ -118,7 +115,7 @@ class YamlParser(AbstractOptFrontend):
                                         " param: {}, {} is incorrect. Should "
                                         "be {} instead of {}.".format(kseq,currkey, p,v,
                                     paramtypes[p], type(v)))
-                                sys.exit(1)
+                                raise
 
                         elif p in searchparamsspec:
                             # p (the parameters) must also be in
@@ -133,11 +130,11 @@ class YamlParser(AbstractOptFrontend):
                                     thetype = spt[0]
                                 else:
                                     thetype = spt
-                            except Exception, e:
+                            except Exception as e:
                                 log.error("Search Parameter must have a search "
                                         "type in the tool definition. "
                                         "{}".format(e))
-                                sys.exit(1)
+                                raise
 
                             # Get types of the search params correctly.
                             if 'type' in paramtypes and 'type' in paramdict:

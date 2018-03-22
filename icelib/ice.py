@@ -9,7 +9,7 @@ from os.path import isfile, join
 from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
 ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
 ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
-from icelib.frontend.optlang.optinterface import AbstractOptFrontend 
+from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.nosearchtool import NoSearchTool
@@ -103,7 +103,7 @@ def init_logging():
 class ICE(object):
     '''The whole system is around this class '''
 
-    def  __init__(self, optfrontend=AbstractOptFrontend, searchtool=AbstractSearchTool,  args=None):
+    def  __init__(self, optfrontend=AbstractOptLang, searchtool=AbstractSearchTool,  args=None):
         self.optuni = None
         self.optfrontend = optfrontend
         self.searchtool = searchtool

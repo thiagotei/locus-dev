@@ -43,8 +43,7 @@ class CodeRegionAnnot(CRI):
                 annotid = "loop="+self._annotinfo.label
                 endannot = "endloop"
             else:
-                log.error("Annotation type unrecognized.")
-                sys.exit(1)
+                raise ValueError("Annotation type unrecognized.")
 
             precode = "undef"
             poscode = "undef"
@@ -56,8 +55,7 @@ class CodeRegionAnnot(CRI):
                 precode = "! @ICE " + annotid  + "\n"
                 poscode = "! @ICE " + endannot + "\n"
             else:
-                log.error("Typefile unrecognized.")
-                sys.exit(1)
+                raise ValueError("Typefile unrecognized.")
 
             return precode + self.buffer + poscode
 

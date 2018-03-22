@@ -13,10 +13,12 @@ def getDynClass(path, class_name):
         import importlib
         mod = importlib.import_module(path)
         ret = getattr(mod, class_name)
-    except AttributeError, e:
+    except AttributeError as e:
         log.error("AttrErr {}".format(e))
-    except Exception, e:
+        return False
+    except Exception as e:
         log.error("Loading Tool Class {}. {}".format(class_name, e))
+        return False
     else:
         return ret
 
@@ -26,23 +28,24 @@ def getToolClass(path, classname):
         toolclass = \
                 getDynClass(path+classname.lower(),\
                 classname)
-    except AttributeError, e:
+    except AttributeError as e:
         attrs = [attr for attr in dir(toolmodule) if not \
                 attr.startswith('_') ]
         log.error("Attr Error %s. Attrs found are %s.",\
                 e, attrs)
-    except Exception, e:
+        return False
+    except Exception as e:
         log.error("Loading Opt Class {}. {}".format(classname, e))
-        sys.exit(1)
+        return False
 
     return toolclass
 
 def getOptClass(toolclass, optname):
     try:
         optclass = getattr(toolclass, optname)
-    except Exception, e:
+    except Exception as e:
         log.error("%s", e)
-        sys.exit(1)
+        raise
     return optclass
 
 def readBuffer(filename):
@@ -53,19 +56,19 @@ def readBuffer(filename):
 def unwindBackup(nameorig, nametarget):
     try:
         os.rename(nameorig, nametarget)
-    except Exception, e:
+    except Exception as e:
         log.error("{}".format(e))
-        sys.exit(1)
+        raise
 
 def moduleExists(pathname):
     try:
         import imp
         imp.load_source("", pathname)
-    except ImportError, e:
-        log.error("{}".format(e))
+    except ImportError as e:
+        log.exception("{}".format(e))
         return False
-    except Exception, e:
-        log.error("{}".format(e))
+    except Exception as e:
+        log.exception("{}".format(e))
         return False
     else:
         return True
@@ -75,11 +78,11 @@ def functionExists(pathname, func_name):
         import imp
         mod = imp.load_source("", pathname)
         func = getattr(mod, func_name)
-    except AttributeError, e:
-        log.error("{}".format(e))
+    except AttributeError as e:
+        log.exception("{}".format(e))
         return False
-    except Exception, e:
-        log.error("{}".format(e))
+    except Exception as e:
+        log.exception("{}".format(e))
         return False
     else:
         return func
@@ -89,13 +92,13 @@ def getTimingFunc(tfunc):
     r = re.split(":", tfunc)
     if len(r) != 2:
         log.error("Wrong format - {} - for the timing <file:function>!".format(tfunc))
-        sys.exit(1)
+        return False
 
     timemodule = r[0]
     timefunc = r[1]
     if not os.path.isfile(timemodule):
         log.error('File - {} - to the timing function is not valid!'.format(timemodule))
-        sys.exit(1)
+        return False
 
     if moduleExists(timemodule):
         return functionExists(timemodule, timefunc)
@@ -109,8 +112,9 @@ def getDefaultTiming(std, error):
         result = 'N/A' 
         if m and len(m) >= 3:
            result = float(m[2]) 
-    except Exception, e:
-        err(e, name="ice_main/getTiming")
+    except Exception as e:
+        log.exception(e)
+        return None
 
     return result
 

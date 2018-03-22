@@ -29,6 +29,6 @@ class Commands:
 
         except Exception as e:
             log.error("{}".format(e))
-            sys.exit(1)
+            raise
 
         return (output,error_out)

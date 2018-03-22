@@ -127,21 +127,18 @@ class AnnotParser(object):
                 log.debug("Found endblock annotation")
                 ann_found = FOUND_ENDBLOCK
                 if last_ann_found != FOUND_BLOCK:
-                    log.error("Found an endblock without an block annotation!\n")
-                    sys.exit(1)
+                    raise ValueError("Found an endblock without an block annotation!")
             elif(AnnotParser.__annot_endloop_re.search(ann)):
                 log.debug("Found endloop annotation")
                 ann_found = FOUND_ENDLOOP
                 if last_ann_found != FOUND_LOOP:
-                    log.error("Found an endloop without an loop annotation\n!")
-                    sys.exit(1)
+                    raise ValueError("Found an endloop without an loop anno!")
  
          #   elif(AnnotParser.__annot_keys_re.search(ann)):
          #       debug("Found a key annotation")
          #       ann_found = FOUND_KEY
             else:
-                log.error("Did not find any annotation!\n")
-                sys.exit(1)
+                raise ValueError("Did not find any annotation!")
 
             #get the leading non-annotation if that inside a opening block
             if ann_found == FOUND_BLOCK or ann_found == FOUND_LOOP:

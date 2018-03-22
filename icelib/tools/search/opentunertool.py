@@ -206,8 +206,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                         if obj.paramname in opt.val.params:
                             opt.val.params[obj.paramname] = val
                         else:
-                            logice.error("Could not find the parameter: {} opt: {} tool: {} space: {}".format(obj.paramname, opt.val.name, "X", space.name))
-                            sys.exit(1)
+                            raise ValueError("Could not find the parameter: {} opt: {} tool: {} space: {}".format(obj.paramname, opt.val.name, "X", space.name))
 
                 ind_opt += 1
 
@@ -236,11 +235,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         #print "input ", input
         logice.debug("cfg_id: {}\n{}".format(cfg_id, cfg))
-        cfgoptuni = self.convertDesiredResult(cfg)
-
-        logice.debug("cfgoptuni:\n{}".format(cfgoptuni))
-
         try:
+            cfgoptuni = self.convertDesiredResult(cfg)
+
+            logice.debug("cfgoptuni:\n{}".format(cfgoptuni))
+
             undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
                 self.iceargs, cfg_id)
         except Exception, e:
@@ -316,12 +315,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         try:
             _min = node_params['min']
             _max = node_params['max']
-        except KeyError, e:
+        except KeyError as e:
             logice.error("The frontend should have put {} as optimization parameter.".format(e))
-            sys.exit(1)
-        except Exception, e:
-            logice.exception()
-            sys.exit(1)
+            raise
+        except Exception as e:
+            raise
         #endtry
         return (_min, _max)
 
@@ -334,12 +332,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             for p in sorted(paramspec.iterkeys()):
                 if p in node_params:
                     paramtup = paramtup + (node_params[p],)
-        except KeyError, e:
+        except KeyError as e:
             logice.error("The {} should be one of the parameter on the optimization.".format(e))
-            sys.exit(1)
-        except Exception, e:
-            logice.exception()
-            sys.exit(1)
+            raise
+        except Exception as e:
+            raise
         #endtry
         return paramtup
 
