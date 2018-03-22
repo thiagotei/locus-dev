@@ -121,6 +121,10 @@ class ICE(object):
     def run(self):
         # Frontend gen a optimization universe object from its input (e.g. yaml file).
         self.optuni = self.optfrontend.genOptUni()
+        if self.optuni is None:
+            log.info("No optimization universe provided.")
+            return
+
         log.debug("Optuni \n%s", self.optuni)
 
         # Go through the src codes and check which pragmas are present.
