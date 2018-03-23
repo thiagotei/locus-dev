@@ -7,7 +7,7 @@ optseqdef: "OptSeq" NAME block
 subblock: stmt | "{" subblock "}" ("OR" subblock)*
 stmt: simple_stmt | compound_stmt
 ?simple_stmt: substmt (";" substmt)* ";"
-?substmt: small_stmt ("OR" small_stmt)*
+?substmt: small_stmt ("OR" small_stmt)*i ["*"|"+"]
 ?small_stmt:  (expr_stmt | flow_stmt)
 
 expr_stmt: testlist augassign testlist -> augassign2
