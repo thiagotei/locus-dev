@@ -1,29 +1,12 @@
-
-file_input: (_NEWLINE | maindef | codeseqdef | optseqdef | expr_stmt)*
-maindef: "Main" block_cseq
-codeseqdef: "CodeSeq" NAME block_cseq
+start: (codeseqdef | optseqdef)*
+codeseqdef: "CodeSeq" NAME block
 optseqdef: "OptSeq" NAME block
-?block_cseq: "{" stmt "}"
-?block: "{" stmt "}"
-//suit: simple_stmt (";" simple_stmt)
+maindef: "Main" NAME block
+?block: "{" stmt* "}"
 
-// CodeSeq rules
-// Notes: 
-//    - no return stmt
-//
-stmt_cseq: simple_stmt_cseq | compound_stmt_cseq
-?simple_stmt: small_stmt_cseq (";" small_stmt_cseq)* ";" _NEWLINE
-?small_stmt_cseq: (expr_stmt | flow_stmt_cseq)
-?flow_stmt_cseq: break_stmt | continue_stmt
-
-// End CodeSeq Rules
-
-// OptSeq rules
-stmt: simple_stmt | compound_stmt
-?simple_stmt: small_stmt (";" small_stmt)* ";" _NEWLINE
-?small_stmt: (expr_stmt | flow_stmt)
-
-// End OptSeq Rules
+stmt: simple_stmt //| compound_stmt
+?simple_stmt: small_stmt (";" small_stmt)* ";"
+?small_stmt:  (expr_stmt | flow_stmt)
 
 expr_stmt: testlist augassign testlist -> augassign2
          | testlist ("=" testlist)+    -> assign
@@ -36,7 +19,7 @@ break_stmt: "break"
 continue_stmt: "continue"
 return_stmt: "return" [testlist]
 
-?compound_stmt: if_stmt | for_stmt | while_stmt | codeseqdef | optseqdef
+?compound_stmt: if_stmt | for_stmt | while_stmt 
 if_stmt: "if" test block ("elif" test block)* ["else" block]
 while_stmt: "while" test block
 for_stmt: "for" "(" [test] ";" test ";" test ")" block
@@ -54,11 +37,11 @@ comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 ?shift_expr: arith_expr (("<<"|">>") arith_expr)*
 ?arith_expr: term (("+"|"-") term)*
 ?term: factor (("*"|"/"|"%") factor)*
-?factor: ("+"|"-"|"˜~") factor | power
+?factor: ("+"|"-"|"~") factor | power
 ?power: molecule ["**" factor]
-?molecule: molecule "(" [arglist] ")" -> func_call |
+?molecule: molecule "(" [arglist] ")" -> func_call
          | atom
-?atom:  "(" test (("," test)+ [","] | ",") ")" -> tuple |
+?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple
       | "[" [listmaker]  "]"
       | "{" [dictorsetmaker] "}"
       | "(" test ")"
@@ -68,26 +51,23 @@ listmaker: test ("," test )* [","]
 dictorsetmaker: (test ":" test ("," test ":" test)* [","])
 ?testlist: test ("," test)* [","]
 
-
 arglist: (argument ",")* (argument [","])
+argument: test | test "=" test
 
 number: DEC_NUMBER | HEX_NUMBER | OCT_NUMBER | FLOAT
-string: STRING | LONG_STRING
-
-//Tokens
-COMMENT: /#[^\n]*/
-_NEWLINE: ( /\r?\n[\t ]*/ | COMMENT )+
-
-%ignore /[\t \f]+/  // WS
-%ignore /\\[\t \f]*\r?\n/   // LINE_CONT 
-%ignore COMMENT
-
-STRING : /[ubf]?r?("(?!"").*?(?<!\\)(\\\\)*?"|'(?!'').*?(?<!\\)(\\\\)*?')/i
-LONG_STRING.2: /[ubf]?r?(""".*?(?<!\\)(\\\\)*?"""|'''.*?(?<!\\)(\\\\)*?''')/is
+string: ESCAPED_STRING
 
 DEC_NUMBER: /[1-9]\d*l?/i
 HEX_NUMBER: /0x[\da-f]*l?/i
 OCT_NUMBER: /0o?[0-7]*l?/i
+COMMENT: /#[^\n]*/
+
+%import common.ESCAPED_STRING
 %import common.FLOAT -> FLOAT
 %import common.INT -> _INT
+%import common.WORD
 %import common.CNAME -> NAME
+%import common.NEWLINE
+%ignore /[\t \f]+/  // WS
+%ignore NEWLINE
+%ignore COMMENT

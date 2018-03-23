@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
-import logging, sys
+import logging, sys, os.path
 
 try:
     from lark import Lark
@@ -18,16 +18,41 @@ from icelib.util.misc import getDynClass, getOptClass, getToolClass
 log = logging.getLogger("LocusParser")
 
 class LocusParser(AbstractOptLang):
+    __grammarfile = 'locus.g'
+    #__grammarfile = 'blah.g'
+    #__grammarfile = 'locus-dev.g'
 
     def __init__(self, optfilename):
+        try:
+            path = os.path.abspath(__file__)
+            dir_path = os.path.dirname(path)
+            absgrammarfile = os.path.join(dir_path, LocusParser.__grammarfile)
+            print absgrammarfile
+            with open(absgrammarfile, 'r') as f:
+                locusparser = Lark(f, parser='lalr', start="start")
+        except Exception as e:
+            raise
+
         if optfilename:
             try:
-                optfile = open(optfilename)
-            except FileNotFoundError as e:
-                log.error("File %s not found.", optfilename)
-                raise
+                with open(optfilename, 'r') as f:
+                    optfilebuf = f.read()
+
+            except IOError as e:
+                log.error("Optimization file %s not found.", optfilename)
+                return
             except Exception as e:
                 raise
+            else:
+                locusparser.parse(optfilebuf)
+
+        else:
+            log.error("No optimization file provided.", optfilename)
+            return
+
+
+#    def _parse(self, optfilebuf):
+#        locusparser = Lark()
 
     def genOptUni(self):
         pass
