@@ -1,3 +1,7 @@
+//TODO 
+// - codeseqdef should not accept return (it might be useful on the main)?
+// - main also should be able to return anythin (I dont see a reason).
+//
 start: (maindef | codeseqdef | optseqdef | expr_stmt | searchdef)*
 searchdef: "Search" search_block
 ?search_block: "{" search_stmt (";" search_stmt)* ";" "}"
@@ -12,12 +16,14 @@ codeseqdef: "CodeSeq" NAME block
 optseqdef: "OptSeq" NAME block
 ?block: "{" subblock* "}"
 
-subblock: stmt | "{" subblock "}" ("OR" subblock)*
-stmt: simple_stmt | compound_stmt
+?subblock: "{" subblock "}" ("OR" subblock)+ -> orblock
+         | "{" subblock "}"
+         | stmt
+?stmt: simple_stmt | compound_stmt
 ?simple_stmt: "*" setstmt -> optionalstmt
             | setstmt
-?setstmt: substmt (";" substmt)* ";"
-?substmt: small_stmt ("OR" small_stmt)*
+?setstmt: orstmt (";" orstmt)* ";"
+?orstmt: small_stmt ("OR" small_stmt)*
 ?small_stmt:  (expr_stmt | flow_stmt)
 
 expr_stmt: testlist augassign testlist -> augassign2
