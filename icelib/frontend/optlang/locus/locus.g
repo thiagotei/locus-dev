@@ -1,4 +1,4 @@
-start: (codeseqdef | optseqdef)*
+start: (codeseqdef | optseqdef | small_stmt)*
 codeseqdef: "CodeSeq" NAME block
 optseqdef: "OptSeq" NAME block
 maindef: "Main" NAME block
@@ -39,7 +39,8 @@ comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 ?term: factor (("*"|"/"|"%") factor)*
 ?factor: ("+"|"-"|"~") factor | power
 ?power: molecule ["**" factor]
-?molecule: molecule "(" [arglist] ")" -> func_call
+?molecule: molecule "(" [arglist] ")" -> opt_call
+         | molecule "." NAME -> getattr
          | atom
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple
       | "[" [listmaker]  "]"

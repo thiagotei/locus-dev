@@ -7,7 +7,7 @@
 import logging, sys, os.path
 
 try:
-    from lark import Lark
+    from lark import Lark, Transformer
 except ImportError as e:
     print "You need to install lark-parser (I've used pip for it)!"
     raise
@@ -44,7 +44,9 @@ class LocusParser(AbstractOptLang):
             except Exception as e:
                 raise
             else:
-                locusparser.parse(optfilebuf)
+                tree = locusparser.parse(optfilebuf)
+                print tree.pretty()
+                LocusTreeTransformer().transform(tree)
 
         else:
             log.error("No optimization file provided.", optfilename)
@@ -57,4 +59,11 @@ class LocusParser(AbstractOptLang):
     def genOptUni(self):
         pass
 
+
+class LocusTreeTransformer(Transformer):
+    def optseqdef(self, s):
+        print "OptSeqDef", s[0]
+
+    def string(self, (s,)):
+        print "String ",s
 
