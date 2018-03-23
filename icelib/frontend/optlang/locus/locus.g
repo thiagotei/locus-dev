@@ -1,4 +1,12 @@
-start: (maindef | codeseqdef | optseqdef | small_stmt)*
+start: (maindef | codeseqdef | optseqdef | expr_stmt | searchdef)*
+searchdef: "Search" search_block
+?search_block: "{" search_stmt (";" search_stmt)* ";" "}"
+?search_stmt: prebuildstmt | measureorigstmt | buildcmdstmt | runcmdstmt
+prebuildstmt: "prebuildcmd" "=" string
+measureorigstmt: "measureorig" "=" ["True" | "False"]
+buildcmdstmt: "buildcmd" "=" string
+runcmdstmt: "runcmd" "=" string
+
 maindef: "Main" NAME block
 codeseqdef: "CodeSeq" NAME block
 optseqdef: "OptSeq" NAME block
@@ -6,9 +14,10 @@ optseqdef: "OptSeq" NAME block
 
 subblock: stmt | "{" subblock "}" ("OR" subblock)*
 stmt: simple_stmt | compound_stmt
-?simple_stmt: substmt (";" substmt)* ";" | "*" optstmt
-optstmt: substmt (";" substmt)* ";"
-?substmt: small_stmt ("OR" small_stmt)* //["*"|"+"]
+?simple_stmt: "*" setstmt -> optionalstmt
+            | setstmt
+?setstmt: substmt (";" substmt)* ";"
+?substmt: small_stmt ("OR" small_stmt)*
 ?small_stmt:  (expr_stmt | flow_stmt)
 
 expr_stmt: testlist augassign testlist -> augassign2
@@ -31,9 +40,11 @@ for_stmt: "for" "(" [test] ";" test ";" test ")" block
 ?or_test: and_test ("||" and_test)*
 ?and_test: not_test ("&&" not_test)*
 ?not_test: "not" not_test | comparison
-?comparison: expr (comp_op expr)*
+?comparison: topexpr (comp_op topexpr)*
 comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 
+?topexpr: expr ".." expr [".." expr] -> rangeexpr
+       | expr
 ?expr: xor_expr ("|" xor_expr)*
 ?xor_expr: and_expr ("^" and_expr)*
 ?and_expr: shift_expr ("&" shift_expr)*
@@ -58,7 +69,7 @@ dictorsetmaker: (test ":" test ("," test ":" test)* [","])
 arglist: (argument ",")* (argument [","])
 argument: test | test "=" test
 
-number: DEC_NUMBER | HEX_NUMBER | OCT_NUMBER | FLOAT
+number: _INT | DEC_NUMBER | HEX_NUMBER | OCT_NUMBER //| FLOAT
 string: ESCAPED_STRING
 
 DEC_NUMBER: /[1-9]\d*l?/i
@@ -67,7 +78,7 @@ OCT_NUMBER: /0o?[0-7]*l?/i
 COMMENT: /#[^\n]*/
 
 %import common.ESCAPED_STRING
-%import common.FLOAT -> FLOAT
+//%import common.FLOAT -> FLOAT
 %import common.INT -> _INT
 %import common.WORD
 %import common.CNAME -> NAME

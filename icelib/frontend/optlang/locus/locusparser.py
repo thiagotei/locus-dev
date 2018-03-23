@@ -22,8 +22,6 @@ log = logging.getLogger("LocusParser")
 
 class LocusParser(AbstractOptLang):
     __grammarfile = 'locus.g'
-    #__grammarfile = 'blah.g'
-    #__grammarfile = 'locus-dev.g'
 
     def __init__(self, optfilename):
         try:
