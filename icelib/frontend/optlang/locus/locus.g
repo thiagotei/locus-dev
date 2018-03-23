@@ -1,11 +1,13 @@
-start: (codeseqdef | optseqdef | small_stmt)*
+start: (maindef | codeseqdef | optseqdef | small_stmt)*
+maindef: "Main" NAME block
 codeseqdef: "CodeSeq" NAME block
 optseqdef: "OptSeq" NAME block
-maindef: "Main" NAME block
-?block: "{" stmt* "}"
+?block: "{" subblock* "}"
 
-stmt: simple_stmt //| compound_stmt
-?simple_stmt: small_stmt (";" small_stmt)* ";"
+subblock: stmt | "{" subblock "}" ("OR" subblock)*
+stmt: simple_stmt | compound_stmt
+?simple_stmt: substmt (";" substmt)* ";"
+?substmt: small_stmt ("OR" small_stmt)*
 ?small_stmt:  (expr_stmt | flow_stmt)
 
 expr_stmt: testlist augassign testlist -> augassign2

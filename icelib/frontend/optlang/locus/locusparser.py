@@ -8,8 +8,11 @@ import logging, sys, os.path
 
 try:
     from lark import Lark, Transformer
+    from lark.tree import pydot__tree_to_png
 except ImportError as e:
     print "You need to install lark-parser (I've used pip for it)!"
+    print "You should install apt-get install graphviz and "
+    print "pip install --user pydot to use pydot__tree_to_png ."
     raise
 
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
@@ -45,6 +48,7 @@ class LocusParser(AbstractOptLang):
                 raise
             else:
                 tree = locusparser.parse(optfilebuf)
+                pydot__tree_to_png(tree, "./locusgrammar.png")
                 print tree.pretty()
                 LocusTreeTransformer().transform(tree)
 
