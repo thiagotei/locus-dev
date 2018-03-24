@@ -66,6 +66,8 @@ class LocusTreeTransformer(Transformer):
     def optseqdef(self, s):
         print "OptSeqDef", s[0]
 
-    def string(self, (s,)):
-        print "String ",s
+    def string(self, v):
+        print "String ",v
 
+    def number(self, v):
+        print "Number", v

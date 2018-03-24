@@ -16,16 +16,19 @@ codeseqdef: "CodeSeq" NAME block
 optseqdef: "OptSeq" NAME block
 ?block: "{" subblock* "}"
 
-?subblock: "{" subblock "}" ("OR" subblock)+ -> orblock
+?subblock: "{" subblock "}" ("OR" subblock)+ -> or_block
          | "{" subblock "}"
          | stmt
-?stmt: simple_stmt | compound_stmt
-?simple_stmt: "*" setstmt -> optionalstmt
-            | setstmt
-?setstmt: orstmt (";" orstmt)* ";"
-?orstmt: small_stmt ("OR" small_stmt)*
-?small_stmt:  (expr_stmt | flow_stmt)
+?stmt: set_stmt | compound_stmt
+//?simple_stmt: "*" setstmt -> optionalstmt
+//            | setstmt
+?set_stmt: small_stmt (";" small_stmt)* ";"
+//?orstmt: small_stmt ("OR" small_stmt)*
+?small_stmt:  (star_stmt | flow_stmt)
 
+?star_stmt: "*" or_expr_stmt -> optionalstmt
+            | or_expr_stmt
+?or_expr_stmt: expr_stmt ("OR" expr_stmt)*
 expr_stmt: testlist augassign testlist -> augassign2
          | testlist ("=" testlist)+    -> assign
          | testlist
@@ -59,7 +62,7 @@ comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 ?term: factor (("*"|"/"|"%") factor)*
 ?factor: ("+"|"-"|"~") factor | power
 ?power: molecule ["**" factor]
-?molecule: molecule "(" [arglist] ")" -> opt_call
+?molecule: molecule "(" [arglist] ")" -> func_call
          | molecule "." NAME -> getattr
          | atom
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple
@@ -75,7 +78,7 @@ dictorsetmaker: (test ":" test ("," test ":" test)* [","])
 arglist: (argument ",")* (argument [","])
 argument: test | test "=" test
 
-number: _INT | DEC_NUMBER | HEX_NUMBER | OCT_NUMBER //| FLOAT
+number: DEC_NUMBER | HEX_NUMBER | OCT_NUMBER | _INT //| FLOAT
 string: ESCAPED_STRING
 
 DEC_NUMBER: /[1-9]\d*l?/i
