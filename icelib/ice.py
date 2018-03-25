@@ -108,8 +108,6 @@ class ICE(object):
         self.optfrontend = optfrontend
         self.searchtool = searchtool
         self.args = args
-        if self.args.debug:
-            logging.root.setLevel(logging.DEBUG)
         log.debug(self.args)
 #       self.__iceagps = argparse.ArgumentParser(parents=argparser+agps)
 

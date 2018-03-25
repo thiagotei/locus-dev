@@ -30,7 +30,7 @@ class AddExpr(LocusNode):
     def __str__(self):
         ret = "Empty"
         if self.opA and self.opB:
-            ret = str(self.opA) + " + " + str(self.opB)
+            ret += str(self.opA) + " + " + str(self.opB)
         return ret
 
 class AssignStmt(LocusNode):
@@ -80,10 +80,16 @@ class OptSeqDef(LocusNode):
 
 class SearchDef(LocusNode):
 
-    def __init__(self, precmd=None, meaorig=None, buicmd=None, runcmd=None):
-        self.prebuildcmd = precmd
-        self.measureorig = meaorig
-        self.buildcmd = buicmd
+    def __init__(self, prebuildcmd=None, measureorig=None, buildcmd=None, runcmd=None):
+        self.prebuildcmd = prebuildcmd
+        self.measureorig = measureorig
+        self.buildcmd = buildcmd
         self.runcmd = runcmd
+
+    def __str__(self):
+        return ("prebuildcmd: "+self.prebuildcmd
+              + "measureorig: "+self.measureorig 
+              + "buildcmd: " + self.measureorig
+              + "runcmd: " + self.runcmd)
 
 

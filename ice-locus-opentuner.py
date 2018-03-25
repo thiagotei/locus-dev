@@ -11,7 +11,7 @@ from icelib.frontend.optlang.optlanginterface import argparser as optlangargpars
 from icelib.tools.search.opentunertool import OpenTunerTool, \
                     argparser as tunerargparser
 
-log = logging.getLogger('Ice-Yaml-Opentuner')
+log = logging.getLogger('Ice-Locus-Opentuner')
 
 argparser = argparse.ArgumentParser(add_help=True,
         parents=[iceargparser,
@@ -19,10 +19,13 @@ argparser = argparse.ArgumentParser(add_help=True,
         tunerargparser])
 
 if __name__ == '__main__':
-    iceinit_logging()
-#    print "Main running"
-    log.info("Main running!")
     args = argparser.parse_args() 
+    iceinit_logging()
+    if args.debug:
+        logging.root.setLevel(logging.DEBUG)
+        #log.setLevel(logging.DEBUG)
+#    print "Main running"
+    log.debug("Main running!")
     lp = LocusParser(args.optfile) 
     optuner = OpenTunerTool(args)
     ice_inst = ICE(lp, optuner, args)

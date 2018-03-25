@@ -19,10 +19,12 @@ argparser = argparse.ArgumentParser(add_help=True,
         tunerargparser])
 
 if __name__ == '__main__':
+    args = argparser.parse_args() 
     iceinit_logging()
+    if args.debug:
+        logging.root.setLevel(logging.DEBUG)
 #    print "Main running"
     log.info("Main running!")
-    args = argparser.parse_args() 
     yl = YamlParser(args.optfile) 
     optuner = OpenTunerTool(args)
     ice_inst = ICE(yl, optuner, args)

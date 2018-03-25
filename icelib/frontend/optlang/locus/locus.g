@@ -8,7 +8,8 @@ searchdef: "Search" search_block
 ?search_block: "{" search_stmt (";" search_stmt)* ";" "}"
 ?search_stmt: prebuildstmt | measureorigstmt | buildcmdstmt | runcmdstmt
 prebuildstmt: "prebuildcmd" "=" string
-measureorigstmt: "measureorig" "=" ["True" | "False"]
+?measureorigstmt: "measureorig" "=" "True" -> measureorigstmt_true
+                | "measureorig" "=" "False" -> measureorigstmt_false
 buildcmdstmt: "buildcmd" "=" string
 runcmdstmt: "runcmd" "=" string
 

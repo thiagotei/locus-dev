@@ -7,7 +7,7 @@
 import logging, sys, os.path
 
 try:
-    from lark import Lark, Transformer
+    from lark import Lark, inline_args, Transformer
     from lark.tree import pydot__tree_to_png
 except ImportError as e:
     print "You need to install lark-parser (I've used pip for it)!"
@@ -25,6 +25,7 @@ class LocusParser(AbstractOptLang):
     __grammarfile = 'locus.g'
 
     def __init__(self, optfilename):
+        log.info("Start")
         try:
             path = os.path.abspath(__file__)
             dir_path = os.path.dirname(path)
@@ -49,7 +50,8 @@ class LocusParser(AbstractOptLang):
                 tree = locusparser.parse(optfilebuf)
                 pydot__tree_to_png(tree, "./locusgrammar.png")
                 print tree.pretty()
-                LocusTreeTransformer().transform(tree)
+                locustransformer = LocusTreeTransformer()
+                locustransformer.transform(tree)
 
         else:
             log.error("No optimization file provided.", optfilename)
@@ -69,21 +71,56 @@ class LocusTreeTransformer(Transformer):
 
     def start(self, v):
         log.debug("Start %s",v)
+        #print "Start", v
+        pass
+
+    def searchdef(self, v):
+        print "SearchDef",v
+        return locusast.SearchDef(**v[0])
+
+    def search_block(self, v):
+        print "search_block", v
+        # fuse all dicts
+        final = {}
+        for d in v:
+            final.update(d)
+        return final
+
+    def prebuildstmt(self, v):
+        log.debug("%s", v[0])
+        return {"prebuildcmd":v[0]}
+
+    def measureorigstmt_true(self, v):
+        #log.debug("measureorigstmt_true %s", v)
+        return {"measureorig":True}
+
+    def measureorigstmt_false(self, v):
+        #log.debug("measureorigstmt_true %s", v)
+        return {"measureorig":False}
+
+    def buildcmdstmt(self, v):
+        log.debug("%s",v)
+        return {'buildcmd':v[0]}
+
+    def runcmdstmt(self, v):
+        return {'runcmd':v[0]}
 
     def optseqdef(self, v):
         #print "OptSeqDef", v
         pass
 
-    def string(self, v):
-        print "String ",v
+    @inline_args
+    def string(self, s):
+        print "String ",s[1:-1].replace('\\"', '"')
+        return s[1:-1].replace('\\"', '"')
 
     def number(self, v):
-        print "Number", v[0]
+        #print "Number", v[0]
         return v[0]
 
     def add_expr(self, v):
         #TODO optimized if all numbers do a constant folding.
-        print "add_expr", v
+        #print "add_expr", v
         return locusast.AddExpr(v[0],v[1])
 
     def DEC_NUMBER(self, v):
@@ -91,7 +128,7 @@ class LocusTreeTransformer(Transformer):
         return v[0]
 
     def assign(self, val):
-        print "assign",  val[0], "=",val[1]
+        #print "assign",  val[0], "=",val[1]
         self.ast.vars[val[0]] = val[1]
         return locusast.AssignStmt(val[0],)
 
