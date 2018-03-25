@@ -15,6 +15,7 @@ except ImportError as e:
     print "pip install --user pydot to use pydot__tree_to_png ."
     raise
 
+import icelib.frontend.optlang.locus.locusast as locusast
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.util.misc import getDynClass, getOptClass, getToolClass
 
@@ -63,11 +64,34 @@ class LocusParser(AbstractOptLang):
 
 
 class LocusTreeTransformer(Transformer):
-    def optseqdef(self, s):
-        print "OptSeqDef", s[0]
+    def __init__(self):
+        self.ast = locusast.LocusAST()
+
+    def start(self, v):
+        log.debug("Start %s",v)
+
+    def optseqdef(self, v):
+        #print "OptSeqDef", v
+        pass
 
     def string(self, v):
         print "String ",v
 
     def number(self, v):
-        print "Number", v
+        print "Number", v[0]
+        return v[0]
+
+    def add_expr(self, v):
+        #TODO optimized if all numbers do a constant folding.
+        print "add_expr", v
+        return locusast.AddExpr(v[0],v[1])
+
+    def DEC_NUMBER(self, v):
+        print "DEC_NUMBER", v
+        return v[0]
+
+    def assign(self, val):
+        print "assign",  val[0], "=",val[1]
+        self.ast.vars[val[0]] = val[1]
+        return locusast.AssignStmt(val[0],)
+

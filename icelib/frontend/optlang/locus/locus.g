@@ -1,6 +1,7 @@
 //TODO 
 // - codeseqdef should not accept return (it might be useful on the main)?
 // - main also should be able to return anythin (I dont see a reason).
+// - add a way to import CodeSeq, OptSeq, and variables
 //
 start: (maindef | codeseqdef | optseqdef | expr_stmt | searchdef)*
 searchdef: "Search" search_block
@@ -13,17 +14,14 @@ runcmdstmt: "runcmd" "=" string
 
 maindef: "Main" NAME block
 codeseqdef: "CodeSeq" NAME block
-optseqdef: "OptSeq" NAME block
+optseqdef: "OptSeq" NAME "(" [arglist] ")" block
 ?block: "{" subblock* "}"
 
 ?subblock: "{" subblock "}" ("OR" subblock)+ -> or_block
          | "{" subblock "}"
          | stmt
 ?stmt: set_stmt | compound_stmt
-//?simple_stmt: "*" setstmt -> optionalstmt
-//            | setstmt
 ?set_stmt: small_stmt (";" small_stmt)* ";"
-//?orstmt: small_stmt ("OR" small_stmt)*
 ?small_stmt:  (star_stmt | flow_stmt)
 
 ?star_stmt: "*" or_expr_stmt -> optionalstmt
@@ -58,7 +56,10 @@ comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 ?xor_expr: and_expr ("^" and_expr)*
 ?and_expr: shift_expr ("&" shift_expr)*
 ?shift_expr: arith_expr (("<<"|">>") arith_expr)*
-?arith_expr: term (("+"|"-") term)*
+//?arith_expr: term (("+"|"-") term)*
+?arith_expr: term
+           | arith_expr "+" term -> add_expr
+           | arith_expr "-" term -> sub_expr
 ?term: factor (("*"|"/"|"%") factor)*
 ?factor: ("+"|"-"|"~") factor | power
 ?power: molecule ["**" factor]

@@ -3,10 +3,13 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import sys
+import logging
+from abc import ABCMeta, abstractmethod
 
 from icelib.tools.opts.opttoolinterface import AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean
+
+log = logging.getLogger("OptSpaceInterface")
 
 class OptTool:
     """ Optimization tool class """
@@ -19,128 +22,107 @@ class OptTool:
     def __str__(self):
         return "OptTool: "+str(self.name)+" params: "+str(self.params)
 
-class OptNode:
-    """  Basic node class """
-    
-    __cur = None
-    
-    def __init__(self, val):
-        self.__prev = None
-        self.__next = None
-        self.val = val #opt
+class OptStmtAbstract(object):
 
-    def setPrev(self, prev):
-        self.__prev = prev
+    __metaclass__ = ABCMeta
 
-    def getPrev(self):
-        return self.__prev
-
-    def setNext(self, nxt):
-        self.__next = nxt
-
-    def getNext(self):
-        return self.__next
-
-    def next(self):
-        print self, " -> ", self.__next
-        OptNode.__cur = self.__next
-        if self.__next:
-            print "next not null"
-            return self.__next
-        else:
-            raise StopIteration
-
-#    def __iter__(self):
-#        yield self
-#        yield self.__next
-#
-    def __str__(self):
-#        print "optnode __str__"
-        return "OptNode: "+str(self.val)
-
-class OptNodeOr(OptNode):
-    """ Represents opts possible """
-    
     def __init__(self):
-        OptNode.__init__(self, [])
-        #self.__optnodes = []
+        pass
 
-    def addOption(self, option):
-        self.__v.append(option)  
+class OptStmt(OptStmtAbstract):
 
-    def __getitem__(self, k):
-        return self.__v[k]
+    def __init__(self, stmt=None, optional=False):
+        self.stmt = stmt # can an opttool but also any expresion in, for now, Optseq
+        self.optional = optional
 
-#    def __iter__(self):
-#        return iter(self.__v)
+class OptStmtOR(OptStmtAbstract):
 
+    def __init__(self):
+        self.stmts = []
 
-class OptNodeCond(OptNode):
-    """ Holds a sequence of optimizations in the true side and on the else  """
+class OptStmtCond(OptStmtAbstract):
 
-    def __init__(self, cond=None, trueopnode=None, falseopnode=None):
-        OptNode.__init__(self, cond)
-        #self.__cond = cond
-        self.__truebegin = trueopnode
-        self.__trueend = trueopnode
-        self.__falsebegin = falseopnode
-        self.__falseend = falseopnode
+    def __init__(self, true=None, false=None):
+        self.cond = []
+        self.trueblock = true
+        self.falseblock = false
 
-    def addTrueNode(self, nd):
-        if self.__trueend and self.__truebegin:
-            self.__trueend.setNext(nd)
+class OptStmtBlockAbstract(object):
+
+    __metaclass__ = ABCMeta
+
+    def __init__(self):
+        pass
+
+class OptStmtBlock(OptStmtBlockAbstract):
+
+    def __init__(self):
+        self.__optstmt = []
+
+    def addOptStmt(self, stmt):
+        if isinstance(stmt, OptStmtAbstract):
+            self.__optstmt.append(stmt)
         else:
-            self.__truebegin = nd
-        self.__trueend = nd
+            raise TypeError("Expecting types of OptStmtAbstract.")
 
-    def addFalseNode(self, nd):
-        if self.__falseend and self.__falsebegin:
-            self.__falseend.setNext(nd)
-            self.__falseend = nd
+    def __getitem__(self, index):
+        return self.__optstmt[index]
+
+    def selectStmtfromOR(self, stmtor, indexor):
+        try:
+            indexstmtor = self.__optstmt.index(stmtor)
+        except ValueError as e:
+            log.error("Could find the block!")
+            return False
+        except Exception as e:
+            log.error("Error looking for item {}.".format(stmtor))$
+            return False
+
+        self.__optstmt[indexstmtor] = stmtor[indexor]
+        return True
+
+class OptStmtBlockOR(OptStmtBlockAbstract):
+    """ Contains blocks involved in OR command """
+    def __init__(self):
+        self.__optblockstmt = []
+
+    def addOptStmtBlock(self, block):
+        if isinstance(block, OptStmtBlockAbstract):
+            self.__optblockstmt.append(block)
         else:
-            self.__falsebegin = nd
-            self.__falseend = nd
+            raise TypeError("Expecting types from OptStmtBlockAbstract.")
 
-    def setNext(self, nd):
-        if self.__trueend:
-            self.__trueend.setNext(nd)
-        if self.__falseend:
-            self.__falseend.setNext(nd)
-        OptNode.setNext(self, nd)
+    def __getitem__(self, index):
+        return self.__optblockstmt[index]
 
-class OptSpace:
-    """ Holds a sequence of optimizations  """
+class OptSpace(object):
+    """ Holds a sequence of block of optimizations  """
 
     def __init__(self, name):
-        self.__root = None
-        self.__last = None
-        self.__traverse = None #Used by iterator to traverse the optspace
+        self.__optblockstmt = []
         self.name = name
 
-    def addOptNode(self, optnode):
-        if self.__root == None:
-            self.__root = optnode 
-            self.__last = optnode
+    def addOptStmtBlock(self, block):
+        if isinstance(block, OptStmtBlockAbstract):
+            self.__optblockstmt.append(block)
         else:
-            optnode.setPrev(self.__last)
-            self.__last.setNext(optnode)
-            self.__last = optnode
+            raise KeyError("This optspace exists already!")
 
-    def delOptNode(self, optnode):
-        if self.__root <> None:
-            prevo = optnode.getPrev()
-            nexto = optnode.getNext()
-            if prevo:
-                prevo.setNext(nexto)
+        else:
+            raise TypeError 
 
-            if nexto:
-                nexto.setPrev(prevo)
+    def selectBlockfromOR(self, block, indexor):
+        try:
+            indexorblock = self.__optblockstmt.index(block)
+        except ValueError as e:
+            log.error("Could find the block!")
+            return False
+        except Exception as e:
+            log.error("Error looking for item {}.".format(child))$
+            return False
 
-            if self.__root == optnode:
-                self.__root = nexto
-
-            if self.__last == optnode:
-                self.__last = prevo
+        self.__optblockstmt[indexorblock] = block[indexor]
+        return True
 
     def __str__(self):
         ret = self.name + ":"
@@ -148,44 +130,11 @@ class OptSpace:
 #            ret = ret + str(t)
         return ret 
 
+    def __iter__(self):
+        return self.__optblockstmt.__iter__()
+
     def traverse(self):
-        #print "OptSpace traverse" 
-        self.__traverse = self.__root
-        while self.__traverse:
-            yield self.__traverse
-            self.__traverse = self.__traverse.getNext()
-        raise StopIteration
-
-#    def __iter__(self):
-#        print "OptSpace __iter__"
-#        self.__traverse = self.__root
-#        __list_item = self.__root
-        #return self.__root
-        #return self
-
-#    def next(self):
-#        print "OptSpace next "
-#        sys.stdout.flush()
-#        raise StopIteration
-#        self.__traverse = self.__root
-#        while True:
-#            print "Fofo ",self.__traverse
-#            sys.stdout.flush()
-#            yield self.__traverse
-#            if self.__traverse.getNext():
-#                self.__traverse = self.__traverse.getNext()
-#                print "Gaga ",self.__traverse
-#                sys.stdout.flush()
-#            else:
-#                raise StopIteration
-
-#        if self.__traverse:
-#            cur = self.__traverse
-#            self.__traverse = self.__traverse.getNext()
-#            print "OptSpace next ret "
-#            return cur
-#        else:
-#            raise StopIteration
+        return self.__iter__()
 
 class OptUniverse:
     """ Holds a dictionary of OptSpaces. """ 
@@ -210,7 +159,7 @@ class OptUniverse:
 
     def getKeyword(self, key):
         if key in self.__keywords:
-            return self.__keywords[key] 
+            return self.__keywords[key]
         else:
             raise KeyError("{} does not exist in the space.".format(key))
 
