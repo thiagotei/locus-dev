@@ -61,7 +61,10 @@ comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 ?arith_expr: term
            | arith_expr "+" term -> add_expr
            | arith_expr "-" term -> sub_expr
-?term: factor (("*"|"/"|"%") factor)*
+?term: factor 
+     | term "*" factor -> mul_expr
+     | term "/" factor -> div_expr
+     | term "%" factor -> mod_expr
 ?factor: ("+"|"-"|"~") factor | power
 ?power: molecule ["**" factor]
 ?molecule: molecule "(" [arglist] ")" -> func_call

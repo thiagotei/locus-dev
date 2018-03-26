@@ -83,17 +83,17 @@ class MainDef(LocusNode):
     def __init__(self):
         raise NotImplementedError()
 
-class AddExpr(LocusNode):
+#class AddExpr(LocusNode):
+#
+#    def __init__(self, opA=None, opB=None):
+#        self.opA = opA
+#        self.opB = opB
 
-    def __init__(self, opA=None, opB=None):
-        self.opA = opA
-        self.opB = opB
-
-    def __str__(self):
-        ret = "Empty"
-        if self.opA and self.opB:
-            ret += str(self.opA) + " + " + str(self.opB)
-        return ret
+#    def __str__(self):
+#        ret = "Empty"
+#        if self.opA and self.opB:
+#            ret += str(self.opA) + " + " + str(self.opB)
+#        return ret
 
 class RangeExpr(LocusNode):
 
@@ -162,10 +162,39 @@ class FuncCall(LocusNode):
         if self.arglist is not None:
             yield self.arglist
 
-class Expr(LocusNode):
+#class Expr(LocusNode):
+#
+#    def __init__(self, expr=None):
+#        self.expr = expr
+class BinaryOp(LocusNode):
+    ADD = "+"
+    ADD = "-"
+    MUL = "*"
+    AND = "&&"
+    OR = "||"
+    BAND = "&"
+    BOR = "|"
 
-    def __init__(self, expr=None):
-        self.expr = expr
+    def __init__(self, op=None, left=None, right=None):
+        self.op = op
+        self.left = left
+        self.right = right
+
+    def __str__(self):
+        ret = ""
+        if self.left is not None:
+            ret += str(self.left)+" "
+        if self.op is not None:
+            ret += str(self.op)+" "
+        if self.right is not None:
+            ret += str(self.right)
+        return ret
+
+    def __iter__(self):
+        if self.left is not None:
+            yield self.left
+        if self.right is not None:
+            yield self.right
 
 class AssignStmt(LocusNode):
 
@@ -173,16 +202,24 @@ class AssignStmt(LocusNode):
         self.lvalue = lvalue
         self.rvalue = rvalue
 
+    def __str__(self):
+        ret = "AssignStmt:\n\t"
+        epilog = ""
+        ret += epilog+str(self.lvalue)
+        ret += " = "
+        ret += epilog+str(self.rvalue)
+        return ret
+
     def __iter__(self):
         if self.lvalue is not None:
             yield self.lvalue
         if self.rvalue is not None:
             yield self.rvalue
 
-class Stmt(LocusNode):
-
-    def __init__(self):
-        self.exprs = None
+#class Stmt(LocusNode):
+#
+#    def __init__(self):
+#        self.exprs = None
 
 class IfStmt(LocusNode):
 
@@ -197,6 +234,18 @@ class IfStmt(LocusNode):
         if self.trueblock is not None: nodelist.append(("trueblock", self.trueblock))
         if self.falseblock is not None: nodelist.append(("falseblock", self.falseblock))
         return tuple(nodelist)
+
+    def __str__(self):
+        ret = "IfStmt:"
+        epilog="\n\t"
+        prolog=""
+        if self.cond is not None:
+            ret += epilog+str(self.cond)+prolog
+        if self.trueblock is not None:
+            ret += epilog+str(self.trueblock)+prolog
+        if self.falseblock is not None:
+            ret += epilog+str(self.falseblock)+prolog
+        return ret
 
     def __iter__(self):
         if self.cond is not None:

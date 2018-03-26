@@ -144,11 +144,6 @@ class LocusTreeTransformer(Transformer):
 #        log.debug("%s",v)
 #        return locusast.Expr(v[0])
 
-    def add_expr(self, v):
-        #TODO optimized if all numbers do a constant folding.
-        #print "add_expr", v
-        return locusast.AddExpr(v[0],v[1])
-
     def return_stmt(self, v):
         return locusast.Return(v)
 
@@ -167,6 +162,18 @@ class LocusTreeTransformer(Transformer):
     def or_block(self, v):
         return locusast.OrBlock(v)
 
+    def mul_expr(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.MUL,*v)
+
+    def add_expr(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.ADD,*v)
+
+    def sub_expr(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.SUB,*v)
+
+    def and_test(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.AND,*v)
+
 #    def DEC_NUMBER(self, v):
 #        print "DEC_NUMBER", v
 #        return v[0]
@@ -174,7 +181,7 @@ class LocusTreeTransformer(Transformer):
     def assign(self, val):
         #print "assign",  val[0], "=",val[1]
         self.ast.symboltable[val[0]] = val[1]
-        return locusast.AssignStmt(val[0],val[1])
+        return locusast.AssignStmt(*val)
 
     def searchdef(self, v):
         #print "SearchDef",v
