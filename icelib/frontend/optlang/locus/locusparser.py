@@ -30,7 +30,6 @@ class LocusParser(AbstractOptLang):
             path = os.path.abspath(__file__)
             dir_path = os.path.dirname(path)
             absgrammarfile = os.path.join(dir_path, LocusParser.__grammarfile)
-            print absgrammarfile
             with open(absgrammarfile, 'r') as f:
                 locusparser = Lark(f, parser='lalr', start="start")
         except Exception as e:
@@ -64,6 +63,9 @@ class LocusParser(AbstractOptLang):
     def genOptUni(self):
         pass
 
+#endclass LocusParser
+
+log = logging.getLogger("LocusTreeTransformer")
 
 class LocusTreeTransformer(Transformer):
     def __init__(self):
@@ -71,15 +73,115 @@ class LocusTreeTransformer(Transformer):
 
     def start(self, v):
         log.debug("Start %s",v)
-        #print "Start", v
-        pass
+        for n in v:
+            if isinstance(n, locusast.SearchDef):
+                self.ast.searchdef = n
+            elif isinstance(n, locusast.CodeSeqDef):
+                self.ast.symboltable[n.name] = n
+            elif isinstance(n, locusast.OptSeqDef):
+                self.ast.symboltable[n.name] = n
+            elif isinstance(n, locusast.AssignStmt):
+                #Assuming only variables for now declared besides OptSeq and CodeSeq.
+                self.ast.symboltable[n.lvalue] = n.rvalue
+            else:
+                log.warn("Type %s not recognized!",type(n))
+
+    def codeseqdef(self,v):
+        log.debug("name: %s, block: %s",v[0],v[1])
+        return locusast.CodeSeqDef(v[0],v[1])
+
+    def optseqdef(self, v):
+        if len(v) == 2:
+            log.debug("name: %s, block: %s",*v)
+            ret = locusast.OptSeqDef(v[0].value, v[1])
+        elif len(v) == 3:
+            log.debug("name: %s, args: %s, block: %s",*v)
+            ret = locusast.OptSeqDef(v[0].value, v[2], v[1])
+        else:
+            raise ValueError("List with unexpected length.")
+        return ret
+
+    @inline_args
+    def string(self, s):
+#        print "String ",s[1:-1].replace('\\"', '"')
+        log.debug("%s",s)
+        return s[1:-1].replace('\\"', '"')
+
+    def number(self, v):
+        #print "Number", v[0]
+        return v[0]
+
+    def identifier(self, v):
+        log.debug("%s",v[0].value)
+        return v[0].value
+
+    def func_call(self, v):
+        log.debug("%s", " ".join(map(str,v)))
+        return locusast.FuncCall(*v)
+
+    def getattr(self, v):
+        return ".".join(v)
+
+    def rangeexpr(self, v):
+        new_v = map(lambda x: x.value, v)
+        return locusast.RangeExpr(*new_v)
+
+    def argument(self, a):
+        if len(a) == 1:
+            ret = locusast.Argument(value=a[0])
+        else:
+            ret = locusast.Argument(*a)
+        return ret
+
+    def arglist(self, l):
+        return locusast.ArgList(l)
+
+    def listmaker(self, l):
+        new_l = map(lambda x: x.value, l)
+        return new_l
+
+#    def expr_stmt(self, v):
+#        log.debug("%s",v)
+#        return locusast.Expr(v[0])
+
+    def add_expr(self, v):
+        #TODO optimized if all numbers do a constant folding.
+        #print "add_expr", v
+        return locusast.AddExpr(v[0],v[1])
+
+    def return_stmt(self, v):
+        return locusast.Return(v)
+
+    def block(self, v):
+        return locusast.Block(v)
+
+    def if_stmt(self, v):
+        return locusast.IfStmt(*v)
+
+    def set_stmt(self, v):
+        return v
+
+    def or_expr_stmt(self, v):
+        return locusast.OrStmt(v)
+
+    def or_block(self, v):
+        return locusast.OrBlock(v)
+
+#    def DEC_NUMBER(self, v):
+#        print "DEC_NUMBER", v
+#        return v[0]
+
+    def assign(self, val):
+        #print "assign",  val[0], "=",val[1]
+        self.ast.symboltable[val[0]] = val[1]
+        return locusast.AssignStmt(val[0],val[1])
 
     def searchdef(self, v):
-        print "SearchDef",v
+        #print "SearchDef",v
         return locusast.SearchDef(**v[0])
 
     def search_block(self, v):
-        print "search_block", v
+        #print "search_block", v
         # fuse all dicts
         final = {}
         for d in v:
@@ -105,30 +207,4 @@ class LocusTreeTransformer(Transformer):
     def runcmdstmt(self, v):
         return {'runcmd':v[0]}
 
-    def optseqdef(self, v):
-        #print "OptSeqDef", v
-        pass
-
-    @inline_args
-    def string(self, s):
-        print "String ",s[1:-1].replace('\\"', '"')
-        return s[1:-1].replace('\\"', '"')
-
-    def number(self, v):
-        #print "Number", v[0]
-        return v[0]
-
-    def add_expr(self, v):
-        #TODO optimized if all numbers do a constant folding.
-        #print "add_expr", v
-        return locusast.AddExpr(v[0],v[1])
-
-    def DEC_NUMBER(self, v):
-        print "DEC_NUMBER", v
-        return v[0]
-
-    def assign(self, val):
-        #print "assign",  val[0], "=",val[1]
-        self.ast.vars[val[0]] = val[1]
-        return locusast.AssignStmt(val[0],)
 

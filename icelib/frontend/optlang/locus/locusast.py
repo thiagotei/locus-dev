@@ -5,16 +5,78 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
 class LocusAST(object):
-    
-    def __init__(self):
-        self.codeseq = {}
-        self.optseq = {}
-        self.vars = {}
+
+#    def __init__(self, codeseq={}, optseq={}, _vars={}, searchdef=None):
+#        self.codeseq = codeseq
+#        self.optseq = optseq
+#        self.vars = _vars
+    def __init__(self, symboltable={}, searchdef=None):
+        self.symboltable = symboltable
+        self.searchdef = searchdef
 
 class LocusNode(object):
 
     def __init__(self):
         pass
+
+    def children(self):
+        """ A sequence of all children that are Nodes
+        """
+        pass
+
+class NodeVisitor(object):
+    """ Based on pycparser by Eli Bendersky.
+        A base NodeVisitor class for visiting c_ast nodes.
+        Subclass it and define your own visit_XXX methods, where
+        XXX is the class name you want to visit with these
+        methods.
+        For example:
+        class ConstantVisitor(NodeVisitor):
+            def __init__(self):
+                self.values = []
+            def visit_Constant(self, node):
+                self.values.append(node.value)
+        Creates a list of values of all the constant nodes
+        encountered below the given node. To use it:
+        cv = ConstantVisitor()
+        cv.visit(node)
+        Notes:
+        *   generic_visit() will be called for AST nodes for which
+            no visit_XXX method was defined.
+        *   The children of nodes for which a visit_XXX was
+            defined will not be visited - if you need this, call
+            generic_visit() on the node.
+            You can use:
+                NodeVisitor.generic_visit(self, node)
+        *   Modeled after Python's own AST visiting facilities
+            (the ast module of Python 3.0)
+    """
+
+    _method_cache = None
+
+    def visit(self, node):
+        """ Visit a node.
+        """
+
+        if self._method_cache is None:
+            self._method_cache = {}
+
+        visitor = self._method_cache.get(node.__class__.__name__, None)
+        if visitor is None:
+            method = 'visit_' + node.__class__.__name__
+            visitor = getattr(self, method, self.generic_visit)
+            self._method_cache[node.__class__.__name__] = visitor
+
+        return visitor(node)
+
+    def generic_visit(self, node):
+        """ Called if no explicit visitor function exists for a
+            node. Implements preorder visiting of the node.
+        """
+        for c in node:
+            self.visit(c)
+
+#endclass NodeVisitor
 
 class MainDef(LocusNode):
 
@@ -33,11 +95,89 @@ class AddExpr(LocusNode):
             ret += str(self.opA) + " + " + str(self.opB)
         return ret
 
+class RangeExpr(LocusNode):
+
+    def __init__(self, _min=None, _max=None, step=1):
+        self.min = _min
+        self.max = _max
+        self.step = step
+
+    def __str__(self):
+        return str(self.min)+".."+str(self.max)+".."+str(self.step)
+
+class Argument(LocusNode):
+
+    def __init__(self, name=None, value=None):
+        self.name = name
+        self.value = value
+
+    def __str__(self):
+        if self.name:
+            ret = str(self.name)+"="+str(self.value)
+        else:
+            ret = str(self.value)
+        return ret
+
+    def __iter__(self):
+        if self.name is not None:
+            yield self.name
+        if self.value is not None:
+            yield self.value
+
+class Return(LocusNode):
+
+    def __init__(self, exprs=[]):
+        self.exprs = exprs
+
+    def __iter__(self):
+        for child in self.exprs:
+            yield child
+
+class ArgList(LocusNode):
+
+    def __init__(self, args=[]):
+        self.args = args
+
+    def __str__(self):
+        return ", ".join(map(str,self.args))
+
+class FuncCall(LocusNode):
+
+    def __init__(self, name=None, arglist=None):
+        self.name = name
+        self.arglist = arglist
+
+    def __str__(self):
+        return str(self.name)+"("+str(self.arglist)+")"
+
+    def children(self):
+        nodelist = []
+        if self.name is not None: nodelist.append(("name", self.name))
+        if self.arglist is not None: nodelist.append(("arglist", self.arglist))
+        return tuple(nodelist)
+
+    def __iter__(self):
+        if self.name is not None:
+            yield self.name
+        if self.arglist is not None:
+            yield self.arglist
+
+class Expr(LocusNode):
+
+    def __init__(self, expr=None):
+        self.expr = expr
+
 class AssignStmt(LocusNode):
 
-    def __init__(self, var=None, expr=None):
-        self.var = var
-        self.expr = expr
+    def __init__(self, lvalue=None, rvalue=None):
+        self.lvalue = lvalue
+        self.rvalue = rvalue
+
+    def __iter__(self):
+        if self.lvalue is not None:
+            yield self.lvalue
+        if self.rvalue is not None:
+            yield self.rvalue
 
 class Stmt(LocusNode):
 
@@ -51,6 +191,21 @@ class IfStmt(LocusNode):
         self.trueblock = true
         self.falseblock = false
 
+    def children(self):
+        nodelist = []
+        if self.cond is not None: nodelist.append(("cond", self.cond))
+        if self.trueblock is not None: nodelist.append(("trueblock", self.trueblock))
+        if self.falseblock is not None: nodelist.append(("falseblock", self.falseblock))
+        return tuple(nodelist)
+
+    def __iter__(self):
+        if self.cond is not None:
+            yield self.cond
+        if self.trueblock is not None:
+            yield self.trueblock
+        if self.falseblock is not None:
+            yield self.falseblock
+
 class OrStmt(LocusNode):
 
     def __init__(self, stmts=[]):
@@ -61,22 +216,49 @@ class Block(LocusNode):
     def __init__(self, stmts=[]):
         self.stmts = stmts
 
+    def __str__(self):
+        ret = ""
+        epilog="\n\t"
+        prolog=""
+        for child in self.stmts:
+            ret += epilog+str(child)+prolog
+        return ret
+
+    def __iter__(self):
+        for child in self.stmts:
+            yield child
+
 class OrBlock(LocusNode):
 
     def __init__(self, blocks=[]):
         self.blocks = blocks
 
+    def __iter__(self):
+        for child in (self.blocks):
+            yield child
+
 class CodeSeqDef(LocusNode):
 
-    def __init__(self, name="Empty", bl=None):
+    def __init__(self, name=None, bl=None):
         self.name = name
-        self.block = bl
+        self.body = bl
+
+    def __iter__(self):
+        if self.body is not None:
+            yield self.body
 
 class OptSeqDef(LocusNode):
 
-    def __init__(self, name="Empty", bl=None):
+    def __init__(self, name=None, bl=None, args=None):
         self.name = name
-        self.block = bl
+        self.args = args
+        self.body = bl
+
+    def __iter__(self):
+        if self.args is not None:
+            yield self.args
+        if self.body is not None:
+            yield self.body
 
 class SearchDef(LocusNode):
 

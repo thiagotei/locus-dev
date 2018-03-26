@@ -28,7 +28,7 @@ optseqdef: "OptSeq" NAME "(" [arglist] ")" block
 ?star_stmt: "*" or_expr_stmt -> optionalstmt
             | or_expr_stmt
 ?or_expr_stmt: expr_stmt ("OR" expr_stmt)*
-expr_stmt: testlist augassign testlist -> augassign2
+?expr_stmt: testlist augassign testlist -> augassign2
          | testlist ("=" testlist)+    -> assign
          | testlist
 
@@ -71,7 +71,8 @@ comp_op:  ">"|"<"|"=="|">="|"<="|"!="
       | "[" [listmaker]  "]"
       | "{" [dictorsetmaker] "}"
       | "(" test ")"
-      | NAME | number |  string+
+      | NAME -> identifier
+      | number |  string+
 
 listmaker: test ("," test )* [","]
 dictorsetmaker: (test ":" test ("," test ":" test)* [","])
