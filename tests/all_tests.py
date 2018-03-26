@@ -22,7 +22,8 @@ suite = unittest.TestLoader().loadTestsFromNames(
         ['test_cparser_sourcecode',
         'test_regex_sourcecode',
         'test_opt_moya',
-        'test_opt_openmp'
+        'test_opt_openmp',
+        'test_locus_parser'
         ]
 )
 

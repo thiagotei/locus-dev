@@ -10,9 +10,21 @@ class LocusAST(object):
 #        self.codeseq = codeseq
 #        self.optseq = optseq
 #        self.vars = _vars
-    def __init__(self, symboltable={}, searchdef=None):
-        self.symboltable = symboltable
+    def __init__(self, symtable=None, searchdef=None):
+        print "Creating LocusAST", symtable
+        self.symtable = symtable or {}
         self.searchdef = searchdef
+
+    def __iter__(self):
+        return self.symtable.iteritems()
+
+#def compareLocusASTs(ast1, ast2):
+    
+#    compare all childre by each node. Needs to implement __eq__ in all nodes
+#    for c in izip(ast1.children())
+
+
+#end compareLocusASTs
 
 class LocusNode(object):
 
@@ -126,8 +138,12 @@ class Argument(LocusNode):
 
 class Return(LocusNode):
 
-    def __init__(self, exprs=[]):
-        self.exprs = exprs
+    def __init__(self, exprs=None):
+        self.exprs = exprs or []
+
+    def __str__(self):
+        ret = "return " + ", ".join(map(str, self.exprs))
+        return ret
 
     def __iter__(self):
         for child in self.exprs:
@@ -135,11 +151,20 @@ class Return(LocusNode):
 
 class ArgList(LocusNode):
 
-    def __init__(self, args=[]):
-        self.args = args
+    def __init__(self, args=None):
+        self.args = args or []
 
     def __str__(self):
-        return ", ".join(map(str,self.args))
+        if self.args:
+            a = map(str,self.args)
+            ret = ", ".join(a)
+        else:
+            ret = ""
+        return ret
+
+    def __iter__(self):
+        for child in self.args:
+            yield child
 
 class FuncCall(LocusNode):
 
@@ -148,7 +173,12 @@ class FuncCall(LocusNode):
         self.arglist = arglist
 
     def __str__(self):
-        return str(self.name)+"("+str(self.arglist)+")"
+        ret = str(self.name)
+        if self.arglist is not None:
+            ret += " ("+", ".join(map(str,self.arglist))+")"
+        else:
+            ret += " ()"
+        return ret
 
     def children(self):
         nodelist = []
@@ -168,7 +198,7 @@ class FuncCall(LocusNode):
 #        self.expr = expr
 class BinaryOp(LocusNode):
     ADD = "+"
-    ADD = "-"
+    SUB = "-"
     MUL = "*"
     AND = "&&"
     OR = "||"
@@ -257,13 +287,23 @@ class IfStmt(LocusNode):
 
 class OrStmt(LocusNode):
 
-    def __init__(self, stmts=[]):
-        self.stmts = stmts
+    def __init__(self, stmts=None):
+        self.stmts = stmts or []
+
+    def __str__(self):
+        ret = "OrStmt:"
+        for child in self.stmts:
+            ret += "\n" + str(child)
+        return ret
+
+    def __iter__(self):
+        for child in self.stmts:
+            yield child
 
 class Block(LocusNode):
 
-    def __init__(self, stmts=[]):
-        self.stmts = stmts
+    def __init__(self, stmts=None):
+        self.stmts = stmts or []
 
     def __str__(self):
         ret = ""
@@ -279,8 +319,8 @@ class Block(LocusNode):
 
 class OrBlock(LocusNode):
 
-    def __init__(self, blocks=[]):
-        self.blocks = blocks
+    def __init__(self, blocks=None):
+        self.blocks = blocks or []
 
     def __iter__(self):
         for child in (self.blocks):
@@ -292,6 +332,12 @@ class CodeSeqDef(LocusNode):
         self.name = name
         self.body = bl
 
+    def __str__(self):
+        ret = str(self.name)
+        if self.body is not None:
+            ret += str(self.body)
+        return ret
+
     def __iter__(self):
         if self.body is not None:
             yield self.body
@@ -302,6 +348,14 @@ class OptSeqDef(LocusNode):
         self.name = name
         self.args = args
         self.body = bl
+
+    def __str__(self):
+        ret = str(self.name)
+        if self.args is not None:
+            ret += " " + str(self.args) 
+        if self.body is not None:
+            ret += str(self.body)
+        return ret
 
     def __iter__(self):
         if self.args is not None:

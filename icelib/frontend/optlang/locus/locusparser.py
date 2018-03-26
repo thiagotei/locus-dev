@@ -24,17 +24,23 @@ log = logging.getLogger("LocusParser")
 class LocusParser(AbstractOptLang):
     __grammarfile = 'locus.g'
 
-    def __init__(self, optfilename):
+    def __init__(self, optfilename=None):
         log.info("Start")
+        self.locusparser = None
+        self.locustree = None
         try:
             path = os.path.abspath(__file__)
             dir_path = os.path.dirname(path)
             absgrammarfile = os.path.join(dir_path, LocusParser.__grammarfile)
             with open(absgrammarfile, 'r') as f:
-                locusparser = Lark(f, parser='lalr', start="start")
+                self.locusparser = Lark(f, parser='lalr', start="start")
         except Exception as e:
             raise
 
+        if optfilename is not None:
+            self.locustree = self.parseFile(optfilename)
+
+    def parseFile(self, optfilename):
         if optfilename:
             try:
                 with open(optfilename, 'r') as f:
@@ -42,23 +48,28 @@ class LocusParser(AbstractOptLang):
 
             except IOError as e:
                 log.error("Optimization file %s not found.", optfilename)
-                return
+                return None
             except Exception as e:
                 raise
             else:
-                tree = locusparser.parse(optfilebuf)
-                pydot__tree_to_png(tree, "./locusgrammar.png")
-                print tree.pretty()
-                locustransformer = LocusTreeTransformer()
-                locustransformer.transform(tree)
-
+                return self.parse(optfilebuf)
         else:
             log.error("No optimization file provided.", optfilename)
-            return
+            return None
 
-
-#    def _parse(self, optfilebuf):
-#        locusparser = Lark()
+    def parse(self, buf, printlarktree=False):
+        try:
+            larktree = self.locusparser.parse(buf)
+            #pydot__tree_to_png(larktree, "./locusgrammar.png")
+            if printlarktree:
+                log.info(larktree.pretty())
+            locustransformer = LocusTreeTransformer()
+            locustransformer.transform(larktree)
+            locustree = locustransformer.ast
+        except Exception as e:
+            raise
+        else:
+            return locustree
 
     def genOptUni(self):
         pass
@@ -77,12 +88,12 @@ class LocusTreeTransformer(Transformer):
             if isinstance(n, locusast.SearchDef):
                 self.ast.searchdef = n
             elif isinstance(n, locusast.CodeSeqDef):
-                self.ast.symboltable[n.name] = n
+                self.ast.symtable[n.name] = n
             elif isinstance(n, locusast.OptSeqDef):
-                self.ast.symboltable[n.name] = n
+                self.ast.symtable[n.name] = n
             elif isinstance(n, locusast.AssignStmt):
                 #Assuming only variables for now declared besides OptSeq and CodeSeq.
-                self.ast.symboltable[n.lvalue] = n.rvalue
+                self.ast.symtable[n.lvalue] = n
             else:
                 log.warn("Type %s not recognized!",type(n))
 
@@ -103,8 +114,7 @@ class LocusTreeTransformer(Transformer):
 
     @inline_args
     def string(self, s):
-#        print "String ",s[1:-1].replace('\\"', '"')
-        log.debug("%s",s)
+        #log.debug("%s",s)
         return s[1:-1].replace('\\"', '"')
 
     def number(self, v):
@@ -112,7 +122,7 @@ class LocusTreeTransformer(Transformer):
         return v[0]
 
     def identifier(self, v):
-        log.debug("%s",v[0].value)
+        #log.debug("%s",v[0].value)
         return v[0].value
 
     def func_call(self, v):
@@ -180,7 +190,7 @@ class LocusTreeTransformer(Transformer):
 
     def assign(self, val):
         #print "assign",  val[0], "=",val[1]
-        self.ast.symboltable[val[0]] = val[1]
+        #self.ast.symboltable[val[0]] = val[1]
         return locusast.AssignStmt(*val)
 
     def searchdef(self, v):

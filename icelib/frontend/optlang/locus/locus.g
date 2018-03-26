@@ -3,7 +3,7 @@
 // - main also should be able to return anythin (I dont see a reason).
 // - add a way to import CodeSeq, OptSeq, and variables
 //
-start: (maindef | codeseqdef | optseqdef | expr_stmt | searchdef)*
+start: (maindef | codeseqdef | optseqdef | global_var | searchdef)*
 searchdef: "Search" search_block
 ?search_block: "{" search_stmt (";" search_stmt)* ";" "}"
 ?search_stmt: prebuildstmt | measureorigstmt | buildcmdstmt | runcmdstmt
@@ -16,9 +16,9 @@ runcmdstmt: "runcmd" "=" string
 maindef: "Main" NAME block
 codeseqdef: "CodeSeq" NAME block
 optseqdef: "OptSeq" NAME "(" [arglist] ")" block
-?block: "{" subblock* "}"
+block: "{" subblock* "}"
 
-?subblock: "{" subblock "}" ("OR" subblock)+ -> or_block
+?subblock: "{" subblock "}" ("OR" "{" subblock "}" )+ -> or_block
          | "{" subblock "}"
          | stmt
 ?stmt: set_stmt | compound_stmt
@@ -28,6 +28,7 @@ optseqdef: "OptSeq" NAME "(" [arglist] ")" block
 ?star_stmt: "*" or_expr_stmt -> optionalstmt
             | or_expr_stmt
 ?or_expr_stmt: expr_stmt ("OR" expr_stmt)*
+?global_var: expr_stmt ";"
 ?expr_stmt: testlist augassign testlist -> augassign2
          | testlist ("=" testlist)+    -> assign
          | testlist
@@ -72,13 +73,13 @@ comp_op:  ">"|"<"|"=="|">="|"<="|"!="
          | atom
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple
       | "[" [listmaker]  "]"
-      | "{" [dictorsetmaker] "}"
       | "(" test ")"
       | NAME -> identifier
       | number |  string+
 
+//      | "{" [dictorsetmaker] "}"
 listmaker: test ("," test )* [","]
-dictorsetmaker: (test ":" test ("," test ":" test)* [","])
+//dictorsetmaker: (test ":" test ("," test ":" test)* [","])
 ?testlist: test ("," test)* [","]
 
 arglist: (argument ",")* (argument [","])
