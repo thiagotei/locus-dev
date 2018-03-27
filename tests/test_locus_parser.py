@@ -20,10 +20,10 @@ class Test_locus_parser(unittest.TestCase):
 
     def test_parse_code(self):
         lp = LocusParser()
-        locustree = lp.parse(locuscode2, True)
+        locustree = lp.parse(locuscode2, False)
 
         checktree = modlocusast.LocusAST()
- 
+
         argsTiling = [modlocusast.Argument("loop","0.0.0"),
                     modlocusast.Argument("factor",2)]
         funcTiling = modlocusast.FuncCall("Pips.Tiling",argsTiling)
@@ -38,12 +38,12 @@ class Test_locus_parser(unittest.TestCase):
         checktree.symtable[codeseq.name] = codeseq
         checktree.symtable[optseq2d.name] = optseq2d
 
-        print "== checktree",checktree
-        for name, node   in  checktree:
-            print node
-        print "== parsedtree",locustree
-        for name, node   in  locustree:
-            print node
+#        print "== checktree",checktree
+#        for name, node   in  checktree:
+#            print node
+#        print "== parsedtree",locustree
+#        for name, node   in  locustree:
+#            print node
 
         if checktree == locustree:
             log.info("** Equal")
