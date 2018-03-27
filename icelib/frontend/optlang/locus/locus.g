@@ -18,9 +18,13 @@ codeseqdef: "CodeSeq" NAME block
 optseqdef: "OptSeq" NAME "(" [arglist] ")" block
 block: "{" subblock* "}"
 
-?subblock: "{" subblock "}" ("OR" "{" subblock "}" )+ -> or_block
-         | "{" subblock "}"
+//?subblock: "{" subblock "}" ("OR" "{" block "}" )+ -> or_block
+//         | "{" block "}"
+//         | stmt
+?subblock: block ("OR" block )+ -> or_block
+         | block
          | stmt
+
 ?stmt: set_stmt | compound_stmt
 ?set_stmt: small_stmt (";" small_stmt)* ";"
 ?small_stmt:  (star_stmt | flow_stmt)
