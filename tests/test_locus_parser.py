@@ -63,16 +63,45 @@ class Test_locus_parser(unittest.TestCase):
 
         self.assertTrue(compret)
 
-    def test_ast_visitor(self):
+    def test_ast_orblockvisitor(self):
         lp = LocusParser()
-        locustree = lp.parse(locuscode1, False)
+        locustree = lp.parse(locuscode2, False)
+#        for name, node in locustree:
+#            print node
 
         node = locustree["Tile2D"]
         visitor = OrBlockVisitor()
-        #visitor.visit(node)
+        visitor.visit(node)
+
+        self.assertEqual(len(visitor.values), 2)
+
+    def test_ast_orstmtvisitor(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuscode3, False)
+#        for name, node in locustree:
+#            print node
+
+        node = locustree["Tile2D"]
+        visitor = OrStmtVisitor()
+        visitor.visit(node)
+
+        self.assertEqual(len(visitor.values), 3)
 
 if __name__ == "__main__":
     unittest.main()
+
+class OrStmtVisitor(modlocusast.NodeVisitor):
+
+    def __init__(self):
+        self.values = []
+
+    def visit_OrStmt(self, node):
+#        print "visit_OrBlock", type(node)
+        self.values.append(node)
+
+        for c in node:
+            self.visit(c)
+#        print node
 
 class OrBlockVisitor(modlocusast.NodeVisitor):
 
@@ -80,8 +109,12 @@ class OrBlockVisitor(modlocusast.NodeVisitor):
         self.values = []
 
     def visit_OrBlock(self, node):
-        print "visit_OrBlock", type(node)
-        print node
+#        print "visit_OrBlock", type(node)
+        self.values.append(node)
+
+        for c in node:
+            self.visit(c)
+#        print node
 
 locuscode1=r'''
 flag = [0, 1, 2];
@@ -104,6 +137,22 @@ OptSeq Tile2D () {
     }
     { {a = b * 10;} OR { j = z + 1;} } OR { c = d * 20; }
     z = x * w;
+    return "2D";
+}
+CodeSeq matmul {
+    Tile2D();
+}'''
+
+locuscode3=r'''
+flag = [0, 1, 2];
+OptSeq Tile2D () {
+    Pips.Tiling(loop="0.0.0", factor=2);
+    {
+        i = H + 2;
+        Pips.Unroll() OR j = flat * 3;
+    }
+    { a = b * 10 OR j = z + 1; } OR { c = d * 20; }
+    RoseUiuc.stripmine() OR Moya.runtime();
     return "2D";
 }
 CodeSeq matmul {

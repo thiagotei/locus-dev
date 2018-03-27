@@ -136,7 +136,7 @@ class NodeVisitor(object):
         """ Called if no explicit visitor function exists for a
             node. Implements preorder visiting of the node.
         """
-        print "generic_visit", type(node)
+#        print "generic_visit", type(node)
         for c in node:
             self.visit(c)
 
@@ -455,7 +455,7 @@ class Block(LocusNode):
         self.stmts = stmts or []
 
     def __str__(self):
-        ret = ""
+        ret = "Block:"
         epilog="\n\t"
         prolog=""
         for child in self:
@@ -477,11 +477,12 @@ class OrBlock(LocusNode):
         self.blocks = blocks or []
 
     def __str__(self):
-        ret = ""
-        epilog="\n\t"
+        ret = "OrBlock:"
+        epilog="\t"
         prolog=""
         for child in self:
             ret += epilog+str(child)+prolog
+        ret += "\nEnd OrBlock"
         return ret
 
     def __iter__(self):
