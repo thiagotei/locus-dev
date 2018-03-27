@@ -306,11 +306,14 @@ class Block(LocusNode):
         self.stmts = stmts or []
 
     def __str__(self):
+        print "Block start"
         ret = ""
         epilog="\n\t"
         prolog=""
         for child in self.stmts:
+            print str(child)
             ret += epilog+str(child)+prolog
+        print "Block end"
         return ret
 
     def __iter__(self):

@@ -20,7 +20,7 @@ class Test_locus_parser(unittest.TestCase):
 
     def test_parse_code(self):
         lp = LocusParser()
-        locustree = lp.parse(locuscode1, True)
+        locustree = lp.parse(locuscode2, True)
 
         checktree = modlocusast.LocusAST()
  
@@ -57,10 +57,23 @@ locuscode1=r'''
 flag = [0, 1, 2];
 OptSeq Tile2D () {
     Pips.Tiling(loop="0.0.0", factor=2);
+    return "2D";
+}
+CodeSeq matmul {
+    Tile2D();
+    i = flag +2;
+}'''
+
+locuscode2=r'''
+flag = [0, 1, 2];
+OptSeq Tile2D () {
+    Pips.Tiling(loop="0.0.0", factor=2);
     {
         i = H + 2;
+        j = flat * 3;
     }
     { {a = b * 10;} OR { j = z + 1;} } OR { c = d * 20; }
+    z = x * w;
     return "2D";
 }
 CodeSeq matmul {

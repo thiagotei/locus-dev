@@ -158,12 +158,23 @@ class LocusTreeTransformer(Transformer):
         return locusast.Return(v)
 
     def block(self, v):
-        return locusast.Block(v)
+        print "Block", type(v),v 
+        ret = []
+        for n in v:
+            # This is to solve when set_stmt returns as list of stmts.
+            # This list is flatten because we dont need a 
+            # set_stmt object for now on the AST.
+            if isinstance(n, list):
+                ret.extend(n)
+            else:
+                ret.append(n)
+        return locusast.Block(ret)
 
     def if_stmt(self, v):
         return locusast.IfStmt(*v)
 
     def set_stmt(self, v):
+        print type(v),v
         return v
 
     def or_expr_stmt(self, v):
