@@ -88,26 +88,26 @@ class LocusTreeTransformer(Transformer):
             if isinstance(n, locusast.SearchDef):
                 self.ast.searchdef = n
             elif isinstance(n, locusast.CodeSeqDef):
-                self.ast.symtable[n.name] = n
+                self.ast.symtable[n.id.name] = n
             elif isinstance(n, locusast.OptSeqDef):
-                self.ast.symtable[n.name] = n
+                self.ast.symtable[n.id.name] = n
             elif isinstance(n, locusast.AssignStmt):
                 #Assuming only variables for now declared besides OptSeq and CodeSeq.
-                self.ast.symtable[n.lvalue] = n
+                self.ast.symtable[n.lvalue.name] = n
             else:
                 log.warn("Type %s not recognized!",type(n))
 
     def codeseqdef(self,v):
-        log.debug("name: %s, block: %s",v[0],v[1])
-        return locusast.CodeSeqDef(v[0],v[1])
+        log.debug("name: %s, block: %s",v[0].value,v[1])
+        return locusast.CodeSeqDef(locusast.ID(v[0].value),v[1])
 
     def optseqdef(self, v):
         if len(v) == 2:
             log.debug("name: %s, block: %s",*v)
-            ret = locusast.OptSeqDef(v[0].value, v[1])
+            ret = locusast.OptSeqDef(locusast.ID(v[0].value), v[1])
         elif len(v) == 3:
             log.debug("name: %s, args: %s, block: %s",*v)
-            ret = locusast.OptSeqDef(v[0].value, v[2], v[1])
+            ret = locusast.OptSeqDef(locusast.ID(v[0].value), v[2], v[1])
         else:
             raise ValueError("List with unexpected length.")
         return ret
@@ -115,26 +115,44 @@ class LocusTreeTransformer(Transformer):
     @inline_args
     def string(self, s):
         #log.debug("%s",s)
-        return s[1:-1].replace('\\"', '"')
+        ret =  s[1:-1].replace('\\"', '"')
+        #print s.value,type(s.value), ret
+        return locusast.Constant(type(ret),ret)
 
-    def number(self, v):
-        #print "Number", v[0]
-        return v[0]
+    def dec_number(self, v):
+        #print "dec Number", v
+        return locusast.Constant(type(v[0]),int(v[0]))
+
+    def hex_number(self, v):
+        #print "--hex Number", v
+        return locusast.Constant(type(v[0]),hex(v[0]))
+
+    def oct_number(self, v):
+        #print "oct Number", v, v[0]
+        return locusast.Constant(type(v[0]),oct(v[0]))
+
+    def int_number(self, v):
+        #print "int Number", v
+        return locusast.Constant(type(v[0]),int(v[0]))
 
     def identifier(self, v):
         #log.debug("%s",v[0].value)
-        return v[0].value
+        #return v[0].value
+        return locusast.ID(v[0].value)
 
     def func_call(self, v):
         log.debug("%s", " ".join(map(str,v)))
         return locusast.FuncCall(*v)
 
     def getattr(self, v):
-        return ".".join(v)
+        v[0].name = v[0].name+"."+v[1]
+        #return ".".join(v)
+        return v[0]
 
     def rangeexpr(self, v):
-        new_v = map(lambda x: x.value, v)
-        return locusast.RangeExpr(*new_v)
+        #new_v = map(lambda x: x.value, v)
+        #return locusast.RangeExpr(*new_v)
+        return locusast.RangeExpr(*v)
 
     def argument(self, a):
         if len(a) == 1:
@@ -147,8 +165,8 @@ class LocusTreeTransformer(Transformer):
         return locusast.ArgList(l)
 
     def listmaker(self, l):
-        new_l = map(lambda x: x.value, l)
-        return new_l
+        #new_l = map(lambda x: x.value, l)
+        return locusast.ListMaker(l)
 
 #    def expr_stmt(self, v):
 #        log.debug("%s",v)

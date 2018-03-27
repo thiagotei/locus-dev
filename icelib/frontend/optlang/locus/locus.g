@@ -89,17 +89,25 @@ listmaker: test ("," test )* [","]
 arglist: (argument ",")* (argument [","])
 argument: test | test "=" test
 
-number: DEC_NUMBER | HEX_NUMBER | OCT_NUMBER | _INT //| FLOAT
+?number: INT        -> int_number
+      | HEX_NUMBER  -> hex_number
+
+//?number: DEC_NUMBER -> dec_number
+//      | HEX_NUMBER  -> hex_number
+//      | OCT_NUMBER  -> oct_number
+//      | _INT        -> int_number
+//| FLOAT
+
 string: ESCAPED_STRING
 
-DEC_NUMBER: /[1-9]\d*l?/i
+//DEC_NUMBER: /[1-9]\d*l?/i
 HEX_NUMBER: /0x[\da-f]*l?/i
-OCT_NUMBER: /0o?[0-7]*l?/i
+//OCT_NUMBER: /0o?[0-7]*l?/i
 COMMENT: /#[^\n]*/
 
 %import common.ESCAPED_STRING
 //%import common.FLOAT -> FLOAT
-%import common.INT -> _INT
+%import common.INT
 %import common.WORD
 %import common.CNAME -> NAME
 %import common.NEWLINE

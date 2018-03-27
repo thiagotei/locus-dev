@@ -20,23 +20,26 @@ class Test_locus_parser(unittest.TestCase):
 
     def test_parse_code(self):
         lp = LocusParser()
+#        locustree = lp.parse(locuscode1, True)
         locustree = lp.parse(locuscode1, False)
 
         checktree = modlocusast.LocusAST()
 
-        argsTiling = [modlocusast.Argument("loop","0.0.0"),
-                    modlocusast.Argument("factor",2)]
-        funcTiling = modlocusast.FuncCall("Pips.Tiling",argsTiling)
-        retTiling = modlocusast.Return([u"2D"])
+        argsTiling = [modlocusast.Argument(modlocusast.ID("loop"),modlocusast.Constant(str,"0.0.0")),
+                    modlocusast.Argument(modlocusast.ID("factor"),modlocusast.Constant(int,2))]
+        funcTiling = modlocusast.FuncCall(modlocusast.ID("Pips.Tiling"),argsTiling)
+        retTiling = modlocusast.Return([modlocusast.Constant(str, "2D")])
         block2D = modlocusast.Block([funcTiling, retTiling])
-        optseq2d = modlocusast.OptSeqDef("Tile2D", block2D)
-        func = modlocusast.FuncCall("Tile2D")
+        optseq2d = modlocusast.OptSeqDef(modlocusast.ID("Tile2D"), block2D)
+        func = modlocusast.FuncCall(modlocusast.ID("Tile2D"))
         blockcs = modlocusast.Block([func])
-        codeseq = modlocusast.CodeSeqDef("matmul",blockcs)
-        assign = modlocusast.AssignStmt("flag", [0,1,2])
-        checktree.symtable[assign.lvalue] = assign
-        checktree.symtable[codeseq.name] = codeseq
-        checktree.symtable[optseq2d.name] = optseq2d
+        codeseq = modlocusast.CodeSeqDef(modlocusast.ID("matmul"),blockcs)
+        assign = modlocusast.AssignStmt(modlocusast.ID("flag"), 
+                modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
+                    modlocusast.Constant(int,2)]))
+        checktree.symtable[assign.lvalue.name] = assign
+        checktree.symtable[codeseq.id.name] = codeseq
+        checktree.symtable[optseq2d.id.name] = optseq2d
 
 #        print "== checktree",checktree
 #        for name, node   in  checktree:
@@ -47,8 +50,10 @@ class Test_locus_parser(unittest.TestCase):
 
         compret = False
         for symid, symrootA in checktree:
+#            print "A:",symid,type(symrootA)
             if symid in locustree:
                 symrootB = locustree[symid]
+#                print "B:",symid,type(symrootB)
                 compret = modlocusast.compareLocusASTs(symrootA, symrootB)
                 if not compret:
                     break
@@ -58,10 +63,25 @@ class Test_locus_parser(unittest.TestCase):
 
         self.assertTrue(compret)
 
-#    def test_compare_tree(self):
+    def test_ast_visitor(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuscode1, False)
+
+        node = locustree["Tile2D"]
+        visitor = OrBlockVisitor()
+        #visitor.visit(node)
 
 if __name__ == "__main__":
     unittest.main()
+
+class OrBlockVisitor(modlocusast.NodeVisitor):
+
+    def __init__(self):
+        self.values = []
+
+    def visit_OrBlock(self, node):
+        print "visit_OrBlock", type(node)
+        print node
 
 locuscode1=r'''
 flag = [0, 1, 2];
@@ -71,7 +91,7 @@ OptSeq Tile2D () {
 }
 CodeSeq matmul {
     Tile2D();
-    i = flag +2;
+#    i = flag +2;
 }'''
 
 locuscode2=r'''
