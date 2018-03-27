@@ -3,6 +3,9 @@
 @author: thiago
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
+import itertools, logging
+
+log = logging.getLogger("LocusAST")
 
 class LocusAST(object):
 
@@ -11,17 +14,42 @@ class LocusAST(object):
 #        self.optseq = optseq
 #        self.vars = _vars
     def __init__(self, symtable=None, searchdef=None):
-        print "Creating LocusAST", symtable
         self.symtable = symtable or {}
         self.searchdef = searchdef
 
     def __iter__(self):
         return self.symtable.iteritems()
 
-#def compareLocusASTs(ast1, ast2):
-    
-#    compare all childre by each node. Needs to implement __eq__ in all nodes
-#    for c in izip(ast1.children())
+    def __contains__(self, key):
+        return key in self.symtable
+
+    def __getitem__(self, key):
+        return self.symtable[key]
+
+def compareLocusASTs(ast1, ast2):
+
+#    compare all childre by each node.
+    for n1, n2 in itertools.izip(ast1, ast2):
+#        print type(n1),type(n2)
+        if n1 != n2:
+#            print "different!"
+            log.info("%s != %s",type(n1), type(n2))
+            return False
+        # do not go recursive if they are terminals
+        elif isinstance(n1, str)\
+            or isinstance(n1, unicode)\
+            or isinstance(n1, float)\
+            or isinstance(n1, int):
+#            print "equal (terminal)!"
+            return True
+        else:
+#            print "children!"
+            if not compareLocusASTs(n1, n2):
+#                print "different! after compare"
+                return False
+#            else:
+#                print "equal (non-terminal)"
+    return True
 
 
 #end compareLocusASTs
@@ -35,6 +63,31 @@ class LocusNode(object):
         """ A sequence of all children that are Nodes
         """
         pass
+
+    # Compare the two nodes fields.
+    def __eq__(self, other):
+        if type(self) != type(other):
+            return False
+        sefields = self.children()
+        otfields = other.children()
+        if len(sefields) != len(otfields):
+            return False
+        for s, o in itertools.izip(sefields, otfields):
+            if type(s) != type(o):
+                return False
+            if isinstance(s, list):
+                if len(s) != len(o):
+                    return False
+            elif isinstance(s, str) or\
+                isinstance(s, unicode) or\
+                isinstance(s, int) or\
+                isinstance(s, float):
+                if s != o:
+                    return False
+        return True
+
+    def __ne__(self, other):
+        return not self == other
 
 class NodeVisitor(object):
     """ Based on pycparser by Eli Bendersky.
@@ -95,18 +148,6 @@ class MainDef(LocusNode):
     def __init__(self):
         raise NotImplementedError()
 
-#class AddExpr(LocusNode):
-#
-#    def __init__(self, opA=None, opB=None):
-#        self.opA = opA
-#        self.opB = opB
-
-#    def __str__(self):
-#        ret = "Empty"
-#        if self.opA and self.opB:
-#            ret += str(self.opA) + " + " + str(self.opB)
-#        return ret
-
 class RangeExpr(LocusNode):
 
     def __init__(self, _min=None, _max=None, step=1):
@@ -117,24 +158,45 @@ class RangeExpr(LocusNode):
     def __str__(self):
         return str(self.min)+".."+str(self.max)+".."+str(self.step)
 
+    def __iter__(self):
+        if self.min is not None:
+            yield self.min
+        if self.max is not None:
+            yield self.max
+        if self.step is not None:
+            yield self.step
+
+    def children(self):
+        nodelist = []
+        if self.min is not None: nodelist.append(("min", self.min))
+        if self.max is not None: nodelist.append(("max", self.max))
+        if self.stop is not None: nodelist.append(("step", self.step))
+        return tuple(nodelist)
+
 class Argument(LocusNode):
 
-    def __init__(self, name=None, value=None):
+    def __init__(self, name=None, expr=None):
         self.name = name
-        self.value = value
+        self.expr = expr
 
     def __str__(self):
         if self.name:
-            ret = str(self.name)+"="+str(self.value)
+            ret = str(self.name)+"="+str(self.expr)
         else:
-            ret = str(self.value)
+            ret = str(self.expr)
         return ret
 
     def __iter__(self):
         if self.name is not None:
             yield self.name
-        if self.value is not None:
-            yield self.value
+        if self.expr is not None:
+            yield self.expr
+
+    def children(self):
+        nodelist = []
+        if self.name is not None: nodelist.append(("name", self.name))
+        if self.expr is not None: nodelist.append(("expr", self.expr))
+        return tuple(nodelist)
 
 class Return(LocusNode):
 
@@ -148,6 +210,18 @@ class Return(LocusNode):
     def __iter__(self):
         for child in self.exprs:
             yield child
+
+    def children(self):
+        nodelist = []
+        if self.exprs is not None: nodelist.append(("exprs", self.exprs))
+        return tuple(nodelist)
+
+#    def __eq__(self, other):
+#        return len(self.exprs) == len()
+
+#    def __ne__(self, other):
+
+#    def __lt__(self, other):
 
 class ArgList(LocusNode):
 
@@ -166,6 +240,11 @@ class ArgList(LocusNode):
         for child in self.args:
             yield child
 
+    def children(self):
+        nodelist = []
+        if self.args is not None: nodelist.append(("args", self.args))
+        return tuple(nodelist)
+
 class FuncCall(LocusNode):
 
     def __init__(self, name=None, arglist=None):
@@ -180,22 +259,29 @@ class FuncCall(LocusNode):
             ret += " ()"
         return ret
 
-    def children(self):
-        nodelist = []
-        if self.name is not None: nodelist.append(("name", self.name))
-        if self.arglist is not None: nodelist.append(("arglist", self.arglist))
-        return tuple(nodelist)
-
     def __iter__(self):
         if self.name is not None:
             yield self.name
         if self.arglist is not None:
             yield self.arglist
 
-#class Expr(LocusNode):
-#
-#    def __init__(self, expr=None):
-#        self.expr = expr
+    def children(self):
+        nodelist = []
+        if self.name is not None: nodelist.append(("name", self.name))
+        if self.arglist is not None: nodelist.append(("arglist", self.arglist))
+        return tuple(nodelist)
+
+#    def __eq__(self, other):
+#        return self.name == other.name and\
+#                len(self.arglist) == len(self.arglist)
+
+#    def __ne__(self, other):
+#        return not self == other
+
+#    def __lt__(self, other):
+#        return self.name < other.name or\
+#                len(self.arglist) < len(self.arglist)
+
 class BinaryOp(LocusNode):
     ADD = "+"
     SUB = "-"
@@ -226,6 +312,13 @@ class BinaryOp(LocusNode):
         if self.right is not None:
             yield self.right
 
+    def children(self):
+        nodelist = []
+        if self.op is not None: nodelist.append(("op", self.op))
+        if self.left is not None: nodelist.append(("left", self.left))
+        if self.right is not None: nodelist.append(("right", self.right))
+        return tuple(nodelist)
+
 class AssignStmt(LocusNode):
 
     def __init__(self, lvalue=None, rvalue=None):
@@ -246,10 +339,11 @@ class AssignStmt(LocusNode):
         if self.rvalue is not None:
             yield self.rvalue
 
-#class Stmt(LocusNode):
-#
-#    def __init__(self):
-#        self.exprs = None
+    def children(self):
+        nodelist = []
+        if self.lvalue is not None: nodelist.append(("lvalue", self.lvalue))
+        if self.rvalue is not None: nodelist.append(("rvalue", self.rvalue))
+        return tuple(nodelist)
 
 class IfStmt(LocusNode):
 
@@ -300,6 +394,11 @@ class OrStmt(LocusNode):
         for child in self.stmts:
             yield child
 
+    def children(self):
+        nodelist = []
+        if self.stmts is not None: nodelist.append(("stmts", self.stmts))
+        return tuple(nodelist)
+
 class Block(LocusNode):
 
     def __init__(self, stmts=None):
@@ -309,13 +408,27 @@ class Block(LocusNode):
         ret = ""
         epilog="\n\t"
         prolog=""
-        for child in self.stmts:
+        for child in self:
             ret += epilog+str(child)+prolog
         return ret
 
     def __iter__(self):
         for child in self.stmts:
             yield child
+
+    def children(self):
+        nodelist = []
+        if self.stmts is not None: nodelist.append(("stmts", self.stmts))
+        return tuple(nodelist)
+
+#    def __eq__(self, other):
+#        return len(self.stmts) == len(other.stmts)
+
+#    def __ne__(self, other):
+#        return not self == other
+
+#    def __lt__(self, other):
+#        return len(self.stmts) < len(other.stmts)
 
 class OrBlock(LocusNode):
 
@@ -326,13 +439,18 @@ class OrBlock(LocusNode):
         ret = ""
         epilog="\n\t"
         prolog=""
-        for child in self.blocks:
+        for child in self:
             ret += epilog+str(child)+prolog
         return ret
 
     def __iter__(self):
         for child in (self.blocks):
             yield child
+
+    def children(self):
+        nodelist = []
+        if self.blocks is not None: nodelist.append(("blocks", self.blocks))
+        return tuple(nodelist)
 
 class CodeSeqDef(LocusNode):
 
@@ -349,6 +467,12 @@ class CodeSeqDef(LocusNode):
     def __iter__(self):
         if self.body is not None:
             yield self.body
+
+    def children(self):
+        nodelist = []
+        if self.name is not None: nodelist.append(("name", self.name))
+        if self.body is not None: nodelist.append(("", self.body))
+        return tuple(nodelist)
 
 class OptSeqDef(LocusNode):
 
@@ -370,6 +494,13 @@ class OptSeqDef(LocusNode):
             yield self.args
         if self.body is not None:
             yield self.body
+
+    def children(self):
+        nodelist = []
+        if self.name is not None: nodelist.append(("name", self.name))
+        if self.args is not None: nodelist.append(("args", self.args))
+        if self.body is not None: nodelist.append(("body", self.body))
+        return tuple(nodelist)
 
 class SearchDef(LocusNode):
 

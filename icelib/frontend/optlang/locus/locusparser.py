@@ -25,7 +25,7 @@ class LocusParser(AbstractOptLang):
     __grammarfile = 'locus.g'
 
     def __init__(self, optfilename=None):
-        log.info("Start")
+        log.debug("Start")
         self.locusparser = None
         self.locustree = None
         try:

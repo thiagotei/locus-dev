@@ -20,14 +20,14 @@ class Test_locus_parser(unittest.TestCase):
 
     def test_parse_code(self):
         lp = LocusParser()
-        locustree = lp.parse(locuscode2, False)
+        locustree = lp.parse(locuscode1, False)
 
         checktree = modlocusast.LocusAST()
 
         argsTiling = [modlocusast.Argument("loop","0.0.0"),
                     modlocusast.Argument("factor",2)]
         funcTiling = modlocusast.FuncCall("Pips.Tiling",argsTiling)
-        retTiling = modlocusast.Return(["2D"])
+        retTiling = modlocusast.Return([u"2D"])
         block2D = modlocusast.Block([funcTiling, retTiling])
         optseq2d = modlocusast.OptSeqDef("Tile2D", block2D)
         func = modlocusast.FuncCall("Tile2D")
@@ -45,10 +45,20 @@ class Test_locus_parser(unittest.TestCase):
 #        for name, node   in  locustree:
 #            print node
 
-        if checktree == locustree:
-            log.info("** Equal")
-        else:
-            log.info("** Different")
+        compret = False
+        for symid, symrootA in checktree:
+            if symid in locustree:
+                symrootB = locustree[symid]
+                compret = modlocusast.compareLocusASTs(symrootA, symrootB)
+                if not compret:
+                    break
+            else:
+                compret = False
+                break
+
+        self.assertTrue(compret)
+
+#    def test_compare_tree(self):
 
 if __name__ == "__main__":
     unittest.main()
