@@ -136,7 +136,7 @@ class NodeVisitor(object):
         """ Called if no explicit visitor function exists for a
             node. Implements preorder visiting of the node.
         """
-#        print "generic_visit", type(node)
+        #print "generic_visit", type(node)
         for c in node:
             self.visit(c)
 
@@ -146,6 +146,25 @@ class MainDef(LocusNode):
 
     def __init__(self):
         raise NotImplementedError()
+
+class OptionalStmt(LocusNode):
+
+    def __init__(self, stmt=None):
+        self.stmt = stmt
+
+    def __str__(self):
+        ret = "OptionalStmt:"
+        ret += "\n" + str(self.stmt)
+        return ret
+
+    def __iter__(self):
+        if self.stmt is not None:
+            yield self.stmt
+
+    def children(self):
+        nodelist = []
+        if self.stmt is not None: nodelist.append(("stmt", self.stmt))
+        return tuple(nodelist)
 
 class ID(LocusNode):
 
@@ -195,7 +214,7 @@ class Constant(LocusNode):
 
 class RangeExpr(LocusNode):
 
-    def __init__(self, _min=None, _max=None, step=1):
+    def __init__(self, _min=None, _max=None, step=ID(1)):
         self.min = _min
         self.max = _max
         self.step = step

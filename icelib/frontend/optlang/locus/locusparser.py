@@ -112,6 +112,9 @@ class LocusTreeTransformer(Transformer):
             raise ValueError("List with unexpected length.")
         return ret
 
+    def optionalstmt(self, v):
+        return locusast.OptionalStmt(*v)
+
     @inline_args
     def string(self, s):
         #log.debug("%s",s)

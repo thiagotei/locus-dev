@@ -6,15 +6,15 @@
 
 import re, unittest, sys, logging, itertools, os
 
-from icelib.frontend.optlang.locus.locusparser import LocusParser
-import icelib.frontend.optlang.locus.locusast as modlocusast
-
-log = logging.getLogger(__name__)
-
 if '.' not in sys.path:
     sys.path.insert(0,'.')
 if '..' not in sys.path:
     sys.path.insert(0, '..')
+
+from icelib.frontend.optlang.locus.locusparser import LocusParser
+import icelib.frontend.optlang.locus.locusast as modlocusast
+
+log = logging.getLogger(__name__)
 
 class Test_locus_parser(unittest.TestCase):
 
@@ -87,6 +87,23 @@ class Test_locus_parser(unittest.TestCase):
 
         self.assertEqual(len(visitor.values), 3)
 
+    def test_ast_optionalstmt(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusoptional1, False)
+
+#        for name, node in locustree:
+#            print node
+
+        node = locustree["matmul"]
+        visitor = OptionalStmtVisitor()
+        visitor.visit(node)
+
+        node = locustree["Tile2D"]
+        visitor2 = OptionalStmtVisitor()
+        visitor2.visit(node)
+
+        self.assertEqual(len(visitor.values)+len(visitor2.values), 3)
+
     def test_ast_selectorstmt(self):
         lp = LocusParser()
         locustree = lp.parse(locuscode3, False)
@@ -104,7 +121,6 @@ class Test_locus_parser(unittest.TestCase):
         compret = modlocusast.compareLocusASTs(symrootA, symrootB)
 
         self.assertTrue(compret)
-
 
 if __name__ == "__main__":
     unittest.main()
@@ -141,6 +157,19 @@ class OrStmtAndParentVisitor(modlocusast.NodeVisitor):
         self.parent = oldparent
 #        print node
 
+class OptionalStmtVisitor(modlocusast.NodeVisitor):
+
+    def __init__(self):
+        self.values = []
+
+    def visit_OptionalStmt(self, node):
+        #print "visit_OptionalStmt", type(node)
+        self.values.append(node)
+
+        for c in node:
+            self.visit(c)
+#        print node
+
 class OrBlockVisitor(modlocusast.NodeVisitor):
 
     def __init__(self):
@@ -153,6 +182,15 @@ class OrBlockVisitor(modlocusast.NodeVisitor):
         for c in node:
             self.visit(c)
 #        print node
+#endclass OrBlockVisitor
+
+locusoptional1=r'''
+OptSeq Tile2D () {
+    *Pips.Tiling(loop="0.0.0", factor=2..10);
+}
+CodeSeq matmul {
+    *Tile2D(); *i = t +1;
+}'''
 
 locuscode1=r'''
 flag = [0, 1, 2];
