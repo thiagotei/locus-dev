@@ -19,6 +19,16 @@ class NoSearchTool(object):
 
     @staticmethod
     def getSingleSequence(optuni):
+        log.info("Start")
+
+        for optspace in optuni.optspaces():
+            optspace.show()
+
+        # The order should select blocks, stmts, and then parameter.
+
+    @staticmethod
+    def getSingleSequenceDEPRECATED(optuni):
+
         newoptuni = copy.deepcopy(optuni)
 
         log.info("New optuni")

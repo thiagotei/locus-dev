@@ -27,6 +27,16 @@ class LocusAST(object):
     def __getitem__(self, key):
         return self.symtable[key]
 
+    def getOptSpaceNames(self):
+        for symname, symobj in self:
+            if isinstance(symobj, CodeSeqDef):
+                yield symname
+
+    def optspaces(self):
+        for symname, symobj in self:
+            if isinstance(symobj, CodeSeqDef):
+                yield symobj
+
 def compareLocusASTs(ast1, ast2):
 
 #    compare all childre by each node.

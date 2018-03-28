@@ -72,7 +72,7 @@ class LocusParser(AbstractOptLang):
             return locustree
 
     def genOptUni(self):
-        pass
+        return self.locustree
 
 #endclass LocusParser
 
