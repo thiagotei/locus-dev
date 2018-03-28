@@ -12,7 +12,7 @@ ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
-from icelib.tools.search.nosearchtool import NoSearchTool
+from icelib.tools.search.nosearchtoollocus import NoSearchTool
 from icelib.frontend.srccode.regex.sourcecode \
         import SourceCode as SourceCodeRegex
 from icelib.frontend.srccode.cparser.sourcecode \

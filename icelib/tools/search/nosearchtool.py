@@ -18,7 +18,7 @@ class NoSearchTool(object):
         pass
 
     @staticmethod
-    def getSingleSequence(optuni):
+    def getSingleSequenceDEPRECATED(optuni):
         newoptuni = copy.deepcopy(optuni)
 
         log.info("New optuni")

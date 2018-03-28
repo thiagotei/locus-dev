@@ -1,9 +1,10 @@
 '''
-
 @author: thiago
+This module is based on the pycparser by Eli Bendersky.
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
-import itertools, logging
+
+import itertools, logging, sys
 
 log = logging.getLogger("LocusAST")
 
@@ -49,7 +50,6 @@ def compareLocusASTs(ast1, ast2):
 #                print "equal (non-terminal)"
     return True
 
-
 #end compareLocusASTs
 
 class LocusNode(object):
@@ -87,60 +87,52 @@ class LocusNode(object):
     def __ne__(self, other):
         return not self == other
 
-class NodeVisitor(object):
-    """ Based on pycparser by Eli Bendersky.
-        A base NodeVisitor class for visiting c_ast nodes.
-        Subclass it and define your own visit_XXX methods, where
-        XXX is the class name you want to visit with these
-        methods.
-        For example:
-        class ConstantVisitor(NodeVisitor):
-            def __init__(self):
-                self.values = []
-            def visit_Constant(self, node):
-                self.values.append(node.value)
-        Creates a list of values of all the constant nodes
-        encountered below the given node. To use it:
-        cv = ConstantVisitor()
-        cv.visit(node)
-        Notes:
-        *   generic_visit() will be called for AST nodes for which
-            no visit_XXX method was defined.
-        *   The children of nodes for which a visit_XXX was
-            defined will not be visited - if you need this, call
-            generic_visit() on the node.
-            You can use:
-                NodeVisitor.generic_visit(self, node)
-        *   Modeled after Python's own AST visiting facilities
-            (the ast module of Python 3.0)
-    """
-
-    _method_cache = None
-
-    def visit(self, node):
-        """ Visit a node.
+    def show(self, buf=sys.stdout, offset=0, attrnames=False, nodenames=False, showcoord=False, _my_node_name=None):
+        """ Pretty print the Node and all its attributes and
+            children (recursively) to a buffer.
+            buf:
+                Open IO buffer into which the Node is printed.
+            offset:
+                Initial offset (amount of leading spaces)
+            attrnames:
+                True if you want to see the attribute names in
+                name=value pairs. False to only see the values.
+            nodenames:
+                True if you want to see the actual node names
+                within their parents.
+            showcoord:
+                Do you want the coordinates of each Node to be
+                displayed.
         """
+        lead = ' ' * offset
+        if nodenames and _my_node_name is not None:
+            buf.write(lead + self.__class__.__name__+ ' <' + _my_node_name + '>: ')
+        else:
+            buf.write(lead + self.__class__.__name__+ ': ')
 
-        if self._method_cache is None:
-            self._method_cache = {}
+        if self.attr_names:
+            if attrnames:
+                nvlist = [(n, getattr(self,n)) for n in self.attr_names]
+                attrstr = ', '.join('%s=%s' % nv for nv in nvlist)
+            else:
+                vlist = [getattr(self, n) for n in self.attr_names]
+                attrstr = ', '.join('%s' % v for v in vlist)
+            buf.write(attrstr)
 
-        visitor = self._method_cache.get(node.__class__.__name__, None)
-        if visitor is None:
-            method = 'visit_' + node.__class__.__name__
-            visitor = getattr(self, method, self.generic_visit)
-            self._method_cache[node.__class__.__name__] = visitor
+        if showcoord:
+            buf.write(' (at %s)' % self.coord)
+        buf.write('\n')
 
-        return visitor(node)
+        for (child_name, child) in self.children():
+            child.show(
+                buf,
+                offset=offset + 2,
+                attrnames=attrnames,
+                nodenames=nodenames,
+                showcoord=showcoord,
+                _my_node_name=child_name)
 
-    def generic_visit(self, node):
-        """ Called if no explicit visitor function exists for a
-            node. Implements preorder visiting of the node.
-        """
-        #print "generic_visit", type(node)
-        for c in node:
-            self.visit(c)
-
-#endclass NodeVisitor
+#endclass 
 
 class MainDef(LocusNode):
 
@@ -166,6 +158,8 @@ class OptionalStmt(LocusNode):
         if self.stmt is not None: nodelist.append(("stmt", self.stmt))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class ID(LocusNode):
 
     def __init__(self, name=None):
@@ -187,6 +181,8 @@ class ID(LocusNode):
 
     def __ne__(self, other):
         return not self == other
+
+    attr_names = ('name',)
 
 class Constant(LocusNode):
 
@@ -211,6 +207,8 @@ class Constant(LocusNode):
 
     def __ne__(self, other):
         return not self == other
+
+    attr_names = ('type', 'value',)
 
 class RangeExpr(LocusNode):
 
@@ -237,6 +235,8 @@ class RangeExpr(LocusNode):
         if self.stop is not None: nodelist.append(("step", self.step))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class Argument(LocusNode):
 
     def __init__(self, name=None, expr=None):
@@ -262,6 +262,8 @@ class Argument(LocusNode):
         if self.expr is not None: nodelist.append(("expr", self.expr))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class Return(LocusNode):
 
     def __init__(self, exprs=None):
@@ -280,12 +282,7 @@ class Return(LocusNode):
         if self.exprs is not None: nodelist.append(("exprs", self.exprs))
         return tuple(nodelist)
 
-#    def __eq__(self, other):
-#        return len(self.exprs) == len()
-
-#    def __ne__(self, other):
-
-#    def __lt__(self, other):
+    attr_names = ()
 
 class ArgList(LocusNode):
 
@@ -335,6 +332,8 @@ class FuncCall(LocusNode):
         if self.arglist is not None: nodelist.append(("arglist", self.arglist))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class BinaryOp(LocusNode):
     ADD = "+"
     SUB = "-"
@@ -372,6 +371,8 @@ class BinaryOp(LocusNode):
         if self.right is not None: nodelist.append(("right", self.right))
         return tuple(nodelist)
 
+    attr_names = ('op',)
+
 class ListMaker(LocusNode):
     def __init__(self, values=None):
         self.values = values or []
@@ -388,9 +389,14 @@ class ListMaker(LocusNode):
         if self.values is not None: nodelist.append(("values", self.values))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class AssignStmt(LocusNode):
 
-    def __init__(self, lvalue=None, rvalue=None):
+    EQUAL = "="
+
+    def __init__(self, op=None, lvalue=None, rvalue=None):
+        self.op = op
         self.lvalue = lvalue
         self.rvalue = rvalue
 
@@ -413,6 +419,8 @@ class AssignStmt(LocusNode):
         if self.lvalue is not None: nodelist.append(("lvalue", self.lvalue))
         if self.rvalue is not None: nodelist.append(("rvalue", self.rvalue))
         return tuple(nodelist)
+
+    attr_names = ('op',)
 
 class IfStmt(LocusNode):
 
@@ -448,6 +456,8 @@ class IfStmt(LocusNode):
         if self.falseblock is not None:
             yield self.falseblock
 
+    attr_names = ()
+
 class OrStmt(LocusNode):
 
     def __init__(self, stmts=None):
@@ -474,6 +484,8 @@ class OrStmt(LocusNode):
         if self.stmts is not None: nodelist.append(("stmts", self.stmts))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class Block(LocusNode):
 
     def __init__(self, stmts=None):
@@ -499,6 +511,8 @@ class Block(LocusNode):
         nodelist = []
         if self.stmts is not None: nodelist.append(("stmts", self.stmts))
         return tuple(nodelist)
+
+    attr_names = ()
 
 class OrBlock(LocusNode):
 
@@ -529,6 +543,8 @@ class OrBlock(LocusNode):
         if self.blocks is not None: nodelist.append(("blocks", self.blocks))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class CodeSeqDef(LocusNode):
 
     def __init__(self, _id=None, bl=None):
@@ -550,6 +566,8 @@ class CodeSeqDef(LocusNode):
         if self.id is not None: nodelist.append(("id", self.id))
         if self.body is not None: nodelist.append(("", self.body))
         return tuple(nodelist)
+
+    attr_names = ()
 
 class OptSeqDef(LocusNode):
 
@@ -579,6 +597,8 @@ class OptSeqDef(LocusNode):
         if self.body is not None: nodelist.append(("body", self.body))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class SearchDef(LocusNode):
 
     def __init__(self, prebuildcmd=None, measureorig=None, buildcmd=None, runcmd=None):
@@ -593,4 +613,5 @@ class SearchDef(LocusNode):
               + "buildcmd: " + self.measureorig
               + "runcmd: " + self.runcmd)
 
+    attr_names = ()
 

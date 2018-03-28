@@ -12,6 +12,8 @@ if '..' not in sys.path:
     sys.path.insert(0, '..')
 
 from icelib.frontend.optlang.locus.locusparser import LocusParser
+from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
+        OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor
 import icelib.frontend.optlang.locus.locusast as modlocusast
 
 log = logging.getLogger(__name__)
@@ -34,7 +36,7 @@ class Test_locus_parser(unittest.TestCase):
         func = modlocusast.FuncCall(modlocusast.ID("Tile2D"))
         blockcs = modlocusast.Block([func])
         codeseq = modlocusast.CodeSeqDef(modlocusast.ID("matmul"),blockcs)
-        assign = modlocusast.AssignStmt(modlocusast.ID("flag"), 
+        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,modlocusast.ID("flag"), 
                 modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
                     modlocusast.Constant(int,2)]))
         checktree.symtable[assign.lvalue.name] = assign
@@ -122,68 +124,6 @@ class Test_locus_parser(unittest.TestCase):
 
         self.assertTrue(compret)
 
-if __name__ == "__main__":
-    unittest.main()
-
-class OrStmtVisitor(modlocusast.NodeVisitor):
-
-    def __init__(self):
-        self.values = []
-
-    def visit_OrStmt(self, node):
-#        print "visit_OrBlock", type(node)
-        self.values.append(node)
-
-        for c in node:
-            self.visit(c)
-#        print node
-
-class OrStmtAndParentVisitor(modlocusast.NodeVisitor):
-
-    def __init__(self):
-        self.values = []
-        self.parent = None
-
-    def generic_visit(self, node):
-#        print "visit_OrBlock", type(node)
-        if isinstance(node, modlocusast.OrStmt):
-#            print type(self.parent), type(node)
-            self.values.append((self.parent, node))
-
-        oldparent = self.parent
-        self.parent = node
-        for c in node:
-            self.visit(c)
-        self.parent = oldparent
-#        print node
-
-class OptionalStmtVisitor(modlocusast.NodeVisitor):
-
-    def __init__(self):
-        self.values = []
-
-    def visit_OptionalStmt(self, node):
-        #print "visit_OptionalStmt", type(node)
-        self.values.append(node)
-
-        for c in node:
-            self.visit(c)
-#        print node
-
-class OrBlockVisitor(modlocusast.NodeVisitor):
-
-    def __init__(self):
-        self.values = []
-
-    def visit_OrBlock(self, node):
-#        print "visit_OrBlock", type(node)
-        self.values.append(node)
-
-        for c in node:
-            self.visit(c)
-#        print node
-#endclass OrBlockVisitor
-
 locusoptional1=r'''
 OptSeq Tile2D () {
     *Pips.Tiling(loop="0.0.0", factor=2..10);
@@ -250,3 +190,8 @@ OptSeq Tile2D () {
 CodeSeq matmul {
     Tile2D();
 }'''
+
+if __name__ == "__main__":
+    unittest.main()
+
+

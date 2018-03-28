@@ -221,7 +221,7 @@ class LocusTreeTransformer(Transformer):
     def assign(self, val):
         #print "assign",  val[0], "=",val[1]
         #self.ast.symboltable[val[0]] = val[1]
-        return locusast.AssignStmt(*val)
+        return locusast.AssignStmt(locusast.AssignStmt.EQUAL,*val)
 
     def searchdef(self, v):
         #print "SearchDef",v
