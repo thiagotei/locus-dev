@@ -63,6 +63,7 @@ class LocusParser(AbstractOptLang):
             #pydot__tree_to_png(larktree, "./locusgrammar.png")
             if printlarktree:
                 log.info(larktree.pretty())
+                print larktree.pretty()
             locustransformer = LocusTreeTransformer()
             locustransformer.transform(larktree)
             locustree = locustransformer.ast
@@ -73,7 +74,6 @@ class LocusParser(AbstractOptLang):
 
     def genOptUni(self):
         return self.locustree
-
 #endclass LocusParser
 
 log = logging.getLogger("LocusTreeTransformer")

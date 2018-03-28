@@ -38,26 +38,18 @@ class LocusAST(object):
                 yield symobj
 
 def compareLocusASTs(ast1, ast2):
-
-#    compare all childre by each node.
-    for n1, n2 in itertools.izip(ast1, ast2):
-#        print "*** ",type(n1),type(n2), "parent", type(ast1)
-        if n1 != n2:
-#            print "different!"
-            log.info("%s != %s",type(n1), type(n2))
+    if type(ast1) != type(ast2):
+        return False
+#    print type(ast1), type(ast2)
+    sefields = ast1.children()
+    otfields = ast2.children()
+    if len(sefields) != len(otfields):
+        return False
+    for s, o in itertools.izip(sefields, otfields):
+        if type(s) != type(o):
             return False
-        # do not go recursive if they are terminals
-        elif isinstance(n1, Constant) or\
-            isinstance(n1, ID):
-#            print "equal (terminal)!"
-            continue
-        else:
-#            print "children!"
-            if not compareLocusASTs(n1, n2):
-#                print "different! after compare"
-                return False
-#            else:
-#                print "equal (non-terminal)"
+        if not compareLocusASTs(s[1], o[1]):
+            return False
     return True
 
 #end compareLocusASTs
@@ -73,26 +65,20 @@ class LocusNode(object):
         pass
 
     # Compare the two nodes fields.
-    def __eq__(self, other):
-        if type(self) != type(other):
-            return False
-        sefields = self.children()
-        otfields = other.children()
-        if len(sefields) != len(otfields):
-            return False
-        for s, o in itertools.izip(sefields, otfields):
-            if type(s) != type(o):
-                return False
-            if isinstance(s, list):
-                if len(s) != len(o):
-                    return False
-            elif isinstance(s, str) or\
-                isinstance(s, unicode) or\
-                isinstance(s, int):
-                #This check fields of the node.
-                if s != o:
-                    return False
-        return True
+#    def __eq__(self, other):
+#        print "@@@",type(self), type(other)
+#        if type(self) != type(other):
+#            return False
+#        sefields = self.children()
+#        otfields = other.children()
+#        if len(sefields) != len(otfields):
+#            return False
+#        for s, o in itertools.izip(sefields, otfields):
+#            if type(s) != type(o):
+#                return False
+#            if s != o:
+#                return False
+#        return True
 
     def __ne__(self, other):
         return not self == other
@@ -129,7 +115,7 @@ class LocusNode(object):
                 attrstr = ', '.join('%s' % v for v in vlist)
             buf.write(attrstr)
 
-        if showcoord:
+        if showcoord and False:
             buf.write(' (at %s)' % self.coord)
         buf.write('\n')
 
@@ -380,7 +366,6 @@ class BinaryOp(LocusNode):
 
     def children(self):
         nodelist = []
-        if self.op is not None: nodelist.append(("op", self.op))
         if self.left is not None: nodelist.append(("left", self.left))
         if self.right is not None: nodelist.append(("right", self.right))
         return tuple(nodelist)

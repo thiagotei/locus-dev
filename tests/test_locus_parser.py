@@ -56,7 +56,7 @@ class Test_locus_parser(unittest.TestCase):
             if symid in locustree:
                 symrootB = locustree[symid]
 #                print "B:",symid,type(symrootB)
-                compret = modlocusast.compareLocusASTs(symrootA, symrootB)
+                compret = modlocusast.compareLocusASTs(symrootA, symrootB)#symrootA == symrootB
                 if not compret:
                     break
             else:
@@ -109,7 +109,7 @@ class Test_locus_parser(unittest.TestCase):
     def test_ast_selectorstmt(self):
         lp = LocusParser()
         locustree = lp.parse(locuscode3, False)
-        checklocustree = lp.parse(checklocuscode3)
+        checklocustree = lp.parse(checklocuscode3, False)
 
         node = locustree["Tile2D"]
         visitor = OrStmtAndParentVisitor()
@@ -120,7 +120,7 @@ class Test_locus_parser(unittest.TestCase):
 
         symrootA = checklocustree['Tile2D']
         symrootB = locustree['Tile2D']
-        compret = modlocusast.compareLocusASTs(symrootA, symrootB)
+        compret = modlocusast.compareLocusASTs(symrootA, symrootB)#symrootA == symrootB
 
         self.assertTrue(compret)
 
