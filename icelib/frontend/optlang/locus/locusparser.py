@@ -144,7 +144,7 @@ class LocusTreeTransformer(Transformer):
         return locusast.ID(v[0].value)
 
     def func_call(self, v):
-        log.debug("%s", " ".join(map(str,v)))
+        log.debug("%s %s", " ".join(map(str,v)), type(v[0]))
         return locusast.FuncCall(*v)
 
     def getattr(self, v):

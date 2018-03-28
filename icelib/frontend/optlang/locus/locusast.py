@@ -242,7 +242,7 @@ class RangeExpr(LocusNode):
         nodelist = []
         if self.min is not None: nodelist.append(("min", self.min))
         if self.max is not None: nodelist.append(("max", self.max))
-        if self.stop is not None: nodelist.append(("step", self.step))
+        if self.step is not None: nodelist.append(("step", self.step))
         return tuple(nodelist)
 
     attr_names = ()
@@ -289,7 +289,9 @@ class Return(LocusNode):
 
     def children(self):
         nodelist = []
-        if self.exprs is not None: nodelist.append(("exprs", self.exprs))
+        #if self.exprs is not None: nodelist.append(("exprs", self.exprs))
+        for i, child in enumerate(self.exprs):
+            nodelist.append(("exprs[{}]".format(i), child))
         return tuple(nodelist)
 
     attr_names = ()
@@ -313,7 +315,8 @@ class ArgList(LocusNode):
 
     def children(self):
         nodelist = []
-        if self.args is not None: nodelist.append(("args", self.args))
+        for i, child in enumerate(self.args):
+            nodelist.append(("args[{}]".format(i), child))
         return tuple(nodelist)
 
 class FuncCall(LocusNode):
@@ -339,7 +342,8 @@ class FuncCall(LocusNode):
     def children(self):
         nodelist = []
         if self.name is not None: nodelist.append(("name", self.name))
-        if self.arglist is not None: nodelist.append(("arglist", self.arglist))
+        for i, child in enumerate(self.arglist):
+            nodelist.append(("arglist[{}]".format(i), child))
         return tuple(nodelist)
 
     attr_names = ()
@@ -396,7 +400,9 @@ class ListMaker(LocusNode):
 
     def children(self):
         nodelist = []
-        if self.values is not None: nodelist.append(("values", self.values))
+        #if self.values is not None: nodelist.append(("values", self.values))
+        for i, child in enumerate(self.values):
+            nodelist.append(("values[{}]".format(i), child))
         return tuple(nodelist)
 
     attr_names = ()
@@ -491,7 +497,9 @@ class OrStmt(LocusNode):
 
     def children(self):
         nodelist = []
-        if self.stmts is not None: nodelist.append(("stmts", self.stmts))
+        #if self.stmts is not None: nodelist.append(("stmts", self.stmts))
+        for i, child in enumerate(self.stmts):
+            nodelist.append(("stmts[{}]".format(i), child))
         return tuple(nodelist)
 
     attr_names = ()
@@ -519,7 +527,8 @@ class Block(LocusNode):
 
     def children(self):
         nodelist = []
-        if self.stmts is not None: nodelist.append(("stmts", self.stmts))
+        for i, child in enumerate(self.stmts):
+            nodelist.append(("stmts[{}]".format(i), child))
         return tuple(nodelist)
 
     attr_names = ()
@@ -550,7 +559,8 @@ class OrBlock(LocusNode):
 
     def children(self):
         nodelist = []
-        if self.blocks is not None: nodelist.append(("blocks", self.blocks))
+        for i, child in enumerate(self.blocks):
+            nodelist.append(("blocks[{}]".format(i), child))
         return tuple(nodelist)
 
     attr_names = ()
