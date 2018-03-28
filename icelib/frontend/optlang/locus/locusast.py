@@ -444,6 +444,12 @@ class OrStmt(LocusNode):
         for child in self.stmts:
             yield child
 
+    def __len__(self):
+        return len(self.stmts)
+
+    def __getitem__(self, index):
+        return self.stmts[index]
+
     def children(self):
         nodelist = []
         if self.stmts is not None: nodelist.append(("stmts", self.stmts))
@@ -465,6 +471,10 @@ class Block(LocusNode):
     def __iter__(self):
         for child in self.stmts:
             yield child
+
+    def replace(self, old, new):
+        oldindex = self.stmts.index(old)
+        self.stmts[oldindex] = new
 
     def children(self):
         nodelist = []
@@ -488,6 +498,12 @@ class OrBlock(LocusNode):
     def __iter__(self):
         for child in (self.blocks):
             yield child
+
+    def __len__(self):
+        return len(self.blocks)
+
+    def __getitem__(self, index):
+        return self.blocks[index]
 
     def children(self):
         nodelist = []

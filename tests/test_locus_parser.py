@@ -87,6 +87,25 @@ class Test_locus_parser(unittest.TestCase):
 
         self.assertEqual(len(visitor.values), 3)
 
+    def test_ast_selectorstmt(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuscode3, False)
+        checklocustree = lp.parse(checklocuscode3)
+
+        node = locustree["Tile2D"]
+        visitor = OrStmtAndParentVisitor()
+        visitor.visit(node)
+
+        for p, n in visitor.values:
+            p.replace(n, n[1])
+
+        symrootA = checklocustree['Tile2D']
+        symrootB = locustree['Tile2D']
+        compret = modlocusast.compareLocusASTs(symrootA, symrootB)
+
+        self.assertTrue(compret)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -101,6 +120,25 @@ class OrStmtVisitor(modlocusast.NodeVisitor):
 
         for c in node:
             self.visit(c)
+#        print node
+
+class OrStmtAndParentVisitor(modlocusast.NodeVisitor):
+
+    def __init__(self):
+        self.values = []
+        self.parent = None
+
+    def generic_visit(self, node):
+#        print "visit_OrBlock", type(node)
+        if isinstance(node, modlocusast.OrStmt):
+#            print type(self.parent), type(node)
+            self.values.append((self.parent, node))
+
+        oldparent = self.parent
+        self.parent = node
+        for c in node:
+            self.visit(c)
+        self.parent = oldparent
 #        print node
 
 class OrBlockVisitor(modlocusast.NodeVisitor):
@@ -153,6 +191,22 @@ OptSeq Tile2D () {
     }
     { a = b * 10 OR j = z + 1; } OR { c = d * 20; }
     RoseUiuc.stripmine() OR Moya.runtime();
+    return "2D";
+}
+CodeSeq matmul {
+    Tile2D();
+}'''
+
+checklocuscode3=r'''
+flag = [0, 1, 2];
+OptSeq Tile2D () {
+    Pips.Tiling(loop="0.0.0", factor=2);
+    {
+        i = H + 2;
+        j = flat * 3;
+    }
+    { j = z + 1; } OR { c = d * 20; }
+    Moya.runtime();
     return "2D";
 }
 CodeSeq matmul {
