@@ -38,9 +38,9 @@ class LocusParser(AbstractOptLang):
             raise
 
         if optfilename is not None:
-            self.locustree = self.parseFile(optfilename)
+            self.locustree = self.parseFile(optfilename, True)
 
-    def parseFile(self, optfilename):
+    def parseFile(self, optfilename, printlarktree=False):
         if optfilename:
             try:
                 with open(optfilename, 'r') as f:
@@ -52,7 +52,7 @@ class LocusParser(AbstractOptLang):
             except Exception as e:
                 raise
             else:
-                return self.parse(optfilebuf)
+                return self.parse(optfilebuf, printlarktree)
         else:
             log.error("No optimization file provided.", optfilename)
             return None
@@ -122,21 +122,36 @@ class LocusTreeTransformer(Transformer):
         #print s.value,type(s.value), ret
         return locusast.Constant(type(ret),ret)
 
+    def testlist(self, l):
+        #print "testlist", l
+        return l
+
+    def enum_call(self,v):
+        return locusast.SearchEnum(v[0])
+
+    def integer_call(self, v):
+        #print v[0]
+        return locusast.SearchInteger(v[0])
+
+    def pwtwo_call(self, v):
+        #print v[0]
+        return locusast.SearchPowerOfTwo(v[0])
+
     def dec_number(self, v):
         #print "dec Number", v
-        return locusast.Constant(type(v[0]),int(v[0]))
+        return locusast.Constant(int,int(v[0]))
 
     def hex_number(self, v):
         #print "--hex Number", v
-        return locusast.Constant(type(v[0]),hex(v[0]))
+        return locusast.Constant(hex,hex(v[0]))
 
     def oct_number(self, v):
         #print "oct Number", v, v[0]
-        return locusast.Constant(type(v[0]),oct(v[0]))
+        return locusast.Constant(oct,oct(v[0]))
 
     def int_number(self, v):
         #print "int Number", v
-        return locusast.Constant(type(v[0]),int(v[0]))
+        return locusast.Constant(int,int(v[0]))
 
     def identifier(self, v):
         #log.debug("%s",v[0].value)
@@ -159,7 +174,7 @@ class LocusTreeTransformer(Transformer):
 
     def argument(self, a):
         if len(a) == 1:
-            ret = locusast.Argument(value=a[0])
+            ret = locusast.Argument(expr=a[0])
         else:
             ret = locusast.Argument(*a)
         return ret

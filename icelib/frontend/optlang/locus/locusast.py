@@ -138,6 +138,42 @@ class MainDef(LocusNode):
     def __init__(self):
         raise NotImplementedError()
 
+class SearchPowerOfTwo(LocusNode):
+
+    def __init__(self, rg=None):
+        self.rangeexpr = rg
+
+    def __iter__(self):
+        if self.rangeexpr is not None:
+            yield self.rangeexpr
+
+    def children(self):
+        nodelist = []
+        if self.rangeexpr is not None: nodelist.append(("rangeexpr", self.rangeexpr))
+        return tuple(nodelist)
+
+    attr_names = ()
+
+class SearchInteger(SearchPowerOfTwo):
+    pass
+
+class SearchEnum(LocusNode):
+
+    def __init__(self, vs=None):
+        self.values = vs or []
+
+    def __iter__(self):
+        for v in self.values:
+            yield v
+
+    def children(self):
+        nodelist = []
+        for i, child in enumerate(self.values):
+            nodelist.append(("valus[{}]".format(i), child))
+        return tuple(nodelist)
+
+    attr_names = ()
+
 class OptionalStmt(LocusNode):
 
     def __init__(self, stmt=None):
@@ -211,7 +247,7 @@ class Constant(LocusNode):
 
 class RangeExpr(LocusNode):
 
-    def __init__(self, _min=None, _max=None, step=ID(1)):
+    def __init__(self, _min=None, _max=None, step=Constant(int,1)):
         self.min = _min
         self.max = _max
         self.step = step

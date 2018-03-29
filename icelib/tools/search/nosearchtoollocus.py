@@ -28,6 +28,7 @@ class NoSearchTool(object):
 #            optspace.show()
 
         # TODO go through optseqs as well
+        #TODO go to all enum, powertwo, ...
         for optspace in newoptuni.optspaces():
             ##
             # Call Visitor of ORBlock

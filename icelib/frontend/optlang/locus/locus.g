@@ -56,8 +56,9 @@ for_stmt: "for" "(" [test] ";" test ";" test ")" block
 ?comparison: topexpr (comp_op topexpr)*
 comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 
-?topexpr: expr ".." expr [".." expr] -> rangeexpr
+?topexpr: rangeexpr
        | expr
+rangeexpr: expr ".." expr [".." expr]
 ?expr: xor_expr ("|" xor_expr)*
 ?xor_expr: and_expr ("^" and_expr)*
 ?and_expr: shift_expr ("&" shift_expr)*
@@ -73,6 +74,10 @@ comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 ?factor: ("+"|"-"|"~") factor | power
 ?power: molecule ["**" factor]
 ?molecule: molecule "(" [arglist] ")" -> func_call
+         | "enum" "(" testlist ")" -> enum_call
+         | "poweroftwo" "(" rangeexpr ")" -> pwtwo_call
+         | "integer" "(" rangeexpr ")" -> integer_call
+         | "permutation" "(" testlist ")" -> integer_call
          | molecule "." NAME -> getattr
          | atom
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple

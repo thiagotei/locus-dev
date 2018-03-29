@@ -188,7 +188,6 @@ class ICE(object):
             del parsedsrcfiles[k_psf]
 
         # Remove optimization space that are used in any file.
-        # TODO: test this and put it back
         for k_spname in spacenotused:
             log.debug("not used %s",k_spname)
             del self.optuni[k_spname]
