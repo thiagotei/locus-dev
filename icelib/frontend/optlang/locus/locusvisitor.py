@@ -64,6 +64,26 @@ class NodeVisitor(object):
 
 #endclass NodeVisitor
 
+class GenericVisitor(NodeVisitor):
+
+    def __init__(self, astnode=None):
+        self.values = []
+        self.parent = None
+        self.astnode = astnode
+
+    def generic_visit(self, node):
+#        print "generic_visit", type(node)
+        if isinstance(node, self.astnode):
+#            print type(self.parent), type(node)
+            self.values.append((self.parent, node))
+
+        oldparent = self.parent
+        self.parent = node
+        for c in node:
+            self.visit(c)
+        self.parent = oldparent
+#        print node
+
 class OrStmtVisitor(NodeVisitor):
 
     def __init__(self):

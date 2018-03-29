@@ -7,6 +7,8 @@
 import logging, sys, copy
 
 from icelib.optspace.parameters import Integer, PowerOfTwo, Boolean, Enum
+from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, OrBlock
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
 
 log = logging.getLogger("NoSearchTool")
 
@@ -19,9 +21,42 @@ class NoSearchTool(object):
 
     @staticmethod
     def getSingleSequence(optuni):
+        newoptuni = copy.deepcopy(optuni)
         log.info("Start")
 
         for optspace in optuni.optspaces():
+            optspace.show()
+
+        # TODO go through optsets as well
+        for optspace in newoptuni.optspaces():
+            ##
+            # Call Visitor of ORBlock
+            visitor = GenericVisitor(OrBlock)
+            visitor.visit(optspace)
+
+            # Choose the 1st one, and replace
+            for p, n in visitor.values:
+                    p.replace(n, n[0])
+
+            ##
+            # Call Visitor for OptionalStmt
+            visitor = GenericVisitor(OptionalStmt)
+            visitor.visit(optspace)
+
+            # Execute all optionals, so 
+            # replace the OptionalStmt node by its stmt 
+            for p, n in visitor.values:
+                    p.replace(n, n.stmt)
+
+            ##
+            # Call Visitor for ORStmt
+            visitor = GenericVisitor(OrStmt)
+            visitor.visit(optspace)
+
+            # Choose the 1st one, and replace
+            for p, n in visitor.values:
+                    p.replace(n, n[0])
+
             optspace.show()
 
         # The order should select blocks, stmts, and then parameter.

@@ -480,6 +480,10 @@ class OrStmt(LocusNode):
     def __getitem__(self, index):
         return self.stmts[index]
 
+    def replace(self, old, new):
+        oldindex = self.stmts.index(old)
+        self.stmts[oldindex] = new
+
     def children(self):
         nodelist = []
         #if self.stmts is not None: nodelist.append(("stmts", self.stmts))
