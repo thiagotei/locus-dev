@@ -124,9 +124,46 @@ class Test_locus_parser(unittest.TestCase):
 
         self.assertTrue(compret)
 
+    def test_searchable_types(self):
+        lp = LocusParser()
+        locustree = lp.parse(locussearchable1, False)
+
+        argsTiling =[modlocusast.Argument(modlocusast.ID("factor"),
+            modlocusast.SearchInteger(modlocusast.RangeExpr(
+                modlocusast.Constant(int, 2),modlocusast.Constant(int,10))))]
+        func = modlocusast.FuncCall(modlocusast.ID("Tiling"),argsTiling)
+        assA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("a"),
+                modlocusast.SearchPowerOfTwo(modlocusast.RangeExpr(modlocusast.Constant(int,2),modlocusast.Constant(int,1024))))
+        assB = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("b"),
+                modlocusast.SearchEnum([modlocusast.Constant(str,"O1"),modlocusast.Constant(str,"O2"),
+                    modlocusast.Constant(str,"O3")]))
+        blockcs = modlocusast.Block([func, assA, assB])
+        codeseq = modlocusast.CodeSeqDef(modlocusast.ID("jungle"),blockcs)
+        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("globalvar"), 
+                modlocusast.SearchEnum([modlocusast.Constant(int,1),modlocusast.Constant(int,2),
+                    modlocusast.Constant(int,3),modlocusast.Constant(int,4)]))
+        #print "%%%"
+        #codeseq.show()
+        compret = modlocusast.compareLocusASTs(codeseq, locustree[codeseq.id.name] )
+        self.assertTrue(compret)
+        compret = modlocusast.compareLocusASTs(assign,
+            locustree[assign.lvalue.name] )
+        self.assertTrue(compret)
+
+locussearchable1=r'''
+globalvar = enum(1,2,3,4);
+CodeSeq jungle {
+    Pips.Tiling(factor=integer(2..10));
+    a = poweroftwo(2..1024);
+    b = enum("O1", "O2", "O3");
+}'''
+
 locusoptional1=r'''
 OptSeq Tile2D () {
-    *Pips.Tiling(loop="0.0.0", factor=2..10);
+    *Pips.Tiling(loop="0.0.0", factor=integer(2..10));
 }
 CodeSeq matmul {
     *Tile2D(); *i = t +1;
