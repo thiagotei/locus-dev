@@ -164,18 +164,18 @@ class ICE(object):
         # file.
         #
         # Loop over the opt space names
-        psflistdel = []
+        psflistdel = {x: True for x in parsedsrcfiles.iterkeys()}
         spacenotused = {}
         for spacename in self.optuni.getOptSpaceNames():
             spacenotused[spacename] = True
             #Loop over the srccode regions and find matches
             for k_psf, v_psf in parsedsrcfiles.iteritems():
-                psflistdel.append(k_psf)
                 for creg in v_psf.annotated():
                     if creg.label == spacename:
                         log.debug("Found %s coderegion! %s kept!", spacename,\
                                  k_psf)
-                        psflistdel.pop()
+                        if k_psf in psflistdel:
+                            del psflistdel[k_psf]
                         if spacename in spacenotused:
                             del spacenotused[spacename]
                         break
@@ -189,8 +189,9 @@ class ICE(object):
 
         # Remove optimization space that are used in any file.
         # TODO: test this and put it back
-#        for k_spname in spacenotused:
-#            del self.optuni[k_spname]
+        for k_spname in spacenotused:
+            log.debug("not used %s",k_spname)
+            del self.optuni[k_spname]
 
         if not parsedsrcfiles:
             log.info("No files found or annotations found.")

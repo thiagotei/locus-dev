@@ -24,10 +24,10 @@ class NoSearchTool(object):
         newoptuni = copy.deepcopy(optuni)
         log.info("Start")
 
-        for optspace in optuni.optspaces():
-            optspace.show()
+#        for optspace in optuni.optspaces():
+#            optspace.show()
 
-        # TODO go through optsets as well
+        # TODO go through optseqs as well
         for optspace in newoptuni.optspaces():
             ##
             # Call Visitor of ORBlock

@@ -27,6 +27,9 @@ class LocusAST(object):
     def __getitem__(self, key):
         return self.symtable[key]
 
+    def __delitem__(self, key):
+        del self.symtable[key]
+
     def getOptSpaceNames(self):
         for symname, symobj in self:
             if isinstance(symobj, CodeSeqDef):
