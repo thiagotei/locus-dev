@@ -7,7 +7,8 @@
 import logging, sys, copy
 
 from icelib.optspace.parameters import Integer, PowerOfTwo, Boolean, Enum
-from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, OrBlock
+from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
+    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
 
 log = logging.getLogger("NoSearchTool")
@@ -24,41 +25,39 @@ class NoSearchTool(object):
         newoptuni = copy.deepcopy(optuni)
         log.info("Start")
 
-#        for optspace in optuni.optspaces():
-#            optspace.show()
+#        for name, ent in optuni:
+#            ent.show()
 
-        # TODO go through optseqs as well
-        #TODO go to all enum, powertwo, ...
-        for optspace in newoptuni.optspaces():
+        # go through codseqs, and optseqs as well
+        # go to all enum, powertwo, ...
+        for name, ent in newoptuni:
             ##
-            # Call Visitor of ORBlock
-            visitor = GenericVisitor(OrBlock)
-            visitor.visit(optspace)
+            # Call Visitor on these types
+            for ty in OrBlock, OptionalStmt, OrStmt:
+                visitor = GenericVisitor(ty)
+                visitor.visit(ent)
 
-            # Choose the 1st one, and replace
-            for p, n in visitor.values:
-                    p.replace(n, n[0])
-
-            ##
-            # Call Visitor for OptionalStmt
-            visitor = GenericVisitor(OptionalStmt)
-            visitor.visit(optspace)
-
-            # Execute all optionals, so 
-            # replace the OptionalStmt node by its stmt 
-            for p, n in visitor.values:
-                    p.replace(n, n.stmt)
+                # Choose the 1st one, and replace
+                for p, n in visitor.values:
+                        t = next(iter(n))
+                        p.replace(n, t)
 
             ##
-            # Call Visitor for ORStmt
-            visitor = GenericVisitor(OrStmt)
-            visitor.visit(optspace)
+            # Call Visitor on these types
+            for ty in SearchEnum, SearchPowerOfTwo, SearchInteger:
+                visitor = GenericVisitor(ty)
+                visitor.visit(ent)
 
-            # Choose the 1st one, and replace
-            for p, n in visitor.values:
-                    p.replace(n, n[0])
+                # Choose the 1st one, and replace
+                for p, n in visitor.values:
+                        #n.show()
+                        t = next(iter(n))
+                        if isinstance(t, RangeExpr):
+                            t = next(iter(t))
+                        #print "v",t 
+                        p.replace(n, t)
 
-            optspace.show()
+            #ent.show()
 
         # The order should select blocks, stmts, and then parameter.
 

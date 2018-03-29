@@ -38,7 +38,7 @@ class LocusParser(AbstractOptLang):
             raise
 
         if optfilename is not None:
-            self.locustree = self.parseFile(optfilename, True)
+            self.locustree = self.parseFile(optfilename, False)
 
     def parseFile(self, optfilename, printlarktree=False):
         if optfilename:

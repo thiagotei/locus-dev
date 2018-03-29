@@ -53,11 +53,12 @@ for_stmt: "for" "(" [test] ";" test ";" test ")" block
 ?or_test: and_test ("||" and_test)*
 ?and_test: not_test ("&&" not_test)*
 ?not_test: "not" not_test | comparison
-?comparison: topexpr (comp_op topexpr)*
+//?comparison: topexpr (comp_op topexpr)*
+?comparison: expr (comp_op expr)*
 comp_op:  ">"|"<"|"=="|">="|"<="|"!="
 
-?topexpr: rangeexpr
-       | expr
+//?topexpr: rangeexpr
+//       | expr
 rangeexpr: expr ".." expr [".." expr]
 ?expr: xor_expr ("|" xor_expr)*
 ?xor_expr: and_expr ("^" and_expr)*

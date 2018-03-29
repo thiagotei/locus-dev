@@ -40,6 +40,14 @@ class LocusAST(object):
             if isinstance(symobj, CodeSeqDef):
                 yield symobj
 
+    # In the locus AST entities are the optspaces (CodeSeqDef) and 
+    # also the OptSeqDef that can be called by CodeSeqDef.
+    def entities(self):
+        for symname, symobj in self:
+            if isinstance(symobj, CodeSeqDef) or\
+                isinstance(symobj, OptSeqDef):
+                yield symobj
+
 def compareLocusASTs(ast1, ast2):
     if type(ast1) != type(ast2):
         return False
@@ -212,6 +220,8 @@ class ID(LocusNode):
         return tuple(nodelist)
 
     def __eq__(self, other):
+        if type(self) != type(other):
+            return False
         return self.name == other.name
 
     def __ne__(self, other):
@@ -237,7 +247,9 @@ class Constant(LocusNode):
         return tuple(nodelist)
 
     def __eq__(self, other):
-#        print "Constant eq: ", self.value, type(self.value),"|", other.value, type(self.value)
+        if type(self) != type(other):
+            return False
+        #print "Constant eq: ", self.value, type(self.value),"|", other.value, type(self.value)
         return self.value == other.value
 
     def __ne__(self, other):
@@ -290,6 +302,9 @@ class Argument(LocusNode):
             yield self.name
         if self.expr is not None:
             yield self.expr
+
+    def replace(self, old, new):
+        self.expr = new
 
     def children(self):
         nodelist = []
@@ -453,6 +468,9 @@ class AssignStmt(LocusNode):
             yield self.lvalue
         if self.rvalue is not None:
             yield self.rvalue
+    
+    def replace(self, old, new):
+        self.rvalue = new
 
     def children(self):
         nodelist = []
