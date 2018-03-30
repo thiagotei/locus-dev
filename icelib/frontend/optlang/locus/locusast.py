@@ -6,6 +6,8 @@ This module is based on the pycparser by Eli Bendersky.
 
 import itertools, logging, sys
 
+from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
+
 log = logging.getLogger("LocusAST")
 
 class LocusAST(object):
@@ -54,16 +56,66 @@ class LocusAST(object):
     # also the OptSeqDef that can be called by CodeSeqDef.
     def entities(self):
         for symname in self:
-            obj = self[symname]
-            yield obj
+            if isinstance(self[symname], CodeSeqDef) or\
+               isinstance(self[symname], OptSeqDef):
+                obj = self[symname]
+                yield obj
 
     def entitiesnames(self):
         for symname in self:
-            yield symname
+            if isinstance(self[symname], CodeSeqDef) or\
+               isinstance(self[symname], OptSeqDef):
+                yield symname
 
     def show(self):
         ret = [ent for ent in self.scope]
         return ", ".join(ret)
+
+    # Create the scope for entitities (CodeSeqDef, OptSeqDef)
+    def createscope(self):
+        for ent in self.entities():
+            visitor = ScopeCreator()
+            visitor.visit(ent)
+
+# This creates the scopes after parsing the code.
+class ScopeCreator(NodeVisitor):
+
+    def __init__(self, parent=None, blockparent=None):
+        self.values = []
+        self.parent = parent
+        self.blockparent = blockparent
+
+    def generic_visit(self, node):
+        oldblockparent = None
+#        print type(node)
+        if isinstance(node, Block):
+#            print "block node", repr(node)
+            node.scope = Scope()
+            node.scope.parent = self.blockparent
+
+            # this is to get only the 1st block
+            if isinstance(self.parent, CodeSeqDef) or\
+                isinstance(self.parent, OptSeqDef):
+                self.parent.scope = node.scope
+            #endif
+#            print node.scope
+
+            oldblockparent = self.blockparent
+            self.blockparent = node
+        elif isinstance(node, AssignStmt):
+            #FIXME for case when assigning to tuples
+#            print "blockparent", repr(self.blockparent)
+            self.blockparent.scope[node.lvalue] = node.rvalue
+
+        oldparent = self.parent
+        self.parent = node
+        for c in node:
+            self.visit(c)
+        self.parent = oldparent
+
+        if isinstance(node, Block):
+            self.blockparent = oldblockparent
+#endclass ScopeCreator 
 
 def compareLocusASTs(ast1, ast2):
     if type(ast1) != type(ast2):
@@ -303,20 +355,20 @@ class RangeExpr(LocusNode):
 
 class Argument(LocusNode):
 
-    def __init__(self, name=None, expr=None):
-        self.name = name
+    def __init__(self, _id=None, expr=None):
+        self.id = _id
         self.expr = expr
 
     def __str__(self):
-        if self.name:
-            ret = str(self.name)+"="+str(self.expr)
+        if self.id:
+            ret = str(self.id)+"="+str(self.expr)
         else:
             ret = str(self.expr)
         return ret
 
     def __iter__(self):
-        if self.name is not None:
-            yield self.name
+        if self.id is not None:
+            yield self.id
         if self.expr is not None:
             yield self.expr
 
@@ -325,7 +377,7 @@ class Argument(LocusNode):
 
     def children(self):
         nodelist = []
-        if self.name is not None: nodelist.append(("name", self.name))
+        if self.id is not None: nodelist.append(("id", self.id))
         if self.expr is not None: nodelist.append(("expr", self.expr))
         return tuple(nodelist)
 
@@ -706,6 +758,10 @@ class Scope(object):
 
     def __contains__(self, key):
         return key in self.table
+
+    def __str__(self):
+        ret = [str(var) for var in self]
+        return ", ".join(ret)
 
     def iteritems(self):
         for name, obj in self.table.iteritems():

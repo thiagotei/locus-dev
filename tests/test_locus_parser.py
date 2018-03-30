@@ -13,7 +13,7 @@ if '..' not in sys.path:
 
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
-        OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor
+        OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor
 import icelib.frontend.optlang.locus.locusast as modlocusast
 
 log = logging.getLogger(__name__)
@@ -153,6 +153,34 @@ class Test_locus_parser(unittest.TestCase):
             locustree[assign.lvalue.name] )
         self.assertTrue(compret)
 
+    def test_scopes(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuscode2, False)
+        locustree.createscope()
+
+#        print type(locustree),locustree.scope
+        self.assertEqual
+
+        # For each CodeSeq or OptSeq
+#        for ent in locustree.entities():
+        ent = locustree['Tile2D']
+        checklist=[None, 0, 0, 2, 2, 0]
+        scopecheck=[['z'],['i','j'],['blue'],['a'],['j'],['c']]
+#        print ent.id.name,":"
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        i = 0
+        for _, node in visitor.values:
+#            print "\t{",node.scope, "}", "node:",repr(node), "scope.parent:", repr(node.scope.parent)
+            #Checking the scope
+            currscope = sorted([x.name for x in node.scope])
+#            print currscope
+            self.assertEqual(scopecheck[i],currscope)
+            #Checking parents of the scope
+            self.assertEqual(node.scope.parent, visitor.values[checklist[i]][1] if checklist[i] is
+                    not None else None)
+            i += 1
+
 locussearchable1=r'''
 globalvar = enum(1,2,3,4);
 CodeSeq jungle {
@@ -181,14 +209,15 @@ CodeSeq matmul {
 }'''
 
 locuscode2=r'''
-flag = [0, 1, 2];
-OptSeq Tile2D () {
-    Pips.Tiling(loop="0.0.0", factor=2);
+flag1002 = [0, 1, 2];
+lunch = [0, 1, 2];
+OptSeq Tile2D (blah, bleh) {
+    Pips.Tiling(loop="0.0.0", factor=2+h);
     {
         i = H + 2;
         j = flat * 3;
     }
-    { {a = b * 10;} OR { j = z + 1;} } OR { c = d * 20; }
+    { blue = red + green; {a = b * 10;} OR { j = z + 1;} } OR { c = d * 20; }
     z = x * w;
     return "2D";
 }

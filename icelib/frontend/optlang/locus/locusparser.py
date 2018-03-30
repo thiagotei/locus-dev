@@ -73,6 +73,7 @@ class LocusParser(AbstractOptLang):
             return locustree
 
     def genOptUni(self):
+        self.locustree.createscope()
         return self.locustree
 #endclass LocusParser
 
@@ -81,37 +82,43 @@ log = logging.getLogger("LocusTreeTransformer")
 class LocusTreeTransformer(Transformer):
     def __init__(self):
         self.ast = locusast.LocusAST(scope=locusast.Scope())
-        self.current_scope = {}
+#        self.current_scope = {}
 
     def start(self, v):
         log.debug("Start %s",v)
         for n in v:
             if isinstance(n, locusast.SearchDef):
-                n.scope.parent = self.ast.scope
+#                n.scope.parent = self.ast.scope
                 self.ast.searchdef = n
             elif isinstance(n, locusast.CodeSeqDef):
-                n.scope.parent = self.ast.scope
+#                n.scope.parent = self.ast.scope
                 self.ast[n.id.name] = n
             elif isinstance(n, locusast.OptSeqDef):
-                n.scope.parent = self.ast.scope
+#                n.scope.parent = self.ast.scope
                 self.ast[n.id.name] = n
             elif isinstance(n, locusast.AssignStmt):
                 #Assuming only variables for now declared besides OptSeq and CodeSeq.
+#                print "%%% ", n.lvalue.name
                 self.ast[n.lvalue.name] = n
             else:
                 log.warn("Type %s not recognized!",type(n))
 
     def codeseqdef(self,v):
+#        print "codeseqdef",v[0].value
         #log.debug("name: %s, block: %s",v[0].value,v[1])
         return locusast.CodeSeqDef(locusast.ID(v[0].value),v[1])
 
     def optseqdef(self, v):
+#        print "optseqdef", v[0].value
         if len(v) == 2:
         #    log.debug("name: %s, block: %s",*v)
             ret = locusast.OptSeqDef(locusast.ID(v[0].value), v[1])
         elif len(v) == 3:
         #    log.debug("name: %s, args: %s, block: %s",*v)
             ret = locusast.OptSeqDef(locusast.ID(v[0].value), v[2], v[1])
+#            # Go through the arglists and add to the scope
+#            for arg in v[1]:
+#                ret.scope[arg.id.name] = arg.expr
         else:
             raise ValueError("List with unexpected length.")
         return ret
@@ -178,7 +185,10 @@ class LocusTreeTransformer(Transformer):
 
     def argument(self, a):
         if len(a) == 1:
-            ret = locusast.Argument(expr=a[0])
+            if isinstance(a[0], locusast.ID):
+                ret = locusast.Argument(_id=a[0])
+            else:
+                ret = locusast.Argument(expr=a[0])
         else:
             ret = locusast.Argument(*a)
         return ret
@@ -198,9 +208,12 @@ class LocusTreeTransformer(Transformer):
         return locusast.Return(v)
 
     def block(self, v):
-        scope = locusast.Scope(self.current_scope)
-        self.current_scope = {}
+#        scope = locusast.Scope(self.current_scope)
+#        self.current_scope = {}
         ret = []
+#        print "---begin---"
+#        print "Current scope",scope
+#        print "Exploring block children:"
         for n in v:
             # This is to solve when set_stmt returns as list of stmts.
             # This list is flatten because we dont need a 
@@ -209,17 +222,20 @@ class LocusTreeTransformer(Transformer):
                 ret.extend(n)
             else:
                 ret.append(n)
-
             # Set parent scope for all children blocks.
-            if isinstance(n, locusast.Block):
-                n.scope.parent = scope
-            elif isinstance(n, locusast.OrBlock):
-                for block in n:
-                    block.scope.parent = scope
+#            if isinstance(n, locusast.Block):
+#                print "child block", n.scope
+#                n.scope.parent = scope
+#            elif isinstance(n, locusast.OrBlock):
+#                print "orblock"
+#                for block in n:
+#                    print "child block", block.scope
+#                    block.scope.parent = scope
             #endif
         #endfor
-
-        return locusast.Block(ret,scope)
+#        print "---end---Exploring"
+#        return locusast.Block(ret,scope)
+        return locusast.Block(ret)
 
     def if_stmt(self, v):
         return locusast.IfStmt(*v)
@@ -231,7 +247,12 @@ class LocusTreeTransformer(Transformer):
         return locusast.OrStmt(v)
 
     def or_block(self, v):
+#       print "---or_block---"
         return locusast.OrBlock(v)
+
+#    def subblock(self, v):
+#        print "---subblock---", type(v[0])
+#        return v[0]
 
     def mul_expr(self, v):
         return locusast.BinaryOp(locusast.BinaryOp.MUL,*v)
@@ -249,10 +270,16 @@ class LocusTreeTransformer(Transformer):
 #        print "DEC_NUMBER", v
 #        return v[0]
 
+    # This is just to clean the current_scope, that should not have
+    # any global variable.
+#    def global_var(self, val):
+        #print val[0]
+        #self.current_scope = {}
+#        return val[0]
+
     def assign(self, val):
-        #print "assign",  val[0], "=",val[1]
-        #self.ast.symboltable[val[0]] = val[1]
-        self.current_scope[val[0]] = val[1]
+#        print "assign",  val[0], "=",val[1]
+#        self.current_scope[val[0]] = val[1]
         return locusast.AssignStmt(locusast.AssignStmt.EQUAL,*val)
 
     def searchdef(self, v):
