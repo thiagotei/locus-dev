@@ -227,7 +227,6 @@ class ICE(object):
         # one optimization sequence needs to be selected.
         seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
 
-        return 
         # Call codegen
         try:
             CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid)

@@ -60,6 +60,7 @@ class NoSearchTool(object):
             #ent.show()
 
         log.info("End")
+        return newoptuni
 
     @staticmethod
     def getSingleSequenceDEPRECATED(optuni):

@@ -173,11 +173,12 @@ class Test_locus_parser(unittest.TestCase):
         for _, node in visitor.values:
 #            print "\t{",node.scope, "}", "node:",repr(node), "scope.parent:", repr(node.scope.parent)
             #Checking the scope
-            currscope = sorted([x.name for x in node.scope])
+            currscope = sorted([x for x in node.scope])
 #            print currscope
             self.assertEqual(scopecheck[i],currscope)
             #Checking parents of the scope
-            self.assertEqual(node.scope.parent, visitor.values[checklist[i]][1] if checklist[i] is
+            self.assertEqual(node.scope.parent,
+                    visitor.values[checklist[i]][1].scope if checklist[i] is
                     not None else None)
             i += 1
 

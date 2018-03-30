@@ -52,6 +52,12 @@ class LocusAST(object):
             if isinstance(obj, CodeSeqDef):
                 yield obj
 
+    def getoptspace(self, name):
+        if name in self and isinstance(self[name], CodeSeqDef):
+            return self[name]
+        else:
+            raise KeyError("OptSpace {} does not exist in the space.".format(name))
+
     # In the locus AST entities are the optspaces (CodeSeqDef) and 
     # also the OptSeqDef that can be called by CodeSeqDef.
     def entities(self):
@@ -74,24 +80,25 @@ class LocusAST(object):
     # Create the scope for entitities (CodeSeqDef, OptSeqDef)
     def createscope(self):
         for ent in self.entities():
-            visitor = ScopeCreator()
+            visitor = ScopeCreator(parentscope=self.scope)
             visitor.visit(ent)
+#endclass LocusAST
 
 # This creates the scopes after parsing the code.
 class ScopeCreator(NodeVisitor):
 
-    def __init__(self, parent=None, blockparent=None):
+    def __init__(self, parent=None, parentscope=None):
         self.values = []
         self.parent = parent
-        self.blockparent = blockparent
+        self.parentscope = parentscope
 
     def generic_visit(self, node):
-        oldblockparent = None
+        oldparentscope = None
 #        print type(node)
         if isinstance(node, Block):
 #            print "block node", repr(node)
             node.scope = Scope()
-            node.scope.parent = self.blockparent
+            node.scope.parent = self.parentscope
 
             # this is to get only the 1st block
             if isinstance(self.parent, CodeSeqDef):
@@ -101,16 +108,16 @@ class ScopeCreator(NodeVisitor):
                 # Add the OptSeq args to scope of the block.
                 # So far CodeSeq does not accept args.
                 for arg in self.parent.args:
-                    node.scope[arg.id] = arg.expr
+                    node.scope[arg.id.name] = arg.expr
             #endif
 #            print node.scope
 
-            oldblockparent = self.blockparent
-            self.blockparent = node
+            oldparentscope = self.parentscope
+            self.parentscope = node.scope
         elif isinstance(node, AssignStmt):
             #FIXME for case when assigning to tuples
-#            print "blockparent", repr(self.blockparent)
-            self.blockparent.scope[node.lvalue] = node.rvalue
+#            print "parentscope", repr(self.parentscope)
+            self.parentscope[node.lvalue.name] = node.rvalue
 
         oldparent = self.parent
         self.parent = node
@@ -119,7 +126,7 @@ class ScopeCreator(NodeVisitor):
         self.parent = oldparent
 
         if isinstance(node, Block):
-            self.blockparent = oldblockparent
+            self.parentscope = oldparentscope
 #endclass ScopeCreator 
 
 def compareLocusASTs(ast1, ast2):
@@ -138,6 +145,25 @@ def compareLocusASTs(ast1, ast2):
     return True
 
 #end compareLocusASTs
+
+def _assignID(_id, newvalue, topscope):
+    while topscope:
+        if _id in topscope:
+            topscope[_id] = newvalue
+            return
+        topscope = topscope.parent
+    raise KeyError("Could not find the var {}".format(_id))
+#end assignID
+
+def _lookupID(_id, topscope):
+    while topscope:
+        print "topscope",topscope
+        if _id.name in topscope:
+            return topscope[_id.name]
+        topscope = topscope.parent
+    raise KeyError("Could not find the var {}".format(_id))
+#end lookupID
+
 
 class LocusNode(object):
 
@@ -301,6 +327,9 @@ class ID(LocusNode):
     def __ne__(self, other):
         return not self == other
 
+    def execute(self, scope):
+        return _lookupID(self, scope)
+
     attr_names = ('name',)
 
 class Constant(LocusNode):
@@ -329,6 +358,9 @@ class Constant(LocusNode):
     def __ne__(self, other):
         return not self == other
 
+    def execute(self, scope):
+        return self.type(self.value)
+
     attr_names = ('type', 'value',)
 
 class RangeExpr(LocusNode):
@@ -355,6 +387,9 @@ class RangeExpr(LocusNode):
         if self.max is not None: nodelist.append(("max", self.max))
         if self.step is not None: nodelist.append(("step", self.step))
         return tuple(nodelist)
+
+    def execute(self, scope):
+        raise RuntimeError("RangeExpr cannot be executed!")
 
     attr_names = ()
 
@@ -498,6 +533,16 @@ class BinaryOp(LocusNode):
         if self.right is not None: nodelist.append(("right", self.right))
         return tuple(nodelist)
 
+    def execute(self, scope):
+        le = self.left.execute(scope)
+        ri = self.right.execute(scope)
+        if self.op == BinaryOp.ADD:
+            ret = le + ri
+        elif self.op == BinaryOp.SUB:
+            ret = le - ri
+        else:
+            raise NotImplementedError("Not yet {} !".format(self.op))
+        return ret
     attr_names = ('op',)
 
 class ListMaker(LocusNode):
@@ -517,6 +562,16 @@ class ListMaker(LocusNode):
         for i, child in enumerate(self.values):
             nodelist.append(("values[{}]".format(i), child))
         return tuple(nodelist)
+
+    def execute(self, scope):
+        ret = []
+        for v in self.values:
+            if isinstance(v, Constant):
+                ret.append(v.type(v.value))
+            else:
+                #FIXME what if it is a variable?
+                ret.append(v)
+        return ret
 
     attr_names = ()
 
@@ -542,7 +597,7 @@ class AssignStmt(LocusNode):
             yield self.lvalue
         if self.rvalue is not None:
             yield self.rvalue
-    
+
     def replace(self, old, new):
         self.rvalue = new
 
@@ -551,6 +606,13 @@ class AssignStmt(LocusNode):
         if self.lvalue is not None: nodelist.append(("lvalue", self.lvalue))
         if self.rvalue is not None: nodelist.append(("rvalue", self.rvalue))
         return tuple(nodelist)
+
+    def execute(self, scope):
+        log.debug("AssignStmt Start")
+        right = self.rvalue.execute(scope)
+        left = self.lvalue.execute(scope)
+        
+        log.debug("AssignStmt End")
 
     attr_names = ('op',)
 
@@ -588,6 +650,13 @@ class IfStmt(LocusNode):
         if self.falseblock is not None:
             yield self.falseblock
 
+    def execute(self):
+        ret = self.cond.execute()
+        if ret:
+            self.trueblock.execute(scope)
+        else:
+            self.falseblock.execute(scope)
+
     attr_names = ()
 
 class OrStmt(LocusNode):
@@ -622,6 +691,9 @@ class OrStmt(LocusNode):
             nodelist.append(("stmts[{}]".format(i), child))
         return tuple(nodelist)
 
+    def execute(self, scope):
+        raise RuntimeError("OrStmts cannot be executed!")
+
     attr_names = ()
 
 class Block(LocusNode):
@@ -651,6 +723,12 @@ class Block(LocusNode):
         for i, child in enumerate(self.stmts):
             nodelist.append(("stmts[{}]".format(i), child))
         return tuple(nodelist)
+
+    def execute(self, scope):
+        log.debug("Block Start")
+        for inst in self:
+            ret = inst.execute(self.scope)
+        log.debug("Block End")
 
     attr_names = ()
 
@@ -684,6 +762,9 @@ class OrBlock(LocusNode):
             nodelist.append(("blocks[{}]".format(i), child))
         return tuple(nodelist)
 
+    def execute(self, scope):
+        raise RuntimeError("OrBlocks cannot be executed!")
+
     attr_names = ()
 
 class CodeSeqDef(LocusNode):
@@ -708,6 +789,13 @@ class CodeSeqDef(LocusNode):
         if self.id is not None: nodelist.append(("id", self.id))
         if self.body is not None: nodelist.append(("", self.body))
         return tuple(nodelist)
+
+    def execute(self, scope):
+        self.body.execute(scope)
+
+    @property
+    def name(self):
+        return self.id.name
 
     attr_names = ()
 
@@ -788,4 +876,3 @@ class SearchDef(LocusNode):
               + "runcmd: " + self.runcmd)
 
     attr_names = ()
-

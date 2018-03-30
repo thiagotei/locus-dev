@@ -7,6 +7,7 @@
 import logging, sys, copy
 
 from icelib.util.misc import unwindBackup
+from icelib.backend.interpreter import interpreter
 
 log = logging.getLogger("CodeGen")
 
@@ -38,7 +39,7 @@ class CodeGen(object):
             allannots = {}
             for coreg in srccode.annotated():
                 try:
-                    space = optuni.getOptSpace(coreg.label)
+                    space = optuni.getoptspace(coreg.label)
                     if coreg.label not in allannots:
                         allannots[coreg.label] = space
                 except KeyError as e:
@@ -60,30 +61,40 @@ class CodeGen(object):
                 optid = 0
                 log.debug("optimizing space {} in {}.".format(space.name,\
                         filename))
+                try:
+                    interpreter(space)
+                except Exception as e:
+                    log.warn("Failed opt - {} - on file - {} - at "
+                            "annotation - {}.".format("Unavailable",\
+                                filename, annotname))
 
+                    for ud in undoBackup:
+                        unwindBackup(ud[1], ud[0])
+
+                    raise
+            #endif allannots
                 # Apply optimizations to code region
-                for optnode in space.traverse():
-                    optobj = optnode.val.classptr()
-                    try:
-                        newsrccode = optobj.apply(newsrccode, optnode.val.params,\
-                                    space.name, args, combid, optid)
-                    except Exception as e:
+#                for optnode in space.traverse():
+#                    optobj = optnode.val.classptr()
+#                    try:
+#                        newsrccode = optobj.apply(newsrccode, optnode.val.params,\
+#                                    space.name, args, combid, optid)
+#                    except Exception as e:
                         # If one optimization fail undo all files and
                         # return. So it is possible to go to the next
                         # sequence. 
-                        log.warn("Failed opt - {} - on file - {} - at "
-                                "annotation - {}.".format(optnode.val.name,\
-                                    filename, annotname))
-
-                        for ud in undoBackup:
-                            unwindBackup(ud[1], ud[0])
-
-                        raise
-                    else:
-                        optid += 1
+#                        log.warn("Failed opt - {} - on file - {} - at "
+#                                "annotation - {}.".format(optnode.val.name,\
+#                                    filename, annotname))
+#
+#                        for ud in undoBackup:
+#                            unwindBackup(ud[1], ud[0])
+#
+#                        raise
+#                    else:
+#                        optid += 1
 
                 #endfor space.traverse
-            #endif allannots
 
             if newsrccode is None:
                 log.warn("Error optimizing file {}.".format(filename))
