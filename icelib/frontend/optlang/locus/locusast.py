@@ -94,9 +94,14 @@ class ScopeCreator(NodeVisitor):
             node.scope.parent = self.blockparent
 
             # this is to get only the 1st block
-            if isinstance(self.parent, CodeSeqDef) or\
-                isinstance(self.parent, OptSeqDef):
+            if isinstance(self.parent, CodeSeqDef):
                 self.parent.scope = node.scope
+            elif isinstance(self.parent, OptSeqDef):
+                self.parent.scope = node.scope
+                # Add the OptSeq args to scope of the block.
+                # So far CodeSeq does not accept args.
+                for arg in self.parent.args:
+                    node.scope[arg.id] = arg.expr
             #endif
 #            print node.scope
 

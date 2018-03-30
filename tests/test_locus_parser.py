@@ -165,7 +165,7 @@ class Test_locus_parser(unittest.TestCase):
 #        for ent in locustree.entities():
         ent = locustree['Tile2D']
         checklist=[None, 0, 0, 2, 2, 0]
-        scopecheck=[['z'],['i','j'],['blue'],['a'],['j'],['c']]
+        scopecheck=[['blah','bleh','z'],['i','j'],['blue'],['a'],['j'],['c']]
 #        print ent.id.name,":"
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
