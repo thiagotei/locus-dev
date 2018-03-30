@@ -25,7 +25,7 @@ class Test_locus_parser(unittest.TestCase):
 #        locustree = lp.parse(locuscode1, True)
         locustree = lp.parse(locuscode1, False)
 
-        checktree = modlocusast.LocusAST()
+        checktree = modlocusast.LocusAST(scope=modlocusast.Scope())
 
         argsTiling = [modlocusast.Argument(modlocusast.ID("loop"),modlocusast.Constant(str,"0.0.0")),
                     modlocusast.Argument(modlocusast.ID("factor"),modlocusast.Constant(int,2))]
@@ -39,9 +39,9 @@ class Test_locus_parser(unittest.TestCase):
         assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,modlocusast.ID("flag"), 
                 modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
                     modlocusast.Constant(int,2)]))
-        checktree.symtable[assign.lvalue.name] = assign
-        checktree.symtable[codeseq.id.name] = codeseq
-        checktree.symtable[optseq2d.id.name] = optseq2d
+        checktree[assign.lvalue.name] = assign
+        checktree[codeseq.id.name] = codeseq
+        checktree[optseq2d.id.name] = optseq2d
 
 #        print "== checktree",checktree
 #        for name, node   in  checktree:
@@ -51,7 +51,7 @@ class Test_locus_parser(unittest.TestCase):
 #            print node
 
         compret = False
-        for symid, symrootA in checktree:
+        for symid, symrootA in checktree.iteritems():
 #            print "A:",symid,type(symrootA)
             if symid in locustree:
                 symrootB = locustree[symid]

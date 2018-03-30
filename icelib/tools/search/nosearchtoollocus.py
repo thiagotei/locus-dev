@@ -30,7 +30,7 @@ class NoSearchTool(object):
 
         # go through codseqs, and optseqs as well
         # go to all enum, powertwo, ...
-        for name, ent in newoptuni:
+        for name, ent in newoptuni.iteritems():
             ##
             # Call Visitor on these types
             for ty in OrBlock, OptionalStmt, OrStmt:
@@ -59,7 +59,7 @@ class NoSearchTool(object):
 
             #ent.show()
 
-        # The order should select blocks, stmts, and then parameter.
+        log.info("End")
 
     @staticmethod
     def getSingleSequenceDEPRECATED(optuni):

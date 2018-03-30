@@ -80,33 +80,37 @@ log = logging.getLogger("LocusTreeTransformer")
 
 class LocusTreeTransformer(Transformer):
     def __init__(self):
-        self.ast = locusast.LocusAST()
+        self.ast = locusast.LocusAST(scope=locusast.Scope())
+        self.current_scope = {}
 
     def start(self, v):
         log.debug("Start %s",v)
         for n in v:
             if isinstance(n, locusast.SearchDef):
+                n.scope.parent = self.ast.scope
                 self.ast.searchdef = n
             elif isinstance(n, locusast.CodeSeqDef):
-                self.ast.symtable[n.id.name] = n
+                n.scope.parent = self.ast.scope
+                self.ast[n.id.name] = n
             elif isinstance(n, locusast.OptSeqDef):
-                self.ast.symtable[n.id.name] = n
+                n.scope.parent = self.ast.scope
+                self.ast[n.id.name] = n
             elif isinstance(n, locusast.AssignStmt):
                 #Assuming only variables for now declared besides OptSeq and CodeSeq.
-                self.ast.symtable[n.lvalue.name] = n
+                self.ast[n.lvalue.name] = n
             else:
                 log.warn("Type %s not recognized!",type(n))
 
     def codeseqdef(self,v):
-        log.debug("name: %s, block: %s",v[0].value,v[1])
+        #log.debug("name: %s, block: %s",v[0].value,v[1])
         return locusast.CodeSeqDef(locusast.ID(v[0].value),v[1])
 
     def optseqdef(self, v):
         if len(v) == 2:
-            log.debug("name: %s, block: %s",*v)
+        #    log.debug("name: %s, block: %s",*v)
             ret = locusast.OptSeqDef(locusast.ID(v[0].value), v[1])
         elif len(v) == 3:
-            log.debug("name: %s, args: %s, block: %s",*v)
+        #    log.debug("name: %s, args: %s, block: %s",*v)
             ret = locusast.OptSeqDef(locusast.ID(v[0].value), v[2], v[1])
         else:
             raise ValueError("List with unexpected length.")
@@ -159,7 +163,7 @@ class LocusTreeTransformer(Transformer):
         return locusast.ID(v[0].value)
 
     def func_call(self, v):
-        log.debug("%s %s", " ".join(map(str,v)), type(v[0]))
+        #log.debug("%s %s", " ".join(map(str,v)), type(v[0]))
         return locusast.FuncCall(*v)
 
     def getattr(self, v):
@@ -194,6 +198,8 @@ class LocusTreeTransformer(Transformer):
         return locusast.Return(v)
 
     def block(self, v):
+        scope = locusast.Scope(self.current_scope)
+        self.current_scope = {}
         ret = []
         for n in v:
             # This is to solve when set_stmt returns as list of stmts.
@@ -203,7 +209,17 @@ class LocusTreeTransformer(Transformer):
                 ret.extend(n)
             else:
                 ret.append(n)
-        return locusast.Block(ret)
+
+            # Set parent scope for all children blocks.
+            if isinstance(n, locusast.Block):
+                n.scope.parent = scope
+            elif isinstance(n, locusast.OrBlock):
+                for block in n:
+                    block.scope.parent = scope
+            #endif
+        #endfor
+
+        return locusast.Block(ret,scope)
 
     def if_stmt(self, v):
         return locusast.IfStmt(*v)
@@ -236,11 +252,14 @@ class LocusTreeTransformer(Transformer):
     def assign(self, val):
         #print "assign",  val[0], "=",val[1]
         #self.ast.symboltable[val[0]] = val[1]
+        self.current_scope[val[0]] = val[1]
         return locusast.AssignStmt(locusast.AssignStmt.EQUAL,*val)
 
     def searchdef(self, v):
         #print "SearchDef",v
-        return locusast.SearchDef(**v[0])
+        se = locusast.SearchDef(**v[0])
+        se.scope = locusast.Scope()
+        return se
 
     def search_block(self, v):
         #print "search_block", v

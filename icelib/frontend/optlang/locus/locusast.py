@@ -14,39 +14,56 @@ class LocusAST(object):
 #        self.codeseq = codeseq
 #        self.optseq = optseq
 #        self.vars = _vars
-    def __init__(self, symtable=None, searchdef=None):
-        self.symtable = symtable or {}
+    def __init__(self, symtable=None, searchdef=None, scope=None):
+        #self.symtable = symtable or {}
         self.searchdef = searchdef
+        self.scope = scope
 
     def __iter__(self):
-        return self.symtable.iteritems()
+        return self.scope.__iter__()
 
     def __contains__(self, key):
-        return key in self.symtable
+        return key in self.scope
+
+    def __setitem__(self, key, item):
+        self.scope[key] = item
 
     def __getitem__(self, key):
-        return self.symtable[key]
+        #return self.symtable[key]
+        return self.scope[key]
 
     def __delitem__(self, key):
-        del self.symtable[key]
+        #del self.symtable[key]
+        del self.scope[key]
 
-    def getOptSpaceNames(self):
-        for symname, symobj in self:
-            if isinstance(symobj, CodeSeqDef):
+    def iteritems(self):
+        return self.scope.iteritems()
+
+    def optspacenames(self):
+        for symname in self:
+            if isinstance(self[symname], CodeSeqDef):
                 yield symname
 
     def optspaces(self):
-        for symname, symobj in self:
-            if isinstance(symobj, CodeSeqDef):
-                yield symobj
+        for symname in self:
+            obj = self[symname]
+            if isinstance(obj, CodeSeqDef):
+                yield obj
 
     # In the locus AST entities are the optspaces (CodeSeqDef) and 
     # also the OptSeqDef that can be called by CodeSeqDef.
     def entities(self):
-        for symname, symobj in self:
-            if isinstance(symobj, CodeSeqDef) or\
-                isinstance(symobj, OptSeqDef):
-                yield symobj
+        for symname in self:
+            obj = self[symname]
+            yield obj
+
+    def entitiesnames(self):
+        for symname in self:
+            yield symname
+
+    def show(self):
+        ret = [ent for ent in self.scope]
+        return ", ".join(ret)
 
 def compareLocusASTs(ast1, ast2):
     if type(ast1) != type(ast2):
@@ -552,8 +569,9 @@ class OrStmt(LocusNode):
 
 class Block(LocusNode):
 
-    def __init__(self, stmts=None):
+    def __init__(self, stmts=None, scope=None):
         self.stmts = stmts or []
+        self.scope = scope
 
     def __str__(self):
         ret = "Block:"
@@ -616,6 +634,7 @@ class CodeSeqDef(LocusNode):
     def __init__(self, _id=None, bl=None):
         self.id = _id
         self.body = bl
+        self.scope = bl.scope
 
     def __str__(self):
         ret = str(self.id)
@@ -641,6 +660,7 @@ class OptSeqDef(LocusNode):
         self.id = _id
         self.args = args
         self.body = bl
+        self.scope = bl.scope
 
     def __str__(self):
         ret = str(self.id)
@@ -665,13 +685,40 @@ class OptSeqDef(LocusNode):
 
     attr_names = ()
 
+class Scope(object):
+
+    def __init__(self, table=None, parent=None):
+        self.table = table or {}
+        self.parent = parent
+
+    def __getitem__(self, key):
+        return self.table[key]
+
+    def __setitem__(self, key, item):
+        self.table[key] = item
+
+    def __iter__(self):
+        for var in self.table:
+            yield var
+
+    def __delitem__(self, key):
+        del self.table[key]
+
+    def __contains__(self, key):
+        return key in self.table
+
+    def iteritems(self):
+        for name, obj in self.table.iteritems():
+            yield name, obj
+
 class SearchDef(LocusNode):
 
-    def __init__(self, prebuildcmd=None, measureorig=None, buildcmd=None, runcmd=None):
+    def __init__(self, prebuildcmd=None, measureorig=None, buildcmd=None, runcmd=None, scope=None):
         self.prebuildcmd = prebuildcmd
         self.measureorig = measureorig
         self.buildcmd = buildcmd
         self.runcmd = runcmd
+        self.scope = scope
 
     def __str__(self):
         return ("prebuildcmd: "+self.prebuildcmd

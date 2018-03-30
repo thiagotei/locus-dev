@@ -123,7 +123,7 @@ class ICE(object):
             log.info("No optimization universe provided.")
             return
 
-        log.debug("Optuni \n%s", self.optuni)
+        log.debug("Optuni: %s", self.optuni.show())
 
         # Go through the src codes and check which pragmas are present.
         srcfilesinfo = self.listSrcFiles()
@@ -166,7 +166,7 @@ class ICE(object):
         # Loop over the opt space names
         psflistdel = {x: True for x in parsedsrcfiles.iterkeys()}
         spacenotused = {}
-        for spacename in self.optuni.getOptSpaceNames():
+        for spacename in self.optuni.optspacenames():
             spacenotused[spacename] = True
             #Loop over the srccode regions and find matches
             for k_psf, v_psf in parsedsrcfiles.iteritems():
