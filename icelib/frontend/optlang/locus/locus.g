@@ -55,7 +55,12 @@ for_stmt: "for" "(" [test] ";" test ";" test ")" block
 ?not_test: "not" not_test | comparison
 //?comparison: topexpr (comp_op topexpr)*
 ?comparison: expr (comp_op expr)*
-comp_op:  ">"|"<"|"=="|">="|"<="|"!="
+?comp_op: ">"  -> gt_expr
+       | "<"  -> lt_expr
+       | "==" -> eq_expr
+       | ">=" -> ge_expr
+       | "<=" -> le_expr
+       | "!=" -> diff_expr
 
 //?topexpr: rangeexpr
 //       | expr

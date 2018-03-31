@@ -117,6 +117,7 @@ class ScopeCreator(NodeVisitor):
         elif isinstance(node, AssignStmt):
             #FIXME for case when assigning to tuples
 #            print "parentscope", repr(self.parentscope)
+#            print "ScopeCreater",node.lvalue.name,type(node.rvalue)
             self.parentscope[node.lvalue.name] = node.rvalue
 
         oldparent = self.parent
@@ -157,7 +158,7 @@ def _assignID(_id, newvalue, topscope):
 
 def _lookupID(_id, topscope):
     while topscope:
-        print "topscope",topscope
+    #    print "topscope",topscope
         if _id.name in topscope:
             return topscope[_id.name]
         topscope = topscope.parent
@@ -328,7 +329,9 @@ class ID(LocusNode):
         return not self == other
 
     def execute(self, scope):
-        return _lookupID(self, scope)
+#        val = _lookupID(self, scope)
+#        ret = val.execute(scope)
+        return self
 
     attr_names = ('name',)
 
@@ -358,8 +361,20 @@ class Constant(LocusNode):
     def __ne__(self, other):
         return not self == other
 
-    def execute(self, scope):
-        return self.type(self.value)
+    def __add__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant add diff types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value + other.value)
+
+    def __eq__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant eq diff types. {} + "
+                    "{}".format(type(self),type(other)))
+        return self.value == other.value
+
+#    def execute(self, scope):
+#        return self.type(self.value)
 
     attr_names = ('type', 'value',)
 
@@ -502,7 +517,12 @@ class BinaryOp(LocusNode):
     SUB = "-"
     MUL = "*"
     AND = "&&"
-    OR = "||"
+    OR  = "||"
+    EQ  = "=="
+    LT  = "<"
+    LE  = "<="
+    GT  = ">"
+    GE  = ">="
     BAND = "&"
     BOR = "|"
 
@@ -534,15 +554,43 @@ class BinaryOp(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
-        le = self.left.execute(scope)
-        ri = self.right.execute(scope)
+        #self.show()
+        if not isinstance(self.left, Constant) and\
+            not isinstance(self.left, ID):
+            le = self.left.execute(scope)
+        elif isinstance(self.left, ID):
+            le = _lookupID(self.left, scope)
+            #le = val.execute(scope)
+        else:
+            le = self.left
+
+        if not isinstance(self.right, Constant) and\
+            not isinstance(self.right, ID):
+            ri = self.right.execute(scope)
+        elif isinstance(self.right, ID):
+            ri = _lookupID(self.right, scope)
+            #ri = val.execute(scope)
+        else:
+            ri = self.right
+
+        #print "le",type(le), type(ri)
         if self.op == BinaryOp.ADD:
             ret = le + ri
         elif self.op == BinaryOp.SUB:
             ret = le - ri
+        elif self.op == BinaryOp.MUL:
+            ret = le * ri
+        elif self.op == BinaryOp.AND:
+            ret = le and ri
+        elif self.op == BinaryOp.OR:
+            ret = le or ri
+        elif self.op == BinaryOp.EQ:
+            ret = le == ri
         else:
             raise NotImplementedError("Not yet {} !".format(self.op))
+        log.debug("BinaryOp {}".format(ret))
         return ret
+
     attr_names = ('op',)
 
 class ListMaker(LocusNode):
@@ -609,10 +657,10 @@ class AssignStmt(LocusNode):
 
     def execute(self, scope):
         log.debug("AssignStmt Start")
-        right = self.rvalue.execute(scope)
         left = self.lvalue.execute(scope)
-        
-        log.debug("AssignStmt End")
+        right = self.rvalue.execute(scope)
+        scope[left.name] = right
+        log.debug("AssignStmt End l: {} r: {}".format(left,right))
 
     attr_names = ('op',)
 
