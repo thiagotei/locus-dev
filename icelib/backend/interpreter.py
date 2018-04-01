@@ -15,11 +15,12 @@ def interpreter(optspace):
 
     #print the resulting values for scope
     if log.isEnabledFor(logging.DEBUG):
+        log.debug("Globe scope { %s .",optspace.scope.parent)
         visitor = GenericVisitor(lcast.Block)
         visitor.visit(optspace)
         for _, blk in visitor.values:
             currscope = blk.scope
-            log.debug("%s - scope: %s .",repr(blk),currscope)
+            log.debug("%s - scope { %s .",repr(blk),currscope)
 
 
 

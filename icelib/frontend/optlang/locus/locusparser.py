@@ -38,7 +38,7 @@ class LocusParser(AbstractOptLang):
             raise
 
         if optfilename is not None:
-            self.locustree = self.parseFile(optfilename, True)
+            self.locustree = self.parseFile(optfilename, False)
 
     def parseFile(self, optfilename, printlarktree=False):
         if optfilename:
@@ -261,7 +261,7 @@ class LocusTreeTransformer(Transformer):
 #        return v[0]
 
     def comparison(self, v):
-        print "comparison",v
+        #print "comparison",v
         return locusast.BinaryOp(v[1],v[0],v[2])
 
     def eq_expr(self, v):
@@ -318,6 +318,12 @@ class LocusTreeTransformer(Transformer):
 #        print "assign",  val[0], "=",val[1]
 #        self.current_scope[val[0]] = val[1]
         return locusast.AssignStmt(locusast.AssignStmt.EQUAL,*val)
+
+    def true_stmt(self, v):
+        return locusast.Constant(bool, True)
+
+    def false_stmt(self, v):
+        return locusast.Constant(bool, False)
 
     def searchdef(self, v):
         #print "SearchDef",v

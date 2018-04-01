@@ -394,6 +394,8 @@ class Constant(LocusNode):
         if not isinstance(other, Constant):
             raise RuntimeError("Constant gt types. {} + "
                     "{}".format(type(self),type(other)))
+        print "self",self, "other", other
+        print self.value > other.value
         return Constant(self.type, self.value > other.value)
 
     def __add__(self, other):
@@ -564,6 +566,10 @@ class FuncCall(LocusNode):
             nodelist.append(("arglist[{}]".format(i), child))
         return tuple(nodelist)
 
+    def execute(scope):
+        # Lookup in the scope, if not found assume it is OptTool
+        pass
+
     attr_names = ()
 
 class BinaryOp(LocusNode):
@@ -612,23 +618,23 @@ class BinaryOp(LocusNode):
 
     def execute(self, scope):
         #self.show()
-        if not isinstance(self.left, Constant) and\
-            not isinstance(self.left, ID):
-            le = self.left.execute(scope)
-        elif isinstance(self.left, ID):
+#        if not isinstance(self.left, Constant) and\
+#            not isinstance(self.left, ID):
+        le = self.left.execute(scope)
+        if isinstance(self.left, ID):
             le = _lookupID(self.left, scope)
             #le = val.execute(scope)
-        else:
-            le = self.left
+#        else:
+#            le = self.left
 
-        if not isinstance(self.right, Constant) and\
-            not isinstance(self.right, ID):
-            ri = self.right.execute(scope)
-        elif isinstance(self.right, ID):
+#        if not isinstance(self.right, Constant) and\
+#            not isinstance(self.right, ID):
+        ri = self.right.execute(scope)
+        if isinstance(self.right, ID):
             ri = _lookupID(self.right, scope)
             #ri = val.execute(scope)
-        else:
-            ri = self.right
+#        else:
+#            ri = self.right
 
         #print "le",type(le), type(ri)
         if self.op == BinaryOp.ADD:
@@ -771,9 +777,20 @@ class IfStmt(LocusNode):
 
     def execute(self, scope):
         ret = self.cond.execute(scope)
+        if isinstance(ret, ID):
+            retid = _lookupID(ret, scope)
+
+            # True means integer > 0 or True
+            if retid is not None and retid == Constant(bool, True):
+                ret = True
+            else:
+                ret = False
+        #endif isinstance ID
+
+        log.debug("IfStmt ret = %s", ret)
         if ret:
             self.trueblock.execute(scope)
-        else:
+        elif self.falseblock is not None:
             self.falseblock.execute(scope)
 
     attr_names = ()
@@ -973,7 +990,8 @@ class Scope(object):
 
     def __str__(self):
 #        return str(self.table)
-        ret = [str(key+": "+str(var)) for key,var in self.iteritems()]
+        ret = [str(key+": "+str(var)) if isinstance(var, Constant) else
+                str(key+": "+str(type(var))) for key,var in self.iteritems()]
         return ", ".join(ret)
 
     def iteritems(self):

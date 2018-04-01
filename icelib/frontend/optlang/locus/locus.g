@@ -8,8 +8,8 @@ searchdef: "Search" search_block
 ?search_block: "{" search_stmt (";" search_stmt)* ";" "}"
 ?search_stmt: prebuildstmt | measureorigstmt | buildcmdstmt | runcmdstmt
 prebuildstmt: "prebuildcmd" "=" string
-?measureorigstmt: "measureorig" "=" "True" -> measureorigstmt_true
-                | "measureorig" "=" "False" -> measureorigstmt_false
+?measureorigstmt: "measureorig" "=" true_stmt -> measureorigstmt_true
+                | "measureorig" "=" false_stmt -> measureorigstmt_false
 buildcmdstmt: "buildcmd" "=" string
 runcmdstmt: "runcmd" "=" string
 
@@ -89,6 +89,8 @@ rangeexpr: expr ".." expr [".." expr]
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple
       | "[" [listmaker]  "]"
       | "(" test ")"
+      | true_stmt
+      | false_stmt
       | NAME -> identifier
       | number |  string+
 
@@ -102,6 +104,10 @@ argument: test | test "=" test
 
 ?number: INT        -> int_number
       | HEX_NUMBER  -> hex_number
+
+true_stmt: "True"
+false_stmt: "False"
+
 
 //?number: DEC_NUMBER -> dec_number
 //      | HEX_NUMBER  -> hex_number
