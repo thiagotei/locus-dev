@@ -116,7 +116,7 @@ class ScopeCreator(NodeVisitor):
                     self.parent.scope = node.scope
                     # Add the OptSeq args to scope of the block.
                     # So far CodeSeq does not accept args.
-                    for arg in self.parent.args:
+                    for arg in self.parent.args or []:
                         node.scope[arg.id.name] = arg.expr
                 #endif
 #               print node.scope
@@ -566,9 +566,21 @@ class FuncCall(LocusNode):
             nodelist.append(("arglist[{}]".format(i), child))
         return tuple(nodelist)
 
-    def execute(scope):
+    def execute(self, scope):
         # Lookup in the scope, if not found assume it is OptTool
-        pass
+        if self.name is not None:
+            try:
+                func = None
+                func = _lookupID(self.name, scope)
+            except KeyError as e:
+                log.info("Not found %s in scope, assuming optimization.", self.name)
+
+            if func is None:
+                log.info("Need to call this %s", self.name)
+            else:
+                func.execute(scope)
+        else:
+            raise RuntimeError("FuncCall without a name!")
 
     attr_names = ()
 
@@ -963,6 +975,12 @@ class OptSeqDef(LocusNode):
         if self.args is not None: nodelist.append(("args", self.args))
         if self.body is not None: nodelist.append(("body", self.body))
         return tuple(nodelist)
+
+    def execute(self, scope):
+        #TODO add the actual arguments received to the scope.
+        if self.body is not None:
+            self.body.execute(self.scope)
+        log.debug("OptSeq %s ended.",self.id)
 
     attr_names = ()
 
