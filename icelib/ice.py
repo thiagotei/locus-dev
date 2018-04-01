@@ -30,12 +30,14 @@ argparser.add_argument('--output','-o', default=ICE_OUTPUT_MODE_STDOUT,
                                     ICE_OUTPUT_MODE_INPLACE,
                                     ICE_OUTPUT_MODE_SUFFIX],
                             help="Resulting optimized files be printed to "
-                            "stdout, inplace or to a new file with a suffix.")
+                            "stdout, inplace or to a new file with a suffix. "
+                            "Default: "+ICE_OUTPUT_MODE_STDOUT+".")
 argparser.add_argument('--suffix','-u', default="_ice", type=str,
                         help="Results are output in file with the same name"
                         " plus a suffix given."
                         " The suffix are put before the last dot of the"
-                        " name. Useful when transforming multiple files.")
+                        " name. Useful when transforming multiple files. "
+                        "Default: _ice.")
 argparser.add_argument('--search',
                         required=False, default=False, action='store_true',
                        help="Performs a search on the optimization space.")

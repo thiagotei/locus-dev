@@ -5,7 +5,21 @@
 
 import logging
 
+import icelib.frontend.optlang.locus.locusast as lcast
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
+
 log = logging.getLogger("Interpreter")
 
 def interpreter(optspace):
     optspace.execute(optspace.scope)
+
+    #print the resulting values for scope
+    if log.isEnabledFor(logging.DEBUG):
+        visitor = GenericVisitor(lcast.Block)
+        visitor.visit(optspace)
+        for _, blk in visitor.values:
+            currscope = blk.scope
+            log.debug("%s - scope: %s .",repr(blk),currscope)
+
+
+

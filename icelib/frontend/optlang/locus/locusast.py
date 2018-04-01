@@ -94,31 +94,42 @@ class ScopeCreator(NodeVisitor):
 
     def generic_visit(self, node):
         oldparentscope = None
-#        print type(node)
+#        print type(node), "parentscope", repr(self.parentscope)
         if isinstance(node, Block):
 #            print "block node", repr(node)
-            node.scope = Scope()
-            node.scope.parent = self.parentscope
+            #
+            # Flow statments (if, for, while) share the same block parent scope.
+            # TODO add forstmt here later!
+            if isinstance(self.parent, IfStmt):
+#                print "parent ifstmt"
+                node.scope = self.parentscope
+                oldparentscope = self.parentscope
+            else:
+#                print "parent not flow"
+                node.scope = Scope()
+                node.scope.parent = self.parentscope
 
-            # this is to get only the 1st block
-            if isinstance(self.parent, CodeSeqDef):
-                self.parent.scope = node.scope
-            elif isinstance(self.parent, OptSeqDef):
-                self.parent.scope = node.scope
-                # Add the OptSeq args to scope of the block.
-                # So far CodeSeq does not accept args.
-                for arg in self.parent.args:
-                    node.scope[arg.id.name] = arg.expr
-            #endif
-#            print node.scope
+                # this is to get only the 1st block
+                if isinstance(self.parent, CodeSeqDef):
+                    self.parent.scope = node.scope
+                elif isinstance(self.parent, OptSeqDef):
+                    self.parent.scope = node.scope
+                    # Add the OptSeq args to scope of the block.
+                    # So far CodeSeq does not accept args.
+                    for arg in self.parent.args:
+                        node.scope[arg.id.name] = arg.expr
+                #endif
+#               print node.scope
 
-            oldparentscope = self.parentscope
-            self.parentscope = node.scope
+                oldparentscope = self.parentscope
+                self.parentscope = node.scope
+            #endif parent, IfStmt...
         elif isinstance(node, AssignStmt):
             #FIXME for case when assigning to tuples
 #            print "parentscope", repr(self.parentscope)
 #            print "ScopeCreater",node.lvalue.name,type(node.rvalue)
-            self.parentscope[node.lvalue.name] = node.rvalue
+            self.parentscope[node.lvalue.name] = None #node.rvalue
+        #endif node, Block...
 
         oldparent = self.parent
         self.parent = node
@@ -373,8 +384,9 @@ class Constant(LocusNode):
                     "{}".format(type(self),type(other)))
         return self.value == other.value
 
-#    def execute(self, scope):
+    def execute(self, scope):
 #        return self.type(self.value)
+        return self
 
     attr_names = ('type', 'value',)
 
@@ -698,8 +710,8 @@ class IfStmt(LocusNode):
         if self.falseblock is not None:
             yield self.falseblock
 
-    def execute(self):
-        ret = self.cond.execute()
+    def execute(self, scope):
+        ret = self.cond.execute(scope)
         if ret:
             self.trueblock.execute(scope)
         else:
@@ -901,7 +913,8 @@ class Scope(object):
         return key in self.table
 
     def __str__(self):
-        ret = [str(var) for var in self]
+#        return str(self.table)
+        ret = [str(key+": "+str(var)) for key,var in self.iteritems()]
         return ", ".join(ret)
 
     def iteritems(self):

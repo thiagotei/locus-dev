@@ -254,11 +254,15 @@ class LocusTreeTransformer(Transformer):
 #        print "---subblock---", type(v[0])
 #        return v[0]
 
-    def mul_expr(self, v):
-        return locusast.BinaryOp(locusast.BinaryOp.MUL,*v)
+    def comparison(self, v):
+        print "comparison",v
+        return locusast.BinaryOp(v[1],v[0],v[2])
 
     def eq_expr(self, v):
-        return locusast.BinaryOp(locusast.BinaryOp.EQ,*v)
+        return locusast.BinaryOp.EQ
+
+    def mul_expr(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.MUL,*v)
 
     def add_expr(self, v):
         return locusast.BinaryOp(locusast.BinaryOp.ADD,*v)

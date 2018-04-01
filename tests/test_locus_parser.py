@@ -36,10 +36,11 @@ class Test_locus_parser(unittest.TestCase):
         func = modlocusast.FuncCall(modlocusast.ID("Tile2D"))
         blockcs = modlocusast.Block([func])
         codeseq = modlocusast.CodeSeqDef(modlocusast.ID("matmul"),blockcs)
-        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,modlocusast.ID("flag"), 
-                modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
-                    modlocusast.Constant(int,2)]))
-        checktree[assign.lvalue.name] = assign
+#        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+        assign =        modlocusast.ID("flag")
+        listmk = modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
+                    modlocusast.Constant(int,2)])
+        checktree[assign.name] = listmk
         checktree[codeseq.id.name] = codeseq
         checktree[optseq2d.id.name] = optseq2d
 
@@ -141,16 +142,16 @@ class Test_locus_parser(unittest.TestCase):
                     modlocusast.Constant(str,"O3")]))
         blockcs = modlocusast.Block([func, assA, assB])
         codeseq = modlocusast.CodeSeqDef(modlocusast.ID("jungle"),blockcs)
-        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
-                modlocusast.ID("globalvar"), 
-                modlocusast.SearchEnum([modlocusast.Constant(int,1),modlocusast.Constant(int,2),
-                    modlocusast.Constant(int,3),modlocusast.Constant(int,4)]))
+        #assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+        glbvar  = modlocusast.ID("globalvar")
+        searchnum = modlocusast.SearchEnum([modlocusast.Constant(int,1),modlocusast.Constant(int,2),
+                    modlocusast.Constant(int,3),modlocusast.Constant(int,4)])
         #print "%%%"
         #codeseq.show()
         compret = modlocusast.compareLocusASTs(codeseq, locustree[codeseq.id.name] )
         self.assertTrue(compret)
-        compret = modlocusast.compareLocusASTs(assign,
-            locustree[assign.lvalue.name] )
+        compret = modlocusast.compareLocusASTs(searchnum,
+            locustree[glbvar.name] )
         self.assertTrue(compret)
 
     def test_scopes(self):
@@ -179,7 +180,7 @@ class Test_locus_parser(unittest.TestCase):
             #Checking parents of the scope
             self.assertEqual(node.scope.parent,
                     visitor.values[checklist[i]][1].scope if checklist[i] is
-                    not None else None)
+                    not None else locustree.scope)
             i += 1
 
 locussearchable1=r'''
