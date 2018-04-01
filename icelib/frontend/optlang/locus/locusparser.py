@@ -240,6 +240,12 @@ class LocusTreeTransformer(Transformer):
     def if_stmt(self, v):
         return locusast.IfStmt(*v)
 
+    def for_stmt(self, v):
+        raise NotImplementedError("For not implemented")
+
+    def while_stmt(self, v):
+        raise NotImplementedError("While not implemented")
+
     def set_stmt(self, v):
         return v
 
@@ -261,6 +267,27 @@ class LocusTreeTransformer(Transformer):
     def eq_expr(self, v):
         return locusast.BinaryOp.EQ
 
+    def diff_expr(self, v):
+        return locusast.BinaryOp.NE
+
+    def gt_expr(self, v):
+        return locusast.BinaryOp.GT
+
+    def lt_expr(self, v):
+        return locusast.BinaryOp.LT
+
+    def ge_expr(self, v):
+        return locusast.BinaryOp.GE
+
+    def le_expr(self, v):
+        return locusast.BinaryOp.LE
+
+    def mod_expr(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.MOD,*v)
+
+    def div_expr(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.DIV,*v)
+
     def mul_expr(self, v):
         return locusast.BinaryOp(locusast.BinaryOp.MUL,*v)
 
@@ -272,6 +299,9 @@ class LocusTreeTransformer(Transformer):
 
     def and_test(self, v):
         return locusast.BinaryOp(locusast.BinaryOp.AND,*v)
+
+    def or_test(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.OR,*v)
 
 #    def DEC_NUMBER(self, v):
 #        print "DEC_NUMBER", v

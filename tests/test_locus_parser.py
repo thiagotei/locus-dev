@@ -183,6 +183,9 @@ class Test_locus_parser(unittest.TestCase):
                     not None else locustree.scope)
             i += 1
 
+#    def test_binary_op(self):
+
+
 locussearchable1=r'''
 globalvar = enum(1,2,3,4);
 CodeSeq jungle {

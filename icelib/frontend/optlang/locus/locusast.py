@@ -364,13 +364,37 @@ class Constant(LocusNode):
         return tuple(nodelist)
 
     def __eq__(self, other):
-        if type(self) != type(other):
-            return False
-        #print "Constant eq: ", self.value, type(self.value),"|", other.value, type(self.value)
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant eq diff types. {} + "
+                    "{}".format(type(self),type(other)))
         return self.value == other.value
 
     def __ne__(self, other):
         return not self == other
+
+    def __le__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant le types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value <= other.value)
+
+    def __ge__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant ge types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value >= other.value)
+
+    def __lt__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant lt types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value < other.value)
+
+    def __gt__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant gt types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value > other.value)
 
     def __add__(self, other):
         if not isinstance(other, Constant):
@@ -378,11 +402,29 @@ class Constant(LocusNode):
                     "{}".format(type(self),type(other)))
         return Constant(self.type, self.value + other.value)
 
-    def __eq__(self, other):
+    def __sub__(self, other):
         if not isinstance(other, Constant):
-            raise RuntimeError("Constant eq diff types. {} + "
+            raise RuntimeError("Constant  sub types. {} + "
                     "{}".format(type(self),type(other)))
-        return self.value == other.value
+        return Constant(self.type, self.value - other.value)
+
+    def __mul__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant mul diff types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value * other.value)
+
+    def __div__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant div types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value /  other.value)
+
+    def __mod__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant mod types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value % other.value)
 
     def execute(self, scope):
 #        return self.type(self.value)
@@ -528,9 +570,12 @@ class BinaryOp(LocusNode):
     ADD = "+"
     SUB = "-"
     MUL = "*"
+    DIV = "/"
+    MOD = "%"
     AND = "&&"
     OR  = "||"
     EQ  = "=="
+    NE  = "!="
     LT  = "<"
     LE  = "<="
     GT  = ">"
@@ -592,12 +637,26 @@ class BinaryOp(LocusNode):
             ret = le - ri
         elif self.op == BinaryOp.MUL:
             ret = le * ri
+        elif self.op == BinaryOp.DIV:
+            ret = le / ri
+        elif self.op == BinaryOp.MOD:
+            ret = le % ri
         elif self.op == BinaryOp.AND:
             ret = le and ri
         elif self.op == BinaryOp.OR:
             ret = le or ri
         elif self.op == BinaryOp.EQ:
             ret = le == ri
+        elif self.op == BinaryOp.NE:
+            ret = le != ri
+        elif self.op == BinaryOp.LE:
+            ret = le <= ri
+        elif self.op == BinaryOp.GE:
+            ret = le >= ri
+        elif self.op == BinaryOp.LT:
+            ret = le < ri
+        elif self.op == BinaryOp.GT:
+            ret = le > ri
         else:
             raise NotImplementedError("Not yet {} !".format(self.op))
         log.debug("BinaryOp {}".format(ret))
