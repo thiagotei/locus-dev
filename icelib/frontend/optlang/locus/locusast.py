@@ -7,6 +7,7 @@ This module is based on the pycparser by Eli Bendersky.
 import itertools, logging, sys
 
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
+from icelib.util.misc import getOptClass, getToolClass
 
 log = logging.getLogger("LocusAST")
 
@@ -182,6 +183,14 @@ def _lookupID(_id, topscope):
 
 
 class LocusNode(object):
+
+    # These are to be used during runtime
+    iceargs = None
+    codeseqname = None
+    combid = 0
+    optid = 0
+    srccode = None
+    ####
 
     def __init__(self):
         pass
@@ -592,6 +601,43 @@ class FuncCall(LocusNode):
 
             if func is None:
                 log.info("Need to call this %s", self.name)
+                # Loading the tool module (eg. RoseUiuc, Pips)$
+                try:
+                    classname = str(self.name).split('.')[0]
+                    toolclass = getToolClass('icelib.tools.opts.', classname)
+                    # Loading the nested class that represents the optimization.
+                    optclass = getOptClass(toolclass, str(self.name).split('.')[1])
+                except Exception as e:
+                    raise
+
+                actualparams = {}
+                # Go through actual arguments and initialized the formal
+                # arguments.
+                for i, actarg in enumerate(self.arglist):
+                    actargid = actarg.id
+                    actargexp = actarg.expr
+
+                    # For now ICE optimizations only accept name actual arguments.
+                    if actargid is not None and actargexp is not None:
+                        # look only in the scope of the 
+                        evalexp = actargexp.execute(scope)
+                        if isinstance(evalexp, ID):
+                            evalexp = _lookupID(evalexp, scope)
+
+                        if isinstance(evalexp, Constant):
+                            evalexp = evalexp.value
+
+                        actualparams[actargid.name] = evalexp
+                    else:
+                        raise NotImplementedError("For now these actual arguments need to be named.")
+                #endfor
+
+                optobj = optclass()
+#                print self.iceargs
+#                print self.srccode
+                optobj.apply(self.srccode, actualparams, self.codeseqname, self.iceargs, self.combid, self.optid)
+                self.optid += 1
+
             else:
                 # Go through actual arguments and initialized the formal
                 # arguments.
@@ -637,10 +683,11 @@ class FuncCall(LocusNode):
                                     "inconsistent. func %s has %s formal args"
                                     " and tried pos %s. ", func.id.name,
                                     len(func.args.args), i)
-                    #endif isinstance
-                #endif
+                    #endif is not None 
+                #endfor actargs
 
                 ret = func.execute(scope)
+            #endif func is None
         else:
             raise RuntimeError("FuncCall has no name!")
         log.debug("FuncCall ret: %s", ret)
