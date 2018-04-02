@@ -62,7 +62,7 @@ class CodeGen(object):
                 log.debug("optimizing space {} in {}.".format(space.name,\
                         filename))
                 try:
-                    interpreter(space, newsrccode, args, combid)
+                    newsrccode = interpreter(space, newsrccode, args, combid)
                 except Exception as e:
                     log.warn("Failed opt - {} - on file - {} - at "
                             "annotation - {}.".format("Unavailable",\

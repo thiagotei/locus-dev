@@ -219,9 +219,9 @@ class ICE(object):
                 # Performs the search and return results.
                 self.searchtool.search(parsedsrcfiles)
             else:
-                self.genCodeNoSearch(parsedsrcfiles, 1)
+                self.genCodeNoSearch(parsedsrcfiles, 0)
         else:
-            self.genCodeNoSearch(parsedsrcfiles, 1)
+            self.genCodeNoSearch(parsedsrcfiles, 0)
 
     def genCodeNoSearch(self, parsedsrcfiles, combid):
         # Invoke the tools and apply the optimizations.

@@ -26,5 +26,7 @@ def interpreter(optspace, srccode=None, args=None, combid=0):
             currscope = blk.scope
             log.debug("%s - scope { %s .",repr(blk),currscope)
 
+    return lcast.LocusNode.srccode
+
 
 
