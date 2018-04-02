@@ -596,24 +596,42 @@ class FuncCall(LocusNode):
                 # Go through actual arguments and initialized the formal
                 # arguments.
                 for i, actarg in enumerate(self.arglist):
+                    actargid = actarg.id
                     actargexp = actarg.expr
-                    #FIXME to when there is an assignment on actual arguments
-                    if isinstance(actargexp, AssignStmt):
-                        # look only in the scope of the 
-                        if actargexp.lvalue.name in func.scope:
-                            func.scope[actargexp.lvalue.name] = actargexp.rvalue
-                        else:
-                            raise RuntimeError("Formal arg %s not found!",
-                                    actarg.lvalue.name)
-                    else:
-                        if i < len(func.args.args):
-                            print "actual arg:", i, type(actargexp), actargexp
-                            farg = func.args.args[i]
-                            print "farg", i,type(farg), farg.id.name
-                            if actargexp is None and isinstance(actarg.id, ID):
-                                actargexp = _lookupID(actarg.id, scope)
 
-                            func.scope[farg.id.name] = actargexp
+                    # This is for call with args of type <id>=<expr>
+                    if actargid is not None and actargexp is not None:
+                        # look only in the scope of the 
+                        if actargid.name in func.scope:
+                            evalexp = actargexp.execute(scope)
+                            if isinstance(evalexp, ID):
+                                evalexp = _lookupID(evalexp, scope)
+
+                            func.scope[actargid.name] = evalexp
+                        else:
+                            raise RuntimeError("Formal arg {} not "
+                                    "found!".format(actargid))
+                    else:
+                        # Solving positioning arguments. Look at locusparser
+                        # argument rule before changing this.
+                        if i < len(func.args.args):
+                            farg = func.args.args[i]
+
+                            log.debug("actual arg (pos: %s, type: %s, expr: %s) "
+                                    "formal arg (name: %s)",
+                                    i, str(type(actargexp))[-15:-2], actargexp, farg.id.name)
+
+                            if actargexp is None:
+                                evalarg = actargid.execute(scope)
+                            else:
+                                evalarg = actargexp.execute(scope)
+                            #endif
+
+                            if isinstance(evalarg, ID):
+                                evalarg = _lookupID(evalarg, scope)
+                            #endif
+
+                            func.scope[farg.id.name] = evalarg
                         else:
                             raise RuntimeError("Number of arguments "
                                     "inconsistent. func %s has %s formal args"

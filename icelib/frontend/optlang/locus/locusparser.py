@@ -184,9 +184,10 @@ class LocusTreeTransformer(Transformer):
         return locusast.RangeExpr(*v)
 
     def argument(self, a):
+#        print "argument:",a
         if len(a) == 1:
             if isinstance(a[0], locusast.ID):
-                print "parser argument", a[0]
+#                print "parser argument", a[0]
                 ret = locusast.Argument(_id=a[0])
             else:
                 ret = locusast.Argument(expr=a[0])

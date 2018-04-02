@@ -14,6 +14,7 @@ if '..' not in sys.path:
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
         OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor
+from icelib.backend.interpreter import interpreter
 import icelib.frontend.optlang.locus.locusast as modlocusast
 
 log = logging.getLogger(__name__)
@@ -160,7 +161,6 @@ class Test_locus_parser(unittest.TestCase):
         locustree.createscope()
 
 #        print type(locustree),locustree.scope
-        self.assertEqual
 
         # For each CodeSeq or OptSeq
 #        for ent in locustree.entities():
@@ -183,8 +183,54 @@ class Test_locus_parser(unittest.TestCase):
                     not None else locustree.scope)
             i += 1
 
-#    def test_binary_op(self):
+    def test_interpreter_op(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusbinaryop1, False)
+        locustree.createscope()
 
+        scopecheck = {"val": modlocusast.Constant(int,5034), 
+                "i": modlocusast.Constant(int,13), 
+                "h": modlocusast.Constant(int,65), 
+                "p": modlocusast.Constant(int,5000), 
+                "t": None, 
+                "z": modlocusast.Constant(int,5)}
+        ent = locustree['matmul']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        for key in scopecheck:
+            if key in intscope:
+                self.assertEqual(scopecheck[key], intscope[key])
+            else:
+                # did not find the proper key
+                self.assertTrue(False)
+    #enddef
+
+locusbinaryop1=r'''
+j = 10;
+valid = False;
+OptSeq Tiling(loop, mat)
+{
+    totile = loop;
+    vixe = mat;
+    return totile+vixe;
+}
+CodeSeq matmul {
+    i = j+3;
+    h = i*5;
+    z = h % 6;
+    if h == 65 && z == 5 {
+        p = 5000;
+    } else {
+        p = 27;
+    }
+    val = Tiling(p, 34);
+    if valid {
+        t = 100;
+    }
+}
+'''
 
 locussearchable1=r'''
 globalvar = enum(1,2,3,4);
