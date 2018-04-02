@@ -117,7 +117,11 @@ class ScopeCreator(NodeVisitor):
                     # Add the OptSeq args to scope of the block.
                     # So far CodeSeq does not accept args.
                     for arg in self.parent.args or []:
-                        node.scope[arg.id.name] = arg.expr
+                        if isinstance(arg.expr, AssignStmt):
+                            node.scope[arg.id.name] = arg.expr.rvalue
+                        else:
+                            node.scope[arg.id.name] = arg.expr
+                        #endif
                 #endif
 #               print node.scope
 
@@ -514,6 +518,16 @@ class Return(LocusNode):
             nodelist.append(("exprs[{}]".format(i), child))
         return tuple(nodelist)
 
+    def execute(self, scope):
+        ret = []
+        for exp in self.exprs:
+            expret = exp.execute(scope)
+            if isinstance(expret, ID):
+                expret = _lookupID(expret, scope)
+            ret.append(expret)
+        log.debug("End Return: %s", ", ".join([str(x) for x in ret]))
+        return tuple(ret) if len(ret) > 1 else ret[0]
+
     attr_names = ()
 
 class ArgList(LocusNode):
@@ -567,20 +581,53 @@ class FuncCall(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
+        ret = None
         # Lookup in the scope, if not found assume it is OptTool
         if self.name is not None:
+            func = None
             try:
-                func = None
                 func = _lookupID(self.name, scope)
             except KeyError as e:
-                log.info("Not found %s in scope, assuming optimization.", self.name)
+                log.info("FuncCall Not found %s in scope, assuming optimization.", self.name)
 
             if func is None:
                 log.info("Need to call this %s", self.name)
             else:
-                func.execute(scope)
+                # Go through actual arguments and initialized the formal
+                # arguments.
+                for i, actarg in enumerate(self.arglist):
+                    actargexp = actarg.expr
+                    #FIXME to when there is an assignment on actual arguments
+                    if isinstance(actargexp, AssignStmt):
+                        # look only in the scope of the 
+                        if actargexp.lvalue.name in func.scope:
+                            func.scope[actargexp.lvalue.name] = actargexp.rvalue
+                        else:
+                            raise RuntimeError("Formal arg %s not found!",
+                                    actarg.lvalue.name)
+                    else:
+                        if i < len(func.args.args):
+                            print "actual arg:", i, type(actargexp), actargexp
+                            farg = func.args.args[i]
+                            print "farg", i,type(farg), farg.id.name
+                            if actargexp is None and isinstance(actarg.id, ID):
+                                actargexp = _lookupID(actarg.id, scope)
+
+                            func.scope[farg.id.name] = actargexp
+                        else:
+                            raise RuntimeError("Number of arguments "
+                                    "inconsistent. func %s has %s formal args"
+                                    " and tried pos %s. ", func.id.name,
+                                    len(func.args.args), i)
+                    #endif isinstance
+                #endif
+
+                ret = func.execute(scope)
         else:
-            raise RuntimeError("FuncCall without a name!")
+            raise RuntimeError("FuncCall has no name!")
+        log.debug("FuncCall ret: %s", ret)
+        return ret
+    #enddef execute
 
     attr_names = ()
 
@@ -748,7 +795,31 @@ class AssignStmt(LocusNode):
         log.debug("AssignStmt Start")
         left = self.lvalue.execute(scope)
         right = self.rvalue.execute(scope)
-        scope[left.name] = right
+
+        if (isinstance(left,tuple) and\
+            not isinstance(right, tuple)) or\
+            (not isinstance(left,tuple) and\
+            isinstance(right, tuple)):
+            raise RuntimeError("Assignment types incompatible!")
+
+        elif isinstance(left,tuple) and\
+                isinstance(right, tuple):
+            if len(left) != len(right):
+                raise RuntimeError("Tuple's lenght in assignment incompatible!")
+            else:
+                for l, r in itertools.izip(left, right):
+                    if isinstance(r, ID):
+                        r = _lookupID(r, scope)
+
+                    scope[l.name] = r
+                #endif
+            #endif
+        else:
+            if isinstance(right, ID):
+                right = _lookupID(right, scope)
+
+            scope[left.name] = right
+        #endif
         log.debug("AssignStmt End l: {} r: {}".format(left,right))
 
     attr_names = ('op',)
@@ -877,6 +948,7 @@ class Block(LocusNode):
         for inst in self:
             ret = inst.execute(self.scope)
         log.debug("Block End")
+        return ret
 
     attr_names = ()
 
@@ -977,10 +1049,10 @@ class OptSeqDef(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
-        #TODO add the actual arguments received to the scope.
         if self.body is not None:
-            self.body.execute(self.scope)
-        log.debug("OptSeq %s ended.",self.id)
+            ret = self.body.execute(self.scope)
+        log.debug("OptSeq %s ended. ret:  %s",self.id, ret)
+        return ret
 
     attr_names = ()
 

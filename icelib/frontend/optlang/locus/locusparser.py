@@ -186,6 +186,7 @@ class LocusTreeTransformer(Transformer):
     def argument(self, a):
         if len(a) == 1:
             if isinstance(a[0], locusast.ID):
+                print "parser argument", a[0]
                 ret = locusast.Argument(_id=a[0])
             else:
                 ret = locusast.Argument(expr=a[0])

@@ -72,7 +72,7 @@ class CodeGen(object):
                         unwindBackup(ud[1], ud[0])
 
                     raise
-            #endif allannots
+            #endif allannotss
                 # Apply optimizations to code region
 #                for optnode in space.traverse():
 #                    optobj = optnode.val.classptr()
