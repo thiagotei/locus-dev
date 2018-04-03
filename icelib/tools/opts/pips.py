@@ -5,7 +5,11 @@
 
 import logging, sys, copy, shutil
 
-from pyps import *
+try:
+    from pyps import *
+except ImportError as e:
+    print "You need to run Pips script (I've done . ~/MYPIPS/pipsrc.sh for it)!"
+    raise
 
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\

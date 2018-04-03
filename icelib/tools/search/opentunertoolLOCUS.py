@@ -19,6 +19,7 @@ from icelib.backend.codegen import CodeGen
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
 from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
 unwindBackup, getTimingFunc
 from searchtoolinterface import AbstractSearchTool
@@ -77,6 +78,22 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def convertOptUni(self, optuni):
         logice.debug("start")
+
+        searchnodesid = []
+        for name, ent in optuni.iteritems():
+            for ty in OrBlock, OptionalStmt,\
+                    OrStmt, SearchEnum,\
+                    SearchPowerOfTwo,SearchInteger:
+
+                vistor = GenericVisitor(ty)
+                visitor.visit(ent)
+                searchnodesid.extend(visitor.values)
+            #endfor ty
+        #endfor optuni
+        logice.debug("end , %s", searchnodesid)
+        return 
+
+
         self.optuni = optuni
         self.__manipulator = ConfigurationManipulator()
 

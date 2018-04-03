@@ -19,9 +19,14 @@ class GenericVisitor(NodeVisitor):
 
     def generic_visit(self, node):
 #        print "generic_visit", type(node)
-        if isinstance(node, self.astnode):
-#            print type(self.parent), type(node)
-            self.values.append((self.parent, node))
+        if isinstance(self.astnode, list):
+            for atype in self.astnode:
+                if isinstance(node, atype):
+                    self.values.append((self.parent, node))
+        else:
+            if isinstance(node, self.astnode):
+#               print type(self.parent), type(node)
+                self.values.append((self.parent, node))
 
         oldparent = self.parent
         self.parent = node

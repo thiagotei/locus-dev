@@ -15,10 +15,12 @@ def getDynClass(path, class_name):
         ret = getattr(mod, class_name)
     except AttributeError as e:
         log.error("AttrErr {}".format(e))
-        return False
+        #return False
+        raise
     except Exception as e:
         log.error("Loading Tool Class {}. {}".format(class_name, e))
-        return False
+        #return False
+        raise
     else:
         return ret
 
@@ -33,10 +35,12 @@ def getToolClass(path, classname):
                 attr.startswith('_') ]
         log.error("Attr Error %s. Attrs found are %s.",\
                 e, attrs)
-        return False
+        #return False
+        raise
     except Exception as e:
         log.error("Loading Opt Class {}. {}".format(classname, e))
-        return False
+        #return False
+        raise
 
     return toolclass
 
