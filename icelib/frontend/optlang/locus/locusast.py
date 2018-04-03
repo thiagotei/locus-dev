@@ -191,9 +191,11 @@ class LocusNode(object):
     optid = 0
     srccode = None
     ####
+    __id = 0
 
     def __init__(self):
-        pass
+        self.id = LocusNode.__id
+        LocusNode.__id += 1
 
     def children(self):
         """ A sequence of all children that are Nodes
@@ -274,6 +276,7 @@ class MainDef(LocusNode):
 class SearchPowerOfTwo(LocusNode):
 
     def __init__(self, rg=None):
+        super(SearchPowerOfTwo, self).__init__()
         self.rangeexpr = rg
 
     def __iter__(self):
@@ -293,6 +296,7 @@ class SearchInteger(SearchPowerOfTwo):
 class SearchEnum(LocusNode):
 
     def __init__(self, vs=None):
+        super(SearchEnum, self).__init__()
         self.values = vs or []
 
     def __iter__(self):
@@ -310,6 +314,7 @@ class SearchEnum(LocusNode):
 class OptionalStmt(LocusNode):
 
     def __init__(self, stmt=None):
+        super(OptionalStmt, self).__init__()
         self.stmt = stmt
 
     def __str__(self):
@@ -331,6 +336,7 @@ class OptionalStmt(LocusNode):
 class ID(LocusNode):
 
     def __init__(self, name=None):
+        super(ID, self).__init__()
         self.name = name
 
     def __str__(self):
@@ -362,6 +368,7 @@ class ID(LocusNode):
 class Constant(LocusNode):
 
     def __init__(self, _type=None, value=None):
+        super(Constant, self).__init__()
         self.type = _type
         self.value = value
 
@@ -450,6 +457,7 @@ class Constant(LocusNode):
 class RangeExpr(LocusNode):
 
     def __init__(self, _min=None, _max=None, step=Constant(int,1)):
+        super(RangeExpr, self).__init__()
         self.min = _min
         self.max = _max
         self.step = step
@@ -480,6 +488,7 @@ class RangeExpr(LocusNode):
 class Argument(LocusNode):
 
     def __init__(self, _id=None, expr=None):
+        super(Argument, self).__init__()
         self.id = _id
         self.expr = expr
 
@@ -510,6 +519,7 @@ class Argument(LocusNode):
 class Return(LocusNode):
 
     def __init__(self, exprs=None):
+        super(Return, self).__init__()
         self.exprs = exprs or []
 
     def __str__(self):
@@ -542,6 +552,7 @@ class Return(LocusNode):
 class ArgList(LocusNode):
 
     def __init__(self, args=None):
+        super(ArgList, self).__init__()
         self.args = args or []
 
     def __str__(self):
@@ -565,6 +576,7 @@ class ArgList(LocusNode):
 class FuncCall(LocusNode):
 
     def __init__(self, name=None, arglist=None):
+        super(FuncCall, self).__init__()
         self.name = name
         self.arglist = arglist or []
 
@@ -714,6 +726,7 @@ class BinaryOp(LocusNode):
     BOR = "|"
 
     def __init__(self, op=None, left=None, right=None):
+        super(BinaryOp, self).__init__()
         self.op = op
         self.left = left
         self.right = right
@@ -796,6 +809,7 @@ class BinaryOp(LocusNode):
 
 class ListMaker(LocusNode):
     def __init__(self, values=None):
+        super(ListMaker, self).__init__()
         self.values = values or []
 
     def __str__(self):
@@ -829,6 +843,7 @@ class AssignStmt(LocusNode):
     EQUAL = "="
 
     def __init__(self, op=None, lvalue=None, rvalue=None):
+        super(AssignStmt, self).__init__()
         self.op = op
         self.lvalue = lvalue
         self.rvalue = rvalue
@@ -837,7 +852,7 @@ class AssignStmt(LocusNode):
         ret = "AssignStmt:\n\t"
         epilog = ""
         ret += epilog+str(self.lvalue)
-        ret += " = "
+        ret += self.op
         ret += epilog+str(self.rvalue)
         return ret
 
@@ -860,6 +875,10 @@ class AssignStmt(LocusNode):
         log.debug("AssignStmt Start")
         left = self.lvalue.execute(scope)
         right = self.rvalue.execute(scope)
+
+        if self.op != AssignStmt.EQUAL:
+            raise NotImplementedError("Not implemented the {} op for "
+                    "now".format(self.op))
 
         if (isinstance(left,tuple) and\
             not isinstance(right, tuple)) or\
@@ -892,6 +911,7 @@ class AssignStmt(LocusNode):
 class IfStmt(LocusNode):
 
     def __init__(self, cond=None, true=None, false=None):
+        super(IfStmt, self).__init__()
         self.cond = cond
         self.trueblock = true
         self.falseblock = false
@@ -946,6 +966,7 @@ class IfStmt(LocusNode):
 class OrStmt(LocusNode):
 
     def __init__(self, stmts=None):
+        super(OrStmt, self).__init__()
         self.stmts = stmts or []
 
     def __str__(self):
@@ -983,6 +1004,7 @@ class OrStmt(LocusNode):
 class Block(LocusNode):
 
     def __init__(self, stmts=None, scope=None):
+        super(Block, self).__init__()
         self.stmts = stmts or []
         self.scope = scope
 
@@ -1020,6 +1042,7 @@ class Block(LocusNode):
 class OrBlock(LocusNode):
 
     def __init__(self, blocks=None):
+        super(OrBlock, self).__init__()
         self.blocks = blocks or []
 
     def __str__(self):
@@ -1055,6 +1078,7 @@ class OrBlock(LocusNode):
 class CodeSeqDef(LocusNode):
 
     def __init__(self, _id=None, bl=None):
+        super(CodeSeqDef, self).__init__()
         self.id = _id
         self.body = bl
         self.scope = bl.scope
@@ -1087,6 +1111,7 @@ class CodeSeqDef(LocusNode):
 class OptSeqDef(LocusNode):
 
     def __init__(self, _id=None, bl=None, args=None):
+        super(OptSeqDef, self).__init__()
         self.id = _id
         self.args = args
         self.body = bl
