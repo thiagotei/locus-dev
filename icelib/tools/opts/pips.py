@@ -310,8 +310,86 @@ class Pips(AbstractOptTool):
             optParams['matrix'] = matrixstr
 
             return self.applyLoopOpt(srccode, params, Pips.Tiling.tilingopts, optParams, regiongoalname, args, combid, optid)
-
     #endclass tiling
+
+    class DiamondTiling(LoopOpt):
+
+        @staticmethod
+        def getSearchParams():
+            return {'factor' : list} # list of integers
+
+        @staticmethod
+        def getSearchTypes():
+            return {'factor' : [[Integer, PowerOfTwo]]} 
+
+        @staticmethod
+        def getOptName():
+            return "DiamondTiling"
+
+        @staticmethod
+        def matrix(factors):
+            """ Only works for 2D or 3D in space and 1D in time."""
+            if len(factors) == 1:
+                x = factors[0]
+                matrix = [[1,0,0],[1,x,x],[1,x,-x]]
+            elif len(factors) == 2:
+                x = factors[0]
+                y = factors[1]
+                matrix = [[1,0,0,0],[0,y,0,y],[0,x*y,x,-x*y],[0,-x*y,x,xy]]
+            else:
+                raise RuntimeError("Not implemented DiamondTiling for len "
+                        "{}.".format(len(factors)))
+
+            a = [" ".join([str(col) for col in row]) for row in matrix]
+            a = ",".join(a)
+           return a
+
+        @staticmethod
+        def tilingopts(fct, loop, optParams):
+            loop.loop_tiling(**optParams)
+#            fct.partial_eval()
+
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+
+            if 'factor' not in params or 'loop' not in params:
+                raise ValueError("Expecting a factor param."
+                        "Recved {}".format(params))
+
+            matrixstr = Pips.DiamondTiling.matrix(params['factor'])
+            log.debug("matrix {}, loop {}".format(matrixstr, loop))
+
+            optParams = {}
+            optParams['matrix'] = matrixstr
+
+            return self.applyLoopOpt(srccode, params, Pips.DiamondTiling.tilingopts, optParams, regiongoalname, args, combid, optid)
+    #endclass DiamondTiling
+
+    class LoopFusion(LoopOpt):
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @staticmethod
+        def getOptName():
+            return "LoopFusion"
+
+        @staticmethod
+        def loopfusionopts(fct, loop, optParams):
+            fct.loop_fusion()
+
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+            if 'loop' not in params:
+                params['loop'] = "0"
+
+            optParams = {}
+            return self.applyLoopOpt(srccode, params,
+                    Pips.LoopFusion.loopfusionopts, optParams, regiongoalname, args, combid, optid)
+
+    #endclass LoopFusion
 
     class HorizontalUnrolling(LoopOpt):
         @staticmethod
@@ -364,8 +442,10 @@ class Pips(AbstractOptTool):
 
             return self.applyLoopOpt(srccode, params,
                     Pips.HorizontalUnrolling.horiunrollopts, optParams, regiongoalname, args, combid, optid)
+    #endclass HorizontalUnrolling
 
     class UnrollAndJam(LoopOpt):
+
         @staticmethod
         def getSearchParams():
             """factor is a searchable parameter. """
@@ -392,13 +472,6 @@ class Pips(AbstractOptTool):
             fct.dead_code_elimination()
             fct.display()
             fct.scalarization()
-            #fct.split_initializations()
-            #while i <= optParams['UNROLL_RATE']+1:
-            #    fct.forward_substitute()
-            #    i += 1
-            #fct.partial_eval()
-            #fct.simplify_control()
-            #fct.dead_code_elimination()
 
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
             if 'factor' not in params or 'loop' not in params:
@@ -412,7 +485,7 @@ class Pips(AbstractOptTool):
 
             return self.applyLoopOpt(srccode, params,
                     Pips.UnrollAndJam.unrollandjamopts, optParams, regiongoalname, args, combid, optid)
-
+    #endclass UnrollAndJam
 
 #endclass Pips
 
