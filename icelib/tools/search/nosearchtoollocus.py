@@ -6,7 +6,7 @@
 
 import logging, sys, copy
 
-from icelib.optspace.parameters import Integer, PowerOfTwo, Boolean, Enum
+#from icelib.optspace.parameters import Integer, PowerOfTwo, Boolean, Enum
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor

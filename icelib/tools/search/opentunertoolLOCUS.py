@@ -16,7 +16,9 @@ from opentuner import IntegerParameter, PermutationParameter
 from opentuner import Result
 
 from icelib.backend.codegen import CodeGen
-from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
+#from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
+from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
+    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
@@ -62,7 +64,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         AbstractSearchTool.__init__(self, "OpenTuner")
 
-        logice.debug("OpenTunerTool init")
+        logice.debug("init")
 
         argparser_opentu = opentuner.default_argparser()
         self.otargs = argparser_opentu.parse_args(
@@ -81,18 +83,19 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         searchnodesid = []
         for name, ent in optuni.iteritems():
+            logice.debug("name: %s",name)
             for ty in OrBlock, OptionalStmt,\
                     OrStmt, SearchEnum,\
-                    SearchPowerOfTwo,SearchInteger:
+                    SearchPowerOfTwo:
 
-                vistor = GenericVisitor(ty)
+                visitor = GenericVisitor(ty)
                 visitor.visit(ent)
-                searchnodesid.extend(visitor.values)
+                #searchnodesid.extend(visitor.values)
+                searchnodesid.extend([x.id for _,x in visitor.values])
             #endfor ty
         #endfor optuni
         logice.debug("end , %s", searchnodesid)
         return 
-
 
         self.optuni = optuni
         self.__manipulator = ConfigurationManipulator()

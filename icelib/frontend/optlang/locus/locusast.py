@@ -19,7 +19,7 @@ class LocusAST(object):
 #        self.vars = _vars
     def __init__(self, symtable=None, searchdef=None, scope=None):
         #self.symtable = symtable or {}
-        self.searchdef = searchdef
+        self.search = searchdef
         self.scope = scope
 
     def __iter__(self):
@@ -1180,7 +1180,7 @@ class Scope(object):
 
 class SearchDef(LocusNode):
 
-    def __init__(self, prebuildcmd=None, measureorig=None, buildcmd=None, runcmd=None, scope=None):
+    def __init__(self, prebuildcmd=None, measureorig=False, buildcmd=None, runcmd=None, scope=None):
         self.prebuildcmd = prebuildcmd
         self.measureorig = measureorig
         self.buildcmd = buildcmd
@@ -1188,9 +1188,14 @@ class SearchDef(LocusNode):
         self.scope = scope
 
     def __str__(self):
-        return ("prebuildcmd: "+self.prebuildcmd
-              + "measureorig: "+self.measureorig 
-              + "buildcmd: " + self.measureorig
-              + "runcmd: " + self.runcmd)
+        ret = ""
+        if self.prebuildcmd is not None:
+            ret += "prebuildcmd: "+self.prebuildcmd
+        ret += "measureorig: "+str(self.measureorig)
+        if self.buildcmd is not None:
+            ret += "buildcmd: " + self.buildcmd
+        if self.runcmd is not None:
+            ret += "runcmd: " + self.runcmd
+        return ret
 
     attr_names = ()

@@ -82,19 +82,15 @@ log = logging.getLogger("LocusTreeTransformer")
 class LocusTreeTransformer(Transformer):
     def __init__(self):
         self.ast = locusast.LocusAST(scope=locusast.Scope())
-#        self.current_scope = {}
 
     def start(self, v):
         log.debug("Start %s",v)
         for n in v:
             if isinstance(n, locusast.SearchDef):
-#                n.scope.parent = self.ast.scope
-                self.ast.searchdef = n
+                self.ast.search = n
             elif isinstance(n, locusast.CodeSeqDef):
-#                n.scope.parent = self.ast.scope
                 self.ast[n.id.name] = n
             elif isinstance(n, locusast.OptSeqDef):
-#                n.scope.parent = self.ast.scope
                 self.ast[n.id.name] = n
             elif isinstance(n, locusast.AssignStmt):
                 #Assuming only variables for now declared besides OptSeq and CodeSeq.
@@ -328,8 +324,11 @@ class LocusTreeTransformer(Transformer):
         return locusast.Constant(bool, False)
 
     def searchdef(self, v):
-        #print "SearchDef",v
-        se = locusast.SearchDef(**v[0])
+        print "SearchDef",v
+        v_proc = {x: v[0][x].value if isinstance(v[0][x],locusast.Constant) \
+                else  v[0][x] for x in v[0] }
+        print "v_proc", v_proc
+        se = locusast.SearchDef(**v_proc)
         se.scope = locusast.Scope()
         return se
 

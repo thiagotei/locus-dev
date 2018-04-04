@@ -17,6 +17,8 @@ from icelib.frontend.srccode.regex.sourcecode \
         import SourceCode as SourceCodeRegex
 from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
+from icelib.util.cmds import Commands
+from icelib.util.misc import getTimingFunc
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--srcfiles','-f',
@@ -201,6 +203,12 @@ class ICE(object):
         # Check if the programmer wants to search.
         if self.args.search:
 
+            if self.optuni.search is None:
+                raise RuntimeError("OptUni has no search information define. "
+                        "Check your input file.")
+
+            log.debug(self.optuni.search)
+
             # Run the original
             if self.optuni.search.measureorig and \
                 self.args.output <> ICE_OUTPUT_MODE_STDOUT:
@@ -218,8 +226,8 @@ class ICE(object):
             if self.searchtool.convertOptUni(self.optuni):
                 # Performs the search and return results.
                 self.searchtool.search(parsedsrcfiles)
-            else:
-                self.genCodeNoSearch(parsedsrcfiles, 0)
+#            else:
+#                self.genCodeNoSearch(parsedsrcfiles, 0)
         else:
             self.genCodeNoSearch(parsedsrcfiles, 0)
 
