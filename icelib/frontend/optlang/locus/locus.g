@@ -94,6 +94,7 @@ rangeexpr: expr ".." expr [".." expr]
       | "(" test ")"
       | true_stmt
       | false_stmt
+      | none_stmt
       | NAME -> identifier
       | number |  string+
 
@@ -110,6 +111,7 @@ argument: test | test "=" test
 
 true_stmt: "True"
 false_stmt: "False"
+none_stmt: "None"
 
 
 //?number: DEC_NUMBER -> dec_number

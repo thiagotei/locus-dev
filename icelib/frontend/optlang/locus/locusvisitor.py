@@ -35,6 +35,30 @@ class GenericVisitor(NodeVisitor):
         self.parent = oldparent
 #        print node
 
+# Receives a dict with nodes id and which option to take.
+#class ReplaceSearchVisitor(NodeVisitor):
+#
+#    def __init__(self, configdict=None):
+#        self.cfg = configdict
+#
+#    def generic_visit(self, node):
+#        if node.id in self.cfg:
+#            self.cfg[node.id]
+#            if type(node) is modlocusast.OrBlock or\
+#                    type(node) is modlocusast.OrStmt:
+#                self.parent.replace(node)
+#            elif type(node) is modlocusast.:
+#            elif type(node) is :
+#            elif type(node) is :
+#            else:
+#
+#        oldparent = self.parent
+#        self.parent = node
+#        for c in node:
+#            self.visit(c)
+#        self.parent = oldparent
+
+
 class OrStmtVisitor(NodeVisitor):
 
     def __init__(self):

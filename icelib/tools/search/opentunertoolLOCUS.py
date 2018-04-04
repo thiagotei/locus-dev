@@ -8,6 +8,7 @@ import logging, sys
 import argparse, copy
 #import adddeps
 import opentuner
+from types import NoneType
 
 from opentuner.measurement import MeasurementInterface
 from opentuner.search.manipulator import ConfigurationManipulator,\
@@ -18,7 +19,7 @@ from opentuner import Result
 from icelib.backend.codegen import CodeGen
 #from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
-    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr
+    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr, Constant
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
@@ -60,7 +61,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         logice.debug("start")
         self.optuni = optuni
 
-        searchnodes = []
+        self.revertsearch = {}
+        self.searchnodes = {}
         for name, ent in optuni.iteritems():
             logice.debug("name: %s",name)
             for ty in OrBlock, OptionalStmt,\
@@ -69,33 +71,37 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
                 visitor = GenericVisitor(ty)
                 visitor.visit(ent)
-                searchnodes.extend(visitor.values)
+                dictid = {n.id:(p,n) for p,n in visitor.values}
+                self.searchnodes.update(dictid)
                 #searchnodesid.extend([x.id for _,x in visitor.values])
             #endfor ty
         #endfor optuni
 
-        info = "\n".join([str(n.id)+" "+repr(n) for _,n in searchnodes])
+        info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
+            self.searchnodes.iteritems()])
         logice.debug("end. Searchable nodes:\n%s", info)
 
         self.__manipulator = ConfigurationManipulator()
 
-        for _,node in searchnodes:
+        for key, value in self.searchnodes.iteritems():
+            _,node = value
+            paramkey = str(node.id)
             if type(node) is OrBlock:
-                self.__manipulator.add_parameter(EnumParameter(str(node.id),
+                self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.blocks))))
             elif type(node) is OptionalStmt:
-                self.__manipulator.add_parameter(BooleanParameter(str(node.id)))
+                self.__manipulator.add_parameter(BooleanParameter(paramkey))
             elif type(node) is OrStmt:
-                self.__manipulator.add_parameter(EnumParameter(str(node.id),
+                self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.stmts))))
             elif type(node) is SearchEnum:
-                self.__manipulator.add_parameter(EnumParameter(str(node.id),
+                self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.values))))
             elif type(node) is SearchPowerOfTwo:
-                self.__manipulator.add_parameter(PowerOfTwoParameter(str(node.id),
+                self.__manipulator.add_parameter(PowerOfTwoParameter(paramkey,
                     node.rangeexpr.min.value,node.rangeexpr.max.value))
             elif type(node) is SearchInteger:
-                self.__manipulator.add_parameter(IntegerParameter(str(node.id),
+                self.__manipulator.add_parameter(IntegerParameter(paramkey,
                     node.rangeexpr.min.value, node.rangeexpr.max.value))
             else:
                 logice.error("Could not find the correct type for the node {}"
@@ -118,15 +124,66 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         return self.__manipulator
 
     def convertDesiredResult(self, cfg):
-        cfgoptuni = copy.deepcopy(self.optuni)
+        # change back the key of the cfg to integer
+        cfgint = {int(key):val for key, val in cfg.iteritems()}
 
-        return cfgoptuni
+        for key, val in self.searchnodes.iteritems():
+            p, n = val
+            if n.id in cfgint:
+                # The OrBlock, OrStmt, SearchEnum replace by position given
+                if type(n) is OrBlock or\
+                    type(n) is OrStmt or\
+                    type(n) is SearchEnum:
+                    iternode = iter(n)
+                    t = next(iternode)
+                    for i in xrange(cfgint[n.id]):
+                        t = next(iternode)
+                    self.revertsearch[n.id] = t
+                    p.replace(n, t)
+
+                elif type(n) is OptionalStmt:
+                    if cfgint[n.id]:
+                        #get the stmt child of OptionalStmt
+                        t = next(iter(n))
+                        p.replace(n, t)
+                    else:
+                        t = Constant(NoneType, None)
+                        p.replace(n, t)
+                    self.revertsearch[n.id] = t
+
+                elif isinstance(n, SearchPowerOfTwo):
+                    t = Constant(int, cfgint[n.id])
+                    p.replace(n, t)
+                    self.revertsearch[n.id] = t
+
+                else:
+                    raise RuntimeError("Type {} not identified.".format(repr(n)))
+                #endif type
+            else:
+                raise RuntimeError("Could not find in the cfg node id "
+                    "{}.".format(n.id))
+            #endif n.id
+        #endfor p, n
+
+    def _revert2origsearchnodes(self):
+        logice.info("Reverting optspace to the original state.")
+        for _id in self.revertsearch:
+            if _id in self.searchnodes:
+                p, n = self.searchnodes[_id]
+                t = self.revertsearch[_id]
+                p.replace(t, n)
+            else:
+                raise RuntimeError("{} id no find in original "
+                        "searchnodes.".format(_id))
+            #endif
+
+        self.revertsearch.clear()
 
     def search(self, parsedsrcfiles):
         from opentuner.tuningrunmain import TuningRunMain
         self.parsedsrcfiles = parsedsrcfiles
 
-        if self.optuni.search.prebuildcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+        if self.optuni.search.prebuildcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             prebuildres = self.call_program(self.optuni.search.prebuildcmd)
             assert prebuildres['returncode'] == 0
 
@@ -146,12 +203,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #print "input ", input
         logice.info("cfg_id: {}\n{}".format(cfg_id, cfg))
         try:
-            cfgoptuni = self.convertDesiredResult(cfg)
+            self.convertDesiredResult(cfg)
 
-            logice.debug("cfgoptuni:\n{}".format(cfgoptuni))
+#            logice.debug("cfgoptuni:\n{}".format(cfgoptuni))
 
-            undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
+            undoList = CodeGen.genCode(self.parsedsrcfiles, self.optuni,\
                 self.iceargs, cfg_id)
+
+            self._revert2origsearchnodes()
+            logice.info("Returned the optuni to original state.")
+
         except Exception as e:
             # Code generation failed, go to next!
             logice.exception(e)

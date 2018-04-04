@@ -354,7 +354,7 @@ class ID(LocusNode):
         return tuple(nodelist)
 
     def __eq__(self, other):
-        if type(self) != type(other):
+        if not isinstance(other, ID):
             return False
         return self.name == other.name
 
@@ -388,8 +388,7 @@ class Constant(LocusNode):
 
     def __eq__(self, other):
         if not isinstance(other, Constant):
-            raise RuntimeError("Constant eq diff types. {} + "
-                    "{}".format(type(self),type(other)))
+            return False
         return self.value == other.value
 
     def __ne__(self, other):
@@ -828,6 +827,10 @@ class ListMaker(LocusNode):
         for i, child in enumerate(self.values):
             nodelist.append(("values[{}]".format(i), child))
         return tuple(nodelist)
+
+    def replace(self, old, new):
+        oldindex = self.values.index(old)
+        self.values[oldindex] = new
 
     def execute(self, scope):
         ret = []

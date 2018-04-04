@@ -323,6 +323,10 @@ class LocusTreeTransformer(Transformer):
     def false_stmt(self, v):
         return locusast.Constant(bool, False)
 
+    def none_stmt(self, v):
+        from types import NoneType
+        return locusast.Constant(NoneType, None)
+
     def searchdef(self, v):
 #        print "SearchDef",v
         v_proc = {x: v[0][x].value if isinstance(v[0][x],locusast.Constant) \
