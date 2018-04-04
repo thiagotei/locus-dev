@@ -226,8 +226,8 @@ class ICE(object):
             if self.searchtool.convertOptUni(self.optuni):
                 # Performs the search and return results.
                 self.searchtool.search(parsedsrcfiles)
-#            else:
-#                self.genCodeNoSearch(parsedsrcfiles, 0)
+            else:
+                self.genCodeNoSearch(parsedsrcfiles, 0)
         else:
             self.genCodeNoSearch(parsedsrcfiles, 0)
 

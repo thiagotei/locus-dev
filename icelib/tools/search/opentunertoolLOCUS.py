@@ -43,7 +43,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         AbstractSearchTool.__init__(self, "OpenTuner")
 
-        logice.debug("init")
+        logice.debug("Number of tests: %d",self.iceargs.ntests)
 
         argparser_opentu = opentuner.default_argparser()
         self.otargs = argparser_opentu.parse_args(
