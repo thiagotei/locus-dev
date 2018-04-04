@@ -282,9 +282,10 @@ OptSeq Tile2D () {
     Pips.Tiling(loop="0.0.0", factor=2);
     {
         i = H + 2;
-        Pips.Unroll() OR j = flat * 3;
+        j = Pips.Unroll() OR flat * 3;
     }
-    { a = b * 10 OR j = z + 1; } OR { c = d * 20; }
+#    { a = b * 10 OR j = z + 1; } OR { c = d * 20; }
+    { a = b * 10 OR z + 1; } OR { c = d * 20; }
     RoseUiuc.stripmine() OR Moya.runtime();
     return "2D";
 }

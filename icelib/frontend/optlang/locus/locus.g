@@ -29,13 +29,15 @@ block: "{" subblock* "}"
 ?set_stmt: small_stmt (";" small_stmt)* ";"
 ?small_stmt:  (star_stmt | flow_stmt)
 
-?star_stmt: "*" or_expr_stmt -> optionalstmt
-            | or_expr_stmt
-?or_expr_stmt: expr_stmt ("OR" expr_stmt)*
+?star_stmt: "*" expr_stmt -> optionalstmt
+            | expr_stmt
+//?or_expr_stmt: expr_stmt ("OR" expr_stmt)*
 ?global_var: expr_stmt ";"
-?expr_stmt: testlist augassign testlist -> augassign2
-         | testlist ("=" testlist)+    -> assign
-         | testlist
+?expr_stmt: testlist augassign or_expr_stmt -> augassign2
+         | testlist "=" or_expr_stmt    -> assign
+         | or_expr_stmt
+//         | testlist ("=" or_expr_stmt)+    -> assign
+?or_expr_stmt: testlist ("OR" testlist)*
 
 augassign: ("+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "**=")
 
@@ -48,6 +50,7 @@ return_stmt: "return" [testlist]
 if_stmt: "if" test block ("elif" test block)* ["else" block]
 while_stmt: "while" test block
 for_stmt: "for" "(" [test] ";" test ";" test ")" block
+
 
 ?test: or_test
 ?or_test: and_test ("||" and_test)*
