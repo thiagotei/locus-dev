@@ -38,7 +38,7 @@ class LocusParser(AbstractOptLang):
             raise
 
         if optfilename is not None:
-            self.locustree = self.parseFile(optfilename, True)
+            self.locustree = self.parseFile(optfilename, False)
 
     def parseFile(self, optfilename, printlarktree=False):
         if optfilename:
@@ -63,7 +63,7 @@ class LocusParser(AbstractOptLang):
             #pydot__tree_to_png(larktree, "./locusgrammar.png")
             if printlarktree:
                 log.info(larktree.pretty())
-                print larktree.pretty()
+        #        print larktree.pretty()
             locustransformer = LocusTreeTransformer()
             locustransformer.transform(larktree)
             locustree = locustransformer.ast

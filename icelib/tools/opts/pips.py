@@ -153,6 +153,8 @@ class Pips(AbstractOptTool):
                 ws.props.PRETTYPRINT_DIV_INTRINSICS = False
                 ws.props.ABORT_ON_USER_ERROR = True
                 ws.props.MEMORY_EFFECTS_ONLY = False
+                ws.props.PARTIAL_LOOP_TILING = True
+                ws.props.PREPROCESSOR_MISSING_FILE_HANDLING = "generate"
                 ws.activate("MUST_REGIONS")
                 ws.activate("RICE_REGIONS_DEPENDENCE_GRAPH")
                 # Tell Pips that some labels are for marking code regions and
@@ -311,6 +313,107 @@ class Pips(AbstractOptTool):
 
     #endclass tiling
 
+    class HorizontalUnrolling(LoopOpt):
+        @staticmethod
+        def getSearchParams():
+            """factor is a searchable parameter. """
+            return {'factor' : int}
+
+        @staticmethod
+        def getSearchTypes():
+            """ It can be searched by as an integer values or only on the power
+            of two values in that range. The latter may improve speed of the
+            search.
+            """
+            return {'factor' : [Integer, PowerOfTwo]} 
+
+        @staticmethod
+        def getOptName():
+            return "HorizontalUnrolling"
+
+        @staticmethod
+        def horiunrollopts(fct, loop, optParams):
+            loop.unroll(**optParams)
+            fct.loop_fusion()
+            fct.partial_eval()
+            fct.simplify_control()
+            fct.dead_code_elimination()
+            fct.scalarization()
+            fct.split_initializations()
+            i = 0
+#            while i <= optParams['UNROLL_RATE']+1:
+            fct.forward_substitute()
+            fct.forward_substitute()
+            fct.forward_substitute()
+            fct.forward_substitute()
+            fct.forward_substitute()
+#                i += 1
+            fct.partial_eval()
+            fct.simplify_control()
+            fct.dead_code_elimination()
+
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+            if 'factor' not in params or 'loop' not in params:
+                raise ValueError("Expecting a factor param."
+                        "Recved {}".format(params))
+
+            log.debug("{}".format(params))
+
+            optParams = {}
+            optParams['UNROLL_RATE'] = params['factor']
+
+            return self.applyLoopOpt(srccode, params,
+                    Pips.HorizontalUnrolling.horiunrollopts, optParams, regiongoalname, args, combid, optid)
+
+    class UnrollAndJam(LoopOpt):
+        @staticmethod
+        def getSearchParams():
+            """factor is a searchable parameter. """
+            return {'factor' : int}
+
+        @staticmethod
+        def getSearchTypes():
+            """ It can be searched by as an integer values or only on the power
+            of two values in that range. The latter may improve speed of the
+            search.
+            """
+            return {'factor' : [Integer, PowerOfTwo]} 
+
+        @staticmethod
+        def getOptName():
+            return "UnrollAndJam"
+
+        @staticmethod
+        def unrollandjamopts(fct, loop, optParams):
+            loop.unroll(**optParams)
+            fct.loop_fusion()
+            fct.partial_eval()
+            fct.simplify_control()
+            fct.dead_code_elimination()
+            fct.display()
+            fct.scalarization()
+            #fct.split_initializations()
+            #while i <= optParams['UNROLL_RATE']+1:
+            #    fct.forward_substitute()
+            #    i += 1
+            #fct.partial_eval()
+            #fct.simplify_control()
+            #fct.dead_code_elimination()
+
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+            if 'factor' not in params or 'loop' not in params:
+                raise ValueError("Expecting a factor param."
+                        "Recved {}".format(params))
+
+            log.debug("{}".format(params))
+
+            optParams = {}
+            optParams['UNROLL_RATE'] = params['factor']
+
+            return self.applyLoopOpt(srccode, params,
+                    Pips.UnrollAndJam.unrollandjamopts, optParams, regiongoalname, args, combid, optid)
+
+
 #endclass Pips
 
 class PipsParser(object):
@@ -350,6 +453,8 @@ class PipsParser(object):
                 log.debug("No more matches found!")
                 if codebuf != '':
                     #newcodebuf += _pips_function_h+"\n\n"
+                    newcodebuf += "#define MAX0(x,y) ((x<y)? 0:x)\n"
+                    newcodebuf += "#define MOD(x,y) (x%y)\n"
                     newcodebuf += codebuf
                 break
 
