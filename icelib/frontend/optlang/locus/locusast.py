@@ -331,6 +331,9 @@ class OptionalStmt(LocusNode):
         if self.stmt is not None: nodelist.append(("stmt", self.stmt))
         return tuple(nodelist)
 
+    def execute(self, scope):
+        raise RuntimeError("OptionalStmt cannot be executed!")
+
     attr_names = ()
 
 class ID(LocusNode):
