@@ -90,7 +90,7 @@ class OpenMP(AbstractOptTool):
                     OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr))
             else:
                 srccode.addPragmaLoop(regiongoalname,
-                        OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr), 
+                        OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr),
                         paramloop)
             #endif
 

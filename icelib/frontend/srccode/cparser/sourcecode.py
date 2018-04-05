@@ -9,6 +9,10 @@ import re, logging, sys, os, itertools
 try:
     from pycparser import c_parser, c_ast, parse_file, c_generator,\
                             preprocess_file
+#    from pycparser import c_ast, parse_file, preprocess_file
+#    from pycparserext.ext_c_parser import GnuCParser
+#    from pycparserext.ext_c_generator import GnuCGenerator
+
 except ImportError, e:
     print "You need to install pycparser (I've used pip for it)!"
     raise
@@ -61,11 +65,15 @@ class SourceCode(SourceCodeInterface, Writer):
         dir_path = os.path.dirname(path)
         preprocres = preprocess_file(filetouse,
                 cpp_path='cpp',
-                cpp_args=r'-I'+dir_path+'/fake_libc_include')
+                cpp_args=[r'-E','-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.'])
+                #cpp_args=r'-E -std=c99 -I'+dir_path+'/fake_libc_include -I.')
 
         # remove the file created$
         if os.path.isfile(tmpfilename):
             os.remove(tmpfilename)
+
+#        with open("debug_XFFS.c",'w') as f:
+#            f.write(preprocres)
 
         return preprocres
 
@@ -117,6 +125,7 @@ class SourceCode(SourceCodeInterface, Writer):
     def parseandtraverse(self, text):
         #log.debug("start")
         self.ast = c_parser.CParser().parse(text, self.srcfilename)
+        #self.ast = GnuCParser().parse(text, self.srcfilename)
 
         v = PragmaVisitor(self.__code_regions)
         v.visit(self.ast)
@@ -124,6 +133,7 @@ class SourceCode(SourceCodeInterface, Writer):
 
     def unparseandwrite(self, writefunc):
         generator = c_generator.CGenerator()
+        #generator = GnuCGenerator()
         buf = generator.visit(self.ast)
 
         # remove funcmark and add back the includes

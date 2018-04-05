@@ -137,7 +137,7 @@ class SourceCode(SourceCodeInterface, Writer):
                 addpragmabefore.append(coreg)
 
         for coreg in addpragmabefore:
-            newcoreg = CodeRegionAnnot(newpragma, False, None, 0, None)
+            newcoreg = CodeRegionAnnot("#pragma "+newpragma+"\n", False, None, 0, None)
             self.addBeforeCodeRegion(newcoreg, coreg)
             coreg.printannot = False
 

@@ -29,7 +29,7 @@ class Test_opt_openmp(unittest.TestCase):
         sr.readandparse()
 
         openmp_sp = OpenMP.OMPFor()
-        openmp_sp.apply(sr, {'schedule':'static', 'chunk':16}, 'matmul', None, 0, 0)
+        openmp_sp.apply(sr, {'loop':'0','schedule':'static', 'chunk':16}, 'matmul', None, 0, 0)
 
         buf = sr.unparseandwrite(lambda x: x)
         with open(dir_path+'/data/mmc_test_openmp_specialize_regex.c', 'r') as f:
@@ -41,7 +41,21 @@ class Test_opt_openmp(unittest.TestCase):
         pass
 
     def test_openmp_for_cparser(self):
-        pass
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+        fileinput = dir_path+'/data/mmc.c'
+        sr = SourceCodeCparser(fileinput, ICE_CODEFILE_C)
+        sr.readandparse()
+
+        openmp_sp = OpenMP.OMPFor()
+        openmp_sp.apply(sr, {'loop':'0','schedule':'static', 'chunk':16}, 'matmul', None, 0, 0)
+        openmp_sp.apply(sr, {'loop':'0.0','schedule':'dynamic', 'chunk':32}, 'matmul', None, 0, 0)
+
+        buf = sr.unparseandwrite(lambda x: x)
+        with open(dir_path+'/data/mmc_test_openmp_specialize_cparser.c', 'r') as f:
+            codeAnswer1 = f.read()
+
+        self.assertEqual(codeAnswer1, buf)
 
 if __name__ == '__main__':
     unittest.main()

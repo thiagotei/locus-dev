@@ -22,7 +22,7 @@ class Moya(AbstractOptTool):
         """ moyatype: specialize, declare"""
         """ clauses: given by user that omptypes can accept."""
         if filetype == ICE_CODEFILE_C or inputtype == ICE_CODEFILE_CXX:
-            ret = "#pragma moya " + moyatype + " " + formclauses + "\n"
+            ret = "moya " + moyatype + " " + formclauses
         elif filetype == ICE_CODEFILE_F:
             ret = "!$moya " + moyatype + " " + formclauses + "\n"
         else:
