@@ -159,7 +159,7 @@ class ICE(object):
                 log.exception("Reading and Parsing %s Failed.",sfi.name)
             else:
                 #log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
-                log.debug("Parsed file %s", sfi.name)
+                log.info("Parsed file %s", sfi.name)
 
         #
         # Generate an intersection of them with the optimization space.
@@ -211,7 +211,9 @@ class ICE(object):
 
             # Run the original
             if self.optuni.search.measureorig and \
-                self.args.output <> ICE_OUTPUT_MODE_STDOUT:
+                self.args.output != ICE_OUTPUT_MODE_STDOUT:
+
+                log.info("Building and running the original...".format())
 
                 if self.optuni.search.buildcmd:
                     Commands.callCmd(self.optuni.search.buildcmd)

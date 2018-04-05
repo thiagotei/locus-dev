@@ -30,7 +30,7 @@ class OpenMP(AbstractOptTool):
 #            formclauses = formclauses + " " + str(c)
 
         if filetype == ICE_CODEFILE_C or inputtype == ICE_CODEFILE_CXX:
-            ret = "#pragma omp " + omptype + " " + formclauses + "\n"
+            ret = "omp " + omptype + " " + formclauses + "\n"
         elif filetype == ICE_CODEFILE_F:
             ret = "!$OMP " + omptype + " " + formclauses + "\n"
         else:
@@ -43,7 +43,7 @@ class OpenMP(AbstractOptTool):
 
         @staticmethod
         def getParams():
-            return {'clauses' : str}
+            return {'loop': str, 'clauses' : str}
 
         @staticmethod
         def getSearchParams():
@@ -72,6 +72,12 @@ class OpenMP(AbstractOptTool):
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
+            if 'loop' in params:
+                paramloop = params['loop']
+            else:
+                raise ValueError("Expecting a loop param."
+                                "Recved {}".format(params))
+
             paramsstr = ""
             if 'schedule' in params and 'chunk' in params:
                 paramsstr = "schedule("+params['schedule']+\
@@ -79,8 +85,14 @@ class OpenMP(AbstractOptTool):
             elif 'schedule' in params:
                 paramsstr = "schedule("+params['schedule']+")"
 
-            srccode.replacePragmaWithPragma(regiongoalname, 
+            if paramloop == "0":
+                srccode.replacePragmaWithPragma(regiongoalname,
                     OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr))
+            else:
+                srccode.addPragmaLoop(regiongoalname,
+                        OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr), 
+                        paramloop)
+            #endif
 
             return srccode
 

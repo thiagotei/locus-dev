@@ -427,8 +427,8 @@ class Constant(LocusNode):
         if not isinstance(other, Constant):
             raise RuntimeError("Constant gt types. {} + "
                     "{}".format(type(self),type(other)))
-        print "self",self, "other", other
-        print self.value > other.value
+#        print "self",self, "other", other
+#        print self.value > other.value
         return Constant(self.type, self.value > other.value)
 
     def __add__(self, other):
@@ -645,7 +645,7 @@ class FuncCall(LocusNode):
                     # For now ICE optimizations only accept name actual arguments.
                     if actargid is not None and actargexp is not None:
                         # look only in the scope of the 
-                        print "FuncCall ", actargid, actargexp
+#                        print "FuncCall ", actargid, actargexp
                         evalexp = actargexp.execute(scope)
                         if isinstance(evalexp, ID):
                             evalexp = _lookupID(evalexp, scope)
