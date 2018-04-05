@@ -30,7 +30,7 @@ class OpenMP(AbstractOptTool):
 #            formclauses = formclauses + " " + str(c)
 
         if filetype == ICE_CODEFILE_C or inputtype == ICE_CODEFILE_CXX:
-            ret = "omp " + omptype + " " + formclauses + "\n"
+            ret = "omp " + omptype + " " + formclauses
         elif filetype == ICE_CODEFILE_F:
             ret = "!$OMP " + omptype + " " + formclauses + "\n"
         else:

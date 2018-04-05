@@ -622,10 +622,10 @@ class FuncCall(LocusNode):
             try:
                 func = _lookupID(self.name, scope)
             except KeyError as e:
-                log.info("FuncCall Not found %s in scope, assuming optimization.", self.name)
+                log.debug("FuncCall Not found %s in scope, assuming optimization.", self.name)
 
             if func is None:
-                log.info("Need to call this %s", self.name)
+                log.debug("Need to call this %s", self.name)
                 # Loading the tool module (eg. RoseUiuc, Pips)$
                 try:
                     classname = str(self.name).split('.')[0]

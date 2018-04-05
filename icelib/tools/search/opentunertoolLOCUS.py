@@ -20,7 +20,7 @@ from icelib.backend.codegen import CodeGen
 #from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr, Constant,\
-    AssignStmt
+    AssignStmt, ID, Constant
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
@@ -171,11 +171,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         localcfg = cfg or {}
         #print only the space
         for _id in sorted(self.searchnodes):
+            p,n = self.searchnodes[_id]
             foundval = None
             if str(_id) in localcfg:
-                foundval = str(localcfg[str(_id)])
+                rescfg = localcfg[str(_id)]
+                foundval = str(rescfg)
+                if isinstance(n, SearchEnum):
+                    foundval = str(n.values[rescfg])
 
-            p,n = self.searchnodes[_id]
             if isinstance(p, AssignStmt):
                 val = p.lvalue.name
             elif isinstance(n, OrStmt):
@@ -194,7 +197,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         return sep.join(ret)
 
     def _revert2origsearchnodes(self):
-        logice.info("Reverting optspace to the original state.")
+        logice.debug("Reverting optspace to the original state.")
         for _id in self.revertsearch:
             if _id in self.searchnodes:
                 p, n = self.searchnodes[_id]
@@ -224,13 +227,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 "{}".format(self._prettyprintcfg(configuration.data)))
 
     def compile_and_run(self, desired_result, input, limit):
-        logice.info("compile_and_run start")
+        logice.debug("compile_and_run start")
 
         cfg = desired_result.configuration.data
         cfg_id = desired_result.configuration_id
 
         #print "input ", input
-        logice.info("cfg_id: {}\n{}".format(cfg_id, self._prettyprintcfg(cfg)))
+        logice.info("cfg_id: {} - {}".format(cfg_id, self._prettyprintcfg(cfg)))
         try:
             self.convertDesiredResult(cfg)
 
@@ -240,7 +243,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 self.iceargs, cfg_id)
 
             self._revert2origsearchnodes()
-            logice.info("Returned the optuni to original state.")
+            logice.debug("Returned the optuni to original state.")
 
         except Exception as e:
             # Code generation failed, go to next!
