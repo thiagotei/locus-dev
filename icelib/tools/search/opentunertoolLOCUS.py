@@ -19,7 +19,8 @@ from opentuner import Result
 from icelib.backend.codegen import CodeGen
 #from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
-    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr, Constant
+    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr, Constant,\
+    AssignStmt
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
@@ -77,9 +78,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             #endfor ty
         #endfor optuni
 
-        info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
-            self.searchnodes.iteritems()])
-        logice.debug("end. Searchable nodes:\n%s", info)
+        #info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
+         #   self.searchnodes.iteritems()])
+        logice.debug("end. Searchable nodes:\n%s", self._prettyprintcfg())
 
         self.__manipulator = ConfigurationManipulator()
 
@@ -165,6 +166,33 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             #endif n.id
         #endfor p, n
 
+    def _prettyprintcfg(self, cfg=None, sep=", "):
+        ret = []
+        localcfg = cfg or {}
+        #print only the space
+        for _id in sorted(self.searchnodes):
+            foundval = None
+            if str(_id) in localcfg:
+                foundval = str(localcfg[str(_id)])
+
+            p,n = self.searchnodes[_id]
+            if isinstance(p, AssignStmt):
+                val = p.lvalue.name
+            elif isinstance(n, OrStmt):
+                val = "OrStmt"
+            elif isinstance(n,OptionalStmt):
+                val = "OptionalStmt"
+            elif isinstance(n, OrBlock):
+                val = "OrBlock"
+            else:
+                val = str(n)
+
+            if foundval is not None:
+                ret.append(str(_id)+": "+val+" = "+foundval)
+            else:
+                ret.append(str(_id)+": "+val)
+        return sep.join(ret)
+
     def _revert2origsearchnodes(self):
         logice.info("Reverting optspace to the original state.")
         for _id in self.revertsearch:
@@ -201,7 +229,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         cfg_id = desired_result.configuration_id
 
         #print "input ", input
-        logice.info("cfg_id: {}\n{}".format(cfg_id, cfg))
+        logice.info("cfg_id: {}\n{}".format(cfg_id, self._prettyprintcfg(cfg)))
         try:
             self.convertDesiredResult(cfg)
 

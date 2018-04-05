@@ -227,7 +227,6 @@ class Pips(AbstractOptTool):
             #end try
 
             return tranfsrccode
-
     #endclass LoopOpt
 
     class Unroll(LoopOpt):
@@ -265,7 +264,6 @@ class Pips(AbstractOptTool):
             optParams['UNROLL_RATE'] = params['factor']
 
             return self.applyLoopOpt(srccode, params, Pips.Unroll.unrollopts, optParams, regiongoalname, args, combid, optid)
-
     #endclass unroll
 
     class Tiling(LoopOpt):
@@ -342,7 +340,7 @@ class Pips(AbstractOptTool):
 
             a = [" ".join([str(col) for col in row]) for row in matrix]
             a = ",".join(a)
-           return a
+            return a
 
         @staticmethod
         def tilingopts(fct, loop, optParams):
@@ -388,7 +386,6 @@ class Pips(AbstractOptTool):
             optParams = {}
             return self.applyLoopOpt(srccode, params,
                     Pips.LoopFusion.loopfusionopts, optParams, regiongoalname, args, combid, optid)
-
     #endclass LoopFusion
 
     class HorizontalUnrolling(LoopOpt):

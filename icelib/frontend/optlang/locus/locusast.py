@@ -288,10 +288,17 @@ class SearchPowerOfTwo(LocusNode):
         if self.rangeexpr is not None: nodelist.append(("rangeexpr", self.rangeexpr))
         return tuple(nodelist)
 
+    def __str__(self):
+        ret = "poweroftwo("+str(self.rangeexpr)+")"
+        return ret
+
     attr_names = ()
 
 class SearchInteger(SearchPowerOfTwo):
-    pass
+
+    def __str__(self):
+        ret = "integer("+str(self.rangeexpr)+")"
+        return ret
 
 class SearchEnum(LocusNode):
 
@@ -308,6 +315,10 @@ class SearchEnum(LocusNode):
         for i, child in enumerate(self.values):
             nodelist.append(("valus[{}]".format(i), child))
         return tuple(nodelist)
+
+    def __str__(self):
+        ret = "enum("+str(self.children())+")"
+        return ret
 
     attr_names = ()
 
