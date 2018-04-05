@@ -645,6 +645,7 @@ class FuncCall(LocusNode):
                     # For now ICE optimizations only accept name actual arguments.
                     if actargid is not None and actargexp is not None:
                         # look only in the scope of the 
+                        print "FuncCall ", actargid, actargexp
                         evalexp = actargexp.execute(scope)
                         if isinstance(evalexp, ID):
                             evalexp = _lookupID(evalexp, scope)
@@ -846,11 +847,14 @@ class ListMaker(LocusNode):
     def execute(self, scope):
         ret = []
         for v in self.values:
-            if isinstance(v, Constant):
-                ret.append(v.type(v.value))
-            else:
-                #FIXME what if it is a variable?
-                ret.append(v)
+            exp = v.execute(scope)
+            if isinstance(exp, ID):
+                exp = _lookupID(exp, scope)
+
+            if isinstance(exp, Constant):
+                exp = exp.value
+
+            ret.append(exp)
         return ret
 
     attr_names = ()
