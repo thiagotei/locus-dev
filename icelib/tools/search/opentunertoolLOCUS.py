@@ -310,7 +310,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         else:
             metric = run_result['time']
 
-        logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id, metric, "X", cfg))
+        logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id,
+            metric, "X", self._prettyprintcfg(cfg)))
         return Result(time=metric)
 
     @staticmethod
