@@ -245,7 +245,7 @@ OptSeq Tile2D () {
     *Pips.Tiling(loop="0.0.0", factor=integer(2..10));
 }
 CodeSeq matmul {
-    *Tile2D(); *i = t +1;
+    *Tile2D(); i = *t +1;
 }'''
 
 locuscode1=r'''

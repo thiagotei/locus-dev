@@ -27,16 +27,14 @@ block: "{" subblock* "}"
 
 ?stmt: set_stmt | compound_stmt
 ?set_stmt: small_stmt (";" small_stmt)* ";"
-?small_stmt:  (star_stmt | flow_stmt)
+?small_stmt:  (expr_stmt | flow_stmt)
 
-?star_stmt: "*" expr_stmt -> optionalstmt
-            | expr_stmt
-//?or_expr_stmt: expr_stmt ("OR" expr_stmt)*
 ?global_var: expr_stmt ";"
-?expr_stmt: testlist augassign or_expr_stmt -> augassign2
-         | testlist "=" or_expr_stmt    -> assign
-         | or_expr_stmt
-//         | testlist ("=" or_expr_stmt)+    -> assign
+?expr_stmt: testlist augassign star_stmt -> augassign2
+         | testlist "=" star_stmt    -> assign
+         | star_stmt
+?star_stmt: "*" or_expr_stmt -> optionalstmt
+            | or_expr_stmt
 ?or_expr_stmt: testlist ("OR" testlist)*
 
 augassign: ("+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "**=")
