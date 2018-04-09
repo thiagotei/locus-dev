@@ -277,12 +277,12 @@ class Pips(AbstractOptTool):
         def getSearchTypes():
             return {'factor' : [[Integer, PowerOfTwo]]} 
 
-        @staticmethod
-        def getOptName():
+        @classmethod
+        def getOptName(cls):
             return "Tiling"
 
         @staticmethod
-        def squareMatrix(factors):
+        def matrix(factors):
             n = len(factors)
             lmatrix = [[str(factors[i]) if j == i else 0
                         for j in xrange(n)]
@@ -302,7 +302,11 @@ class Pips(AbstractOptTool):
                 raise ValueError("Expecting a factor param."
                         "Recved {}".format(params))
 
-            matrixstr = Pips.Tiling.squareMatrix(params['factor'])
+            if not isinstance(params['factor'],list):
+                raise ValueError("In {} factor should be a "
+                        "list.".format(self.getOptName()))
+
+            matrixstr = self.matrix(params['factor'])
             log.debug("matrix {}, loop {}".format(matrixstr, loop))
 
             optParams = {}
@@ -311,22 +315,14 @@ class Pips(AbstractOptTool):
             return self.applyLoopOpt(srccode, params, Pips.Tiling.tilingopts, optParams, regiongoalname, args, combid, optid)
     #endclass tiling
 
-    class DiamondTiling(LoopOpt):
+    class DiamondTiling(Tiling):
 
-        @staticmethod
-        def getSearchParams():
-            return {'factor' : list} # list of integers
-
-        @staticmethod
-        def getSearchTypes():
-            return {'factor' : [[Integer, PowerOfTwo]]} 
-
-        @staticmethod
-        def getOptName():
+        @classmethod
+        def getOptName(cls):
             return "DiamondTiling"
 
-        @staticmethod
-        def matrix(factors):
+        @classmethod
+        def matrix(cls, factors):
             """ Only works for 2D or 3D in space and 1D in time."""
             if len(factors) == 1:
                 x = factors[0]
@@ -342,26 +338,20 @@ class Pips(AbstractOptTool):
             a = [" ".join([str(col) for col in row]) for row in matrix]
             a = ",".join(a)
             return a
-
-        @staticmethod
-        def tilingopts(fct, loop, optParams):
-            loop.loop_tiling(**optParams)
-#            fct.partial_eval()
-
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
-
-            if 'factor' not in params or 'loop' not in params:
-                raise ValueError("Expecting a factor param."
-                        "Recved {}".format(params))
-
-            matrixstr = Pips.DiamondTiling.matrix(params['factor'])
-            log.debug("matrix {}, loop {}".format(matrixstr, loop))
-
-            optParams = {}
-            optParams['matrix'] = matrixstr
-
-            return self.applyLoopOpt(srccode, params, Pips.DiamondTiling.tilingopts, optParams, regiongoalname, args, combid, optid)
     #endclass DiamondTiling
+
+    class GenericTiling(Tiling):
+
+        @classmethod
+        def getOptName(cls):
+            return "GenericTiling"
+
+        @classmethod
+        def matrix(cls, mat):
+            a = [" ".join([str(col) for col in row]) for row in matrix]
+            a = ",".join(a)
+            return a
+    #endclass GenericTiling
 
     class LoopFusion(LoopOpt):
         @staticmethod
