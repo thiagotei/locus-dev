@@ -155,6 +155,7 @@ class Pips(AbstractOptTool):
                 ws.props.MEMORY_EFFECTS_ONLY = False
                 ws.props.PARTIAL_LOOP_TILING = True
                 ws.props.PREPROCESSOR_MISSING_FILE_HANDLING = "generate"
+                #ws.props.NO_USER_WARNING = True
                 ws.activate("MUST_REGIONS")
                 ws.activate("RICE_REGIONS_DEPENDENCE_GRAPH")
                 # Tell Pips that some labels are for marking code regions and
@@ -409,10 +410,10 @@ class Pips(AbstractOptTool):
         @staticmethod
         def horiunrollopts(fct, loop, optParams):
             loop.unroll(**optParams)
-            fct.loop_fusion()
             fct.partial_eval()
             fct.simplify_control()
             fct.dead_code_elimination()
+            fct.loop_fusion()
             fct.scalarization()
             fct.split_initializations()
             i = 0
@@ -423,9 +424,9 @@ class Pips(AbstractOptTool):
             fct.forward_substitute()
             fct.forward_substitute()
 #                i += 1
-            fct.partial_eval()
             fct.simplify_control()
             fct.dead_code_elimination()
+            #fct.partial_eval()
 
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
             if 'factor' not in params or 'loop' not in params:

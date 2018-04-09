@@ -78,13 +78,16 @@ class OpenMP(AbstractOptTool):
                 raise ValueError("Expecting a loop param."
                                 "Recved {}".format(params))
 
-            paramsstr = ""
+            paramlist = []
             if 'schedule' in params and 'chunk' in params:
-                paramsstr = "schedule("+params['schedule']+\
-                        ","+str(params['chunk'])+")"
+                paramlist.append("schedule("+params['schedule']+\
+                        ","+str(params['chunk'])+")")
             elif 'schedule' in params:
-                paramsstr = "schedule("+params['schedule']+")"
+                paramslist.append("schedule("+params['schedule']+")")
+            if 'clauses' in params:
+                paramlist.append(params['clauses'])
 
+            paramsstr = " ".join(paramlist)
             if paramloop == "0":
                 srccode.replacePragmaWithPragma(regiongoalname,
                     OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr))
