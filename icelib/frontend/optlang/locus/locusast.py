@@ -461,6 +461,15 @@ class Constant(LocusNode):
                     "{}".format(type(self),type(other)))
         return Constant(self.type, self.value % other.value)
 
+    def __pos__(self):
+        return Constant(self.type, + self.value)
+
+    def __neg__(self):
+        return Constant(self.type, - self.value)
+
+    def __invert__(self):
+        return Constant(self.type, ~ self.value)
+
     def execute(self, scope):
 #        return self.type(self.value)
         return self
@@ -721,6 +730,54 @@ class FuncCall(LocusNode):
     #enddef execute
 
     attr_names = ()
+
+class UnaryOp(LocusNode):
+    NEG = "-"
+    INV = "~"
+    POS = "+"
+
+    def __init__(self, op=None, right=None):
+        super(UnaryOp, self).__init__()
+        self.op = op
+        self.right = right
+
+    def __str__(self):
+        ret = ""
+        if self.op is not None:
+            ret += str(self.op)+" "
+        if self.right is not None:
+            ret += str(self.right)
+        return ret
+
+    def __iter__(self):
+        if self.right is not None:
+            yield self.right
+
+    def children(self):
+        nodelist = []
+        if self.right is not None: nodelist.append(("right", self.right))
+        return tuple(nodelist)
+
+    def execute(self, scope):
+        #self.show()
+
+        ri = self.right.execute(scope)
+        if isinstance(self.right, ID):
+            ri = _lookupID(self.right, scope)
+
+        #print "ri", type(ri)
+        if self.op == UnaryOp.NEG:
+            ret = - ri
+        elif self.op == UnaryOp.INV:
+            ret = ~ ri
+        elif self.op == UnaryOp.POS:
+            ret = + ri
+        else:
+            raise NotImplementedError("Not yet {} !".format(self.op))
+        log.debug("UnaryOp {}".format(ret))
+        return ret
+
+    attr_names = ('op',)
 
 class BinaryOp(LocusNode):
     ADD = "+"

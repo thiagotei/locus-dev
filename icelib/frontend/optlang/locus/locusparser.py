@@ -147,6 +147,15 @@ class LocusTreeTransformer(Transformer):
         #print v[0]
         return locusast.SearchPowerOfTwo(v[0])
 
+    def neg_factor(self, v):
+        return locusast.UnaryOp(locusast.UnaryOp.NEG,v[0])
+
+    def pos_factor(self, v):
+        return locusast.UnaryOp(locusast.UnaryOp.POS,v[0])
+
+    def inv_factor(self, v):
+        return locusast.UnaryOp(locusast.UnaryOp.INV,v[0])
+
     def dec_number(self, v):
         #print "dec Number", v
         return locusast.Constant(int,int(v[0]))

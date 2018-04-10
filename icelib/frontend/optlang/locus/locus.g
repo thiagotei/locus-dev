@@ -78,7 +78,10 @@ rangeexpr: expr ".." expr [".." expr]
      | term "*" factor -> mul_expr
      | term "/" factor -> div_expr
      | term "%" factor -> mod_expr
-?factor: ("+"|"-"|"~") factor | power
+?factor: "-" factor -> neg_factor
+       | "~" factor -> inv_factor
+       | "+" factor -> pos_factor
+       | power
 ?power: molecule ["**" factor]
 ?molecule: molecule "(" [arglist] ")" -> func_call
          | "enum" "(" testlist ")" -> enum_call
