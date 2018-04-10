@@ -71,8 +71,8 @@ class SourceCode(SourceCodeInterface, Writer):
                 #cpp_args=r'-E -std=c99 -I'+dir_path+'/fake_libc_include -I.')
 
         # remove the file created$
-#        if os.path.isfile(tmpfilename):
-#            os.remove(tmpfilename)
+        if os.path.isfile(tmpfilename):
+            os.remove(tmpfilename)
 
 #        with open("debug_XFFS.c",'w') as f:
 #            f.write(preprocres)

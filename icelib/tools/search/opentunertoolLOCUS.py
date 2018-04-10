@@ -308,7 +308,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
             logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
         else:
-            metric = run_result['time']
+            metric = runresult['time']
 
         logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id,
             metric, "X", self._prettyprintcfg(cfg)))

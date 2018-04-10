@@ -517,6 +517,7 @@ class PipsParser(object):
                 log.debug("No more matches found!")
                 if codebuf != '':
                     #newcodebuf += _pips_function_h+"\n\n"
+#                    newcodebuf += "#include <pips_runtime.h>\n"
                     newcodebuf += "#define MAX0(x,y) ((x<y)? 0:x)\n"
                     newcodebuf += "#define MOD(x,y) (x%y)\n"
                     newcodebuf += codebuf
