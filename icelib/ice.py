@@ -56,6 +56,10 @@ argparser.add_argument('--tfunc', default=False, type=str,
                         help="Accepts user-made function to parse the output of the "
                             "execution in order to sort the best combinations "
                             "for the chosen metric.")
+argparser.add_argument('--preproc', type=str, default=" ",
+                        required=False,
+                       help="Information and flags to be passed to the C parser.")
+
 
 log = logging.getLogger(__name__)
 
@@ -145,7 +149,7 @@ class ICE(object):
                 # cpyparser to actually manipulate the AST. Needs to implement
                 # one for C++ (maybe using clang).
                 if sfi.srctype == ICE_CODEFILE_C:
-                    parsedsrcfiles[sfi.name] = SourceCodeCparser(sfi.name, sfi.srctype).readandparse()
+                    parsedsrcfiles[sfi.name] = SourceCodeCparser(sfi.name, sfi.srctype, self.args.preproc).readandparse()
 
                 elif sfi.srctype == ICE_CODEFILE_F or \
                     sfi.srccode == ICE_CODEFILE_CXX:

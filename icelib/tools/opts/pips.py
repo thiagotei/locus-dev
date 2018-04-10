@@ -484,7 +484,7 @@ class PipsParser(object):
     import re
 
     __annot_init_file_c = r'^[ \t]*//[ \t]+' + Pips._initial_file_mark + \
-    '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
+    '[ \t]*(#\w+[ \t]*<.*>)[ \t]*\n'
     __annot_init_file_f = r'^\$[ \t]+' + Pips._initial_file_mark + '[ \t]*\n'
 
     __annot_initfile_f_re = re.compile(__annot_init_file_f, flags=re.MULTILINE)
@@ -498,6 +498,7 @@ class PipsParser(object):
         """ Find all includes that Pips replaced and put them back in
             proper way.
         """
+        log.debug("filename: %s",srcfilename)
 
         with open(srcfilename, 'r') as f:
             codebuf = f.read()

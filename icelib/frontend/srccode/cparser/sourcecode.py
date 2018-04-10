@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import re, logging, sys, os, itertools
+import re, logging, sys, os, itertools, argparse
 
 try:
     from pycparser import c_parser, c_ast, parse_file, c_generator,\
@@ -32,7 +32,7 @@ class SourceCode(SourceCodeInterface, Writer):
     '''
     _funcinitmark = "void dummyinitmark(void *a);\n" \
 
-    def __init__(self, srcname=None, ft=None):
+    def __init__(self, srcname=None, ft=None, preprocargs=" "):
         if ft != ICE_CODEFILE_C:
             raise RuntimeError("Only implemented for C files. Received "
                     "{} of type {}.".format(srcname, stringCodeType(ft)))
@@ -42,6 +42,7 @@ class SourceCode(SourceCodeInterface, Writer):
         self.__code_regions = []
         self.ast = None
         self.includes = []
+        self.preprocargs = preprocargs
 
     def readandparse(self):
         # Gen the AST
@@ -65,12 +66,13 @@ class SourceCode(SourceCodeInterface, Writer):
         dir_path = os.path.dirname(path)
         preprocres = preprocess_file(filetouse,
                 cpp_path='cpp',
-                cpp_args=[r'-E','-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.'])
+                cpp_args=[r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.'])
+                #cpp_args=[r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.',self.preprocargs])
                 #cpp_args=r'-E -std=c99 -I'+dir_path+'/fake_libc_include -I.')
 
         # remove the file created$
-        if os.path.isfile(tmpfilename):
-            os.remove(tmpfilename)
+#        if os.path.isfile(tmpfilename):
+#            os.remove(tmpfilename)
 
 #        with open("debug_XFFS.c",'w') as f:
 #            f.write(preprocres)
@@ -81,7 +83,7 @@ class SourceCode(SourceCodeInterface, Writer):
     def saveincludes(cls, srcfilename, outputfilename, includes):
         #log.debug("start")
 
-        incl = '[ \t]*(#\w+[ \t]*<\w+\.\w+>)[ \t]*\n'
+        incl = '[ \t]*(#\w+[ \t]*<.*>)[ \t]*\n'
         include_re = re.compile(incl, flags=re.MULTILINE)
         # return the file to use
         retname = srcfilename
@@ -142,7 +144,7 @@ class SourceCode(SourceCodeInterface, Writer):
             buf = "\n".join(self.includes) + "\n" + \
                     buf[pos+len(self._funcinitmark):]
         else:
-            log.debug("could not finde the func mark!")
+            log.debug("could not find the func mark!")
 
         return writefunc(buf)
 
