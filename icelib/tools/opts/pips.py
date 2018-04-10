@@ -347,7 +347,7 @@ class Pips(AbstractOptTool):
             return "GenericTiling"
 
         @classmethod
-        def matrix(cls, mat):
+        def matrix(cls, matrix):
             a = [" ".join([str(col) for col in row]) for row in matrix]
             a = ",".join(a)
             return a
