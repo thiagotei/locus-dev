@@ -73,8 +73,11 @@ class LocusParser(AbstractOptLang):
             return locustree
 
     def genOptUni(self):
-        self.locustree.createscope()
-        return self.locustree
+        if self.locustree is not None:
+            self.locustree.createscope()
+            return self.locustree
+        else:
+            return None
 #endclass LocusParser
 
 log = logging.getLogger("LocusTreeTransformer")
