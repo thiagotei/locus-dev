@@ -44,33 +44,33 @@ class LocusAST(object):
 
     def optspacenames(self):
         for symname in self:
-            if isinstance(self[symname], CodeSeqDef):
+            if isinstance(self[symname], CodeRegDef):
                 yield symname
 
     def optspaces(self):
         for symname in self:
             obj = self[symname]
-            if isinstance(obj, CodeSeqDef):
+            if isinstance(obj, CodeRegDef):
                 yield obj
 
     def getoptspace(self, name):
-        if name in self and isinstance(self[name], CodeSeqDef):
+        if name in self and isinstance(self[name], CodeRegDef):
             return self[name]
         else:
             raise KeyError("OptSpace {} does not exist in the space.".format(name))
 
-    # In the locus AST entities are the optspaces (CodeSeqDef) and 
-    # also the OptSeqDef that can be called by CodeSeqDef.
+    # In the locus AST entities are the optspaces (CodeRegDef) and 
+    # also the OptSeqDef that can be called by CodeRegDef.
     def entities(self):
         for symname in self:
-            if isinstance(self[symname], CodeSeqDef) or\
+            if isinstance(self[symname], CodeRegDef) or\
                isinstance(self[symname], OptSeqDef):
                 obj = self[symname]
                 yield obj
 
     def entitiesnames(self):
         for symname in self:
-            if isinstance(self[symname], CodeSeqDef) or\
+            if isinstance(self[symname], CodeRegDef) or\
                isinstance(self[symname], OptSeqDef):
                 yield symname
 
@@ -78,7 +78,7 @@ class LocusAST(object):
         ret = [ent for ent in self.scope]
         return ", ".join(ret)
 
-    # Create the scope for entitities (CodeSeqDef, OptSeqDef)
+    # Create the scope for entitities (CodeRegDef, OptSeqDef)
     def createscope(self):
         for ent in self.entities():
             visitor = ScopeCreator(parentscope=self.scope)
@@ -111,7 +111,7 @@ class ScopeCreator(NodeVisitor):
                 node.scope.parent = self.parentscope
 
                 # this is to get only the 1st block
-                if isinstance(self.parent, CodeSeqDef):
+                if isinstance(self.parent, CodeRegDef):
                     self.parent.scope = node.scope
                 elif isinstance(self.parent, OptSeqDef):
                     self.parent.scope = node.scope
@@ -1153,10 +1153,10 @@ class OrBlock(LocusNode):
 
     attr_names = ()
 
-class CodeSeqDef(LocusNode):
+class CodeRegDef(LocusNode):
 
     def __init__(self, _id=None, bl=None):
-        super(CodeSeqDef, self).__init__()
+        super(CodeRegDef, self).__init__()
         self.id = _id
         self.body = bl
         self.scope = bl.scope

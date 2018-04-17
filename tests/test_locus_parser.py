@@ -36,7 +36,7 @@ class Test_locus_parser(unittest.TestCase):
         optseq2d = modlocusast.OptSeqDef(modlocusast.ID("Tile2D"), block2D)
         func = modlocusast.FuncCall(modlocusast.ID("Tile2D"))
         blockcs = modlocusast.Block([func])
-        codeseq = modlocusast.CodeSeqDef(modlocusast.ID("matmul"),blockcs)
+        codeseq = modlocusast.CodeRegDef(modlocusast.ID("matmul"),blockcs)
 #        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
         assign =        modlocusast.ID("flag")
         listmk = modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
@@ -142,7 +142,7 @@ class Test_locus_parser(unittest.TestCase):
                 modlocusast.SearchEnum([modlocusast.Constant(str,"O1"),modlocusast.Constant(str,"O2"),
                     modlocusast.Constant(str,"O3")]))
         blockcs = modlocusast.Block([func, assA, assB])
-        codeseq = modlocusast.CodeSeqDef(modlocusast.ID("jungle"),blockcs)
+        codeseq = modlocusast.CodeRegDef(modlocusast.ID("jungle"),blockcs)
         #assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
         glbvar  = modlocusast.ID("globalvar")
         searchnum = modlocusast.SearchEnum([modlocusast.Constant(int,1),modlocusast.Constant(int,2),
@@ -162,7 +162,7 @@ class Test_locus_parser(unittest.TestCase):
 
 #        print type(locustree),locustree.scope
 
-        # For each CodeSeq or OptSeq
+        # For each CodeReg or OptSeq
 #        for ent in locustree.entities():
         ent = locustree['Tile2D']
         checklist=[None, 0, 0, 2, 2, 0]

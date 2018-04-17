@@ -91,7 +91,7 @@ class LocusTreeTransformer(Transformer):
         for n in v:
             if isinstance(n, locusast.SearchDef):
                 self.ast.search = n
-            elif isinstance(n, locusast.CodeSeqDef):
+            elif isinstance(n, locusast.CodeRegDef):
                 self.ast[n.id.name] = n
             elif isinstance(n, locusast.OptSeqDef):
                 self.ast[n.id.name] = n
@@ -105,7 +105,7 @@ class LocusTreeTransformer(Transformer):
     def coderegdef(self,v):
 #        print "coderegdef",v[0].value
         #log.debug("name: %s, block: %s",v[0].value,v[1])
-        return locusast.CodeSeqDef(locusast.ID(v[0].value),v[1])
+        return locusast.CodeRegDef(locusast.ID(v[0].value),v[1])
 
     def optseqdef(self, v):
 #        print "optseqdef", v[0].value
