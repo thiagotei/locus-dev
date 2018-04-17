@@ -102,8 +102,8 @@ class LocusTreeTransformer(Transformer):
             else:
                 log.warn("Type %s not recognized!",type(n))
 
-    def codeseqdef(self,v):
-#        print "codeseqdef",v[0].value
+    def coderegdef(self,v):
+#        print "coderegdef",v[0].value
         #log.debug("name: %s, block: %s",v[0].value,v[1])
         return locusast.CodeSeqDef(locusast.ID(v[0].value),v[1])
 

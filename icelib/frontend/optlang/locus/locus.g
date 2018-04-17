@@ -1,9 +1,9 @@
 //TODO 
-// - codeseqdef should not accept return (it might be useful on the main)?
+// - coderegdef should not accept return (it might be useful on the main)?
 // - main also should be able to return anythin (I dont see a reason).
-// - add a way to import CodeSeq, OptSeq, and variables
+// - add a way to import CodeReg, OptSeq, and variables
 //
-start: (maindef | codeseqdef | optseqdef | global_var | searchdef)*
+start: (maindef | coderegdef | optseqdef | global_var | searchdef)*
 searchdef: "Search" search_block
 ?search_block: "{" search_stmt (";" search_stmt)* ";" "}"
 ?search_stmt: prebuildstmt | measureorigstmt | buildcmdstmt | runcmdstmt
@@ -14,7 +14,7 @@ buildcmdstmt: "buildcmd" "=" string
 runcmdstmt: "runcmd" "=" string
 
 maindef: "Main" NAME block
-codeseqdef: "CodeSeq" NAME block
+coderegdef: "CodeReg" NAME block
 optseqdef: "OptSeq" NAME "(" [arglist] ")" block
 block: "{" subblock* "}"
 

@@ -216,7 +216,7 @@ OptSeq Tiling(loop, mat)
     vixe = mat;
     return totile+vixe;
 }
-CodeSeq matmul {
+CodeReg matmul {
     i = j+3;
     h = i*5;
     z = h % 6;
@@ -234,7 +234,7 @@ CodeSeq matmul {
 
 locussearchable1=r'''
 globalvar = enum(1,2,3,4);
-CodeSeq jungle {
+CodeReg jungle {
     Pips.Tiling(factor=integer(2..10));
     a = poweroftwo(2..1024);
     b = enum("O1", "O2", "O3");
@@ -244,7 +244,7 @@ locusoptional1=r'''
 OptSeq Tile2D () {
     *Pips.Tiling(loop="0.0.0", factor=integer(2..10));
 }
-CodeSeq matmul {
+CodeReg matmul {
     *Tile2D(); i = *t +1;
 }'''
 
@@ -254,7 +254,7 @@ OptSeq Tile2D () {
     Pips.Tiling(loop="0.0.0", factor=2);
     return "2D";
 }
-CodeSeq matmul {
+CodeReg matmul {
     Tile2D();
 #    i = flag +2;
 }'''
@@ -272,7 +272,7 @@ OptSeq Tile2D (blah, bleh) {
     z = x * w;
     return "2D";
 }
-CodeSeq matmul {
+CodeReg matmul {
     Tile2D();
 }'''
 
@@ -289,7 +289,7 @@ OptSeq Tile2D () {
     RoseUiuc.stripmine() OR Moya.runtime();
     return "2D";
 }
-CodeSeq matmul {
+CodeReg matmul {
     Tile2D();
 }'''
 
@@ -305,7 +305,7 @@ OptSeq Tile2D () {
     Moya.runtime();
     return "2D";
 }
-CodeSeq matmul {
+CodeReg matmul {
     Tile2D();
 }'''
 
