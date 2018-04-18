@@ -5,7 +5,6 @@
 #define maxTest 100
 
 /* Column-major order (Same as Fortran). */
-//#define ind(i,j) (j)*matSize+i
 /* Row-makor order. */
 #define ind(i,j) (i)*matSize+j
 
