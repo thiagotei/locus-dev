@@ -340,8 +340,8 @@ CodeReg matmul {
 condvar=r'''
 CodeReg matmol {
     tileI = poweroftwo(2..512);
-    tileK = poweroftwo(4..512);
-    tileJ = poweroftwo(6..512);
+    tileK = integer(4..512);
+    tileJ = enum(6,128,256,512);
     tileI_2 = poweroftwo(7..tileI);
     tileK_2 = poweroftwo(8..tileK);
     tileJ_2 = poweroftwo(9..tikeJ);

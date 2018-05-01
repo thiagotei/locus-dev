@@ -5,6 +5,8 @@
 
 import logging, sys, copy, shutil
 
+log = logging.getLogger("Pips")
+
 try:
     from pyps import *
 except ImportError as e:
@@ -22,7 +24,6 @@ from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.util.misc import readBuffer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 
-log = logging.getLogger("Pips")
 
 class Pips(AbstractOptTool):
 
@@ -135,7 +136,7 @@ class Pips(AbstractOptTool):
                 raise
 
             try:
-                ws = workspace(tmpfilenameext, name=tmpfilename,deleteOnClose=not args.debug)
+                ws = workspace(tmpfilenameext, verbose=False, name=tmpfilename,deleteOnClose=not args.debug)
 
                 if not ws:
                     raise RuntimeError("Could not create Pips workspace.")
@@ -150,6 +151,7 @@ class Pips(AbstractOptTool):
                 raise
 
             try:
+                ws.props.USER_LOG_P = False
                 ws.props.PRETTYPRINT_DIV_INTRINSICS = False
                 ws.props.ABORT_ON_USER_ERROR = True
                 ws.props.MEMORY_EFFECTS_ONLY = False

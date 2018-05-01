@@ -96,6 +96,7 @@ the_logging_config = {
                'file': {'class': 'logging.FileHandler',
                         'filename': 'ice.log',
                         'formatter': 'file',
+                        'mode' : 'w',
                         'level': 'DEBUG'}},
   'loggers': {'': {'handlers': ['console', 'file'],
                    'level': 'INFO',
