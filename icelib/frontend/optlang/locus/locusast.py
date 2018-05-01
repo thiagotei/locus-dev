@@ -292,6 +292,12 @@ class SearchPowerOfTwo(LocusNode):
         ret = "poweroftwo("+str(self.rangeexpr)+")"
         return ret
 
+    def execute(self, scope):
+        ret = self.rangeexpr.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return ret
+
     attr_names = ()
 
 class SearchInteger(SearchPowerOfTwo):
@@ -318,6 +324,14 @@ class SearchEnum(LocusNode):
 
     def __str__(self):
         ret = "enum("+str(self.children())+")"
+        return ret
+
+    def execute(self, scope):
+        ret = None
+        if self.values:
+            ret = self.values[0].execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
         return ret
 
     attr_names = ()
@@ -503,7 +517,8 @@ class RangeExpr(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
-        raise RuntimeError("RangeExpr cannot be executed!")
+        return self.min.execute(scope)
+        #raise RuntimeError("RangeExpr cannot be executed!")
 
     attr_names = ()
 

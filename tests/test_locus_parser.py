@@ -205,6 +205,34 @@ class Test_locus_parser(unittest.TestCase):
             else:
                 # did not find the proper key
                 self.assertTrue(False)
+
+    def test_conditional_search(self):
+        lp = LocusParser()
+        locustree = lp.parse(condvar, False)
+        locustree.createscope()
+        mintI = modlocusast.Constant(int,2)
+        mintK = modlocusast.Constant(int,4)
+        mintJ = modlocusast.Constant(int,6)
+        mintI_2 = modlocusast.Constant(int,7)
+        mintK_2 = modlocusast.Constant(int,8)
+        mintJ_2 = modlocusast.Constant(int,9)
+        scopecheck = {"tileI": mintI,
+                "tileK": mintK,
+                "tileJ": mintJ,
+                "tileI_2": mintI_2,
+                "tileK_2": mintK_2,
+                "tileJ_2": mintJ_2}
+        ent = locustree['matmol']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        for key in scopecheck:
+            if key in intscope:
+                self.assertEqual(scopecheck[key], intscope[key])
+            else:
+                # did not find the proper key
+                self.assertTrue(False)
     #enddef
 
 locusbinaryop1=r'''
@@ -308,6 +336,17 @@ OptSeq Tile2D () {
 CodeReg matmul {
     Tile2D();
 }'''
+
+condvar=r'''
+CodeReg matmol {
+    tileI = poweroftwo(2..512);
+    tileK = poweroftwo(4..512);
+    tileJ = poweroftwo(6..512);
+    tileI_2 = poweroftwo(7..tileI);
+    tileK_2 = poweroftwo(8..tileK);
+    tileJ_2 = poweroftwo(9..tikeJ);
+}
+'''
 
 if __name__ == "__main__":
     unittest.main()
