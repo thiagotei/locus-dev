@@ -246,7 +246,7 @@ class Test_locus_parser(unittest.TestCase):
         self.searchnodes = {}
         for name, ent in locustree.iteritems():
             log.debug("name: %s",name)
-            for ty in modlocusast.SearchPowerOfTwo,:
+            for ty in modlocusast.SearchPowerOfTwo,modlocusast.SearchEnum:
                 visitor = GenericVisitorWScope(ty)
                 visitor.visit(ent)
                 dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
@@ -254,32 +254,39 @@ class Test_locus_parser(unittest.TestCase):
             #endfor ty
         #endfor optuni
 
+        dictcheck = {6: (12, 16),#
+                13: (7, 9),#
+                20: (2, 512), # tileI
+                30: (6, 8), # tileI_2
+                40: (28, 29),  #tileI_3
+                46: (4, 512), #tileK
+                53: (6, 512), # tileJ
+                61: (33, 512),
+                69: (2, 1024), #tileK_2
+                77: (33, 519)} #tileJ_2
+
         for key, value in self.searchnodes.iteritems():
             _, node, nscope = value
             paramkey = str(node.id)
-#            if type(node) is modlocusast.SearchPowerOfTwo:
             if isinstance(node, modlocusast.SearchPowerOfTwo):
                 _min = optimizer.calcFuncExprVal(node.rangeexpr.min, nscope, min)
-                print "_min",_min
                 _max = optimizer.calcFuncExprVal(node.rangeexpr.max, nscope, max)
-                print "_max",_max
-                # traverse AST get the max of all paths and put that value
-                # during execution it will be curbed.
-#                if type(_min) is ID:
-#                    _min =~
-#                if type(_max) is ID:
-#                    _max =~
-#            elif type(node) is SearchInteger:
-#                _min = node.rangeexpr.min
-#                _max = node.rangeexpr.max
-#                if type(_min) is ID:
-#                    _min =~
-#                if type(_max) is ID:
-#                    _max =~
-
-#                self.__manipulator.add_parameter(IntegerParameter(paramkey,
-#                    _min.value, _max.value))
-
+            elif isinstance(node, modlocusast.SearchEnum):
+                reslistmin = []
+                reslistmax = []
+                for enumv in node.values:
+                    reslistmin.append(optimizer.calcFuncExprVal(node, nscope,
+                        min))
+                for enumv in node.values:
+                    reslistmax.append(optimizer.calcFuncExprVal(node, nscope,
+                        max))
+                _min = min(reslistmin, key=lambda x: x.value)
+                _max = max(reslistmax, key=lambda x: x.value)
+            else:
+                print "test_locus_parser/test_max_usedef  Searchable type not recognized. "
+            print key,": _min", _min, type(_min) , " _max", _max, type(_max)
+            #endif
+        #endfor
     #enddef
 
 locusbinaryop1=r'''
@@ -399,14 +406,14 @@ condvarExpr=r'''
 x=14+poweroftwo(12..16);
 CodeReg matmol {
     y = x + enum(7,9);
-    tileI = poweroftwo(2..512);
-    tileI_2 = poweroftwo(2+4..3+5);
-    tileI_3 = poweroftwo(2+x..3+x);
-    tileK = integer(4..512);
+#    tileI = poweroftwo(2..512);
+#    tileI_2 = poweroftwo(2+4..3+5);
+#    tileI_3 = poweroftwo(2+x..3+x);
+#    tileK = integer(4..512);
     tileJ = enum(6,128,256,512);
-    tileI_2 = poweroftwo(7+x..tileI);
-    tileK_2 = poweroftwo(tileI..tileK+tileJ);
-    tileJ_2 = poweroftwo(y..tileJ+7);
+#    tileI_2 = poweroftwo(7+x..tileI);
+#    tileK_2 = poweroftwo(tileI..tileK+tileJ);
+#    tileJ_2 = poweroftwo(y..tileJ+7);
 }
 '''
 
