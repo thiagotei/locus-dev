@@ -109,6 +109,7 @@ class ScopeCreator(NodeVisitor):
 #                print "parent not flow"
                 node.scope = Scope()
                 node.scope.parent = self.parentscope
+                node.scope.node = node
 
                 # this is to get only the 1st block
                 if isinstance(self.parent, CodeRegDef):
@@ -1244,6 +1245,7 @@ class Scope(object):
     def __init__(self, table=None, parent=None):
         self.table = table or {}
         self.parent = parent
+        self.node = None # this the node that this scope represents.
 
     def __getitem__(self, key):
         return self.table[key]

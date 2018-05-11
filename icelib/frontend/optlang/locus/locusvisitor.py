@@ -10,11 +10,12 @@ from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 
 log = logging.getLogger("LocusVisitor")
 
+# this returns all nodes of a specifig time  and their parents.
 class GenericVisitor(NodeVisitor):
 
-    def __init__(self, astnode=None):
+    def __init__(self, astnode=None, par=None):
         self.values = []
-        self.parent = None
+        self.parent = par
         self.astnode = astnode
 
     def generic_visit(self, node):
@@ -35,6 +36,66 @@ class GenericVisitor(NodeVisitor):
         self.parent = oldparent
 #        print node
 
+class GenericVisitorCond(NodeVisitor):
+
+    def __init__(self, astnode=None, par=None, cond=None):
+        self.values = []
+        self.parent = par
+        self.astnode = astnode
+        self.cond = cond
+
+    def generic_visit(self, node):
+#        print "GVC/generic_visit", type(node)
+        if isinstance(self.astnode, list):
+            for atype in self.astnode:
+                if isinstance(node, atype) and self.cond(node):
+                    self.values.append((self.parent, node))
+        else:
+            if isinstance(node, self.astnode) and self.cond(node):
+#               print type(self.parent), type(node)
+#                print "gen",node.lvalue.name
+                self.values.append((self.parent, node))
+
+        oldparent = self.parent
+        self.parent = node
+        for c in node:
+            self.visit(c)
+        self.parent = oldparent
+
+class GenericVisitorWScope(NodeVisitor):
+
+    def __init__(self, astnode=None):
+        self.values = []
+        self.parent = None
+        self.astnode = astnode
+        self.parentscope = None
+
+    def generic_visit(self, node):
+#        print "generic_visit", type(node)
+
+        if hasattr(node, 'scope'):
+            self.parentscope = node.scope
+
+        if isinstance(self.astnode, list):
+            for atype in self.astnode:
+                if isinstance(node, atype):
+                    self.values.append((self.parent, node, self.parentscope))
+        else:
+            if isinstance(node, self.astnode):
+#               print type(self.parent), type(node)
+                self.values.append((self.parent, node, self.parentscope))
+
+#        if node == self.tgtnode:
+#            self.values = (self.parent, node, self.parentscope)
+
+        oldparent = self.parent
+        oldparentscope = self.parentscope
+        self.parent = node
+        for c in node:
+            self.visit(c)
+        self.parent = oldparent
+        self.parentscope = oldparentscope
+#
 # Receives a dict with nodes id and which option to take.
 #class ReplaceSearchVisitor(NodeVisitor):
 #

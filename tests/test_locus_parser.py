@@ -13,9 +13,10 @@ if '..' not in sys.path:
 
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
-        OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor
+        OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor, GenericVisitorWScope
 from icelib.backend.interpreter import interpreter
 import icelib.frontend.optlang.locus.locusast as modlocusast
+import icelib.frontend.optlang.locus.optimizer as optimizer
 
 log = logging.getLogger(__name__)
 
@@ -233,6 +234,52 @@ class Test_locus_parser(unittest.TestCase):
             else:
                 # did not find the proper key
                 self.assertTrue(False)
+
+    def test_max_usedef(self):
+        ''' This teh calc of some func (e.g. max, min) on some searchable
+        variable to estimate its value. It is used on Opentuner for searchable
+        variables that are conditioned on other searchable varibles.'''
+
+        lp = LocusParser()
+        locustree = lp.parse(condvarExpr, False)
+        locustree.createscope()
+        self.searchnodes = {}
+        for name, ent in locustree.iteritems():
+            log.debug("name: %s",name)
+            for ty in modlocusast.SearchPowerOfTwo,:
+                visitor = GenericVisitorWScope(ty)
+                visitor.visit(ent)
+                dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
+                self.searchnodes.update(dictid)
+            #endfor ty
+        #endfor optuni
+
+        for key, value in self.searchnodes.iteritems():
+            _, node, nscope = value
+            paramkey = str(node.id)
+#            if type(node) is modlocusast.SearchPowerOfTwo:
+            if isinstance(node, modlocusast.SearchPowerOfTwo):
+                _min = optimizer.calcFuncExprVal(node.rangeexpr.min, nscope, min)
+                print "_min",_min
+                _max = optimizer.calcFuncExprVal(node.rangeexpr.max, nscope, max)
+                print "_max",_max
+                # traverse AST get the max of all paths and put that value
+                # during execution it will be curbed.
+#                if type(_min) is ID:
+#                    _min =~
+#                if type(_max) is ID:
+#                    _max =~
+#            elif type(node) is SearchInteger:
+#                _min = node.rangeexpr.min
+#                _max = node.rangeexpr.max
+#                if type(_min) is ID:
+#                    _min =~
+#                if type(_max) is ID:
+#                    _max =~
+
+#                self.__manipulator.add_parameter(IntegerParameter(paramkey,
+#                    _min.value, _max.value))
+
     #enddef
 
 locusbinaryop1=r'''
@@ -348,6 +395,36 @@ CodeReg matmol {
 }
 '''
 
+condvarExpr=r'''
+x=14+poweroftwo(12..16);
+CodeReg matmol {
+    y = x + enum(7,9);
+    tileI = poweroftwo(2..512);
+    tileI_2 = poweroftwo(2+4..3+5);
+    tileI_3 = poweroftwo(2+x..3+x);
+    tileK = integer(4..512);
+    tileJ = enum(6,128,256,512);
+    tileI_2 = poweroftwo(7+x..tileI);
+    tileK_2 = poweroftwo(tileI..tileK+tileJ);
+    tileJ_2 = poweroftwo(y..tileJ+7);
+}
+'''
+
+condvarComplex=r'''
+x = 14;
+OptSeq tile (tileK, tileJ) {
+    tileK_2 = poweroftwo(8..tileK);
+    tileJ_2 = poweroftwo(9..tikeJ);
+    return tileK_2, tikeJ_2
+}
+CodeReg matmal {
+    tileI = poweroftwo(2..512);
+    tileK = integer(4..512);
+    tileJ = enum(6,128,256,512);
+    tileI_2 = poweroftwo(7..tileI+);
+    tileK_2, tileJ_2 = tile(tileK, tileJ);
+}
+'''
 if __name__ == "__main__":
     unittest.main()
 

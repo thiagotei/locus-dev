@@ -23,6 +23,12 @@ class CodeGen(object):
         undoBackup = []
 
         log.info("start")
+
+#        log.info(optuni)
+       # optuni.show()
+#        for ot in optuni.entities():
+#            ot.show()
+
         #for files
         # Go through each file that has an annotation.
         for filename, srccode in parsedsrcfiles.iteritems():

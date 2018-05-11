@@ -23,12 +23,14 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     AssignStmt, ID, Constant
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
 unwindBackup, getTimingFunc
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
+
+import icelib.frontend.optlang.locus.optimizer as optimizer
 
 argparser = argparse.ArgumentParser(add_help=False)
 
@@ -70,9 +72,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     OrStmt, SearchEnum,\
                     SearchPowerOfTwo:
 
-                visitor = GenericVisitor(ty)
+                visitor = GenericVisitorWScope(ty)
                 visitor.visit(ent)
-                dictid = {n.id:(p,n) for p,n in visitor.values}
+                dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
                 self.searchnodes.update(dictid)
                 #searchnodesid.extend([x.id for _,x in visitor.values])
             #endfor ty
@@ -85,7 +87,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.__manipulator = ConfigurationManipulator()
 
         for key, value in self.searchnodes.iteritems():
-            _,node = value
+            _, node, nscope = value
             paramkey = str(node.id)
             if type(node) is OrBlock:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
@@ -99,11 +101,27 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.values))))
             elif type(node) is SearchPowerOfTwo:
+                _min = optimizer.calcFuncExprVal(node.rangeexpr.min, nscope, min)
+                _max = optimizer.calcFuncExprVal(node.rangeexpr.max, nscope, max)
+                # traverse AST get the max of all paths and put that value
+                # during execution it will be curbed.
+#                if type(_min) is ID:
+#                    _min = 
+#                if type(_max) is ID:
+#                    _max = 
+
                 self.__manipulator.add_parameter(PowerOfTwoParameter(paramkey,
-                    node.rangeexpr.min.value,node.rangeexpr.max.value))
+                    _min.value, _max.value))
             elif type(node) is SearchInteger:
+                _min = node.rangeexpr.min
+                _max = node.rangeexpr.max
+#                if type(_min) is ID:
+#                    _min = 
+#                if type(_max) is ID:
+#                    _max = 
+ 
                 self.__manipulator.add_parameter(IntegerParameter(paramkey,
-                    node.rangeexpr.min.value, node.rangeexpr.max.value))
+                    _min.value, _max.value))
             else:
                 logice.error("Could not find the correct type for the node {}"
                     "!".format(node))
@@ -171,7 +189,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         localcfg = cfg or {}
         #print only the space
         for _id in sorted(self.searchnodes):
-            p,n = self.searchnodes[_id]
+            p,n,s = self.searchnodes[_id]
             foundval = None
             if str(_id) in localcfg:
                 rescfg = localcfg[str(_id)]
