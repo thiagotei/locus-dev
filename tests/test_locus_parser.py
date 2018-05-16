@@ -254,34 +254,46 @@ class Test_locus_parser(unittest.TestCase):
             #endfor ty
         #endfor optuni
 
-        dictcheck = {6: (12, 16),#
-                13: (7, 9),#
-                20: (2, 512), # tileI
-                30: (6, 8), # tileI_2
-                40: (28, 29),  #tileI_3
-                46: (4, 512), #tileK
-                53: (6, 512), # tileJ
-                61: (33, 512),
-                69: (2, 1024), #tileK_2
-                77: (33, 519)} #tileJ_2
+#        dictcheck = {6: (12, 16),#
+#                14: (7, 30),#
+#                21: (2, 512), # tileI
+#                31: (6, 8), # tileI_2
+#                41: (28, 33),  #tileI_3
+#                47: (4, 512), #tileK
+#                54: (6, 512), # tileJ
+#                62: (33, 512),
+#                70: (2, 1024), #tileK_2
+#                78: (33, 519)} #tileJ_2
+        dictcheck = [(12, 16),#
+                (2, 1024), #tileK_2
+                (28, 33),  #tileI_3
+                (33, 519), #tileJ_2
+                (4, 512), #tileK
+                (2, 512), # tileI
+                (6, 512), # tileJ
+                (7, 30),#
+                (33, 512),
+                (6, 8)] # tileI_2
+
+        dictfound = []
 
         for key, value in self.searchnodes.iteritems():
             _, node, nscope = value
-            print "=== start key:", key, node
+#            print "=== start key:", key, node
             paramkey = str(node.id)
             if isinstance(node, modlocusast.SearchPowerOfTwo):
-                print "* poftwo min"
+#                print "* poftwo min"
                 _min = optimizer.calcFuncExprVal(node.rangeexpr.min, nscope, min)
-                print "* poftwo max"
+#                print "* poftwo max"
                 _max = optimizer.calcFuncExprVal(node.rangeexpr.max, nscope, max)
             elif isinstance(node, modlocusast.SearchEnum):
                 reslistmin = []
                 reslistmax = []
-                print "* enum min"
+#                print "* enum min"
                 for enumv in node.values:
                     reslistmin.append(optimizer.calcFuncExprVal(enumv, nscope,
                         min))
-                print "* enum max"
+#                print "* enum max"
                 for enumv in node.values:
                     reslistmax.append(optimizer.calcFuncExprVal(enumv, nscope,
                         max))
@@ -291,10 +303,16 @@ class Test_locus_parser(unittest.TestCase):
                 _max = max(reslistmax, key=lambda x: x.value)
             else:
                 print "test_locus_parser/test_max_usedef  Searchable type not recognized. "
-            #print key,": _min", _min, type(_min) , " _max", _max, type(_max)
-            print key,": _min", _min, " _max", _max
             #endif
+
+            #print key,": _min", _min, type(_min) , " _max", _max, type(_max)
+#            print key,": _min", _min, " _max", _max
+            #dictfound[key] = (_min.value, _max.value)
+            dictfound.append( (_min.value, _max.value) )
         #endfor
+#        print dictcheck
+#        print dictfound
+        self.assertEqual(dictfound, dictcheck)
     #enddef
 
 locusbinaryop1=r'''
@@ -411,17 +429,17 @@ CodeReg matmol {
 '''
 
 condvarExpr=r'''
-#x=14+poweroftwo(12..16);
+x=14+poweroftwo(12..16);
 CodeReg matmol {
-#    y = x + enum(7,9,x);
+    y = x + enum(7,9,x);
     tileI = poweroftwo(2..512);
-#    tileI_2 = poweroftwo(2+4..3+5);
-#    tileI_3 = poweroftwo(2+x..3+x);
+    tileI_2 = poweroftwo(2+4..3+5);
+    tileI_3 = poweroftwo(2+x..3+x);
     tileK = integer(4..512);
     tileJ = enum(6,128,256,512);
-#    tileI_2 = poweroftwo(7+x..tileI);
+    tileI_2 = poweroftwo(7+x..tileI);
     tileK_2 = poweroftwo(tileI..tileK+tileJ);
-#    tileJ_2 = poweroftwo(y..tileJ+7);
+    tileJ_2 = poweroftwo(y..tileJ+7);
 }
 '''
 
