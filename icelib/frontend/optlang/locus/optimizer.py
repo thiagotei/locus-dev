@@ -30,21 +30,9 @@ def calcFuncExprVal(expr, scope, func):
     retval = None
 
     log.debug("start")
-#    if isinstance(expr, Constant):
-#        retval = expr
-#    else:
-##        # find the expr to get its scope
-##        visitor = GenericVisitorWScope(expr)
-##        visitor.visit(ent)
-##        dictid = {n.id:(p,n, s) for p,n,s in visitor.values}
-
-##        print dictid
 
     myexpr = copy.deepcopy(expr)
     retval = findFuncVal(myexpr, scope, func)
-
-        # execute expr with max values of each var
-
 
     return retval
 
@@ -61,7 +49,6 @@ def findFuncVal(expr, exprscope, func):
 
 #        print "  findFuncVal execute: ", expr
         # No vars on the expression
-        #resexpr = expr.execute(currscope)
         resexpr = expr.execute(None)
 
     else:
