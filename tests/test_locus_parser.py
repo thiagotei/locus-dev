@@ -267,24 +267,32 @@ class Test_locus_parser(unittest.TestCase):
 
         for key, value in self.searchnodes.iteritems():
             _, node, nscope = value
+            print "=== start key:", key, node
             paramkey = str(node.id)
             if isinstance(node, modlocusast.SearchPowerOfTwo):
+                print "* poftwo min"
                 _min = optimizer.calcFuncExprVal(node.rangeexpr.min, nscope, min)
+                print "* poftwo max"
                 _max = optimizer.calcFuncExprVal(node.rangeexpr.max, nscope, max)
             elif isinstance(node, modlocusast.SearchEnum):
                 reslistmin = []
                 reslistmax = []
+                print "* enum min"
                 for enumv in node.values:
-                    reslistmin.append(optimizer.calcFuncExprVal(node, nscope,
+                    reslistmin.append(optimizer.calcFuncExprVal(enumv, nscope,
                         min))
+                print "* enum max"
                 for enumv in node.values:
-                    reslistmax.append(optimizer.calcFuncExprVal(node, nscope,
+                    reslistmax.append(optimizer.calcFuncExprVal(enumv, nscope,
                         max))
+#                print [v.value for v in reslistmin]
+#                print [v.value for v in reslistmax]
                 _min = min(reslistmin, key=lambda x: x.value)
                 _max = max(reslistmax, key=lambda x: x.value)
             else:
                 print "test_locus_parser/test_max_usedef  Searchable type not recognized. "
-            print key,": _min", _min, type(_min) , " _max", _max, type(_max)
+            #print key,": _min", _min, type(_min) , " _max", _max, type(_max)
+            print key,": _min", _min, " _max", _max
             #endif
         #endfor
     #enddef
@@ -403,16 +411,16 @@ CodeReg matmol {
 '''
 
 condvarExpr=r'''
-x=14+poweroftwo(12..16);
+#x=14+poweroftwo(12..16);
 CodeReg matmol {
-    y = x + enum(7,9);
-#    tileI = poweroftwo(2..512);
+#    y = x + enum(7,9,x);
+    tileI = poweroftwo(2..512);
 #    tileI_2 = poweroftwo(2+4..3+5);
 #    tileI_3 = poweroftwo(2+x..3+x);
-#    tileK = integer(4..512);
+    tileK = integer(4..512);
     tileJ = enum(6,128,256,512);
 #    tileI_2 = poweroftwo(7+x..tileI);
-#    tileK_2 = poweroftwo(tileI..tileK+tileJ);
+    tileK_2 = poweroftwo(tileI..tileK+tileJ);
 #    tileJ_2 = poweroftwo(y..tileJ+7);
 }
 '''

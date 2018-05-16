@@ -840,6 +840,14 @@ class BinaryOp(LocusNode):
         if self.right is not None: nodelist.append(("right", self.right))
         return tuple(nodelist)
 
+    def replace(self, old, new):
+        if self.left == old:
+            self.left = new
+        elif self.right == old:
+            self.right = new
+        else:
+            raise RuntimeError("Replace gone wronge!")
+
     def execute(self, scope):
         #self.show()
 #        if not isinstance(self.left, Constant) and\
