@@ -32,7 +32,11 @@ def calcFuncExprVal(expr, scope, func):
     log.debug("start")
 
     myexpr = copy.deepcopy(expr)
-    retval = findFuncVal(myexpr, scope, func)
+    if isinstance(expr, SearchPowerOfTwo) or \
+        isinstance(expr, SearchEnum):
+        retval = resolveSearchVals(myexpr, scope, func)
+    else:
+        retval = findFuncVal(myexpr, scope, func)
 
     return retval
 
