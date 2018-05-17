@@ -283,28 +283,14 @@ class Test_locus_parser(unittest.TestCase):
             paramkey = str(node.id)
             if isinstance(node, modlocusast.SearchPowerOfTwo):
 #                print "* poftwo min"
-                #_min = optimizer.calcFuncExprVal(node.rangeexpr.min, nscope, min)
                 _min = optimizer.calcFuncExprVal(node, nscope, min)
 #                print "* poftwo max"
-                #_max = optimizer.calcFuncExprVal(node.rangeexpr.max, nscope, max)
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
             elif isinstance(node, modlocusast.SearchEnum):
-                reslistmin = []
-                reslistmax = []
-                _min = optimizer.calcFuncExprVal(node, nscope, min)
-                _max = optimizer.calcFuncExprVal(node, nscope, max)
 #                print "* enum min"
-#                for enumv in node.values:
-#                    reslistmin.append(optimizer.calcFuncExprVal(enumv, nscope,
-#                        min))
+                _min = optimizer.calcFuncExprVal(node, nscope, min)
 #                print "* enum max"
-#                for enumv in node.values:
-#                    reslistmax.append(optimizer.calcFuncExprVal(enumv, nscope,
-#                        max))
-#                print [v.value for v in reslistmin]
-#                print [v.value for v in reslistmax]
-#                _min = min(reslistmin, key=lambda x: x.value)
-#                _max = max(reslistmax, key=lambda x: x.value)
+                _max = optimizer.calcFuncExprVal(node, nscope, max)
             else:
                 print "test_locus_parser/test_max_usedef  Searchable type not recognized. "
             #endif
