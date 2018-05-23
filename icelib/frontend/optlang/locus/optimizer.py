@@ -140,3 +140,136 @@ def findScopeId(expr_id, exprscope, func):
 
 #    print "findScopeId end:", expr_id
     return ressubexpr
+
+##########################################
+##########################################
+#
+def findFuncValCheckBounds(expr, exprscope, func, cfg):
+#    print "findFuncVal start:", expr
+
+    if expr.children():
+        for info, termo in expr.children(): 
+            term_new = resolveSearchValsCheckBounds(termo, exprscope, func, cfg)
+
+            if termo != term_new:
+#                print "  findFuncVal replace:", termo," by ", term_new
+                expr.replace(termo, term_new)
+
+#        print "  findFuncVal execute: ", expr
+        # No vars on the expression
+        resexpr = expr.execute(None)
+
+    else:
+        if isinstance(expr, ID):
+#            print "  findFuncVal ID: ", expr
+            #if the expr is a Var needs to check on the built scope.
+            #resexpr = findScopeId(expr, exprscope, func)
+            resexpr = resolveSearchValsCheckBounds(expr, exprscope, func, cfg)
+        else:
+            resexpr = expr
+
+#    print "findFuncVal end:", resexpr
+    return resexpr
+
+def resolveSearchValsCheckBounds(termo, exprscope, func, cfg):
+    term_old = termo
+    if isinstance(termo, ID):
+        #currscope[term] = findScopeId(term, exprscope, func)
+        term_old = findScopeIdCheckBounds(termo, exprscope, func, cfg)
+#        print "  resolveSearchVals term ID", term_old
+
+    if isinstance(term_old, SearchPowerOfTwo):
+        if term_old.id in cfg:
+            term_new = Constant(int, cfg[term_old.id])
+        else:
+            raise RuntimeError("optmizer/resolveSearchValsCheckBounds SPO2 not found node.")
+
+#        print "  resolveSearchVals SearchPO2 ->", term_new
+
+    elif isinstance(term_old, SearchEnum):
+        if term_old.id in cfg:
+            term_new = Constant(int, cfg[term_old.id])
+        else:
+            raise RuntimeError("optmizer/resolveSearchValsCheckBounds SEN not found node.")
+
+#        print "  resolveSearchVals/reslist SearchEnum ->", term_new 
+
+    else:
+        term_new = term_old
+#                term_new = findFuncVal(term_old, exprscope, func)
+#        print "  resolveSearchVals Else ->",term_new
+
+    return term_new
+
+def findScopeIdCheckBounds(expr_id, exprscope, func, cfg):
+#    print "findScopeId start:", expr_id
+    scope = exprscope
+    varname = expr_id.name
+    ressubexpr = None
+
+#        print "dictid/varname:", varname
+    #get the last write on idval
+    while scope != None:
+        if scope.node:
+            visitor = GenericVisitorCond(AssignStmt, None,
+                    cond=lambda n: True if n.lvalue.name == varname else False)
+    #        print "Node ", scope.node 
+            visitor.visit(scope.node)
+#            print "  findScopeId Cond", visitor.values
+            if visitor.values:
+                value = visitor.values[::-1][0][1].rvalue
+            else:
+                value = []
+        else:
+            #higher scope
+            value = scope[varname]
+#            print "  findScopeId last scope", value
+
+        if value:
+            # Needs a deep copy in case of replace. Do not want to change the
+            # original Locus AST
+            cpvalue = copy.deepcopy(value)
+            if isinstance(value, Constant) or \
+                isinstance(value, SearchPowerOfTwo) or \
+                isinstance(value, SearchEnum):
+                ressubexpr = cpvalue
+            else :
+                ressubexpr = findFuncValCheckBounds(cpvalue, scope, func, cfg)
+
+#            print "  findScopeId ", ressubexpr
+            break
+        else:
+            scope = scope.parent
+
+#    print "findScopeId end:", expr_id
+    return ressubexpr
+
+# Check after a the search variable replaced by the results of a search.
+def checkBounds(searchnodes, cfg):
+
+    for key, value in searchnodes.iteritems():
+        _, node, scope = value
+
+        if isinstance(node, SearchPowerOfTwo):
+            mynode = copy.deepcopy(node)
+
+            # get the value max and min of node
+            # when find a searchable var check its value on the cfg
+            #_max =  resolveSearchValsCheckBounds(mynode.rangeexpr.max, scope, max, cfg)
+            _max =  findFuncValCheckBounds(mynode.rangeexpr.max, scope, max, cfg)
+            #_min =  resolveSearchValsCheckBounds(mynode.rangeexpr.min, scope, min, cfg)
+            _min =  findFuncValCheckBounds(mynode.rangeexpr.min, scope, min, cfg)
+            if isinstance(_max, Constant):
+                _max = _max.value
+            if isinstance(_min, Constant):
+                _min = _min.value
+            #print "_max",_max,"min",_min, "cfg", cfg[mynode.id] 
+
+            if cfg[mynode.id] < _min or cfg[mynode.id] > _max:
+                raise RuntimeError("optmizer/checkBounds search node "+str(node.id)+
+                        " = "+str(cfg[node.id])+" NOT in the range min "+str(_min)+
+                        " max "+str(_max)+" .")
+            else:
+                log.info("Cfg node "+str(node.id)+" = "+str(cfg[mynode.id])+" VALID in "
+                        "range: "+str(_min)+" .. "+str(_max)+" .")
+

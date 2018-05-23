@@ -46,7 +46,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         AbstractSearchTool.__init__(self, "OpenTuner")
 
-        logice.debug("Number of tests: %d",self.iceargs.ntests)
+        logice.info("Number of tests: %d",self.iceargs.ntests)
 
         argparser_opentu = opentuner.default_argparser()
         self.otargs = argparser_opentu.parse_args(
@@ -101,25 +101,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.values))))
             elif type(node) is SearchPowerOfTwo:
-                _min = optimizer.calcFuncExprVal(node.rangeexpr.min, nscope, min)
-                _max = optimizer.calcFuncExprVal(node.rangeexpr.max, nscope, max)
                 # traverse AST get the max of all paths and put that value
                 # during execution it will be curbed.
-#                if type(_min) is ID:
-#                    _min = 
-#                if type(_max) is ID:
-#                    _max = 
+                _min = optimizer.calcFuncExprVal(node, nscope, min)
+                _max = optimizer.calcFuncExprVal(node, nscope, max)
 
                 self.__manipulator.add_parameter(PowerOfTwoParameter(paramkey,
                     _min.value, _max.value))
             elif type(node) is SearchInteger:
-                _min = node.rangeexpr.min
-                _max = node.rangeexpr.max
-#                if type(_min) is ID:
-#                    _min = 
-#                if type(_max) is ID:
-#                    _max = 
- 
+                _min = optimizer.calcFuncExprVal(node, nscope, min)
+                _max = optimizer.calcFuncExprVal(node, nscope, max)
+
                 self.__manipulator.add_parameter(IntegerParameter(paramkey,
                     _min.value, _max.value))
             else:
@@ -142,12 +134,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def manipulator(self):
         return self.__manipulator
 
-    def convertDesiredResult(self, cfg):
-        # change back the key of the cfg to integer
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
+    def convertDesiredResult(self, cfgint):
 
         for key, val in self.searchnodes.iteritems():
-            p, n = val
+            p, n, scope = val
             if n.id in cfgint:
                 # The OrBlock, OrStmt, SearchEnum replace by position given
                 if type(n) is OrBlock or\
@@ -218,7 +208,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         logice.debug("Reverting optspace to the original state.")
         for _id in self.revertsearch:
             if _id in self.searchnodes:
-                p, n = self.searchnodes[_id]
+                p, n, scope = self.searchnodes[_id]
                 t = self.revertsearch[_id]
                 p.replace(t, n)
             else:
@@ -250,10 +240,26 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         cfg = desired_result.configuration.data
         cfg_id = desired_result.configuration_id
 
+        # change back the key of the cfg to integer
+        cfgint = {int(key):val for key, val in cfg.iteritems()}
+
         #print "input ", input
-        logice.info("cfg_id: {} - {}".format(cfg_id, self._prettyprintcfg(cfg)))
+        logice.info("cfg_id: {} -> {}".format(cfg_id, self._prettyprintcfg(cfg)))
         try:
-            self.convertDesiredResult(cfg)
+            # Check searchable variable found is between the range.
+            # It is important if searchable variables depends on another
+            # searchable variables the values will only be known at this time,
+            # at "runtime".
+            optimizer.checkBounds(self.searchnodes, cfgint)
+        except Exception as e:
+            # Code generation failed, go to next!
+            #logice.exception(e)
+            logice.warn(e)
+            # Fixed What to return to OpenTuner when experiment fail?
+            return Result(state='ERROR',time=float('inf'))
+
+        try:
+            self.convertDesiredResult(cfgint)
 
 #            logice.debug("cfgoptuni:\n{}".format(cfgoptuni))
 
