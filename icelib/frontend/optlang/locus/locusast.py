@@ -686,8 +686,11 @@ class FuncCall(LocusNode):
                 optobj = optclass()
 #                print self.iceargs
 #                print self.srccode
-                LocusNode.srccode = optobj.apply(self.srccode, actualparams, self.codeseqname, self.iceargs, self.combid, self.optid)
-                self.optid += 1
+                log.info("Calling opt "+str(LocusNode.optid)+
+                        " "+str(type(optobj))+" .")
+                LocusNode.srccode = optobj.apply(self.srccode, actualparams,
+                        self.codeseqname, self.iceargs, LocusNode.combid, LocusNode.optid)
+                LocusNode.optid += 1
 
             else:
                 # Go through actual arguments and initialized the formal
