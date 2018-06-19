@@ -7,7 +7,10 @@ import logging, sys, copy, os
 
 from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
-#from icelib.frontend.srccode.regex.readfiles import ReadSrcFile
+from icelib.frontend.srccode.regex.sourcecode \
+        import SourceCode as SourceCodeRegex
+from icelib.frontend.srccode.cparser.sourcecode \
+        import SourceCode as SourceCodeCparser
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
 #from icelib.backend.srccode.regex.writefiles import Writer
@@ -214,7 +217,9 @@ class RoseUiuc(AbstractOptTool):
                 log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
 
         # Read it back the resulting optimized file
-        transfsrcode = ReadSrcFile.parseSrcFile(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype)
+        transfsrcode = type(srccode)(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
+
+        #transfsrcode = ReadSrcFile.parseSrcFile(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype)
         #transfsrcode = ReadSrcFile.parseSrcFile("./tmp-22680-comb-2323-1818-Stripmine.c", srccode.filetype)
 
         # Parse transformed regions
@@ -234,15 +239,20 @@ class RoseUiuc(AbstractOptTool):
     @staticmethod
     def removeTmpFiles(tmpfilename):
         try:
+            tmpname = RoseUiuc.__file_dir+'/'+tmpfilename
+
             # remove the tmp file input for rose
-            os.remove(RoseUiuc.__file_dir+'/'+tmpfilename)
+            if os.path.isfile(tmpname):
+                os.remove(tmpname)
+
+            tmpname = RoseUiuc.__file_dir+'/rose_'+tmpfilename
 
             # remove the file tmp output of rose already read and parsed.
-            os.remove(RoseUiuc.__file_dir+'/rose_'+tmpfilename)
+            if os.path.isfile(tmpname):
+                os.remove(tmpname)
 
         except Exception as e:
             log.error("Error removing tmp files. {}".format(e))
-            sys.exit(1)
 
     @staticmethod
     def printCodeWithAnnot(newsrccode, args, tmpfilename):
@@ -404,7 +414,8 @@ class RoseUiucParser(object):
 
                 elif annfound == FOUND_TRANSF_ENDBLOCK:
                     codeann += codebuf[:matchobj.start()]
-                    replmntDict[coreg].append(CodeRegionAnnot(codeann, True, annlineno, 0, Annot(regiongoalname, Annot.LOOP, {})))
+                    replmntDict[coreg].append(CodeRegionAnnot(codeann, True,
+                        annlineno, 0, Annot(regiongoalname, CodeRegionAnnot.LOOP, {})))
                     log.debug("found_transf_endblock codeann: {}".format( codeann))
 
 
