@@ -7,10 +7,10 @@ import logging, sys, copy, os
 
 from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
-from icelib.frontend.srccode.regex.readfiles import ReadSrcFile
+#from icelib.frontend.srccode.regex.readfiles import ReadSrcFile
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
-from icelib.backend.srccode.regex.writefiles import Writer
+#from icelib.backend.srccode.regex.writefiles import Writer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from icelib.util.cmds import Commands
 
@@ -32,7 +32,7 @@ class RoseUiuc(AbstractOptTool):
     __tmp_file_extension_f = "f90"
     __tmp_file_extension_c = "c"
     __tmp_file_extension_cxx = "cpp"
-    __tool_dir = "../tools/rose"
+    __tool_dir = "rose"
 
     def __init__(self):
 #        AbstractOptTool.__init__(self, "RoseUiuc")
@@ -81,7 +81,8 @@ class RoseUiuc(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, cls.__class__.__name__, RoseUiuc.toolPath('loop'+self.optname), args)
+                    combind, optid, cls.__class__.__name__,\
+                    RoseUiuc.toolPath('loop'+cls.getOptName()), args)
             return newsrccode
 
         @staticmethod
@@ -119,7 +120,8 @@ class RoseUiuc(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, RoseUiuc.Interchange.__class__.__name__, RoseUiuc.toolPath('loop'+self.optname), args)
+                    combind, optid, RoseUiuc.Interchange.__class__.__name__,\
+                    RoseUiuc.toolPath('loop'+getOptName()), args)
  
             return newsrccode
 
@@ -131,16 +133,16 @@ class RoseUiuc(AbstractOptTool):
         def getOptName():
             return "Interchange"
 
-    class Stripmine(RoseClassBaseFactor):
+    class StripMine(RoseClassBaseFactor):
         _PRAGMA = "uiuc_stripmine"
 
         def __init__(self):
             log.debug("{}".format(self.__class__.__name__))
-            super(RoseUiuc.Stripmine, self).__init__()
+            super(RoseUiuc.StripMine, self).__init__()
 
         @staticmethod
         def getOptName():
-            return "Stripmine"
+            return "StripMine"
 
     class UnrollAndJam(RoseClassBaseFactor):
         _PRAGMA = "uiuc_unrollandjam"
@@ -197,12 +199,15 @@ class RoseUiuc(AbstractOptTool):
         try:
             std, error = Commands.callCmd(str_command)
 
-        except RuntimeError, e:
+        except RuntimeError as e:
+            log.error("Calling RoseUIUC resulted in error {}".format(e))
+
             # Rollback everything and for now returns the nonoptimized input.
-            RoseUiuc.removeTmpFiles(tmpfilename)
+            if not args.debug:
+                RoseUiuc.removeTmpFiles(tmpfilename)
             return srccode
 
-        finally:
+        else:
             log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
 
             if error != "":
@@ -235,13 +240,14 @@ class RoseUiuc(AbstractOptTool):
             # remove the file tmp output of rose already read and parsed.
             os.remove(RoseUiuc.__file_dir+'/rose_'+tmpfilename)
 
-        except Exception, e:
+        except Exception as e:
             log.error("Error removing tmp files. {}".format(e))
             sys.exit(1)
 
     @staticmethod
     def printCodeWithAnnot(newsrccode, args, tmpfilename):
-        Writer.writetmpsrccode(newsrccode, tmpfilename)
+#        Writer.writetmpsrccode(newsrccode, tmpfilename)
+        newsrccode.writetofile(tmpfilename)
 
     @staticmethod
     def toolPath(name):
@@ -259,7 +265,7 @@ class RoseUiuc(AbstractOptTool):
                 addpragmaaround.append(coreg)
 
         if srccode.filetype == ICE_CODEFILE_C or \
-                srccode.typefile == ICE_CODEFILE_CXX:
+                srccode.filetype== ICE_CODEFILE_CXX:
             annotbefore = "#pragma " + val + "\n"
             annotafter = "// endlooptransformation\n"
         elif srccode.filetype == ICE_CODEFILE_F:
