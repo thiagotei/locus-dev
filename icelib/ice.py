@@ -4,11 +4,12 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import argparse, logging, os, sys
-from os.path import isfile, join
+from os.path import isdir, isfile, join
 
 from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
 ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
-ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
+ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
+ICE_CACHE_DIR_NAME, stringCodeType
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
@@ -59,20 +60,24 @@ argparser.add_argument('--tfunc', default=False, type=str,
 argparser.add_argument('--preproc', type=str, default=" ",
                         required=False,
                        help="Information and flags to be passed to the C parser.")
+argparser.add_argument('--cache',
+                        required=False, default=False, action='store_true',
+                       help="Cache the optimizations in dir "+ICE_CACHE_DIR_NAME+" for the "
+                            " optimization's file input.")
 
 
 log = logging.getLogger(__name__)
 
-class LogFormatter(logging.Formatter):
+class LogFormatterICE(logging.Formatter):
     def format(self, record):
         record.relativeCreated /= 1000.0
         try:
             # python 2.7
-            return super(LogFormatter, self).format(record)
+            return super(LogFormatterICE, self).format(record)
         except:
             raise
 
-logging.Formatter = LogFormatter
+logging.Formatter = LogFormatterICE
 
 try:
   # python 2.7
@@ -134,6 +139,27 @@ class ICE(object):
 
         log.debug("Optuni: %s", self.optuni.show())
 
+        # Create the cache dir
+        if self.args.cache:
+            if not isdir("./"+ICE_CACHE_DIR_NAME):
+                os.mkdir("./"+ICE_CACHE_DIR_NAME) 
+                log.info("Created cache dir.")
+            else:
+                log.info("Cache dir existed.")
+            #endif
+
+            # Create a dir for the current opt file.
+            tmp_name = "./"+ICE_CACHE_DIR_NAME+"/"+self.args.optfile
+            if isdir(tmp_name):
+                import shutil
+                shutil.rmtree(tmp_name)
+            #endif
+
+            os.mkdir(tmp_name)
+            log.info("Created cache dir for opt file "
+                    "{}.".format(self.args.optfile))
+        #endif
+
         # Go through the src codes and check which pragmas are present.
         srcfilesinfo = self.listSrcFiles()
         parsedsrcfiles = {}
@@ -153,7 +179,7 @@ class ICE(object):
                     parsedsrcfiles[sfi.name] = SourceCodeCparser(sfi.name, sfi.srctype, self.args.preproc).readandparse()
 
                 elif sfi.srctype == ICE_CODEFILE_F or \
-                    sfi.srccode == ICE_CODEFILE_CXX:
+                    sfi.srctype == ICE_CODEFILE_CXX:
                     parsedsrcfiles[sfi.name] = SourceCodeRegex(sfi.name, sfi.srctype).readandparse()
 
                 else:
@@ -176,10 +202,13 @@ class ICE(object):
         psflistdel = {x: True for x in parsedsrcfiles.iterkeys()}
         spacenotused = {}
         for spacename in self.optuni.optspacenames():
+            print "ops",spacename
             spacenotused[spacename] = True
             #Loop over the srccode regions and find matches
             for k_psf, v_psf in parsedsrcfiles.iteritems():
+                print "ops", v_psf
                 for creg in v_psf.annotated():
+                    print "ops",creg.label
                     if creg.label == spacename:
                         log.debug("Found %s coderegion! %s kept!", spacename,\
                                  k_psf)
@@ -258,12 +287,14 @@ class ICE(object):
             log.debug("Files %s", allfiles)
             for f in allfiles:
                 log.debug("current file %s", f )
-                suffix = f[f.rfind('.')+1]
+                suffix = f[f.rfind('.')+1:]
                 if suffix.lower() in ICE_FORTRAN_SUFFIX:
                     srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_F))      
                 elif suffix in ICE_C_SUFFIX:
+                #    print suffix," ", ICE_C_SUFFIX
                     srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_C))
                 elif suffix in ICE_CXX_SUFFIX:
+                #    print suffix," ", ICE_CXX_SUFFIX
                     srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_CXX))
                 else:
                     log.info("Unknown file extension %s .", f)
@@ -274,7 +305,7 @@ class ICE(object):
             log.debug("Files in the current dir %s ", allfiles)
             for f in allfiles:
                 if f.count('.') > 0:
-                    suffix = f[f.rfind('.')+1]
+                    suffix = f[f.rfind('.')+1:]
                 if suffix.lower() in ICE_FORTRAN_SUFFIX:
                     srcfilenames.append(self.SrcFileInfo(f,ICE_CODEFILE_F))
                 elif suffix in ICE_CXX_SUFFIX:
@@ -288,7 +319,7 @@ class ICE(object):
         if not srcfilenames:
             log.info("No f90, fpp, f, c, cc, cxx, h, hh files found!")
             log.info("### Terminating ICE ### ")
-        log.debug("srcfilenames %s ", srcfilenames)
+        log.debug("srcfilenames %s ", [str(i.name)+" "+stringCodeType(i.srctype) for i in srcfilenames])
         return srcfilenames
 
 def executeTest(runcmd, tfunc):

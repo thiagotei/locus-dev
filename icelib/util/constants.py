@@ -15,6 +15,8 @@ ICE_OUTPUT_MODE_STDOUT = 'stdout'
 ICE_OUTPUT_MODE_INPLACE = 'inplace'
 ICE_OUTPUT_MODE_SUFFIX = 'suffix'
 
+ICE_CACHE_DIR_NAME = '.ice-cache'
+
 def stringCodeType(typefile):
     if typefile == ICE_CODEFILE_C:
         strres = "ICE_CODEFILE_C"
