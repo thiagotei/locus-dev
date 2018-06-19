@@ -20,6 +20,7 @@ from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
 from icelib.util.cmds import Commands
 from icelib.util.misc import getTimingFunc
+from icelib.backend.gencache import GenCache
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--srcfiles','-f',
@@ -141,23 +142,7 @@ class ICE(object):
 
         # Create the cache dir
         if self.args.cache:
-            if not isdir("./"+ICE_CACHE_DIR_NAME):
-                os.mkdir("./"+ICE_CACHE_DIR_NAME) 
-                log.info("Created cache dir.")
-            else:
-                log.info("Cache dir existed.")
-            #endif
-
-            # Create a dir for the current opt file.
-            tmp_name = "./"+ICE_CACHE_DIR_NAME+"/"+self.args.optfile
-            if isdir(tmp_name):
-                import shutil
-                shutil.rmtree(tmp_name)
-            #endif
-
-            os.mkdir(tmp_name)
-            log.info("Created cache dir for opt file "
-                    "{}.".format(self.args.optfile))
+            GenCache.createcachedir(self.args.optfile)
         #endif
 
         # Go through the src codes and check which pragmas are present.

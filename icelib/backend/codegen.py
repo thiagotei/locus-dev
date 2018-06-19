@@ -8,6 +8,7 @@ import logging, sys, copy
 
 from icelib.util.misc import unwindBackup
 from icelib.backend.interpreter import interpreter
+from icelib.backend.gencache import GenCache
 
 log = logging.getLogger("CodeGen")
 
@@ -79,6 +80,11 @@ class CodeGen(object):
 
                     raise
             #endif allannotss
+
+            # In cache mode print out the code regions in the cache dir.
+            if args.cache:
+               GenCache.fillcache(newsrccode, args)
+            #endif
 
             if newsrccode is None:
                 log.warn("Error optimizing file {}.".format(filename))
