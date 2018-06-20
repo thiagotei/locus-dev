@@ -6,7 +6,8 @@
 
 import logging, os
 
-from icelib.util.constants import ICE_CACHE_DIR_NAME
+from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
+ICE_CODEFILE_F, ICE_CACHE_DIR_NAME
 
 log = logging.getLogger("GenCache")
 
@@ -19,21 +20,51 @@ class GenCache(object):
         pass
 
     @staticmethod
-    def fillcache(srccode, args):
+    def fillcache(origsrccode, newsrccode, args):
         """ . """
 
         log.info("start")
 
-        for coreg in srccode.annotated():
-            # Gen hash
+        dicthash = {}
 
-            # print out to the cache dir the code region.
-            buf = coreg.getCodeString(srccode.filetype)
-            with open(GenCache.cachedirname+"/"+coreg.label+".txt", 'w') as f:
-                f.write(buf)
-
+        for origcoreg in origsrccode.annotated():
+            buforig = origcoreg.getCodeString(origsrccode.filetype)
+            hex_dig = GenCache.createhash(buforig, origsrccode.filetype)
+            if origcoreg.label not in dicthash:
+                dicthash[origcoreg.label] = hex_dig
+            else:
+                if dicthash[origcoreg.label] != hex_dig:
+                    raise RuntimeError("Code region with same label but "
+                            "different hash keys.")
+            #endif
         #endfor
+
+
+        for coreg in newsrccode.annotated():
+            # print out to the cache dir the code region.
+            buf = coreg.getCodeString(newsrccode.filetype)
+
+            with open(GenCache.cachedirname+"/"+coreg.label+".txt", 'w') as f:
+                # Get the hash of the golden copy version.
+                hex_dig = dicthash[coreg.label]
+
+                # Print hash
+                if newsrccode.filetype == ICE_CODEFILE_C or\
+                    newsrccode.filetype == ICE_CODEFILE_CXX:
+                    f.write("//hash:"+hex_dig+"\n")
+
+                elif newsrccode.filetype == ICE_CODEFILE_F:
+                    f.write("!hash:"+hex_dig+"\n")
+
+                else:
+                    raise ValueError("Does not recgonize this filetype"
+                                    " %s.", newsrccode.filetype)
+
+                f.write(buf)
+        #endfor
+
         log.info("end")
+    #enddef
 
     @staticmethod
     def createcachedir(optfile):
@@ -54,3 +85,15 @@ class GenCache(object):
         os.mkdir(GenCache.cachedirname)
         log.info("Created cache dir for opt file "
                 "{}.".format(optfile))
+    #enddef
+
+    @staticmethod
+    def createhash(buf, filetype):
+        import hashlib
+
+        hash_object = hashlib.sha1(buf)
+        hex_dig = hash_object.hexdigest()
+        print(hex_dig)
+        return hex_dig
+    #enddef
+

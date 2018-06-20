@@ -83,7 +83,7 @@ class CodeGen(object):
 
             # In cache mode print out the code regions in the cache dir.
             if args.cache:
-               GenCache.fillcache(newsrccode, args)
+               GenCache.fillcache(srccode, newsrccode, args)
             #endif
 
             if newsrccode is None:
