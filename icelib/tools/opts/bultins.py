@@ -23,6 +23,14 @@ class Bultins(AbstractOptTool):
             log.debug("Altdesc")
 
         @staticmethod
+        def getToolName():
+            return "Bultins"
+
+        @staticmethod
+        def getOptName():
+            return "Altdesc"
+
+        @staticmethod
         def getParams():
             return {'source' : str}
 
@@ -34,18 +42,11 @@ class Bultins(AbstractOptTool):
         def getSearchTypes():
             return {}
 
-        @staticmethod
-        def apply(srccode, params, regiongoalname, args):
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
             """ Apply the current opt using the params on the code region with
             the name regiongoal. """
             log.debug("start {}".format(params))
 
-            newsrccode = copy.deepcopy(srccode)
+            srccode.replaceCodeRegion(regiongoalname, readBuffer(params['source']))
 
-            for coreg in newsrccode.annotated():
-                if coreg.label == regiongoalname:
-                    # Read the replacement code.
-                    coreg.buffer = readBuffer(params['source'])
-                    coreg.printannot = False
-
-            return newsrccode
+            return srccode

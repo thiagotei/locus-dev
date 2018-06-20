@@ -24,7 +24,7 @@ class CodeRegionAnnot(CRI):
         self.annotated = annted
         self._annotinfo = annotinfo
         self.printannot = True
-    
+
     def __str__(self):
         ret = "===\n"
         for key, var in self.__dict__.iteritems():

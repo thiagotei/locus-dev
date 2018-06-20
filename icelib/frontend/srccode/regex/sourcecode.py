@@ -198,6 +198,13 @@ class SourceCode(SourceCodeInterface, Writer):
 
         return self
 
+    def replaceCodeRegion(self, tgtpragmalbl, newcoreg):
+
+        for coreg in self.annotated():
+            if coreg.label == tgtpragmalbl:
+                coreg.buffer = newcoreg
+
+        return self
 
     # Add lable and keep ICE pragma
     def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):

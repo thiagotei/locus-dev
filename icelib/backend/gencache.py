@@ -41,8 +41,15 @@ class GenCache(object):
 
 
         for coreg in newsrccode.annotated():
+            # Controls whether to print or not the annotations
+            old_print = coreg.printannot
+            coreg.printannot = False
+
             # print out to the cache dir the code region.
             buf = coreg.getCodeString(newsrccode.filetype)
+
+            # Return to old value
+            coreg.printannot = old_print
 
             with open(GenCache.cachedirname+"/"+coreg.label+".txt", 'w') as f:
                 # Get the hash of the golden copy version.
@@ -93,7 +100,6 @@ class GenCache(object):
 
         hash_object = hashlib.sha1(buf)
         hex_dig = hash_object.hexdigest()
-        print(hex_dig)
         return hex_dig
     #enddef
 

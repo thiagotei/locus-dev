@@ -186,6 +186,9 @@ class SourceCode(SourceCodeInterface, Writer):
             #endif cr.label
         #endfor self
 
+    def replaceCodeRegion(self, tgtpragmalbl, newcoreg):
+        raise NotImplementedError
+
     # Replace the labels found by Loop CodeRegion.
     def replaceLabelWithPragma(self, oldlabel, tgtpragmalbl):
 

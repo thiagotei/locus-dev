@@ -63,3 +63,9 @@ class SourceCodeInterface(object):
             This does NOT remove pragma @ICE.
         """
         pass
+
+    @abstractmethod
+    def replaceCodeRegion(self, tgtpragmalbl, newcoreg):
+        """ Replace a code region with another code region.
+        """
+        pass
