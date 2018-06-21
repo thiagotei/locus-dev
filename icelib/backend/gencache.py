@@ -139,7 +139,7 @@ class GenCache(object):
                 hashline = line
                 found = True
             else:
-                stripedbuf += line
+                stripedbuf += line+"\n"
             #endif
         #endfor
 
