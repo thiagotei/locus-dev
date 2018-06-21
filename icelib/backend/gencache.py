@@ -70,10 +70,10 @@ class GenCache(object):
                 # Print hash
                 if newsrccode.filetype == ICE_CODEFILE_C or\
                     newsrccode.filetype == ICE_CODEFILE_CXX:
-                    f.write(_hashprologue_C+hex_dig+_hashepilogue_C)
+                    f.write(GenCache._hashprologue_C+hex_dig+GenCache._hashepilogue_C)
 
                 elif newsrccode.filetype == ICE_CODEFILE_F:
-                    f.write(_hashepilogue_F+hex_dig+_hashepilogue_F)
+                    f.write(GenCache._hashepilogue_F+hex_dig+GenCache._hashepilogue_F)
 
                 else:
                     raise ValueError("Does not recgonize this filetype"
@@ -84,7 +84,7 @@ class GenCache(object):
 
         # Write out the optimization file to use the cache generated.
         GenLocus.cachemode(dictcoderegswout,
-                GenCache.cachedirname+"/"+args.optfile+"_cache.locus")
+                GenCache.cachedirname+"/"+"cache_"+args.optfile)
 
         log.info("end")
     #enddef
@@ -120,27 +120,33 @@ class GenCache(object):
     #enddef
 
     @staticmethod
-    def findhashkey(buf, filetype):
+    def striphashkey(buf, filetype):
         """ Get the hash key """
 
         hashline = None
+        stripedbuf = ""
+        found = False
+
+        if filetype == ICE_CODEFILE_C or\
+           filetype == ICE_CODEFILE_CXX:
+            prologue = GenCache._hashprologue_C
+        elif filetype == ICE_CODEFILE_F:
+            prologue = GenCache._hashprologue_F
 
         # get the 1st line with the hash
         for line in buf.splitlines():
-            if filetype == ICE_CODEFILE_C or\
-               filetype == ICE_CODEFILE_CXX:
-                if line.startswith(GenCache._hashprologue_C):
-                    hashline = line
-                    break
-            elif filetype == ICE_CODEFILE_F:
-                if line.startswith(GenCache._hashprologue_F):
-                    hashline = line
-                    break
+            if not found and line.startswith(prologue):
+                hashline = line
+                found = True
+            else:
+                stripedbuf += line
+            #endif
+        #endfor
 
         if not hashline:
             raise RuntimeError("Could not find hash in the file.")
 
         # get the hash
         key = hashline.split(":", 1)
-        return key[1]
+        return stripedbuf, key[1]
 

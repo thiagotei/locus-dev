@@ -51,8 +51,8 @@ class Bultins(AbstractOptTool):
             newbuffer = readBuffer(params['source'])
 
             # Find the hash
-            hashkey = GenCache.findhashkey(newbuffer, srccode.filetype)
+            stripebuf, hashkey = GenCache.striphashkey(newbuffer, srccode.filetype)
 
-            srccode.replaceCodeRegion(regiongoalname, newbuffer, hashkey)
+            srccode.replaceCodeRegion(regiongoalname, stripebuf, hashkey)
 
             return srccode

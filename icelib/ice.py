@@ -187,13 +187,13 @@ class ICE(object):
         psflistdel = {x: True for x in parsedsrcfiles.iterkeys()}
         spacenotused = {}
         for spacename in self.optuni.optspacenames():
-            print "ops",spacename
+#            print "ops",spacename
             spacenotused[spacename] = True
             #Loop over the srccode regions and find matches
             for k_psf, v_psf in parsedsrcfiles.iteritems():
-                print "ops", v_psf
+#                print "ops", v_psf
                 for creg in v_psf.annotated():
-                    print "ops",creg.label
+#                    print "ops",creg.label
                     if creg.label == spacename:
                         log.debug("Found %s coderegion! %s kept!", spacename,\
                                  k_psf)
@@ -258,9 +258,12 @@ class ICE(object):
         # one optimization sequence needs to be selected.
         seqoptuni = NoSearchTool.getSingleSequence(self.optuni)
 
+        fillcache = self.args.cache
+
         # Call codegen
         try:
-            CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid)
+            CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid,
+                    fillcache)
         except Exception as e:
             log.exception("CodeGen failed. {}".format(e))
 
