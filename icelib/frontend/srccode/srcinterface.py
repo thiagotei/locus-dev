@@ -69,3 +69,9 @@ class SourceCodeInterface(object):
         """ Replace a code region with another code region.
         """
         pass
+
+    @abstractmethod
+    def printouthash(self):
+        """ Print out the hash for all code regions. """
+        pass
+

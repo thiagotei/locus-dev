@@ -198,6 +198,10 @@ class SourceCode(SourceCodeInterface, Writer):
 
         return self
 
+    def printouthash(self, writefunc=sys.stdout.write):
+        for coreg in self.annotated():
+            writefunc(coreg.label+": "+coreg.hashkey+"\n")
+
     def replaceCodeRegion(self, tgtpragmalbl, newcoreg, hashkey):
 
         for coreg in self.annotated():

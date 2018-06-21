@@ -338,6 +338,9 @@ class SourceCode(SourceCodeInterface, Writer):
         #endfor self
         return True
 
+    def printouthash(self):
+        raise NotImplementedError()
+
     # Add label to a specific position relative to the target pragma.
     # The pos is specified by number with dots. each . specifies a level and the
     # number the for loop in that level if the notation is  LOOP.

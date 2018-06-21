@@ -65,7 +65,10 @@ argparser.add_argument('--cache',
                         required=False, default=False, action='store_true',
                        help="Cache the optimizations in dir "+ICE_CACHE_DIR_NAME+" for the "
                             " optimization's file input.")
-
+argparser.add_argument('--gchash',
+                        required=False, default=False, action='store_true',
+                       help="Print out hashkey for code regions in the input "
+                       "files.")
 
 log = logging.getLogger(__name__)
 
@@ -170,6 +173,10 @@ class ICE(object):
                 else:
                     raise ValueError("Does not recgonize this filetype"
                             " %s.",sfi.srctype)
+
+                if self.args.gchash:
+                    sys.stdout.write("File "+sfi.name+":\n")
+                    parsedsrcfiles[sfi.name].printouthash()
 
             except Exception as e:
                 log.exception("Reading and Parsing %s Failed.",sfi.name)
