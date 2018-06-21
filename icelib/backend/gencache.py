@@ -8,6 +8,7 @@ import logging, os
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
 ICE_CODEFILE_F, ICE_CACHE_DIR_NAME
+from icelib.backend.genlocus import GenLocus
 
 log = logging.getLogger("GenCache")
 
@@ -31,9 +32,8 @@ class GenCache(object):
 
         dicthash = {}
 
+        # Get and check all the hashes from the code regions
         for origcoreg in origsrccode.annotated():
-#            buforig = origcoreg.getCodeString(origsrccode.filetype)
-#            hex_dig = GenCache.createhash(buforig, origsrccode.filetype)
             if origcoreg.label not in dicthash:
                 dicthash[origcoreg.label] = origcoreg.hashkey
             else:
@@ -42,6 +42,10 @@ class GenCache(object):
                             "different hash keys.")
             #endif
         #endfor
+
+        # save infor about code regs to be used when printing out the Locus
+        # optimization file.
+        dictcoderegswout = {}
 
         for coreg in newsrccode.annotated():
             # Controls whether to print or not the annotations
@@ -54,7 +58,12 @@ class GenCache(object):
             # Return to old value
             coreg.printannot = old_print
 
-            with open(GenCache.cachedirname+"/"+coreg.label+".txt", 'w') as f:
+            # Path to save the output 
+            dirtgt = GenCache.cachedirname+"/"+coreg.label+".txt"
+
+            dictcoderegswout[coreg.label] = dirtgt
+
+            with open(dirtgt, 'w') as f:
                 # Get the hash of the golden copy version.
                 hex_dig = dicthash[coreg.label]
 
@@ -72,6 +81,10 @@ class GenCache(object):
 
                 f.write(buf)
         #endfor
+
+        # Write out the optimization file to use the cache generated.
+        GenLocus.cachemode(dictcoderegswout,
+                GenCache.cachedirname+"/"+args.optfile+"_cache.locus")
 
         log.info("end")
     #enddef
@@ -109,4 +122,25 @@ class GenCache(object):
     @staticmethod
     def findhashkey(buf, filetype):
         """ Get the hash key """
-        pass
+
+        hashline = None
+
+        # get the 1st line with the hash
+        for line in buf.splitlines():
+            if filetype == ICE_CODEFILE_C or\
+               filetype == ICE_CODEFILE_CXX:
+                if line.startswith(GenCache._hashprologue_C):
+                    hashline = line
+                    break
+            elif filetype == ICE_CODEFILE_F:
+                if line.startswith(GenCache._hashprologue_F):
+                    hashline = line
+                    break
+
+        if not hashline:
+            raise RuntimeError("Could not find hash in the file.")
+
+        # get the hash
+        key = hashline.split(":", 1)
+        return key[1]
+
