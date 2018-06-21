@@ -15,9 +15,9 @@ class CodeRegionAnnot(CRI):
     ''' This represents source code that can have annotations to express places for optimizations.'''
 
     def __init__(self, buf=None, annted=False, lstart=None, lend=None,\
-            annotinfo=None):
+            annotinfo=None, hashkey=None):
         super(CodeRegionAnnot, self).__init__(annotinfo.label if annotinfo
-                else None)
+                else None, hashkey)
         self.buffer = buf
         self.linestart = lstart
         self.lineend = lend

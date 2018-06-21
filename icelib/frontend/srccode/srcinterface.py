@@ -65,7 +65,7 @@ class SourceCodeInterface(object):
         pass
 
     @abstractmethod
-    def replaceCodeRegion(self, tgtpragmalbl, newcoreg):
+    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, hashkey):
         """ Replace a code region with another code region.
         """
         pass

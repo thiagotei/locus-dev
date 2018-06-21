@@ -19,7 +19,7 @@ class CodeGen(object):
         pass
 
     @staticmethod
-    def genCode(parsedsrcfiles, optuni, args, combid):
+    def genCode(parsedsrcfiles, optuni, args, combid, fillcache=False):
         """ Go through the files with annotations and apply the curren sequence. """
         undoBackup = []
 
@@ -82,7 +82,7 @@ class CodeGen(object):
             #endif allannotss
 
             # In cache mode print out the code regions in the cache dir.
-            if args.cache:
+            if fillcache:
                GenCache.fillcache(srccode, newsrccode, args)
             #endif
 

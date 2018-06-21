@@ -198,11 +198,15 @@ class SourceCode(SourceCodeInterface, Writer):
 
         return self
 
-    def replaceCodeRegion(self, tgtpragmalbl, newcoreg):
+    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, hashkey):
 
         for coreg in self.annotated():
             if coreg.label == tgtpragmalbl:
-                coreg.buffer = newcoreg
+                if coreg.hashkey == hashkey:
+                    coreg.buffer = newcoreg
+                else:
+                    raise RuntimeError("Hash keys do not match label: {}\nsourcecode: "
+                            "{}\naltdesc: {}\n".format(tgtpragmalbl, coreg.hashkey, hashkey))
 
         return self
 

@@ -21,9 +21,10 @@ class CodeRegionInterface(object):
     LOOP = 0
     BLOCK = 1
 
-    def __init__(self, label=None):
+    def __init__(self, label=None, hashkey=None):
         self.label = label
         self.index = CodeRegionInterface.__index
+        self.hashkey = hashkey
         CodeRegionInterface.__index += 1
 
     @staticmethod

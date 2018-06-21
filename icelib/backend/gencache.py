@@ -15,30 +15,33 @@ class GenCache(object):
     """ Generate hash and print out code regions in cache directory. """
 
     cachedirname = None
+    _hashprologue_F = "!hash:"
+    _hashepilogue_F = "\n"
+    _hashprologue_C = "//hash:"
+    _hashepilogue_C = "\n"
 
     def __init__(self):
         pass
 
     @staticmethod
     def fillcache(origsrccode, newsrccode, args):
-        """ . """
+        """ Fill the cache with the generated code. """
 
         log.info("start")
 
         dicthash = {}
 
         for origcoreg in origsrccode.annotated():
-            buforig = origcoreg.getCodeString(origsrccode.filetype)
-            hex_dig = GenCache.createhash(buforig, origsrccode.filetype)
+#            buforig = origcoreg.getCodeString(origsrccode.filetype)
+#            hex_dig = GenCache.createhash(buforig, origsrccode.filetype)
             if origcoreg.label not in dicthash:
-                dicthash[origcoreg.label] = hex_dig
+                dicthash[origcoreg.label] = origcoreg.hashkey
             else:
-                if dicthash[origcoreg.label] != hex_dig:
+                if dicthash[origcoreg.label] != origcoreg.hashkey:
                     raise RuntimeError("Code region with same label but "
                             "different hash keys.")
             #endif
         #endfor
-
 
         for coreg in newsrccode.annotated():
             # Controls whether to print or not the annotations
@@ -58,10 +61,10 @@ class GenCache(object):
                 # Print hash
                 if newsrccode.filetype == ICE_CODEFILE_C or\
                     newsrccode.filetype == ICE_CODEFILE_CXX:
-                    f.write("//hash:"+hex_dig+"\n")
+                    f.write(_hashprologue_C+hex_dig+_hashepilogue_C)
 
                 elif newsrccode.filetype == ICE_CODEFILE_F:
-                    f.write("!hash:"+hex_dig+"\n")
+                    f.write(_hashepilogue_F+hex_dig+_hashepilogue_F)
 
                 else:
                     raise ValueError("Does not recgonize this filetype"
@@ -103,3 +106,7 @@ class GenCache(object):
         return hex_dig
     #enddef
 
+    @staticmethod
+    def findhashkey(buf, filetype):
+        """ Get the hash key """
+        pass

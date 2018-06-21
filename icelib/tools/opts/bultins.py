@@ -9,6 +9,7 @@ from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolO
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
 from icelib.util.misc import readBuffer
+from icelib.backend.gencache import GenCache
 
 log = logging.getLogger("Bultins")
 
@@ -47,6 +48,11 @@ class Bultins(AbstractOptTool):
             the name regiongoal. """
             log.debug("start {}".format(params))
 
-            srccode.replaceCodeRegion(regiongoalname, readBuffer(params['source']))
+            newbuffer = readBuffer(params['source'])
+
+            # Find the hash
+            hashkey = GenCache.findhashkey(newbuffer, srccode.filetype)
+
+            srccode.replaceCodeRegion(regiongoalname, newbuffer, hashkey)
 
             return srccode

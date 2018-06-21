@@ -9,6 +9,7 @@ import logging
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from coderegionannot import CodeRegionAnnot, Annot
+from icelib.backend.gencache import GenCache
 
 log = logging.getLogger('AnnotParser')
 
@@ -154,7 +155,9 @@ class AnnotParser(object):
             elif ann_found == FOUND_ENDBLOCK or ann_found == FOUND_ENDLOOP:
                 code_ann += code[:match_obj.start()]
                # code_seq.append((code_ann, ann_line_no, True, annot_keys))
-                parsedcode.addCodeRegion(CodeRegionAnnot(code_ann, True, ann_line_no, 0, annot_keys))
+                parsedcode.addCodeRegion(CodeRegionAnnot(code_ann, True,
+                    ann_line_no, 0, annot_keys,
+                    GenCache.createhash(code_ann, typefile)))
 
 
             line_no += code[:match_obj.end()].count('\n')
@@ -308,7 +311,9 @@ class LabelParser(object):
                     codeann += codebuf[:matchobj.start()]
                     try:
                         replmntDict[coreg].append(CodeRegionAnnot(codeann, True,
-                            annlineno, 0, Annot(regiongoalname, CodeRegionAnnot.LOOP, {})))
+                            annlineno, 0, 
+                            Annot(regiongoalname, CodeRegionAnnot.LOOP, {}),
+                            GenCache.createhash(codeann, newsrccode.filetype)))
                     except KeyError, ke:
                         log.error("replmntDict do not contain:\n{}.".format(coreg))
                         raise
