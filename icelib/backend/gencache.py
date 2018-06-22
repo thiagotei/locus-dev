@@ -83,7 +83,7 @@ class GenCache(object):
         #endfor
 
         # Write out the optimization file to use the cache generated.
-        GenLocus.cachemode(dictcoderegswout,
+        GenLocus.cacheoption(dictcoderegswout,
                 GenCache.cachedirname+"/"+"cache_"+args.optfile)
 
         log.info("end")

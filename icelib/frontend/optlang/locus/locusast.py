@@ -1114,9 +1114,9 @@ class Block(LocusNode):
         self.scope = scope
 
     def __str__(self):
-        ret = "Block:"
+        ret = "" #"Block:"
         epilog="\n\t"
-        prolog=""
+        prolog=";"
         for child in self:
             ret += epilog+str(child)+prolog
         return ret
@@ -1248,6 +1248,10 @@ class OptSeqDef(LocusNode):
             ret = self.body.execute(self.scope)
         log.debug("OptSeq %s ended. ret:  %s",self.id, ret)
         return ret
+
+    @property
+    def name(self):
+        return self.id.name
 
     attr_names = ()
 

@@ -130,7 +130,8 @@ class LocusTreeTransformer(Transformer):
         #log.debug("%s",s)
         ret =  s[1:-1].replace('\\"', '"')
         #print s.value,type(s.value), ret
-        return locusast.Constant(type(ret),ret)
+        #return locusast.Constant(type(ret),ret)
+        return locusast.Constant(type(s.value),s.value)
 
     def testlist(self, l):
         #print "testlist", l

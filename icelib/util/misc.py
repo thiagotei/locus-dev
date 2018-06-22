@@ -93,19 +93,22 @@ def functionExists(pathname, func_name):
 
 def getTimingFunc(tfunc):
     import re
-    r = re.split(":", tfunc)
-    if len(r) != 2:
-        log.error("Wrong format - {} - for the timing <file:function>!".format(tfunc))
-        return False
+    if tfunc: 
+        r = re.split(":", tfunc)
+        if len(r) != 2:
+            log.error("Wrong format - {} - for the timing <file:function>!".format(tfunc))
+            return False
 
-    timemodule = r[0]
-    timefunc = r[1]
-    if not os.path.isfile(timemodule):
-        log.error('File - {} - to the timing function is not valid!'.format(timemodule))
-        return False
+        timemodule = r[0]
+        timefunc = r[1]
+        if not os.path.isfile(timemodule):
+            log.error('File - {} - to the timing function is not valid!'.format(timemodule))
+            return False
 
-    if moduleExists(timemodule):
-        return functionExists(timemodule, timefunc)
+        if moduleExists(timemodule):
+            return functionExists(timemodule, timefunc)
+    else:
+        return False
 
 #
 # General function to get time from time command  on linux.

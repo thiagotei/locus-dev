@@ -55,6 +55,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         MeasurementInterface.__init__(self, self.otargs)
 
+        self.finalresult = None
+
         # OpenTuner was returning weird error messages when passing the 
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
         # obj in this dict.
@@ -135,8 +137,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         return self.__manipulator
 
     def convertDesiredResult(self, cfgint):
-
+        logice.info("start")
         for key, val in self.searchnodes.iteritems():
+            print "loop",key,val
             p, n, scope = val
             if n.id in cfgint:
                 # The OrBlock, OrStmt, SearchEnum replace by position given
@@ -233,6 +236,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def save_final_config(self, configuration):
         logice.info("Final config: "
                 "{}".format(self._prettyprintcfg(configuration.data)))
+        cfg    = configuration.data
+        cfgint = {int(key):val for key, val in cfg.iteritems()}
+        print "Cfgint" ,cfgint
+        logice.info(cfgint)
+        self.convertDesiredResult(cfgint)
+        self.finalresult = self.optuni
 
     def compile_and_run(self, desired_result, input, limit):
         logice.debug("compile_and_run start")
@@ -310,14 +319,27 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             assert build_result['returncode'] == 0
         #endif
 
-        if self.optuni.search.runcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+        metric = 0
+        if self.optuni.search.runcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             runresult = self.call_program(self.optuni.search.runcmd)
             if runresult['returncode']:
                 logice.debug("stdout: {}\nstderr: "
                         "{}".format(runresult['stdout'],runresult['stderr']))
             assert runresult['returncode'] == 0
+
+            # External function parse metric
+            timingfunc = getTimingFunc(self.iceargs.tfunc)
+            if timingfunc:
+                metric = timingfunc(runresult['stdout'], runresult['stderr'])
+                logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
+                logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
+            else:
+                metric = runresult['time']
+            #endif
+
         else:
             logice.warn("no run cmd!")
+        #endif
 
         # Undo the if changes are in place for next tests.
         if self.iceargs.output == ICE_OUTPUT_MODE_INPLACE:
@@ -325,14 +347,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             for ud in undoList:
                 unwindBackup(ud[1], ud[0])
 
-        # External function parse metric
-        timingfunc = getTimingFunc(self.iceargs.tfunc)
-        if timingfunc:
-            metric = timingfunc(runresult['stdout'], runresult['stderr'])
-            logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
-            logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
-        else:
-            metric = runresult['time']
 
         logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id,
             metric, "X", self._prettyprintcfg(cfg)))
