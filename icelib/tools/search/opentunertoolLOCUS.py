@@ -139,7 +139,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def convertDesiredResult(self, cfgint):
         logice.info("start")
         for key, val in self.searchnodes.iteritems():
-            print "loop",key,val
             p, n, scope = val
             if n.id in cfgint:
                 # The OrBlock, OrStmt, SearchEnum replace by position given
@@ -238,7 +237,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 "{}".format(self._prettyprintcfg(configuration.data)))
         cfg    = configuration.data
         cfgint = {int(key):val for key, val in cfg.iteritems()}
-        print "Cfgint" ,cfgint
         logice.info(cfgint)
         self.convertDesiredResult(cfgint)
         self.finalresult = self.optuni
