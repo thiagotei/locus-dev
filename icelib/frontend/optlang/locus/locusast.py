@@ -954,7 +954,7 @@ class AssignStmt(LocusNode):
         self.rvalue = rvalue
 
     def __str__(self):
-        ret = "AssignStmt:\n\t"
+        ret = ""
         epilog = ""
         ret += epilog+str(self.lvalue)
         ret += self.op
@@ -1029,14 +1029,15 @@ class IfStmt(LocusNode):
         return tuple(nodelist)
 
     def __str__(self):
-        ret = "IfStmt:"
-        epilog="\n\t"
-        prolog=""
+        ret = "if"
+        epilog="\n\t{"
+        prolog="\n\t}"
         if self.cond is not None:
-            ret += epilog+str(self.cond)+prolog
+            ret += " "+str(self.cond)
         if self.trueblock is not None:
             ret += epilog+str(self.trueblock)+prolog
         if self.falseblock is not None:
+            ret += " else "
             ret += epilog+str(self.falseblock)+prolog
         return ret
 
@@ -1075,7 +1076,7 @@ class OrStmt(LocusNode):
         self.stmts = stmts or []
 
     def __str__(self):
-        ret = "OrStmt:"
+        ret = ""#"OrStmt:"
         for child in self.stmts:
             ret += "\n" + str(child)
         return ret
@@ -1116,9 +1117,18 @@ class Block(LocusNode):
     def __str__(self):
         ret = "" #"Block:"
         epilog="\n\t"
-        prolog=";"
+        prolog=""
         for child in self:
+            prolog = ";"
+            if isinstance(child, Block) or\
+                isinstance(child, OrBlock) or\
+                isinstance(child, IfStmt):
+                prolog = ""
+            #endif
+
             ret += epilog+str(child)+prolog
+        #endfor
+
         return ret
 
     def __iter__(self):
@@ -1151,12 +1161,12 @@ class OrBlock(LocusNode):
         self.blocks = blocks or []
 
     def __str__(self):
-        ret = "OrBlock:"
+        ret = "" #"OrBlock:"
         epilog="\t"
         prolog=""
         for child in self:
             ret += epilog+str(child)+prolog
-        ret += "\nEnd OrBlock"
+#        ret += "\nEnd OrBlock"
         return ret
 
     def __iter__(self):

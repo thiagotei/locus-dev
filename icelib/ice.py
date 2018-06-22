@@ -233,6 +233,7 @@ class ICE(object):
             if self.optuni.search is None:
                 raise RuntimeError("OptUni has no search information define. "
                         "Check your input file.")
+            #endif
 
             log.debug(self.optuni.search)
 
@@ -263,8 +264,11 @@ class ICE(object):
 
             else:
                 self.genCodeNoSearch(parsedsrcfiles, 0)
+            #endif
+
         else:
             self.genCodeNoSearch(parsedsrcfiles, 0)
+        #endif search
 
     def genCodeNoSearch(self, parsedsrcfiles, combid):
         # Invoke the tools and apply the optimizations.
