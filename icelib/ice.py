@@ -262,6 +262,11 @@ class ICE(object):
                 log.info("Generated Locus with the best variant in "
                         "{}.".format(bestfilename))
 
+                if self.args.cache:
+                    log.info("Generating cache with the best variant.")
+                    CodeGen.genCode(parsedsrcfiles, self.searchtool.finalresult,
+                            self.args, "best", True)
+                #endif
             else:
                 self.genCodeNoSearch(parsedsrcfiles, 0)
             #endif
