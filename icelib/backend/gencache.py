@@ -112,9 +112,14 @@ class GenCache(object):
 
     @staticmethod
     def createhash(buf, filetype):
-        import hashlib
-
-        hash_object = hashlib.sha1(buf)
+        import hashlib, re
+        
+        # This might be different accoring to the 
+        # filetype.
+        newbuf = re.sub('\s+', '', buf)
+        hash_object = hashlib.sha1(newbuf)
+#        print "buf",buf,hashlib.sha1(buf).hexdigest()
+#        print "newbuf",newbuf,hashlib.sha1(newbuf).hexdigest()
         hex_dig = hash_object.hexdigest()
         return hex_dig
     #enddef
