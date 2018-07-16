@@ -88,11 +88,14 @@ class Pips(AbstractOptTool):
             log.debug("start {}".format(params))
 
             try:
+                tmpfilenameext = "Notdefined.txt"
+
                 if 'loop' not in params:
                     raise ValueError("Expecting a loop param."
                         "Recved {}".format(params))
 
                 paramloop = params['loop']
+                print "LoopOpt", paramloop
 
                 # pips needs the labels and cannot have a pragma ICE before. 
                 # So we need to add the label and not have ICE pragma on
@@ -355,6 +358,44 @@ class Pips(AbstractOptTool):
             a = ",".join(a)
             #print a
             return a
+    #endclass GenericTiling
+
+    class ParallelGenericTiling(Tiling):
+
+        @classmethod
+        def getOptName(cls):
+            return "ParallelGenericTiling"
+
+        @staticmethod
+        def tilingopts(fct, loop, optParams):
+            loop.parallel_loop_tiling(**optParams)
+
+        @classmethod
+        def matrix(cls, matrix):
+            #print matrix
+            a = [" ".join([str(col) for col in row]) for row in matrix]
+            a = ",".join(a)
+            #print a
+            return a
+
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+
+            if 'factor' not in params or 'loop' not in params:
+                raise ValueError("Expecting a factor param."
+                        "Recved {}".format(params))
+
+            if not isinstance(params['factor'],list):
+                raise ValueError("In {} factor should be a "
+                        "list.".format(self.getOptName()))
+
+            matrixstr = self.matrix(params['factor'])
+            log.debug("matrix {}, loop {}".format(matrixstr, loop))
+
+            optParams = {}
+            optParams['matrix'] = matrixstr
+
+            return self.applyLoopOpt(srccode, params, Pips.ParallelGenericTiling.tilingopts, optParams, regiongoalname, args, combid, optid)
+
     #endclass GenericTiling
 
     class LoopFusion(LoopOpt):

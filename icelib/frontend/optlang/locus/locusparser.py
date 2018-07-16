@@ -131,7 +131,8 @@ class LocusTreeTransformer(Transformer):
         ret =  s[1:-1].replace('\\"', '"')
         #print s.value,type(s.value), ret
         #return locusast.Constant(type(ret),ret)
-        return locusast.Constant(type(s.value),s.value)
+        #return locusast.Constant(type(s.value),str(s.value))
+        return locusast.Constant(type(s.value),str(ret))
 
     def testlist(self, l):
         #print "testlist", l
