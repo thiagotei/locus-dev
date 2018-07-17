@@ -77,7 +77,7 @@ class Pips(AbstractOptTool):
         @staticmethod
         def getParams():
             """No search on these fields. """
-            return {'loop' : str}
+            return {'loop' : int}
 
         @classmethod
         def getToolName(cls):
