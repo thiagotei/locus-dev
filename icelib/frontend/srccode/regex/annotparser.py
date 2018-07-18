@@ -165,6 +165,12 @@ class AnnotParser(object):
 
             last_ann_found = ann_found
 
+        # This checks if the loop and block annotation have fininished without a end annotation.
+        # The cparser for C does not require end loop annotations but this one does. So because of confusion when using
+        # the parsers (this one is used for C++ and Fortran, cparser is used for C).
+        if last_ann_found == FOUND_BLOCK or last_ann_found == FOUND_LOOP:
+            raise RuntimeError("THIS parser requires the block end or loop end annotation!.")
+
         return parsedcode
 
     # get the attributes of the annotation found and form a dictionary

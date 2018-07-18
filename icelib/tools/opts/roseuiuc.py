@@ -52,6 +52,10 @@ class RoseUiuc(AbstractOptTool):
             return AbstractOptToolOpt.__new__(cls, *args, **kwargs)
 
         @staticmethod
+        def toolPath(name):
+            return RoseUiuc.toolPath(name)
+
+        @staticmethod
         def getParams():
             """There are mandatory parameters of the optimizations\
             They do not have anything to search or optimize. 
@@ -85,7 +89,7 @@ class RoseUiuc(AbstractOptTool):
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
                     combind, optid, cls.__class__.__name__,\
-                    RoseUiuc.toolPath('loop'+cls.getOptName()), args)
+                    cls.toolPath('loop'+cls.getOptName()), args)
             return newsrccode
 
         @staticmethod
