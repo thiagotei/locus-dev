@@ -2,3 +2,4 @@ rose_tmp*
 tmp-*
 out.txt
 *.png
+opentuner.db
