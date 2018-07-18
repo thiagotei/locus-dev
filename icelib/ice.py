@@ -180,7 +180,10 @@ class ICE(object):
                     parsedsrcfiles[sfi.name].printouthash()
 
             except Exception as e:
-                log.exception("Reading and Parsing %s Failed.",sfi.name)
+                if self.args.debug:
+                    log.exception("Reading and Parsing %s Failed.",sfi.name)
+                else:
+                    log.error("Reading and Parsing %s Failed.",sfi.name)
             else:
                 #log.debug("[run] parsed file: %s\n%s", sfi.name, str(parsedsrcfiles[sfi.name]))
                 log.info("Parsed file %s", sfi.name)
@@ -288,7 +291,10 @@ class ICE(object):
             CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid,
                     fillcache)
         except Exception as e:
-            log.exception("CodeGen failed. {}".format(e))
+            if self.args.debug:
+                log.exception("CodeGen failed. {}".format(e))
+            else:
+                log.error("CodeGen failed.")
 
     def listSrcFiles(self):
         srcfilenames = []

@@ -402,7 +402,10 @@ class Constant(LocusNode):
         self.value = value
 
     def __str__(self):
-        return str(self.value)
+        if self.type == str:
+            return str("\""+self.value+"\"")
+        else:
+            return str(self.value)
 
     def __iter__(self):
         return

@@ -212,7 +212,8 @@ class RoseUiuc(AbstractOptTool):
             # Rollback everything and for now returns the nonoptimized input.
             if not args.debug:
                 RoseUiuc.removeTmpFiles(tmpfilename)
-            return srccode
+#            return srccode
+            raise RuntimeError("Optimization {} failed, maybe not legal.".format(str_command))
 
         else:
             log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))

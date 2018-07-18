@@ -24,7 +24,7 @@ log = logging.getLogger("LocusParser")
 class LocusParser(AbstractOptLang):
     __grammarfile = 'locus.g'
 
-    def __init__(self, optfilename=None):
+    def __init__(self, optfilename=None, debug=False):
         log.debug("Start")
         self.locusparser = None
         self.locustree = None
@@ -38,7 +38,13 @@ class LocusParser(AbstractOptLang):
             raise
 
         if optfilename is not None:
-            self.locustree = self.parseFile(optfilename, False)
+            try:
+                self.locustree = self.parseFile(optfilename, False)
+            except Exception as e:
+                if debug:
+                    log.exception("Error parsing the locus file {}".format(e))
+                else:
+                    log.error("Error parsing the locus file {}.".format(e))
 
     def parseFile(self, optfilename, printlarktree=False):
         if optfilename:
