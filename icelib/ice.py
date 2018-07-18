@@ -230,8 +230,11 @@ class ICE(object):
             log.info("No files found or annotations found.")
             return
 
+        if self.args.search and not self.searchtool:
+            log.warn("The serch tool is undefined! Cannot perform search.")
+
         # Check if the programmer wants to search.
-        if self.args.search:
+        if self.args.search and self.searchtool:
 
             if self.optuni.search is None:
                 raise RuntimeError("OptUni has no search information define. "
