@@ -156,7 +156,18 @@ class SourceCode(SourceCodeInterface, Writer):
         return self.__iter__()
 
     def replacePragmaWithCoreg(self, tgtpragmalbl, newpragma):
-        raise NotImplementedError()
+        """Look for a specific pragma and the ICE one to denote a code region. Then traverse the ast again
+           creating the structures representing the new code regions.
+           ONLY TESTED with loop annotations!!!
+        """
+        v = ChangeStrPragmaVisitor(tgtpragmalbl, newpragma)
+        v.visit(self.ast)
+
+        new_code_regions = []
+        v = PragmaVisitor(new_code_regions)
+        v.visit(self.ast)
+
+        self.__code_regions = new_code_regions
 
     # Replace the code region with Pragma
     def replaceCoregWithPragma(self, tgtpragmalbl, newpragma):
@@ -546,6 +557,18 @@ class LabelVisitor(c_ast.NodeVisitor):
         for name, c in node.children():
             ret = self.visit(c)
         self.current_parent = oldparent
+
+class ChangeStrPragmaVisitor(c_ast.NodeVisitor):
+    """ Change the string of the target pragma. Useful for changing pragmas added for rose back to a code region.
+        Another traversal must be called to actually create the code regions.
+    """
+    def __init__(self, tgtpragmastr, replstr):
+        self.basepragmastr = tgtpragmastr
+        self.replstr = replstr
+
+    def visit_Pragma(self, node):
+        if node.string.startswith(self.basepragmastr):
+            node.string = self.replstr
 
 class PragmaVisitor(c_ast.NodeVisitor):
 

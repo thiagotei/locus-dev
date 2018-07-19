@@ -231,7 +231,6 @@ class RoseUiuc(AbstractOptTool):
 
         if isinstance(transfsrcode, SourceCodeRegex):
             transfsrcode = RoseUiucParser.parse(transfsrcode, regiongoalname)
-            #transfsrcode = ReadSrcFile.parseSrcFile(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype)
             #transfsrcode = ReadSrcFile.parseSrcFile("./tmp-22680-comb-2323-1818-Stripmine.c", srccode.filetype)
 
             # Put back the info in the structure of the optimized code.
@@ -240,10 +239,8 @@ class RoseUiuc(AbstractOptTool):
             transfsrcode.makeMetadataCoherent(srccode)
 
         elif isinstance(transfsrcode, SourceCodeCparser):
-            #srccode.replacePragmaWithCoreg()
-            print "Uow"
-            for cr in transfsrcode:
-                print cr
+            transfsrcode.replacePragmaWithCoreg(praginfo, "@ICE loop="+regiongoalname)
+
         else:
             raise NotImplementedError("Source code type not accepted!")
 

@@ -72,14 +72,13 @@ int main()
     PERF_INIT; 
 #endif
 
-    IF_TIME(t_start = rtclock());
+    IF_TIME(t_start = rtclock())
 
 #pragma @ICE loop=matmul
     for(i=0; i<M; i++)
     	for(k=0; k<K; k++)
         	for(j=0; j<N; j++)  
                 	C[i][j] = beta*C[i][j] + alpha*A[i][k] * B[k][j];
-#pragma @ICE endloop
 
     IF_TIME(t_end = rtclock())
     IF_TIME(printf("Matrix size = %d | Time = %7.5lf ms\n", N,(t_end - t_start)*1.0e3))
