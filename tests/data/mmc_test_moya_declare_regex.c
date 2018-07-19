@@ -43,6 +43,7 @@ int main(int argc, char *argv[])
 		for (k=0; k<matSize; k++)
 		    matC[ind(i,j)]+= matA[ind(i,k)] * matB[ind(k,j)];
 	    }
+// endlooptransformation
 	tEnd = mysecond();
 	t = tEnd - tStart;
 	dummy(matA, matB, matC);
@@ -61,6 +62,7 @@ int main(int argc, char *argv[])
 		for (k2=0; k2<matSize; k2++)
 		    matC[ind(i2,j2)] += matA[ind(i2,k2)] * matB[ind(k2,j2)];
 	    }
+// endlooptransformation
 	tEnd = mysecond();
 	t = tEnd - tStart;
 	dummy(matA, matB, matC);

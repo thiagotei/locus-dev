@@ -83,7 +83,7 @@ class SourceCode(SourceCodeInterface, Writer):
     def saveincludes(cls, srcfilename, outputfilename, includes):
         #log.debug("start")
 
-        incl = '[ \t]*(#\w+[ \t]*<.*>)[ \t]*\n'
+        incl = '^[ \t]*(#\w+[ \t]*(?:<.*>|\".*\"))[ \t]*\n'
         include_re = re.compile(incl, flags=re.MULTILINE)
         # return the file to use
         retname = srcfilename
@@ -155,7 +155,11 @@ class SourceCode(SourceCodeInterface, Writer):
         #Keep only the annotated regions so no need for filter
         return self.__iter__()
 
-    def replacePragmaWithPragma(self, tgtpragmalbl, newpragma):
+    def replacePragmaWithCoreg(self, tgtpragmalbl, newpragma):
+        raise NotImplementedError()
+
+    # Replace the code region with Pragma
+    def replaceCoregWithPragma(self, tgtpragmalbl, newpragma):
         for cr in self:
             if cr.label == tgtpragmalbl:
                 cr.pragmabegin.string = newpragma
@@ -190,7 +194,7 @@ class SourceCode(SourceCodeInterface, Writer):
         raise NotImplementedError
 
     # Replace the labels found by Loop CodeRegion.
-    def replaceLabelWithPragma(self, oldlabel, tgtpragmalbl):
+    def replaceLabelWithCoreg(self, oldlabel, tgtpragmalbl):
 
         # This is a sanity check of the parsing.
         for cr in self:
@@ -262,12 +266,12 @@ class SourceCode(SourceCodeInterface, Writer):
                     self.__code_regions.append(newcr)
         return True
 
-    # Replace the target pragma with label using relative position.
+    # Replace the target code region with label using relative position.
     # This can be used to put label on inner loops.
     # If pos references  inner loops the ICE pragma is kept there.
     # Thge initmark and finalmark are here for coherence with regex version. 
     # The cparser version only use the initial mark.
-    def replacePragmaWithLabel(self, tgtpragmalbl, newlabelname, pos="0",
+    def replaceCoregWithLabel(self, tgtpragmalbl, newlabelname, pos="0",
             initmark="begin", finalmark="end"):
         ret = self.addLabelLoop(tgtpragmalbl, newlabelname+initmark, pos)
 

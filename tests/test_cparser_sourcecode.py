@@ -262,12 +262,12 @@ class Test_cparser_sourcecode(unittest.TestCase):
 
         # test replacing a loop code region.
         target = 'matmul'
-        sr.replacePragmaWithPragma(target, 'rose_uiuc 10 4')
+        sr.replaceCoregWithPragma(target, 'rose_uiuc 10 4')
         #sr.unparseandwrite(sys.stdout.write)
 
         # test replacing a block code region.
         target = 'rep'
-        sr.replacePragmaWithPragma(target, 'moya all blah')
+        sr.replaceCoregWithPragma(target, 'moya all blah')
         result = sr.unparseandwrite(lambda x: x)
         self.assertEqual(code2, result)
 
@@ -359,7 +359,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
 
         # test replacing a block code region.
         target = 'matmul'
-        sr.replacePragmaWithLabel(target, 'coreglabel', pos="0")
+        sr.replaceCoregWithLabel(target, 'coreglabel', pos="0")
         result = sr.unparseandwrite(lambda x: x)
 #        log.info(result)
         with open(dir_path+'/data/mmc_test_replace_pragma_with_label_cparser.c' , 'r') as f:
@@ -375,7 +375,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
         sr = icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        sr.replaceLabelWithPragma('coreglabel', 'matmul')
+        sr.replaceLabelWithCoreg('coreglabel', 'matmul')
         result = sr.unparseandwrite(lambda x: x)
 #        log.info(result)
         with open(dir_path+'/data/mmc_test_replace_label_with_pragma_cparser.c' , 'r') as f:

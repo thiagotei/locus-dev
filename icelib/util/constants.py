@@ -17,6 +17,8 @@ ICE_OUTPUT_MODE_SUFFIX = 'suffix'
 
 ICE_CACHE_DIR_NAME = '.ice-cache'
 
+ICE_ROSE_END_MARK = 'endlooptransformation'
+
 def stringCodeType(typefile):
     if typefile == ICE_CODEFILE_C:
         strres = "ICE_CODEFILE_C"

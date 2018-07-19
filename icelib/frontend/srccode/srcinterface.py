@@ -36,19 +36,25 @@ class SourceCodeInterface(object):
         pass
 
     @abstractmethod
-    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel):
+    #def replacePragmaWithLabel(self, tgtpragmalbl, newlabel):
+    def replaceCoregWithLabel(self, tgtpragmalbl, newlabel):
         """This puts label on top of ICE's pragma."""
         pass
 
     @abstractmethod
-    def replaceLabelWithPragma(self, oldlabel, tgtpragmalbl):
+    def replaceLabelWithCoreg(self, oldlabel, tgtpragmalbl):
         """This puts back the ICE pragma on the place of label."""
         pass
 
     @abstractmethod
-    def replacePragmaWithPragma(self, tgtpragmalbl, newpragma):
+    def replaceCoregWithPragma(self, tgtpragmalbl, newpragma):
         """This puts another pragma on top of ICE's pragma."""
         pass
+
+#    @abstractmethod
+#    def replacePragmaWithCoreg(self, tgtpragmalbl, newpragma):
+#        """This puts another pragma on top of ICE's pragma."""
+#        pass
 
     @abstractmethod
     def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):

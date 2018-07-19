@@ -10,7 +10,7 @@ from icelib.frontend.srccode.srcinterface import SourceCodeInterface
 from icelib.frontend.srccode.regex.annotparser import AnnotParser, LabelParser
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.backend.srccode.writer import Writer
-from icelib.util.constants import stringCodeType, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
+from icelib.util.constants import stringCodeType, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK
 
 log = logging.getLogger("SourceCode")
 
@@ -130,20 +130,35 @@ class SourceCode(SourceCodeInterface, Writer):
 
         return writefunc(buf)
 
-    def replacePragmaWithPragma(self, tgtpragmalbl, newpragma):
+    def replaceCoregWithPragma(self, tgtpragmalbl, newpragma, finalmark=ICE_ROSE_END_MARK):
         addpragmabefore = []
         for coreg in self.annotated():
             if coreg.label == tgtpragmalbl:
                 addpragmabefore.append(coreg)
 
+        if self.filetype == ICE_CODEFILE_C or \
+                self.filetype== ICE_CODEFILE_CXX:
+            annotbefore = "#pragma " + newpragma + "\n"
+            annotafter = "// " + finalmark + "\n"
+        elif self.filetype == ICE_CODEFILE_F:
+            annotbefore = "!$ " + newpragma + "\n"
+            annotafter = "! " + finalmark + "\n"
+        else:
+            log.error("Typefile unrecognized - {}.".format(stringCodeType(self.filetype)))
+            return 0
+
         for coreg in addpragmabefore:
-            newcoreg = CodeRegionAnnot("#pragma "+newpragma+"\n", False, None, 0, None)
+            newcoreg = CodeRegionAnnot(annotbefore, False, None, 0, None)
             self.addBeforeCodeRegion(newcoreg, coreg)
+
+            if finalmark:
+                after = CodeRegionAnnot(annotafter, False, None, 0, None)
+                self.addAfterCodeRegion(after, coreg)
             coreg.printannot = False
 
     # This adds a label mark in the beggining and in the end, 
     # so we can recognize the code region again.
-    def replacePragmaWithLabel(self, tgtpragmalbl, newlabel, pos="0", initmark="begin",
+    def replaceCoregWithLabel(self, tgtpragmalbl, newlabel, pos="0", initmark="begin",
             finalmark="end"):
 
         if pos != "0":
@@ -186,7 +201,7 @@ class SourceCode(SourceCodeInterface, Writer):
         return lblindex
 
     # Remove the labels and add a coderegion.
-    def replaceLabelWithPragma(self, oldlabel, tgtpragmalbl):
+    def replaceLabelWithCoreg(self, oldlabel, tgtpragmalbl):
         try:
             LabelParser.parse(self, tgtpragmalbl, oldlabel)
         except Exception as e:
