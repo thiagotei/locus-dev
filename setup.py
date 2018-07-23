@@ -1,4 +1,4 @@
-from setuptools import setup
+from setuptools import setup, find_packages
 
 setup(
     name='ice',
@@ -9,5 +9,5 @@ setup(
     author_email='tteixei2@illinois.edu',
     description='Pre-processing and optimization search space tool for program autotuning',
     #long_description=read_md('README.md'),
-    packages=['ice-locus-opentuner', 'ice-locus'],
+    packages=find_packages(),
 )
