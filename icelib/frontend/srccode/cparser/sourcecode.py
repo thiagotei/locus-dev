@@ -558,6 +558,28 @@ class LabelVisitor(c_ast.NodeVisitor):
             ret = self.visit(c)
         self.current_parent = oldparent
 
+class ForLoopDepthVisitor(c_ast.NodeVisitor):
+
+    def __init__(self):
+        self.ldepth = 0
+
+    def generic_visit(self, node):
+        childrenldepth = []
+#        if isinstance(node, c_ast.For):
+#            curldepth = self.ldepth
+        self.ldepth = 0
+
+        for name, c in node.children():
+            ret = self.visit(c)
+            childrenldepth.append(self.ldepth)
+
+        if childrenldepth:
+            maxdep = max(childrenldepth)
+            self.ldepth = maxdep
+
+        if isinstance(node, c_ast.For):
+            self.ldepth += 1
+
 class ChangeStrPragmaVisitor(c_ast.NodeVisitor):
     """ Change the string of the target pragma. Useful for changing pragmas added for rose back to a code region.
         Another traversal must be called to actually create the code regions.
