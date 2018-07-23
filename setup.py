@@ -10,5 +10,4 @@ setup(
     description='Pre-processing and optimization search space tool for program autotuning',
     #long_description=read_md('README.md'),
     packages=['ice-locus-opentuner', 'ice-locus'],
-    install_requires=required,
 )
