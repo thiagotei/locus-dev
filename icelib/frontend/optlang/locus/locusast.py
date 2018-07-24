@@ -673,7 +673,7 @@ class FuncCall(LocusNode):
                     # For now ICE optimizations only accept name actual arguments.
                     if actargid is not None and actargexp is not None:
                         # look only in the scope of the 
-#                        print "FuncCall ", actargid, actargexp
+                        print "FuncCall ", actargid, actargexp
                         evalexp = actargexp.execute(scope)
                         if isinstance(evalexp, ID):
                             evalexp = _lookupID(evalexp, scope)
@@ -691,9 +691,18 @@ class FuncCall(LocusNode):
 #                print self.srccode
                 log.info("Calling opt "+str(LocusNode.optid)+
                         " "+str(type(optobj))+" .")
-                LocusNode.srccode = optobj.apply(self.srccode, actualparams,
+                # 
+                # This is just a workaround to execute queries on the code for arbitrary code
+                # using the optmization tools infra.
+                #
+                funcret = optobj.apply(self.srccode, actualparams,
                         self.codeseqname, self.iceargs, LocusNode.combid, LocusNode.optid)
-                LocusNode.optid += 1
+                if classname == "Query":
+                    ret = funcret
+                else:
+                    LocusNode.srccode = funcret
+                    LocusNode.optid += 1
+                #endif
 
             else:
                 # Go through actual arguments and initialized the formal

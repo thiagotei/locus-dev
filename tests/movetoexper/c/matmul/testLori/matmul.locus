@@ -8,6 +8,8 @@ Search {
 
 CodeReg matmul {
 	#RoseLori.Tiling(loop=integer(0..1), factor=10);
-	RoseLori.Tiling(loop=1, factor=10);
+#	RoseLori.Tiling(loop=1, factor=10);
 #	OpenMP.OMPFor(loop="0", clauses="private(i_t, k_t, j_t,i_t_t, k_t_t ,j_t_t, i, k,j)");
+	dep = Query.LoopNestInfo();
+	RoseLori.Tiling(loop=dep, factor=10);
 }
