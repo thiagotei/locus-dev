@@ -64,7 +64,7 @@ double t_start, t_end;
 
 int main()
 {
-    int i, j, k, q;
+    int i, j, k, q, h;
 
     init_array();
 
@@ -80,7 +80,7 @@ int main()
         	for(j=0; j<N; j++)  
         	for(q=0; q<N; q++)  
                 	C[i][j] = beta*C[i][j] + alpha*A[i][k] * B[k][j];
-        	for(j=0; j<N; j++)  
+        	for(h=0; h<N; h++)  
                 	C[i][j] = beta*C[i][j] + alpha*A[i][k] * B[k][j];
 	}
     IF_TIME(t_end = rtclock())

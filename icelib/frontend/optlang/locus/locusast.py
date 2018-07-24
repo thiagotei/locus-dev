@@ -673,7 +673,7 @@ class FuncCall(LocusNode):
                     # For now ICE optimizations only accept name actual arguments.
                     if actargid is not None and actargexp is not None:
                         # look only in the scope of the 
-                        print "FuncCall ", actargid, actargexp
+                        # print "FuncCall ", actargid, actargexp
                         evalexp = actargexp.execute(scope)
                         if isinstance(evalexp, ID):
                             evalexp = _lookupID(evalexp, scope)

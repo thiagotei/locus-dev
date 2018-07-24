@@ -580,6 +580,40 @@ class ForLoopDepthVisitor(c_ast.NodeVisitor):
         if isinstance(node, c_ast.For):
             self.ldepth += 1
 
+class ListInnerLoopsVisitor(c_ast.NodeVisitor):
+
+    def __init__(self):
+        self.innerloops = []
+        self.current_parent = None
+#        self.foundloop = False
+
+    def generic_visit(self, node):
+
+        oldparent = self.current_parent
+        self.current_parent = node
+        chret = []
+        for name, c in node.children():
+            ret = self.visit(c)
+            chret.append(ret)
+
+        self.current_parent = oldparent
+
+        foundfor = False
+        if chret:
+            for v in chret:
+                if v == True:
+                    foundfor = True
+                    break
+
+        if isinstance(node, c_ast.For):
+            if not foundfor:
+                self.innerloops.append((self.current_parent,node))
+
+            foundfor = True
+
+        print node, foundfor
+        return foundfor
+
 class ChangeStrPragmaVisitor(c_ast.NodeVisitor):
     """ Change the string of the target pragma. Useful for changing pragmas added for rose back to a code region.
         Another traversal must be called to actually create the code regions.
