@@ -207,6 +207,8 @@ class Test_locus_parser(unittest.TestCase):
                 # did not find the proper key
                 self.assertTrue(False)
 
+        self.assertEqual(modlocusast.Constant(int,18), locustree.scope["j"])
+
     def test_conditional_search(self):
         lp = LocusParser()
         locustree = lp.parse(condvar, False)
@@ -318,14 +320,14 @@ class Test_locus_parser(unittest.TestCase):
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
         interpreter(ent)
+#        print "values", visitor.values
         intscope = visitor.values[0][1].scope
-#        print intscope
-        for key in scopecheck:
-            if key in intscope:
-                self.assertEqual(scopecheck[key], intscope[key])
-            else:
-                # did not find the proper key
-                self.assertTrue(False)
+
+#        print "intscope parent",intscope.parent
+#        print "intscope",intscope
+
+        key = "globalvar"
+        self.assertEqual(scopecheck[key], locustree.scope[key])
 
 locusbinaryop1=r'''
 j = 10;
@@ -338,6 +340,7 @@ OptSeq Tiling(loop, mat)
 }
 CodeReg matmul {
     i = j+3;
+    j = 18;
     h = i*5;
     z = h % 6;
     if h == 65 && z == 5 {
@@ -352,8 +355,8 @@ CodeReg matmul {
 }
 '''
 locusfor1=r'''
+globalvar = 1;
 CodeReg jungle {
-    globalvar = 1;
     for(a=1; a<5; a = a+1) {
         globalvar = globalvar + 3;
     }

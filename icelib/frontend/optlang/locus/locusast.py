@@ -134,7 +134,19 @@ class ScopeCreator(NodeVisitor):
             #FIXME for case when assigning to tuples
 #            print "parentscope", repr(self.parentscope)
 #            print "ScopeCreater",node.lvalue.name,type(node.rvalue)
-            self.parentscope[node.lvalue.name] = None #node.rvalue
+            #
+            # Check if variable can be found. If found,
+            # do nothing! It means at this point that this variable is 
+            # global and was put to scope before.
+            #
+#            print "ScopeCreator",node.lvalue
+            try:
+                _lookupID(node.lvalue, self.parentscope)
+            except KeyError as e:
+#                print "added by force"
+                self.parentscope[node.lvalue.name] = None #node.rvalue
+#            print "ScopeCreator",node.lvalue, "END"
+
         #endif node, Block...
 
         oldparent = self.parent
@@ -165,9 +177,11 @@ def compareLocusASTs(ast1, ast2):
 #end compareLocusASTs
 
 def _assignID(_id, newvalue, topscope):
+#    print "_assignID",_id, newvalue
     while topscope:
-        if _id in topscope:
-            topscope[_id] = newvalue
+#        print "++",topscope
+        if _id.name in topscope:
+            topscope[_id.name] = newvalue
             return
         topscope = topscope.parent
     raise KeyError("Could not find the var {}".format(_id))
@@ -175,7 +189,7 @@ def _assignID(_id, newvalue, topscope):
 
 def _lookupID(_id, topscope):
     while topscope:
-    #    print "topscope",topscope
+        #print "topscope",topscope
         if _id.name in topscope:
             return topscope[_id.name]
         topscope = topscope.parent
@@ -1019,7 +1033,8 @@ class AssignStmt(LocusNode):
             if isinstance(right, ID):
                 right = _lookupID(right, scope)
 
-            scope[left.name] = right
+#            scope[left.name] = right
+            _assignID(left, right, scope)
         #endif
         log.debug("AssignStmt End l: {} r: {}".format(left,right))
 
