@@ -264,18 +264,19 @@ class Test_locus_parser(unittest.TestCase):
 #                62: (33, 512),
 #                70: (2, 1024), #tileK_2
 #                78: (33, 519)} #tileJ_2
-        dictcheck = [(12, 16),#
-                (2, 1024), #tileK_2
-                (28, 33),  #tileI_3
-                (33, 519), #tileJ_2
-                (4, 512), #tileK
-                (2, 512), # tileI
-                (6, 512), # tileJ
+        dictcheck = [
+                (12, 16),#
                 (7, 30),#
+                (2, 512), # tileI
+                (6, 8), # tileI_2
+                (28, 33),  #tileI_3
+                (4, 512), #tileK
+                (6, 512), # tileJ
                 (33, 512),
-                (6, 8)] # tileI_2
+                (2, 1024), #tileK_2
+                (33, 519)] #tileJ_2
 
-        dictfound = []
+        dictfound = {}
 
         for key, value in self.searchnodes.iteritems():
             _, node, nscope = value
@@ -296,14 +297,35 @@ class Test_locus_parser(unittest.TestCase):
             #endif
 
             #print key,": _min", _min, type(_min) , " _max", _max, type(_max)
-#            print key,": _min", _min, " _max", _max
-            #dictfound[key] = (_min.value, _max.value)
-            dictfound.append( (_min.value, _max.value) )
+            #print key,": _min", _min, " _max", _max
+            dictfound[key] = (_min.value, _max.value)
+            #dictfound.append( (_min.value, _max.value) )
         #endfor
 #        print dictcheck
 #        print dictfound
-        self.assertEqual(dictfound, dictcheck)
+        listfound = [value for (key, value) in sorted(dictfound.items())]
+        self.assertEqual(listfound, dictcheck)
     #enddef
+
+    def test_interpreter_for(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusfor1, False)
+        locustree.createscope()
+#        print locustree.scope
+
+        scopecheck = {"globalvar": modlocusast.Constant(int,13)}
+        ent = locustree['jungle']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+#        print intscope
+        for key in scopecheck:
+            if key in intscope:
+                self.assertEqual(scopecheck[key], intscope[key])
+            else:
+                # did not find the proper key
+                self.assertTrue(False)
 
 locusbinaryop1=r'''
 j = 10;
@@ -329,6 +351,13 @@ CodeReg matmul {
     }
 }
 '''
+locusfor1=r'''
+CodeReg jungle {
+    globalvar = 1;
+    for(a=1; a<5; a = a+1) {
+        globalvar = globalvar + 3;
+    }
+}'''
 
 locussearchable1=r'''
 globalvar = enum(1,2,3,4);

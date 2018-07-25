@@ -100,8 +100,8 @@ class ScopeCreator(NodeVisitor):
 #            print "block node", repr(node)
             #
             # Flow statments (if, for, while) share the same block parent scope.
-            # TODO add forstmt here later!
-            if isinstance(self.parent, IfStmt):
+            if isinstance(self.parent, IfStmt) or \
+                    isinstance(self.parent, ForStmt):
 #                print "parent ifstmt"
                 node.scope = self.parentscope
                 oldparentscope = self.parentscope
@@ -883,7 +883,7 @@ class BinaryOp(LocusNode):
 #        else:
 #            ri = self.right
 
-        #print "le",type(le), type(ri)
+        #print "le",type(le), "ri", type(ri)
         if self.op == BinaryOp.ADD:
             ret = le + ri
         elif self.op == BinaryOp.SUB:
@@ -1024,6 +1024,88 @@ class AssignStmt(LocusNode):
         log.debug("AssignStmt End l: {} r: {}".format(left,right))
 
     attr_names = ('op',)
+
+class ForStmt(LocusNode):
+
+    def __init__(self, init=None, cond=None, _next=None, body=None):
+        super(ForStmt, self).__init__()
+        self.init = init
+        self.cond = cond
+        self.next = _next
+        self.body = body
+
+    def children(self):
+        nodelist = []
+        if self.init is not None: nodelist.append(("init", self.init))
+        if self.cond is not None: nodelist.append(("cond", self.cond))
+        if self.next is not None: nodelist.append(("next", self.next))
+        if self.body is not None: nodelist.append(("body", self.body))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "for ("
+        epilog = "\n\t{"
+        prolog = "\n\t}"
+        if self.init is not None:
+            ret += " "+str(self.init)
+        ret += ";"
+        if self.cond is not None:
+            ret += " "+str(self.cond)
+        ret += ";"
+        if self.next is not None:
+            ret += " "+str(self.next)
+        ret += ") "
+        if self.body is not None:
+            ret += epilog+str(self.body)+prolog
+        else:
+            ret += "{}"
+        return ret
+
+    def __iter__(self):
+        if self.init is not None:
+            yield self.init
+        if self.cond is not None:
+            yield self.cond
+        if self.next is not None:
+            yield self.next
+        if self.body is not None:
+            yield self.body
+
+    def execute(self, scope):
+        retinit = self.init.execute(scope)
+        retcond = self.cond.execute(scope)
+
+        if isinstance(retcond, ID):
+            retid = _lookupID(retcond, scope)
+
+            # True means integer > 0 or True
+            if retid is not None and retid == Constant(bool, True):
+                retcond = True
+            else:
+                retcond = False
+        #endif isinstance ID
+
+        log.debug("ForStmt cond = {}".format(retcond))
+
+#        print "retcond", retcond, type(retcond)
+        # What about the break keyword?
+        while retcond:
+            self.body.execute(scope)
+            retnext = self.next.execute(scope)
+            retcond = self.cond.execute(scope)
+            if isinstance(retcond, ID):
+                retcond = _lookupID(retcond, scope)
+
+            # True means integer > 0 or True
+            if retcond is not None and retcond == Constant(bool, True):
+                retcond = True
+            else:
+                retcond = False
+
+#            print "retcond", retcond, type(retcond)
+            log.debug("cond = {}".format(retcond))
+        #endif
+    #endif
 
 class IfStmt(LocusNode):
 

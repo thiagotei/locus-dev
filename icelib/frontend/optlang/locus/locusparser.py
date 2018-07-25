@@ -259,7 +259,7 @@ class LocusTreeTransformer(Transformer):
         return locusast.IfStmt(*v)
 
     def for_stmt(self, v):
-        raise NotImplementedError("For not implemented")
+        return locusast.ForStmt(*v)
 
     def while_stmt(self, v):
         raise NotImplementedError("While not implemented")

@@ -47,7 +47,7 @@ return_stmt: "return" [testlist]
 ?compound_stmt: if_stmt | for_stmt | while_stmt 
 if_stmt: "if" test block ("elif" test block)* ["else" block]
 while_stmt: "while" test block
-for_stmt: "for" "(" [test] ";" test ";" test ")" block
+for_stmt: "for" "(" expr_stmt ";" test ";" expr_stmt ")" block
 
 
 ?test: or_test
