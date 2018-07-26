@@ -270,8 +270,16 @@ class ICE(object):
 
                 if self.args.cache:
                     log.info("Generating cache with the best variant.")
-                    CodeGen.genCode(parsedsrcfiles, self.searchtool.finalresult,
-                            self.args, "best", True)
+                    fillcache = True
+                    try:
+                        CodeGen.genCode(parsedsrcfiles, self.searchtool.finalresult,
+                            self.args, "best", fillcache)
+                    except Exception as e:
+                        if self.args.debug:
+                            log.exception("CodeGen failed\n{}".format(e))
+                        else:
+                            log.error("CodeGen failed\n{}".format(e))
+
                 #endif
             else:
                 self.genCodeNoSearch(parsedsrcfiles, 0)
@@ -295,9 +303,9 @@ class ICE(object):
                     fillcache)
         except Exception as e:
             if self.args.debug:
-                log.exception("CodeGen failed. {}".format(e))
+                log.exception("CodeGen failed\n{}".format(e))
             else:
-                log.error("CodeGen failed.")
+                log.error("CodeGen failed\n{}".format(e))
 
     def listSrcFiles(self):
         srcfilenames = []

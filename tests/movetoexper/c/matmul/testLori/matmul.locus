@@ -15,6 +15,7 @@ CodeReg matmul {
 #	RoseLori.Tiling(loop=dep, factor=10);
 
 	inner = Query.ListInnerLoops();
-#	for
+	a = inner[0]
+
 #	RoseLori.
 }

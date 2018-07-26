@@ -27,9 +27,10 @@ block: "{" subblock* "}"
 
 ?stmt: set_stmt | compound_stmt
 ?set_stmt: small_stmt (";" small_stmt)* ";"
-?small_stmt:  (expr_stmt | flow_stmt)
+?small_stmt:  (expr_stmt | flow_stmt | print_stmt)
 
 ?global_var: expr_stmt ";"
+print_stmt: "print" [ test ("," test)* [","] ]
 ?expr_stmt: testlist augassign star_stmt -> augassign2
          | testlist "=" star_stmt    -> assign
          | star_stmt
@@ -84,10 +85,13 @@ rangeexpr: expr ".." expr [".." expr]
        | power
 ?power: molecule ["**" factor]
 ?molecule: molecule "(" [arglist] ")" -> func_call
+         | molecule "[" [subscriptlist] "]" -> getitem
          | "enum" "(" testlist ")" -> enum_call
          | "poweroftwo" "(" rangeexpr ")" -> pwtwo_call
          | "integer" "(" rangeexpr ")" -> integer_call
          | "permutation" "(" testlist ")" -> integer_call
+         | "len" "(" test ")" -> len_call
+         | "str" "(" test ")" -> str_call
          | molecule "." NAME -> getattr
          | atom
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple
@@ -103,7 +107,7 @@ rangeexpr: expr ".." expr [".." expr]
 listmaker: test ("," test )* [","]
 //dictorsetmaker: (test ":" test ("," test ":" test)* [","])
 ?testlist: test ("," test)* [","]
-
+?subscriptlist: test ("," test)* [","]
 arglist: (argument ",")* (argument [","])
 argument: test | test "=" test
 

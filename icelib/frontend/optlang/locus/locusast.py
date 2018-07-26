@@ -282,6 +282,103 @@ class LocusNode(object):
                 _my_node_name=child_name)
 
 #endclass 
+class StrCall(LocusNode):
+
+    def __init__(self, inp):
+        super(StrCall, self).__init__()
+        self.inp = inp
+
+    def __iter__(self):
+        if self.inp is not None:
+            yield self.inp
+
+    def children(self):
+        nodelist = []
+        if self.inp is not None: nodelist.append(("inp", self.inp))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "str("+str(self.inp)+")"
+        return ret
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return Constant(str,str(ret))
+
+    attr_names = ()
+
+class LenCall(StrCall):
+
+    def __str__(self):
+        ret = "len("+str(self.inp)+")"
+        return ret
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return Constant(int, len(ret))
+
+class GetItem(LocusNode):
+
+    def __init__(self, _id, index):
+        super(GetItem, self).__init__()
+        self.id = _id
+        self.index = index
+
+    def __iter__(self):
+        if self.id is not None:
+            yield self.id
+        if self.index is not None:
+            yield self.index
+
+    def children(self):
+        nodelist = []
+        if self.id is not None: nodelist.append(("id", self.id))
+        if self.index is not None: nodelist.append(("index", self.index))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = str(self.id)+"[]"
+        return ret
+
+    def execute(self, scope):
+        ret = self.id.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+#        print "GetItem-execute",ret, type(ret)
+        return ret[self.index.value]
+
+    attr_names = ('index',)
+
+class PrintStmt(LocusNode):
+
+    def __init__(self, inp):
+        super(PrintStmt, self).__init__()
+        self.inp = inp
+
+    def __iter__(self):
+        if self.inp is not None:
+            yield self.inp
+
+    def children(self):
+        nodelist = []
+        if self.inp is not None: nodelist.append(("inp", self.inp))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "print "+str(self.inp)
+        return ret
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        print ret
+
+    attr_names = ()
 
 class MainDef(LocusNode):
 

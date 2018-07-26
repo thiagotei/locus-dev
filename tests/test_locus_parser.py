@@ -329,6 +329,31 @@ class Test_locus_parser(unittest.TestCase):
         key = "globalvar"
         self.assertEqual(scopecheck[key], locustree.scope[key])
 
+    def test_list_access(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuslistacc1, False)
+        locustree.createscope()
+
+        scopecheck = {"res": modlocusast.Constant(str,"4 opa 3")}
+        ent = locustree['jundle']
+        #ent.show()
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print "intscope",intscope
+        key = "res";
+        self.assertEqual(scopecheck[key], intscope[key])
+
+locuslistacc1=r'''
+CodeReg jundle {
+    a = [1,2,3];
+    b = a[0];
+    res = str(b+a[2])+" opa "+str(len(a));
+#    print "Print worked!! "+res;
+}
+'''
+
 locusbinaryop1=r'''
 j = 10;
 valid = False;

@@ -39,7 +39,7 @@ class LocusParser(AbstractOptLang):
 
         if optfilename is not None:
             try:
-                self.locustree = self.parseFile(optfilename, False)
+                self.locustree = self.parseFile(optfilename, debug)
             except Exception as e:
                 if debug:
                     log.exception("Error parsing the locus file {}".format(e))
@@ -69,7 +69,7 @@ class LocusParser(AbstractOptLang):
             #pydot__tree_to_png(larktree, "./locusgrammar.png")
             if printlarktree:
                 log.info(larktree.pretty())
-        #        print larktree.pretty()
+                #print larktree.pretty()
             locustransformer = LocusTreeTransformer()
             locustransformer.transform(larktree)
             locustree = locustransformer.ast
@@ -143,6 +143,20 @@ class LocusTreeTransformer(Transformer):
     def testlist(self, l):
         #print "testlist", l
         return l
+
+    def print_stmt(self, v):
+        #print "print_stmt %%%",v
+        return locusast.PrintStmt(*v)
+
+    def getitem(self, v):
+        #print "getitem %%%", v
+        return locusast.GetItem(*v)
+
+    def len_call(self, v):
+        return locusast.LenCall(v[0])
+
+    def str_call(self, v):
+        return locusast.StrCall(v[0])
 
     def enum_call(self,v):
         return locusast.SearchEnum(v[0])
