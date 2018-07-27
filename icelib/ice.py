@@ -231,7 +231,9 @@ class ICE(object):
             return
 
         if self.args.search and not self.searchtool:
-            log.warn("The serch tool is undefined! Cannot perform search.")
+            log.warn("ATTENTION!! The serch tool is undefined! Cannot perform search.")
+            log.warn("ATTENTION!! The serch tool is undefined! Cannot perform search.")
+            log.warn("ATTENTION!! The serch tool is undefined! Cannot perform search.")
 
         # Check if the programmer wants to search.
         if self.args.search and self.searchtool:

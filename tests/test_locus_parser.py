@@ -130,12 +130,12 @@ class Test_locus_parser(unittest.TestCase):
 
     def test_searchable_types(self):
         lp = LocusParser()
-        locustree = lp.parse(locussearchable1, False)
+        locustree = lp.parse(locussearchable1, True)
 
         argsTiling =[modlocusast.Argument(modlocusast.ID("factor"),
             modlocusast.SearchInteger(modlocusast.RangeExpr(
                 modlocusast.Constant(int, 2),modlocusast.Constant(int,10))))]
-        func = modlocusast.FuncCall(modlocusast.ID("Tiling"),argsTiling)
+        func = modlocusast.FuncCall(modlocusast.ID("Pips.Tiling"),argsTiling)
         assA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
                 modlocusast.ID("a"),
                 modlocusast.SearchPowerOfTwo(modlocusast.RangeExpr(modlocusast.Constant(int,2),modlocusast.Constant(int,1024))))
@@ -143,7 +143,15 @@ class Test_locus_parser(unittest.TestCase):
                 modlocusast.ID("b"),
                 modlocusast.SearchEnum([modlocusast.Constant(str,"O1"),modlocusast.Constant(str,"O2"),
                     modlocusast.Constant(str,"O3")]))
-        blockcs = modlocusast.Block([func, assA, assB])
+        permA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                    modlocusast.ID("li"),
+                    modlocusast.ListMaker([modlocusast.Constant(int,1),
+                        modlocusast.Constant(int,2),
+                        modlocusast.Constant(int,3)]))
+        assP = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("p"), 
+                modlocusast.SearchPerm(modlocusast.ID("li")))
+        blockcs = modlocusast.Block([func, assA, assB, permA, assP])
         codeseq = modlocusast.CodeRegDef(modlocusast.ID("jungle"),blockcs)
         #assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
         glbvar  = modlocusast.ID("globalvar")
@@ -151,6 +159,7 @@ class Test_locus_parser(unittest.TestCase):
                     modlocusast.Constant(int,3),modlocusast.Constant(int,4)])
         #print "%%%"
         #codeseq.show()
+        #locustree[codeseq.id.name].show()
         compret = modlocusast.compareLocusASTs(codeseq, locustree[codeseq.id.name] )
         self.assertTrue(compret)
         compret = modlocusast.compareLocusASTs(searchnum,
@@ -430,6 +439,8 @@ CodeReg jungle {
     Pips.Tiling(factor=integer(2..10));
     a = poweroftwo(2..1024);
     b = enum("O1", "O2", "O3");
+    li = [1,2,3];
+    p = permutation(li);
 }'''
 
 locusoptional1=r'''

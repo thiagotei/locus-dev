@@ -8,7 +8,7 @@ import logging, sys, copy
 
 #from icelib.optspace.parameters import Integer, PowerOfTwo, Boolean, Enum
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
-    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr
+    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr, SearchPerm
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
 
 log = logging.getLogger("NoSearchTool")
@@ -44,7 +44,7 @@ class NoSearchTool(object):
 
             ##
             # Call Visitor on these types
-            for ty in SearchEnum, SearchPowerOfTwo, SearchInteger:
+            for ty in SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm:
                 visitor = GenericVisitor(ty)
                 visitor.visit(ent)
 

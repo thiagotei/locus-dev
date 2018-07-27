@@ -167,9 +167,9 @@ class ScopeCreator(NodeVisitor):
 #endclass ScopeCreator 
 
 def compareLocusASTs(ast1, ast2):
+    #print type(ast1), type(ast2)
     if type(ast1) != type(ast2):
         return False
-#    print type(ast1), type(ast2)
     sefields = ast1.children()
     otfields = ast2.children()
     if len(sefields) != len(otfields):
@@ -424,6 +424,34 @@ class SearchInteger(SearchPowerOfTwo):
     def __str__(self):
         ret = "integer("+str(self.rangeexpr)+")"
         return ret
+
+class SearchPerm(LocusNode):
+    """ Receives a ListMaker """
+
+    def __init__(self, rg=None):
+        super(SearchPerm, self).__init__()
+        self.set = rg
+
+    def __iter__(self):
+        if self.set is not None:
+            yield self.set
+
+    def children(self):
+        nodelist = []
+        if self.set is not None: nodelist.append(("set", self.set))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "permutation("+str(self.set)+")"
+        return ret
+
+    def execute(self, scope):
+        ret = self.set.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return ret
+
+    attr_names = ()
 
 class SearchEnum(LocusNode):
 
