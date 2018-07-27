@@ -15,6 +15,7 @@ from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
         OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor, GenericVisitorWScope
 from icelib.backend.interpreter import interpreter
+from icelib.util.misc import Capturing
 import icelib.frontend.optlang.locus.locusast as modlocusast
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
@@ -330,6 +331,8 @@ class Test_locus_parser(unittest.TestCase):
         self.assertEqual(scopecheck[key], locustree.scope[key])
 
     def test_list_access(self):
+        """This test list access and print command."""
+
         lp = LocusParser()
         locustree = lp.parse(locuslistacc1, False)
         locustree.createscope()
@@ -339,7 +342,10 @@ class Test_locus_parser(unittest.TestCase):
         #ent.show()
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
-        interpreter(ent)
+        with Capturing() as output:
+            interpreter(ent)
+        refoutput = ['\"Print worked!! 4 opa 3\"']
+        self.assertEqual(refoutput,output)
         intscope = visitor.values[0][1].scope
         #print "intscope",intscope
         key = "res";
@@ -350,7 +356,7 @@ CodeReg jundle {
     a = [1,2,3];
     b = a[0];
     res = str(b+a[2])+" opa "+str(len(a));
-#    print "Print worked!! "+res;
+    print "Print worked!! "+res;
 }
 '''
 
