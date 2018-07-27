@@ -39,7 +39,7 @@ class LocusParser(AbstractOptLang):
 
         if optfilename is not None:
             try:
-                self.locustree = self.parseFile(optfilename, debug)
+                self.locustree = self.parseFile(optfilename, False) #debug)
             except Exception as e:
                 if debug:
                     log.exception("Error parsing the locus file {}".format(e))

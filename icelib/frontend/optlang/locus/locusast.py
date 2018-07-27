@@ -131,7 +131,6 @@ class ScopeCreator(NodeVisitor):
                 self.parentscope = node.scope
             #endif parent, IfStmt...
         elif isinstance(node, AssignStmt):
-            #FIXME for case when assigning to tuples
 #            print "parentscope", repr(self.parentscope)
 #            print "ScopeCreater",node.lvalue.name,type(node.rvalue)
             #
@@ -139,12 +138,20 @@ class ScopeCreator(NodeVisitor):
             # do nothing! It means at this point that this variable is 
             # global and was put to scope before.
             #
-#            print "ScopeCreator",node.lvalue
-            try:
-                _lookupID(node.lvalue, self.parentscope)
-            except KeyError as e:
-#                print "added by force"
-                self.parentscope[node.lvalue.name] = None #node.rvalue
+            def findit(val):
+                try:
+                    _lookupID(val, self.parentscope)
+                except KeyError as e:
+#                   print "added by force"
+                    self.parentscope[val.name] = None #node.rvalue
+            #end def
+
+            #print "ScopeCreator",node.lvalue
+            if isinstance(node.lvalue, list):
+                for lv in node.lvalue:
+                    findit(lv)
+            else:
+                findit(node.lvalue)
 #            print "ScopeCreator",node.lvalue, "END"
 
         #endif node, Block...
@@ -348,7 +355,7 @@ class GetItem(LocusNode):
         ret = self.id.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
-#        print "GetItem-execute",ret, type(ret)
+        #print "GetItem-execute",ret, type(ret)
         return ret[self.index.value]
 
     attr_names = ('index',)
@@ -1101,8 +1108,22 @@ class AssignStmt(LocusNode):
 
     def execute(self, scope):
         log.debug("AssignStmt Start")
-        left = self.lvalue.execute(scope)
-        right = self.rvalue.execute(scope)
+        #print "lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
+        if isinstance(self.lvalue, list):
+            left = []
+            for lv in self.lvalue:
+                left.append(lv.execute(scope))
+            left = tuple(left)
+        else:
+            left = self.lvalue.execute(scope)
+
+        if isinstance(self.rvalue, list):
+            right = []
+            for rv in self.rvalue:
+                right.append(rv.execute(scope))
+            right = tuple(right)
+        else:
+            right = self.rvalue.execute(scope)
 
         if self.op != AssignStmt.EQUAL:
             raise NotImplementedError("Not implemented the {} op for "
@@ -1112,7 +1133,7 @@ class AssignStmt(LocusNode):
             not isinstance(right, tuple)) or\
             (not isinstance(left,tuple) and\
             isinstance(right, tuple)):
-            raise RuntimeError("Assignment types incompatible!")
+                raise RuntimeError("Assignment types incompatible! types: l {} r {}".format(type(left),type(right)))
 
         elif isinstance(left,tuple) and\
                 isinstance(right, tuple):
@@ -1120,10 +1141,12 @@ class AssignStmt(LocusNode):
                 raise RuntimeError("Tuple's lenght in assignment incompatible!")
             else:
                 for l, r in itertools.izip(left, right):
+                    #print "assign tuple",l,r
                     if isinstance(r, ID):
                         r = _lookupID(r, scope)
 
-                    scope[l.name] = r
+                    #scope[l.name] = r
+                    _assignID(l, r, scope)
                 #endif
             #endif
         else:

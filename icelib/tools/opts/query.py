@@ -72,11 +72,12 @@ class Query(AbstractOptTool):
                 if cr.label == regiongoalname:
                     lv = ListInnerLoopsVisitor()
                     lv.visit(cr.startnode)
-                    print lv.innerloops
-                    for inn in lv.innerloops:
-                        if inn[1]:
-                            inn[1].show()
-                            print "=============="
+                    #print lv.innerloops
+                    #for inn in lv.innerloops:
+                    #    if inn[1]:
+                            #inn[1].show()
+                    #        print "=============="
                     #srccode.ast.show()
+                    #print "type apply",type(lv.innerloops)
                     return lv.innerloops
 

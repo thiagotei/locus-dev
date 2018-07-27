@@ -611,7 +611,7 @@ class ListInnerLoopsVisitor(c_ast.NodeVisitor):
 
             foundfor = True
 
-        print node, foundfor
+        #print node, foundfor
         return foundfor
 
 class ChangeStrPragmaVisitor(c_ast.NodeVisitor):
