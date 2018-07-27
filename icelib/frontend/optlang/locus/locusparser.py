@@ -144,6 +144,10 @@ class LocusTreeTransformer(Transformer):
         #print "testlist", l
         return l
 
+    def tuple(self, v):
+        #print "tuple",v
+        return locusast.TupleMaker(v)
+
     def print_stmt(self, v):
         #print "print_stmt %%%",v
         return locusast.PrintStmt(*v)

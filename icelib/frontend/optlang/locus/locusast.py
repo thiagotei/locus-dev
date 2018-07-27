@@ -1073,6 +1073,17 @@ class ListMaker(LocusNode):
 
     attr_names = ()
 
+class TupleMaker(ListMaker):
+    def __init__(self, values=None):
+        super(TupleMaker, self).__init__()
+        self.values = values or ()
+
+    def __str__(self):
+        return "("+", ".join(map(str,self.values))+")"
+
+    def execute(self, scope):
+        return tuple(ListMaker.execute(self, scope))
+
 class AssignStmt(LocusNode):
 
     EQUAL = "="
@@ -1113,7 +1124,7 @@ class AssignStmt(LocusNode):
             left = []
             for lv in self.lvalue:
                 left.append(lv.execute(scope))
-            left = tuple(left)
+#            left = tuple(left)
         else:
             left = self.lvalue.execute(scope)
 
@@ -1121,7 +1132,7 @@ class AssignStmt(LocusNode):
             right = []
             for rv in self.rvalue:
                 right.append(rv.execute(scope))
-            right = tuple(right)
+#            right = tuple(right)
         else:
             right = self.rvalue.execute(scope)
 
@@ -1129,16 +1140,17 @@ class AssignStmt(LocusNode):
             raise NotImplementedError("Not implemented the {} op for "
                     "now".format(self.op))
 
-        if (isinstance(left,tuple) and\
-            not isinstance(right, tuple)) or\
-            (not isinstance(left,tuple) and\
-            isinstance(right, tuple)):
+        if (isinstance(left,list) and\
+                not isinstance(right, list)): # or\
+        #    (not isinstance(left,list) and\
+        #    isinstance(right, list)):
                 raise RuntimeError("Assignment types incompatible! types: l {} r {}".format(type(left),type(right)))
 
-        elif isinstance(left,tuple) and\
-                isinstance(right, tuple):
+        elif isinstance(left, list) and\
+                isinstance(right, list):
             if len(left) != len(right):
-                raise RuntimeError("Tuple's lenght in assignment incompatible!")
+                raise RuntimeError("Tuple's lenght in assignment incompatible! >>> {} = {} <<<".format(",".join(map(str,left)),
+                    ",".join(map(str,right))))
             else:
                 for l, r in itertools.izip(left, right):
                     #print "assign tuple",l,r
