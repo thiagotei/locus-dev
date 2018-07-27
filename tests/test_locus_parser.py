@@ -351,6 +351,34 @@ class Test_locus_parser(unittest.TestCase):
         key = "res";
         self.assertEqual(scopecheck[key], intscope[key])
 
+    def test_tuple_assign(self):
+        """This test tuple assignement"""
+        lp = LocusParser()
+        locustree = lp.parse(locustupleass1, True)
+        locustree.createscope()
+        ent = locustree['jundle']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        scopecheck = {"a": modlocusast.Constant(int,10),
+                      "b": modlocusast.Constant(int,25),
+                      "c": modlocusast.Constant(int,15)}
+        key = "a"
+        self.assertEqual(scopecheck[key],intscope[key])
+        key = "b"
+        self.assertEqual(scopecheck[key],intscope[key])
+        key = "c"
+        self.assertEqual(scopecheck[key],intscope[key])
+
+locustupleass1=r'''
+gl = 15;
+CodeReg jundle {
+    a,b,c = 10,12+13,gl;
+}
+'''
+
 locuslistacc1=r'''
 CodeReg jundle {
     a = [1,2,3];
