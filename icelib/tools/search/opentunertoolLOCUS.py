@@ -20,7 +20,7 @@ from icelib.backend.codegen import CodeGen
 #from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
-    Constant, AssignStmt, ID, Constant
+    Constant, AssignStmt, ID, Constant, ListMaker
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
@@ -178,8 +178,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     self.revertsearch[n.id] = t
 
                 elif isinstance(n, SearchPerm):
-                    TODOD here something
-                    create a listmaker of whatever type it is
+                    # Create a listmaker a convert the items to whatever type it is.
+                    #print "convertDesiredResult", len(cfgint[n.id]), cfgint[n.id]
+                    newlist = []
+                    for el in cfgint[n.id]:
+                        newlist.append(Constant(type(el),el))
+                    t = ListMaker(newlist)
                     p.replace(n, t)
                     self.revertsearch[n.id] = t
 
