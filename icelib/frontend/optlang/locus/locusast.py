@@ -289,6 +289,107 @@ class LocusNode(object):
                 _my_node_name=child_name)
 
 #endclass 
+
+class Constant(LocusNode):
+
+    def __init__(self, _type=None, value=None):
+        super(Constant, self).__init__()
+        self.type = _type
+        self.value = value
+
+    def __str__(self):
+        if self.type == str:
+            return str("\""+self.value+"\"")
+        else:
+            return str(self.value)
+
+    def __iter__(self):
+        return
+        yield
+
+    def children(self):
+        nodelist = []
+        return tuple(nodelist)
+
+    def __eq__(self, other):
+        if not isinstance(other, Constant):
+            return False
+        return self.value == other.value
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __le__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant le types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value <= other.value)
+
+    def __ge__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant ge types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value >= other.value)
+
+    def __lt__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant lt types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value < other.value)
+
+    def __gt__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant gt types. {} + "
+                    "{}".format(type(self),type(other)))
+#        print "self",self, "other", other
+#        print self.value > other.value
+        return Constant(self.type, self.value > other.value)
+
+    def __add__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant add diff types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value + other.value)
+
+    def __sub__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant  sub types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value - other.value)
+
+    def __mul__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant mul diff types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value * other.value)
+
+    def __div__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant div types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value /  other.value)
+
+    def __mod__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant mod types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value % other.value)
+
+    def __pos__(self):
+        return Constant(self.type, + self.value)
+
+    def __neg__(self):
+        return Constant(self.type, - self.value)
+
+    def __invert__(self):
+        return Constant(self.type, ~ self.value)
+
+    def execute(self, scope):
+#        return self.type(self.value)
+        return self
+
+    attr_names = ('type', 'value',)
+
 class StrCall(LocusNode):
 
     def __init__(self, inp):
@@ -327,6 +428,61 @@ class LenCall(StrCall):
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
         return Constant(int, len(ret))
+
+class SeqCall(LocusNode):
+
+    def __init__(self, _min=None, _max=None, step=Constant(int,1)):
+        super(LocusNode, self).__init__()
+        self.max = _max
+        self.min = _min
+        self.step = step
+
+    def __iter__(self):
+        if self.max is not None:
+            yield self.max
+        if self.min is not None:
+            yield self.min
+        if self.step is not None:
+            yield self.step
+
+    def children(self):
+        nodelist = []
+        if self.min is not None: nodelist.append(("min", self.min))
+        if self.max is not None: nodelist.append(("max", self.max))
+        if self.step is not None: nodelist.append(("step", self.step))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "seq("
+        if self.min is not None:
+            ret += str(self.min)+","
+        if self.max is not None:
+            ret += str(self.max)+","
+        if self.step is not None:
+            ret += str(self.step)
+        ret +=")"
+        return ret
+
+    def execute(self, scope):
+        retmin = self.min.execute(scope)
+        if isinstance(retmin, ID):
+            retmin = _lookupID(retmin, scope)
+
+        retmax = self.max.execute(scope)
+        if isinstance(retmax, ID):
+            retmax = _lookupID(retmax, scope)
+
+        retst = self.step.execute(scope)
+        if isinstance(retst, ID):
+            retst = _lookupID(retst, scope)
+
+        retseq = []
+        for i in xrange(retmin.value, retmax.value, retst.value):
+            retseq.append(Constant(type(i),i))
+
+        return ListMaker(retseq)
+
+    attr_names = ()
 
 class GetItem(LocusNode):
 
@@ -540,106 +696,6 @@ class ID(LocusNode):
 
     attr_names = ('name',)
 
-class Constant(LocusNode):
-
-    def __init__(self, _type=None, value=None):
-        super(Constant, self).__init__()
-        self.type = _type
-        self.value = value
-
-    def __str__(self):
-        if self.type == str:
-            return str("\""+self.value+"\"")
-        else:
-            return str(self.value)
-
-    def __iter__(self):
-        return
-        yield
-
-    def children(self):
-        nodelist = []
-        return tuple(nodelist)
-
-    def __eq__(self, other):
-        if not isinstance(other, Constant):
-            return False
-        return self.value == other.value
-
-    def __ne__(self, other):
-        return not self == other
-
-    def __le__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant le types. {} + "
-                    "{}".format(type(self),type(other)))
-        return Constant(self.type, self.value <= other.value)
-
-    def __ge__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant ge types. {} + "
-                    "{}".format(type(self),type(other)))
-        return Constant(self.type, self.value >= other.value)
-
-    def __lt__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant lt types. {} + "
-                    "{}".format(type(self),type(other)))
-        return Constant(self.type, self.value < other.value)
-
-    def __gt__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant gt types. {} + "
-                    "{}".format(type(self),type(other)))
-#        print "self",self, "other", other
-#        print self.value > other.value
-        return Constant(self.type, self.value > other.value)
-
-    def __add__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant add diff types. {} + "
-                    "{}".format(type(self),type(other)))
-        return Constant(self.type, self.value + other.value)
-
-    def __sub__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant  sub types. {} + "
-                    "{}".format(type(self),type(other)))
-        return Constant(self.type, self.value - other.value)
-
-    def __mul__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant mul diff types. {} + "
-                    "{}".format(type(self),type(other)))
-        return Constant(self.type, self.value * other.value)
-
-    def __div__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant div types. {} + "
-                    "{}".format(type(self),type(other)))
-        return Constant(self.type, self.value /  other.value)
-
-    def __mod__(self, other):
-        if not isinstance(other, Constant):
-            raise RuntimeError("Constant mod types. {} + "
-                    "{}".format(type(self),type(other)))
-        return Constant(self.type, self.value % other.value)
-
-    def __pos__(self):
-        return Constant(self.type, + self.value)
-
-    def __neg__(self):
-        return Constant(self.type, - self.value)
-
-    def __invert__(self):
-        return Constant(self.type, ~ self.value)
-
-    def execute(self, scope):
-#        return self.type(self.value)
-        return self
-
-    attr_names = ('type', 'value',)
-
 class RangeExpr(LocusNode):
 
     def __init__(self, _min=None, _max=None, step=Constant(int,1)):
@@ -667,6 +723,8 @@ class RangeExpr(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
+        # The default value of RangeExpr is its minimum value. So when executed it
+        # should execute and return the min value.
         return self.min.execute(scope)
         #raise RuntimeError("RangeExpr cannot be executed!")
 
@@ -1075,6 +1133,23 @@ class ListMaker(LocusNode):
         for v in self.values:
             yield v
 
+    def __eq__(self, other):
+        if not isinstance(other, ListMaker):
+            return False
+        if len(self) != len(other):
+            return False
+
+        for v, o in itertools.izip(self, other):
+            if v != o:
+                return False
+        return True
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __len__(self):
+        return len(self.values)
+
     def children(self):
         nodelist = []
         #if self.values is not None: nodelist.append(("values", self.values))
@@ -1125,9 +1200,15 @@ class AssignStmt(LocusNode):
     def __str__(self):
         ret = ""
         epilog = ""
-        ret += epilog+str(self.lvalue)
+        if isinstance(self.lvalue, list):
+            ret += ",".join(map(str,self.lvalue))
+        else:
+            ret += epilog+str(self.lvalue)
         ret += self.op
-        ret += epilog+str(self.rvalue)
+        if isinstance(self.rvalue, list):
+            ret += ",".join(map(str,self.rvalue))
+        else:
+            ret += epilog+str(self.rvalue)
         return ret
 
     def __iter__(self):

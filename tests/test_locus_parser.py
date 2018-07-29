@@ -382,6 +382,45 @@ class Test_locus_parser(unittest.TestCase):
         for key in scopecheck:
             self.assertEqual(scopecheck[key],intscope[key])
 
+    def test_seq_call(self):
+        """Test seq call """
+        lp = LocusParser()
+        locustree = lp.parse(locusseqcall1, True)
+        locustree.createscope()
+        ent = locustree['seqtest']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        blist = []
+        clist = []
+        dlist = []
+        for i in xrange(3,8):
+            blist.append(modlocusast.Constant(int, i))
+        for i in xrange(3,11,2):
+            clist.append(modlocusast.Constant(int, i))
+        for i in xrange(4,19,3):
+            dlist.append(modlocusast.Constant(int, i))
+        scopecheck = {"b": modlocusast.ListMaker(blist),
+                      "c": modlocusast.ListMaker(clist),
+                      "d": modlocusast.ListMaker(dlist)}
+        #print intscope
+        #for key in "c","b","d":
+        #    print key,intscope[key]
+        for key in scopecheck:
+            #print "scopecheck",key,scopecheck[key],intscope[key]
+            self.assertEqual(scopecheck[key],intscope[key])
+
+locusseqcall1=r'''
+CodeReg seqtest {
+    b = seq(3,8);
+    c = seq(3,11,2);
+    t1,t2,t3 = 4,19,3;
+    d = seq(t1,t2,t3);
+}
+'''
+
 locustupleass1=r'''
 gl = 15;
 CodeReg jundle {

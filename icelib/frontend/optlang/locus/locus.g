@@ -90,7 +90,7 @@ rangeexpr: expr ".." expr [".." expr]
          | "poweroftwo" "(" rangeexpr ")" -> pwtwo_call
          | "integer" "(" rangeexpr ")" -> integer_call
          | "permutation" "(" (test | listmaker) ")" -> perm_call
-         | "seq" "(" [test ["," test] ","] test ")" -> seq_call
+         | "seq" "(" test "," test ["," test] ")" -> seq_call
          | "len" "(" test ")" -> len_call
          | "str" "(" test ")" -> str_call
          | molecule "." NAME -> getattr

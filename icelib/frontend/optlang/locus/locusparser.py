@@ -177,6 +177,10 @@ class LocusTreeTransformer(Transformer):
         #print "perm_call",v
         return locusast.SearchPerm(v[0])
 
+    def seq_call(self, v):
+        #print "seq_call", v
+        return locusast.SeqCall(*v)
+
     def neg_factor(self, v):
         return locusast.UnaryOp(locusast.UnaryOp.NEG,v[0])
 
