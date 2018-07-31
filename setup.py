@@ -10,6 +10,9 @@ setup(
     description='Pre-processing and optimization search space tool for program autotuning',
     #long_description=read_md('README.md'),
     packages=find_packages(),
+    package_data={
+      '': ['*.g'],
+    }
     #entry_points={
       ##'console_scripts': [
         #'ice-locus = ice-locus.__main__:main']},
