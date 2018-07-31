@@ -12,7 +12,7 @@ setup(
     packages=find_packages(),
     package_data={
       '': ['*.g'],
-    }
+    },
     #entry_points={
       ##'console_scripts': [
         #'ice-locus = ice-locus.__main__:main']},
