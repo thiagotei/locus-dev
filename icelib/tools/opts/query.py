@@ -8,6 +8,9 @@ import logging, sys
 
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.frontend.srccode.cparser.sourcecode import ForLoopDepthVisitor,ListInnerLoopsVisitor
+from icelib.frontend.srccode.cparser.sourcecode \
+        import SourceCode as SourceCodeCparser
+from icelib.frontend.optlang.locus.locusast import Constant
 
 log = logging.getLogger("Query")
 
@@ -36,13 +39,17 @@ class Query(AbstractOptTool):
 
         # Look for the 1st code region!
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
+
+            if not isinstance(srccode, SourceCodeCparser):
+                raise NotImplementedError("Cannot use ref version without a proper parsers!")
+
             # get the code region to start the visit
             for cr in srccode:
                 if cr.label == regiongoalname:
                     lv = ForLoopDepthVisitor()
                     lv.visit(cr.startnode)
                     #print "loop depth",lv.ldepth
-                    return lv.ldepth
+                    return Constant(int,lv.ldepth)
 
     class ListInnerLoops(AbstractOptToolOpt):
         @staticmethod
@@ -67,6 +74,10 @@ class Query(AbstractOptTool):
 
         # Look for the 1st code region!
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
+
+            if not isinstance(srccode, SourceCodeCparser):
+                raise NotImplementedError("Cannot use ref version without a proper parsers!")
+
             # get the code region to start the visit
             for cr in srccode:
                 if cr.label == regiongoalname:
@@ -79,5 +90,5 @@ class Query(AbstractOptTool):
                     #        print "=============="
                     #srccode.ast.show()
                     #print "type apply",type(lv.innerloops)
-                    return lv.innerloops
+                    return cr, lv.innerloops
 

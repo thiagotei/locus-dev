@@ -151,9 +151,36 @@ class SourceCode(SourceCodeInterface, Writer):
     def __iter__(self):
         return self.__code_regions.__iter__()
 
+    def __len__(self):
+        return len(self.__code_regions)
+
     def annotated(self):
-        #Keep only the annotated regions so no need for filter
+        # This is only to keep coherent with the regex parser. 
+        # Keep only the annotated regions so no need for filter
         return self.__iter__()
+
+    def removePragmas(self, tgtpragmalbl):
+        """Remove  all pragmas with the given base string."""
+        v = BaseStrPragmaVisitor(tgtpragmalbl)
+        v.visit(self.ast)
+
+        for par, node in v.pragfound:
+            # remove tgtloop from parent and label in its place
+            if isinstance(par, c_ast.Compound):
+                posindex = _findingCompoundChild(par, node)
+                if posindex:
+                    if len(posindex) > 1: log.warn("Found multiple objects on"
+                            "the list! Using the 1st one.")
+                    index = posindex[0]
+                    par.block_items.pop(index)
+                else:
+                    log.error("Could not find tgt loop {} in parent "
+                            "{}!".format(tgtloop, tgtloopparent))
+                    raise
+
+            #elif isinstance(par, c_ast.For):
+            else:
+                raise NotImplementedError()
 
     def replacePragmaWithCoreg(self, tgtpragmalbl, newpragma):
         """Look for a specific pragma and the ICE one to denote a code region. Then traverse the ast again
@@ -168,6 +195,49 @@ class SourceCode(SourceCodeInterface, Writer):
         v.visit(self.ast)
 
         self.__code_regions = new_code_regions
+
+    def replaceCoregRefWithPragma(self, coregref, tgtref, newpragma):
+        """ This receives a reference to the code region. 
+        ATTENTION: In this case only the reference is changed. If there are any other code region with the same label
+        it will not be changed in this version.
+        ---
+        It tgtref can be any node under the coregref. So, remove the ICE pragma or not? It depends.
+        """
+
+        # if the target loop is the 1st. Then the pragma is replaced.
+        if coregref.startnode == tgtref:
+            coregref.pragmabegin.string = newpragma
+
+        else:
+            tgtloopparent, tgtloop = tgtref
+            #Create the label to tgt loop
+            c_ast_pragma = c_ast.Pragma(newpragma, tgtloop.coord)
+
+            # remove tgtloop from parent and label in its place
+            if isinstance(tgtloopparent, c_ast.Compound):
+                indextgtloop = _findingCompoundChild(tgtloopparent, tgtloop)
+                if indextgtloop:
+                    tgtloopparent.block_items.insert(indextgtloop[0],
+                            c_ast_pragma)
+                else:
+                    log.error("Could not find tgt loop {} in parent "
+                            "{}!".format(tgtloop, tgtloopparent))
+                    return False
+
+            elif isinstance(tgtloopparent, c_ast.For):
+                # In this case needs to create a Compound.
+                block_items = [c_ast_pragma, tgtloop]
+                tgtloopparent.stmt = c_ast.Compound(block_items,
+                        tgtloop.coord)
+            else:
+                raise NotImplementedError()
+            #endif
+        #endif
+
+        # Needs to remove the pragma for endblock
+        if coregref.type == CodeRegion.BLOCK:
+            # needs to remove the pragma from the end block
+            raise NotImplementedError()
 
     # Replace the code region with Pragma
     def replaceCoregWithPragma(self, tgtpragmalbl, newpragma):
@@ -625,6 +695,27 @@ class ChangeStrPragmaVisitor(c_ast.NodeVisitor):
     def visit_Pragma(self, node):
         if node.string.startswith(self.basepragmastr):
             node.string = self.replstr
+
+class BaseStrPragmaVisitor(c_ast.NodeVisitor):
+    """ Find all pragmas that have a base string given. """
+
+    def __init__(self, basestr):
+        self.pragfound = []
+        self.basepragmastr = basestr
+        self.current_parent = None
+
+    def generic_visit(self, node):
+        if isinstance(node, c_ast.Pragma):
+            if node.string.startswith(self.basepragmastr):
+                self.pragfound.append((self.current_parent,node))
+        #endif
+
+        oldparent = self.current_parent
+        self.current_parent = node
+#        print(node)
+        for name, c in node.children():
+            ret = self.visit(c)
+        self.current_parent = oldparent
 
 class PragmaVisitor(c_ast.NodeVisitor):
 

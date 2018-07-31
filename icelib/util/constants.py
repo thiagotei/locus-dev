@@ -4,7 +4,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 ICE_C_SUFFIX = ['c', 'h']
-ICE_CXX_SUFFIX = ['C', 'cc', 'cxx', 'cpp', 'H', 'hh', 'hpp']
+ICE_CXX_SUFFIX = ['cpp', 'C', 'cc', 'cxx', 'H', 'hh', 'hpp']
 ICE_FORTRAN_SUFFIX = ['f90', 'fpp', 'f']
 
 ICE_CODEFILE_C = 0

@@ -101,11 +101,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.stmts))))
             elif type(node) is SearchEnum:
-                print "###Param###",node.values, type(node.values)
+                #print "###Param###",node.values, type(node.values)
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.values))))
             elif type(node) is SearchPerm:
-                print "###Param###",node.set.values, type(node.set.values)
+                #print "###Param###",node.set.values, type(node.set.values)
                 # node.rangeexpr is a ListMaker type. It is comprise Constant types. 
                 # need the conversion.
                 _li = [it.value for it in node.set.values]
