@@ -42,7 +42,8 @@ class Query(AbstractOptTool):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
-
+    
+            #FIXME: this loop should not exist. It should receive the code region..
             # get the code region to start the visit
             for cr in srccode:
                 if cr.label == regiongoalname:
@@ -79,6 +80,7 @@ class Query(AbstractOptTool):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
 
             # get the code region to start the visit
+            #FIXME: this loop should not exist. It should receive the code region..
             for cr in srccode:
                 if cr.label == regiongoalname:
                     lv = ListInnerLoopsVisitor()

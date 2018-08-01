@@ -20,7 +20,7 @@ from icelib.backend.codegen import CodeGen
 #from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
-    Constant, AssignStmt, ID, Constant, ListMaker
+    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
@@ -62,9 +62,31 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # obj in this dict.
         self.otparamdict = {}
 
-    def convertOptUni(self, optuni):
+    def convertOptUni(self, optuni, parsedsrcfiles):
         logice.debug("start")
-        self.optuni = optuni
+        self.optuni = copy.deepcopy(optuni)
+        self.parsedsrcfiles = parsedsrcfiles
+
+        ## Get all the query information before going to define the space.
+        ## this has not been implemented to be use with multiple code regios using the same label.
+        ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
+        for spacename, ent in optuni.iteritems():
+            visitor = GenericVisitorWScope(FuncCall)
+            visitor.visit(ent)
+            for p,n,s in visitor.values:
+                #print "FuncCall \\",n.name,"\\", type(n.name)
+                if n.name == ID("Query.LoopNestInfo"):
+                    #print "+++Found !!!", n, " in ", spacename
+                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                        for coreg in v_psf:
+                            if coreg.label == spacename:
+                                from icelib.tools.opts.query import Query
+                                optobj = Query.LoopNestInfo()
+                                ret = optobj.apply(v_psf, None, spacename, None, -1, -1)
+                                p.replace(n, Constant(int, ret))
+                                #print "ret from LoopNestInfo", ret
+                #else:
+                #    print "---Not Found"
 
         self.revertsearch = {}
         self.searchnodes = {}
@@ -108,8 +130,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 #print "###Param###",node.set.values, type(node.set.values)
                 # node.rangeexpr is a ListMaker type. It is comprise Constant types. 
                 # need the conversion.
-                _li = [it.value for it in node.set.values]
-                print _li
+                currlist = node.set
+                if isinstance(node.set, ID):
+                    currlist = optimizer.getListPerm(node, nscope)
+                _li = [it.value for it in currlist.values]
+                #print "SearchPerm",_li
                 self.__manipulator.add_parameter(PermutationParameter(paramkey,
                     _li))
             elif type(node) is SearchPowerOfTwo:
@@ -240,9 +265,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.revertsearch.clear()
 
-    def search(self, parsedsrcfiles):
+    #def search(self, parsedsrcfiles):
+    def search(self):
         from opentuner.tuningrunmain import TuningRunMain
-        self.parsedsrcfiles = parsedsrcfiles
+        #self.parsedsrcfiles = parsedsrcfiles
 
         if self.optuni.search.prebuildcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             prebuildres = self.call_program(self.optuni.search.prebuildcmd)

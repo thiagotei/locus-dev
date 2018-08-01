@@ -261,9 +261,9 @@ class ICE(object):
             #endif run orig
 
             # The search tool convert the optimization universe from ICE to their optimization space.
-            if self.searchtool.convertOptUni(self.optuni):
+            if self.searchtool.convertOptUni(self.optuni, parsedsrcfiles):
                 # Performs the search and return results.
-                self.searchtool.search(parsedsrcfiles)
+                self.searchtool.search()
                 bestfilename = "./best_"+self.args.suffixinfo+"_"+self.args.optfile
                 GenLocus.searchmode(self.searchtool.finalresult,
                         bestfilename)

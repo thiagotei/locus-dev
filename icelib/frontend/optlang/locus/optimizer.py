@@ -7,7 +7,7 @@
 import logging, copy
 
 from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
-SearchEnum, SearchPowerOfTwo, Scope
+SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall
 #from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorCond
 
@@ -272,4 +272,80 @@ def checkBounds(searchnodes, cfg):
             else:
                 log.info("Cfg node "+str(node.id)+" = "+str(cfg[mynode.id])+" VALID in "
                         "range: "+str(_min)+" .. "+str(_max)+" .")
+
+
+##########################################
+##########################################
+# Resolve variables/ID in search types.
+# This was specifically designed for SearchPerm working with seq. 
+# More tests required.
+
+def findScopeIdPerm(expr_id, exprscope):
+    #print "findScopeIdPerm start:", expr_id
+    scope = exprscope
+    varname = expr_id.name
+    ressubexpr = None
+
+#        print "dictid/varname:", varname
+    #get the last write on idval
+    while scope != None:
+        if scope.node:
+            visitor = GenericVisitorCond(AssignStmt, None,
+                    cond=lambda n: True if n.lvalue.name == varname else False)
+            #print "Node ", scope.node 
+            visitor.visit(scope.node)
+            #print "  findScopeIdPerm Cond", visitor.values
+            if visitor.values:
+                value = visitor.values[::-1][0][1].rvalue
+            else:
+                value = []
+        else:
+            #higher scope
+            value = scope[varname]
+            #print "  findScopeIdPerm last scope", value
+
+        if value:
+            # Needs a deep copy in case of replace. Do not want to change the
+            # original Locus AST
+            cpvalue = copy.deepcopy(value)
+            if isinstance(value, ListMaker):
+                ressubexpr = cpvalue
+            elif isinstance(value, SeqCall):
+                if isinstance(value.min, ID):
+                    scope[value.min.name] = findScopeIdPerm(value.min, scope).value
+                if isinstance(value.max, ID):
+                    scope[value.max.name] = findScopeIdPerm(value.max, scope).value
+                if isinstance(value.step, ID):
+                    scope[value.step.name] = findScopeIdPerm(value.step, scope).value
+                #print "Seqcall", value, value.max, type(value.max)
+                #print "_%_%_",scope
+                ressubexpr = value.execute(scope)
+            elif isinstance(value, ID):
+                #print "What to do here?", value, type(value)
+                ressubexpr = findScopeIdPerm(value, scope)
+            elif isinstance(value,Constant):
+                ressubexpr = value
+            else:
+                raise RuntimeError("What to do here?")
+
+            #print "  findScopeIdPerm", ressubexpr
+            break
+        else:
+            scope = scope.parent
+
+#    print "findScopeId end:", expr_id
+    return ressubexpr
+
+def getListPerm(permnode, scope):
+
+    if isinstance(permnode.set, ID):
+        ret =  findScopeIdPerm(permnode.set, scope)
+
+    if not isinstance(ret, ListMaker):
+        raise RuntimeError
+
+    return ret
+
+##########################################
+##########################################
 

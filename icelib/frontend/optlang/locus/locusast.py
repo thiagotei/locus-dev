@@ -469,12 +469,17 @@ class SeqCall(LocusNode):
             retmin = _lookupID(retmin, scope)
 
         retmax = self.max.execute(scope)
+        print "retmax",type(retmax), retmax
         if isinstance(retmax, ID):
             retmax = _lookupID(retmax, scope)
 
         retst = self.step.execute(scope)
         if isinstance(retst, ID):
             retst = _lookupID(retst, scope)
+
+        print "retmin",type(retmin), retmin
+        print "retmax",type(retmax), retmax
+        print "retst", type(retst), retst
 
         retseq = []
         for i in xrange(retmin.value, retmax.value, retst.value):
