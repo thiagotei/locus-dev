@@ -1,0 +1,598 @@
+'''
+
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+
+import re, unittest, sys, logging, itertools, os
+
+if '.' not in sys.path:
+    sys.path.insert(0,'.')
+if '..' not in sys.path:
+    sys.path.insert(0, '..')
+
+from icelib.frontend.optlang.locus.locusparser import LocusParser
+from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
+        OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor, GenericVisitorWScope
+from icelib.backend.interpreter import interpreter
+from icelib.util.misc import Capturing
+import icelib.frontend.optlang.locus.locusast as modlocusast
+import icelib.frontend.optlang.locus.optimizer as optimizer
+
+log = logging.getLogger(__name__)
+
+class Test_locus_parser(unittest.TestCase):
+
+    def test_parse_code(self):
+        lp = LocusParser()
+#        locustree = lp.parse(locuscode1, True)
+        locustree = lp.parse(locuscode1, False)
+
+        checktree = modlocusast.LocusAST(scope=modlocusast.Scope())
+
+        argsTiling = [modlocusast.Argument(modlocusast.ID("loop"),modlocusast.Constant(str,"0.0.0")),
+                    modlocusast.Argument(modlocusast.ID("factor"),modlocusast.Constant(int,2))]
+        funcTiling = modlocusast.FuncCall(modlocusast.ID("Pips.Tiling"),argsTiling)
+        retTiling = modlocusast.Return([modlocusast.Constant(str, "2D")])
+        block2D = modlocusast.Block([funcTiling, retTiling])
+        optseq2d = modlocusast.OptSeqDef(modlocusast.ID("Tile2D"), block2D)
+        func = modlocusast.FuncCall(modlocusast.ID("Tile2D"))
+        blockcs = modlocusast.Block([func])
+        codeseq = modlocusast.CodeRegDef(modlocusast.ID("matmul"),blockcs)
+#        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+        assign =        modlocusast.ID("flag")
+        listmk = modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
+                    modlocusast.Constant(int,2)])
+        checktree[assign.name] = listmk
+        checktree[codeseq.id.name] = codeseq
+        checktree[optseq2d.id.name] = optseq2d
+
+#        print "== checktree",checktree
+#        for name, node   in  checktree:
+#            print node
+#        print "== parsedtree",locustree
+#        for name, node   in  locustree:
+#            print node
+
+        compret = False
+        for symid, symrootA in checktree.iteritems():
+#            print "A:",symid,type(symrootA)
+            if symid in locustree:
+                symrootB = locustree[symid]
+#                print "B:",symid,type(symrootB)
+                compret = modlocusast.compareLocusASTs(symrootA, symrootB)#symrootA == symrootB
+                if not compret:
+                    break
+            else:
+                compret = False
+                break
+
+        self.assertTrue(compret)
+
+    def test_ast_orblockvisitor(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuscode2, False)
+#        for name, node in locustree:
+#            print node
+
+        node = locustree["Tile2D"]
+        visitor = OrBlockVisitor()
+        visitor.visit(node)
+
+        self.assertEqual(len(visitor.values), 2)
+
+    def test_ast_orstmtvisitor(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuscode3, False)
+#        for name, node in locustree:
+#            print node
+
+        node = locustree["Tile2D"]
+        visitor = OrStmtVisitor()
+        visitor.visit(node)
+
+        self.assertEqual(len(visitor.values), 3)
+
+    def test_ast_optionalstmt(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusoptional1, False)
+
+#        for name, node in locustree:
+#            print node
+
+        node = locustree["matmul"]
+        visitor = OptionalStmtVisitor()
+        visitor.visit(node)
+
+        node = locustree["Tile2D"]
+        visitor2 = OptionalStmtVisitor()
+        visitor2.visit(node)
+
+        self.assertEqual(len(visitor.values)+len(visitor2.values), 3)
+
+    def test_ast_selectorstmt(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuscode3, False)
+        checklocustree = lp.parse(checklocuscode3, False)
+
+        node = locustree["Tile2D"]
+        visitor = OrStmtAndParentVisitor()
+        visitor.visit(node)
+
+        for p, n in visitor.values:
+            p.replace(n, n[1])
+
+        symrootA = checklocustree['Tile2D']
+        symrootB = locustree['Tile2D']
+        compret = modlocusast.compareLocusASTs(symrootA, symrootB)#symrootA == symrootB
+
+        self.assertTrue(compret)
+
+    def test_searchable_types(self):
+        lp = LocusParser()
+        locustree = lp.parse(locussearchable1, True)
+
+        argsTiling =[modlocusast.Argument(modlocusast.ID("factor"),
+            modlocusast.SearchInteger(modlocusast.RangeExpr(
+                modlocusast.Constant(int, 2),modlocusast.Constant(int,10))))]
+        func = modlocusast.FuncCall(modlocusast.ID("Pips.Tiling"),argsTiling)
+        assA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("a"),
+                modlocusast.SearchPowerOfTwo(modlocusast.RangeExpr(modlocusast.Constant(int,2),modlocusast.Constant(int,1024))))
+        assB = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("b"),
+                modlocusast.SearchEnum([modlocusast.Constant(str,"O1"),modlocusast.Constant(str,"O2"),
+                    modlocusast.Constant(str,"O3")]))
+        permA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                    modlocusast.ID("li"),
+                    modlocusast.ListMaker([modlocusast.Constant(int,1),
+                        modlocusast.Constant(int,2),
+                        modlocusast.Constant(int,3)]))
+        assP = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("p"), 
+                modlocusast.SearchPerm(modlocusast.ID("li")))
+        blockcs = modlocusast.Block([func, assA, assB, permA, assP])
+        codeseq = modlocusast.CodeRegDef(modlocusast.ID("jungle"),blockcs)
+        #assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+        glbvar  = modlocusast.ID("globalvar")
+        searchnum = modlocusast.SearchEnum([modlocusast.Constant(int,1),modlocusast.Constant(int,2),
+                    modlocusast.Constant(int,3),modlocusast.Constant(int,4)])
+        #print "%%%"
+        #codeseq.show()
+        #locustree[codeseq.id.name].show()
+        compret = modlocusast.compareLocusASTs(codeseq, locustree[codeseq.id.name] )
+        self.assertTrue(compret)
+        compret = modlocusast.compareLocusASTs(searchnum,
+            locustree[glbvar.name] )
+        self.assertTrue(compret)
+
+    def test_scopes(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuscode2, False)
+        locustree.createscope()
+
+#        print type(locustree),locustree.scope
+
+        # For each CodeReg or OptSeq
+#        for ent in locustree.entities():
+        ent = locustree['Tile2D']
+        checklist=[None, 0, 0, 2, 2, 0]
+        scopecheck=[['blah','bleh','z'],['i','j'],['blue'],['a'],['j'],['c']]
+#        print ent.id.name,":"
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        i = 0
+        for _, node in visitor.values:
+#            print "\t{",node.scope, "}", "node:",repr(node), "scope.parent:", repr(node.scope.parent)
+            #Checking the scope
+            currscope = sorted([x for x in node.scope])
+#            print currscope
+            self.assertEqual(scopecheck[i],currscope)
+            #Checking parents of the scope
+            self.assertEqual(node.scope.parent,
+                    visitor.values[checklist[i]][1].scope if checklist[i] is
+                    not None else locustree.scope)
+            i += 1
+
+    def test_interpreter_op(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusbinaryop1, False)
+        locustree.createscope()
+
+        scopecheck = {"val": modlocusast.Constant(int,5034), 
+                "i": modlocusast.Constant(int,13), 
+                "h": modlocusast.Constant(int,65), 
+                "p": modlocusast.Constant(int,5000), 
+                "t": None, 
+                "z": modlocusast.Constant(int,5)}
+        ent = locustree['matmul']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        for key in scopecheck:
+            if key in intscope:
+                self.assertEqual(scopecheck[key], intscope[key])
+            else:
+                # did not find the proper key
+                self.assertTrue(False)
+
+        self.assertEqual(modlocusast.Constant(int,18), locustree.scope["j"])
+
+    def test_conditional_search(self):
+        lp = LocusParser()
+        locustree = lp.parse(condvar, False)
+        locustree.createscope()
+        mintI = modlocusast.Constant(int,2)
+        mintK = modlocusast.Constant(int,4)
+        mintJ = modlocusast.Constant(int,6)
+        mintI_2 = modlocusast.Constant(int,7)
+        mintK_2 = modlocusast.Constant(int,8)
+        mintJ_2 = modlocusast.Constant(int,9)
+        scopecheck = {"tileI": mintI,
+                "tileK": mintK,
+                "tileJ": mintJ,
+                "tileI_2": mintI_2,
+                "tileK_2": mintK_2,
+                "tileJ_2": mintJ_2}
+        ent = locustree['matmol']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        for key in scopecheck:
+            if key in intscope:
+                self.assertEqual(scopecheck[key], intscope[key])
+            else:
+                # did not find the proper key
+                self.assertTrue(False)
+
+    def test_max_usedef(self):
+        ''' This teh calc of some func (e.g. max, min) on some searchable
+        variable to estimate its value. It is used on Opentuner for searchable
+        variables that are conditioned on other searchable varibles.'''
+
+        lp = LocusParser()
+        locustree = lp.parse(condvarExpr, False)
+        locustree.createscope()
+        self.searchnodes = {}
+        for name, ent in locustree.iteritems():
+            log.debug("name: %s",name)
+            for ty in modlocusast.SearchPowerOfTwo,modlocusast.SearchEnum:
+                visitor = GenericVisitorWScope(ty)
+                visitor.visit(ent)
+                dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
+                self.searchnodes.update(dictid)
+            #endfor ty
+        #endfor optuni
+
+#        dictcheck = {6: (12, 16),#
+#                14: (7, 30),#
+#                21: (2, 512), # tileI
+#                31: (6, 8), # tileI_2
+#                41: (28, 33),  #tileI_3
+#                47: (4, 512), #tileK
+#                54: (6, 512), # tileJ
+#                62: (33, 512),
+#                70: (2, 1024), #tileK_2
+#                78: (33, 519)} #tileJ_2
+        dictcheck = [
+                (12, 16),#
+                (7, 30),#
+                (2, 512), # tileI
+                (6, 8), # tileI_2
+                (28, 33),  #tileI_3
+                (4, 512), #tileK
+                (6, 512), # tileJ
+                (33, 512),
+                (2, 1024), #tileK_2
+                (33, 519)] #tileJ_2
+
+        dictfound = {}
+
+        for key, value in self.searchnodes.iteritems():
+            _, node, nscope = value
+#            print "=== start key:", key, node
+            paramkey = str(node.id)
+            if isinstance(node, modlocusast.SearchPowerOfTwo):
+#                print "* poftwo min"
+                _min = optimizer.calcFuncExprVal(node, nscope, min)
+#                print "* poftwo max"
+                _max = optimizer.calcFuncExprVal(node, nscope, max)
+            elif isinstance(node, modlocusast.SearchEnum):
+#                print "* enum min"
+                _min = optimizer.calcFuncExprVal(node, nscope, min)
+#                print "* enum max"
+                _max = optimizer.calcFuncExprVal(node, nscope, max)
+            else:
+                print "test_locus_parser/test_max_usedef  Searchable type not recognized. "
+            #endif
+
+            #print key,": _min", _min, type(_min) , " _max", _max, type(_max)
+            #print key,": _min", _min, " _max", _max
+            dictfound[key] = (_min.value, _max.value)
+            #dictfound.append( (_min.value, _max.value) )
+        #endfor
+#        print dictcheck
+#        print dictfound
+        listfound = [value for (key, value) in sorted(dictfound.items())]
+        self.assertEqual(listfound, dictcheck)
+    #enddef
+
+    def test_interpreter_for(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusfor1, False)
+        locustree.createscope()
+#        print locustree.scope
+
+        scopecheck = {"globalvar": modlocusast.Constant(int,13)}
+        ent = locustree['jungle']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+#        print "values", visitor.values
+        intscope = visitor.values[0][1].scope
+
+#        print "intscope parent",intscope.parent
+#        print "intscope",intscope
+
+        key = "globalvar"
+        self.assertEqual(scopecheck[key], locustree.scope[key])
+
+    def test_list_access(self):
+        """This test list access and print command."""
+
+        lp = LocusParser()
+        locustree = lp.parse(locuslistacc1, False)
+        locustree.createscope()
+
+        scopecheck = {"res": modlocusast.Constant(str,"4 opa 3")}
+        ent = locustree['jundle']
+        #ent.show()
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        with Capturing() as output:
+            interpreter(ent)
+        #this test the print stmt. but i removed because
+        #if there is anything being printed out this error will show up and
+        # might confuse me in the future.
+        #refoutput = ['\"Print worked!! 4 opa 3\"']
+        #self.assertEqual(refoutput,output)
+        intscope = visitor.values[0][1].scope
+        #print "intscope",intscope
+        key = "res";
+        self.assertEqual(scopecheck[key], intscope[key])
+
+    def test_tuple_assign(self):
+        """This test tuple assignement"""
+        lp = LocusParser()
+        locustree = lp.parse(locustupleass1, True)
+        locustree.createscope()
+        ent = locustree['jundle']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        scopecheck = {"a": modlocusast.Constant(int,10),
+                      "b": modlocusast.Constant(int,25),
+                      "h": (111,222),
+                      "p": 222,
+                      "c": modlocusast.Constant(int,15)}
+        for key in scopecheck:
+            self.assertEqual(scopecheck[key],intscope[key])
+
+    def test_seq_call(self):
+        """Test seq call """
+        lp = LocusParser()
+        locustree = lp.parse(locusseqcall1, True)
+        locustree.createscope()
+        ent = locustree['seqtest']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        blist = []
+        clist = []
+        dlist = []
+        for i in xrange(3,8):
+            blist.append(modlocusast.Constant(int, i))
+        for i in xrange(3,11,2):
+            clist.append(modlocusast.Constant(int, i))
+        for i in xrange(4,19,3):
+            dlist.append(modlocusast.Constant(int, i))
+        scopecheck = {"b": modlocusast.ListMaker(blist),
+                      "c": modlocusast.ListMaker(clist),
+                      "d": modlocusast.ListMaker(dlist)}
+        #print intscope
+        #for key in "c","b","d":
+        #    print key,intscope[key]
+        for key in scopecheck:
+            #print "scopecheck",key,scopecheck[key],intscope[key]
+            self.assertEqual(scopecheck[key],intscope[key])
+
+locusseqcall1=r'''
+CodeReg seqtest {
+    b = seq(3,8);
+    c = seq(3,11,2);
+    t1,t2,t3 = 4,19,3;
+    d = seq(t1,t2,t3);
+}
+'''
+
+locustupleass1=r'''
+gl = 15;
+CodeReg jundle {
+    a,b,c = 10,12+13,gl;
+    h = (111,222);
+    p = h[1];
+}
+'''
+
+locuslistacc1=r'''
+CodeReg jundle {
+    a = [1,2,3];
+    b = a[0];
+    res = str(b+a[2])+" opa "+str(len(a));
+    print "Print worked!! "+res;
+}
+'''
+
+locusbinaryop1=r'''
+j = 10;
+valid = False;
+OptSeq Tiling(loop, mat)
+{
+    totile = loop;
+    vixe = mat;
+    return totile+vixe;
+}
+CodeReg matmul {
+    i = j+3;
+    j = 18;
+    h = i*5;
+    z = h % 6;
+    if h == 65 && z == 5 {
+        p = 5000;
+    } else {
+        p = 27;
+    }
+    val = Tiling(p, 34);
+    if valid {
+        t = 100;
+    }
+}
+'''
+locusfor1=r'''
+globalvar = 1;
+CodeReg jungle {
+    for(a=1; a<5; a = a+1) {
+        globalvar = globalvar + 3;
+    }
+}'''
+
+locussearchable1=r'''
+globalvar = enum(1,2,3,4);
+CodeReg jungle {
+    Pips.Tiling(factor=integer(2..10));
+    a = poweroftwo(2..1024);
+    b = enum("O1", "O2", "O3");
+    li = [1,2,3];
+    p = permutation(li);
+}'''
+
+locusoptional1=r'''
+OptSeq Tile2D () {
+    *Pips.Tiling(loop="0.0.0", factor=integer(2..10));
+}
+CodeReg matmul {
+    *Tile2D(); i = *t +1;
+}'''
+
+locuscode1=r'''
+flag = [0, 1, 2];
+OptSeq Tile2D () {
+    Pips.Tiling(loop="0.0.0", factor=2);
+    return "2D";
+}
+CodeReg matmul {
+    Tile2D();
+#    i = flag +2;
+}'''
+
+locuscode2=r'''
+flag1002 = [0, 1, 2];
+lunch = [0, 1, 2];
+OptSeq Tile2D (blah, bleh) {
+    Pips.Tiling(loop="0.0.0", factor=2+h);
+    {
+        i = H + 2;
+        j = flat * 3;
+    }
+    { blue = red + green; {a = b * 10;} OR { j = z + 1;} } OR { c = d * 20; }
+    z = x * w;
+    return "2D";
+}
+CodeReg matmul {
+    Tile2D();
+}'''
+
+locuscode3=r'''
+flag = [0, 1, 2];
+OptSeq Tile2D () {
+    Pips.Tiling(loop="0.0.0", factor=2);
+    {
+        i = H + 2;
+        j = Pips.Unroll() OR flat * 3;
+    }
+#    { a = b * 10 OR j = z + 1; } OR { c = d * 20; }
+    { a = b * 10 OR z + 1; } OR { c = d * 20; }
+    RoseUiuc.stripmine() OR Moya.runtime();
+    return "2D";
+}
+CodeReg matmul {
+    Tile2D();
+}'''
+
+checklocuscode3=r'''
+flag = [0, 1, 2];
+OptSeq Tile2D () {
+    Pips.Tiling(loop="0.0.0", factor=2);
+    {
+        i = H + 2;
+        j = flat * 3;
+    }
+    { j = z + 1; } OR { c = d * 20; }
+    Moya.runtime();
+    return "2D";
+}
+CodeReg matmul {
+    Tile2D();
+}'''
+
+condvar=r'''
+CodeReg matmol {
+    tileI = poweroftwo(2..512);
+    tileK = integer(4..512);
+    tileJ = enum(6,128,256,512);
+    tileI_2 = poweroftwo(7..tileI);
+    tileK_2 = poweroftwo(8..tileK);
+    tileJ_2 = poweroftwo(9..tikeJ);
+}
+'''
+
+condvarExpr=r'''
+x=14+poweroftwo(12..16);
+CodeReg matmol {
+    y = x + enum(7,9,x);
+    tileI = poweroftwo(2..512);
+    tileI_2 = poweroftwo(2+4..3+5);
+    tileI_3 = poweroftwo(2+x..3+x);
+    tileK = integer(4..512);
+    tileJ = enum(6,128,256,512);
+    tileI_2 = poweroftwo(7+x..tileI);
+    tileK_2 = poweroftwo(tileI..tileK+tileJ);
+    tileJ_2 = poweroftwo(y..tileJ+7);
+}
+'''
+
+condvarComplex=r'''
+x = 14;
+OptSeq tile (tileK, tileJ) {
+    tileK_2 = poweroftwo(8..tileK);
+    tileJ_2 = poweroftwo(9..tikeJ);
+    return tileK_2, tikeJ_2
+}
+CodeReg matmal {
+    tileI = poweroftwo(2..512);
+    tileK = integer(4..512);
+    tileJ = enum(6,128,256,512);
+    tileI_2 = poweroftwo(7..tileI+);
+    tileK_2, tileJ_2 = tile(tileK, tileJ);
+}
+'''
+if __name__ == "__main__":
+    unittest.main()
+
+

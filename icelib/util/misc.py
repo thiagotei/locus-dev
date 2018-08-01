@@ -1,0 +1,140 @@
+'''
+
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+import sys, os
+import logging
+
+log = logging.getLogger("Misc")
+
+from cStringIO import StringIO
+import sys
+
+class Capturing(list):
+    def __enter__(self):
+        self._stdout = sys.stdout
+        sys.stdout = self._stringio = StringIO()
+        return self
+    def __exit__(self, *args):
+        self.extend(self._stringio.getvalue().splitlines())
+        del self._stringio    # free up some memory
+        sys.stdout = self._stdout
+
+def getDynClass(path, class_name):
+    try:
+        import importlib
+        mod = importlib.import_module(path)
+        ret = getattr(mod, class_name)
+    except AttributeError as e:
+        log.error("AttrErr {}".format(e))
+        #return False
+        raise
+    except Exception as e:
+        log.error("Loading Tool Class {}. {}".format(class_name, e))
+        #return False
+        raise
+    else:
+        return ret
+
+def getToolClass(path, classname):
+    # Loading the tool module and class (eg. RoseUiuc, Pips)
+    try:
+        toolclass = \
+                getDynClass(path+classname.lower(),\
+                classname)
+    except AttributeError as e:
+        attrs = [attr for attr in dir(toolmodule) if not \
+                attr.startswith('_') ]
+        log.error("Attr Error %s. Attrs found are %s.",\
+                e, attrs)
+        #return False
+        raise
+    except Exception as e:
+        log.error("Loading Opt Class {}. {}".format(classname, e))
+        #return False
+        raise
+
+    return toolclass
+
+def getOptClass(toolclass, optname):
+    try:
+        optclass = getattr(toolclass, optname)
+    except Exception as e:
+        log.error("%s", e)
+        raise
+    return optclass
+
+def readBuffer(filename):
+    with open(filename,'r') as f:
+        ret = f.read()
+    return ret
+
+def unwindBackup(nameorig, nametarget):
+    try:
+        os.rename(nameorig, nametarget)
+    except Exception as e:
+        log.error("{}".format(e))
+        raise
+
+def moduleExists(pathname):
+    try:
+        import imp
+        imp.load_source("", pathname)
+    except ImportError as e:
+        log.exception("{}".format(e))
+        return False
+    except Exception as e:
+        log.exception("{}".format(e))
+        return False
+    else:
+        return True
+
+def functionExists(pathname, func_name):
+    try:
+        import imp
+        mod = imp.load_source("", pathname)
+        func = getattr(mod, func_name)
+    except AttributeError as e:
+        log.exception("{}".format(e))
+        return False
+    except Exception as e:
+        log.exception("{}".format(e))
+        return False
+    else:
+        return func
+
+def getTimingFunc(tfunc):
+    import re
+    if tfunc: 
+        r = re.split(":", tfunc)
+        if len(r) != 2:
+            log.error("Wrong format - {} - for the timing <file:function>!".format(tfunc))
+            return False
+
+        timemodule = r[0]
+        timefunc = r[1]
+        if not os.path.isfile(timemodule):
+            log.error('File - {} - to the timing function is not valid!'.format(timemodule))
+            return False
+
+        if moduleExists(timemodule):
+            return functionExists(timemodule, timefunc)
+    else:
+        return False
+
+#
+# General function to get time from time command  on linux.
+#
+def getDefaultTiming(std, error):
+    try:
+        m = re.split('\s*', error)
+        result = 'N/A' 
+        if m and len(m) >= 3:
+           result = float(m[2]) 
+    except Exception as e:
+        log.exception(e)
+        return None
+
+    return result
+
