@@ -117,6 +117,26 @@ class RoseLoriRef(AbstractOptTool):
 
             return newsrccode
 
+    class Distribute(RoseLori.Distribute):
+
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+            log.debug("start")
+
+            try:
+                crref, tgtref = params.get('loop')
+                praginfo = cls._PRAGMA + " 1"
+
+            except KeyError, e:
+                log.error("Could not find the info required. {}".format(e))
+
+            newsrccode = RoseLoriRef.transform(srccode, praginfo, regiongoalname,\
+                    crref, tgtref, \
+                    combind, optid, cls.__name__,\
+                    RoseLoriRef.toolPath('loop'+cls.getOptName()), args)
+
+            return newsrccode
+
     @staticmethod
     def transform(srccode, praginfo, regiongoalname, coregionref, tgtref, combind, optid, optname,  binarypath, args):
         """ This receives and reference of the ast node instead of the name of the code region to be optimized. """

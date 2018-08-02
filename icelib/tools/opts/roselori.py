@@ -55,8 +55,8 @@ class RoseLori(RoseUiuc):
             #return {'order': [Boolean]}
             return {}
 
-        @staticmethod
-        def apply(srccode, params, regiongoalname, args, combind, optid):
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -65,10 +65,18 @@ class RoseLori(RoseUiuc):
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, RoseLori.LoriDistribute.__class__.__name__,\
+                    combind, optid, cls.__name__,\
                     RoseLori.toolPath('loop'+getOptName()), args)
 
             return newsrccode
+
+        @staticmethod
+        def getOptName():
+            return "LoriDistribute"
+
+        @staticmethod
+        def getToolName():
+            return "RoseLori"
 
     class Interchange(AbstractOptToolOpt):
         _PRAGMA = "uiuc_loriinterchange"
