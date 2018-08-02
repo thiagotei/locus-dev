@@ -518,11 +518,17 @@ class GetItem(LocusNode):
         return ret
 
     def execute(self, scope):
+        retind = self.index.execute(scope)
+        if isinstance(retind, ID):
+            retind = _lookupID(retind, scope)
+
         ret = self.id.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
+
         #print "GetItem-execute",ret, type(ret)
-        return ret[self.index.value]
+        #print "index", retind, type(retind)
+        return ret[retind.value]
 
     attr_names = ('index',)
 

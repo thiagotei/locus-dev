@@ -92,5 +92,6 @@ class Query(AbstractOptTool):
                     #        print "=============="
                     #srccode.ast.show()
                     #print "type apply",type(lv.innerloops)
-                    return cr, lv.innerloops
+                    #retlist = [(cr,lp)  for lp in lv.innerloops]
+                    return cr, lv.innerloops 
 

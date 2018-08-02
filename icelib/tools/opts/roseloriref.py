@@ -96,28 +96,6 @@ class RoseLoriRef(AbstractOptTool):
         abstoolpath = os.path.abspath(reltoolspath)
         return abstoolpath
 
-    class StripMine(RoseLoriRefClassBase):
-        _PRAGMA = "uiuc_loristripmine"
-
-        def __init__(self):
-            log.debug("{}".format(self.__class__.__name__))
-            super(RoseLoriRef.StripMine, self).__init__()
-
-        @staticmethod
-        def getOptName():
-            return "LoriStripMine"
-
-    class UnrollAndJam(RoseLoriRefClassBase):
-        _PRAGMA = "uiuc_loriunrollandjam"
-
-        def __init__(self):
-            log.debug("{}".format(self.__class__.__name__))
-            super(RoseLoriRef.UnrollAndJam, self).__init__()
-
-        @staticmethod
-        def getOptName():
-            return "LoriUnrollAndJam"
-
     class Unroll(RoseLori.Unroll):
         _PRAGMA = "uiuc_loriunroll"
 

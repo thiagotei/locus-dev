@@ -325,7 +325,7 @@ class Test_locus_parser(unittest.TestCase):
         locustree.createscope()
 #        print locustree.scope
 
-        scopecheck = {"globalvar": modlocusast.Constant(int,13)}
+        scopecheck = {"globalvar": modlocusast.Constant(int,23)}
         ent = locustree['jungle']
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
@@ -333,8 +333,8 @@ class Test_locus_parser(unittest.TestCase):
 #        print "values", visitor.values
         intscope = visitor.values[0][1].scope
 
-#        print "intscope parent",intscope.parent
-#        print "intscope",intscope
+        #print "intscope parent",intscope.parent
+        #print "intscope",intscope
 
         key = "globalvar"
         self.assertEqual(scopecheck[key], locustree.scope[key])
@@ -468,7 +468,8 @@ locusfor1=r'''
 globalvar = 1;
 CodeReg jungle {
     for(a=1; a<5; a = a+1) {
-        globalvar = globalvar + 3;
+        #print globalvar + 3 + a;
+        globalvar = globalvar + 3 + a;
     }
 }'''
 

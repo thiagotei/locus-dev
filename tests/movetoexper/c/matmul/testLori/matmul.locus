@@ -16,11 +16,16 @@ CodeReg matmul {
 	looporder = seq(0,dep);
 	#print looporder;
 	permorder = permutation(looporder);
-	RoseLori.Interchange(order=permorder);
+	#RoseLori.Interchange(order=permorder);
 #	RoseLori.Tiling(loop=dep, factor=10);
-	for {
-
-	}
+	innerloops = Query.ListInnerLoops();
+	leninner = len(innerloops);
+	print "len "+str(leninner);
+#	for(i =0 ; i< leninner; i = i+1) {
+#		print i;
+		#print innerloops[i];
+	RoseLoriRef.Unroll(loop=innerloops, factor=3);
+#	}
 
 #	inner = Query.ListInnerLoops();
 #	a = inner[0]
