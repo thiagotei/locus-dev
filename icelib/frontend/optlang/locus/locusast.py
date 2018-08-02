@@ -464,25 +464,30 @@ class SeqCall(LocusNode):
         return ret
 
     def execute(self, scope):
+        log.debug("SeqCall")
+        #self.show()
+        #print "Scope",scope
         retmin = self.min.execute(scope)
         if isinstance(retmin, ID):
             retmin = _lookupID(retmin, scope)
+        #print "seq min 2", retmin, type(retmin), retmin.value, type(retmin.value)
 
         retmax = self.max.execute(scope)
-        print "retmax",type(retmax), retmax
+        #print "seq max", retmax
         if isinstance(retmax, ID):
-            retmax = _lookupID(retmax, scope)
+            #print "SCOPE",retmax,scope[retmax.name], type(scope[retmax.name])
+            tmp = _lookupID(retmax, scope)
+            #print "seq max tmp", tmp, type(tmp),type(tmp.value)
+            retmax = tmp
+        #print "seq max 2", retmax, type(retmax), retmax.value, type(retmax.value)
 
         retst = self.step.execute(scope)
         if isinstance(retst, ID):
             retst = _lookupID(retst, scope)
 
-        print "retmin",type(retmin), retmin
-        print "retmax",type(retmax), retmax
-        print "retst", type(retst), retst
-
+        #print type(retmin.value), "What:",type(retmax.value), type(retst.value)
         retseq = []
-        for i in xrange(retmin.value, retmax.value, retst.value):
+        for i in xrange(retmin.value, retmax.value+1, retst.value):
             retseq.append(Constant(type(i),i))
 
         return ListMaker(retseq)

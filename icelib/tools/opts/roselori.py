@@ -90,18 +90,18 @@ class RoseLori(RoseUiuc):
         def getSearchTypes():
             return {'order': [Boolean]}
 
-        @staticmethod
-        def apply(srccode, params, regiongoalname, args, combind, optid):
+        def apply(self, srccode, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
-                praginfo = self._PRAGMA + " " + params.get('order')
+                liststr = ",".join(map(str,params.get('order')))
+                praginfo = self._PRAGMA + " " + liststr
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, RoseUiuc.Interchange.__class__.__name__,\
-                    RoseLori.toolPath('loop'+getOptName()), args)
+                    combind, optid, self.__name__,\
+                    RoseLori.toolPath('loop'+self.getOptName()), args)
 
             return newsrccode
 
@@ -162,7 +162,7 @@ class RoseLori(RoseUiuc):
             log.debug("start")
 
             try:
-                praginfo = self._PRAGMA + " " + params.get('factor')
+                praginfo = cls._PRAGMA + " " + params.get('factor')
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 

@@ -7,7 +7,7 @@
 import logging, copy
 
 from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
-SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall
+SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp
 #from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorCond
 
@@ -307,26 +307,31 @@ def findScopeIdPerm(expr_id, exprscope):
         if value:
             # Needs a deep copy in case of replace. Do not want to change the
             # original Locus AST
+           #print "findScopeIdPerm 1"
             cpvalue = copy.deepcopy(value)
-            if isinstance(value, ListMaker):
+            #print "***",cpvalue
+            if isinstance(cpvalue, ListMaker):
                 ressubexpr = cpvalue
-            elif isinstance(value, SeqCall):
-                if isinstance(value.min, ID):
-                    scope[value.min.name] = findScopeIdPerm(value.min, scope).value
-                if isinstance(value.max, ID):
-                    scope[value.max.name] = findScopeIdPerm(value.max, scope).value
-                if isinstance(value.step, ID):
-                    scope[value.step.name] = findScopeIdPerm(value.step, scope).value
+            elif isinstance(cpvalue, SeqCall):
+               #print "findScopeIdPerm %%%%%%"
+                if isinstance(cpvalue.min, ID):
+                    scope[cpvalue.min.name] = findScopeIdPerm(cpvalue.min, scope)
+                if isinstance(cpvalue.max, ID):
+                    tmp = findScopeIdPerm(cpvalue.max, scope)
+                   #print "##&##& findScopeIdPerm", tmp, type(tmp)
+                    scope[cpvalue.max.name] = tmp
+                if isinstance(cpvalue.step, ID):
+                    scope[cpvalue.step.name] = findScopeIdPerm(cpvalue.step, scope)
                 #print "Seqcall", value, value.max, type(value.max)
                 #print "_%_%_",scope
-                ressubexpr = value.execute(scope)
-            elif isinstance(value, ID):
+                ressubexpr = cpvalue.execute(scope)
+            elif isinstance(cpvalue, ID):
                 #print "What to do here?", value, type(value)
-                ressubexpr = findScopeIdPerm(value, scope)
-            elif isinstance(value,Constant):
-                ressubexpr = value
+                ressubexpr = findScopeIdPerm(cpvalue, scope)
+            elif isinstance(cpvalue,Constant):
+                ressubexpr = cpvalue
             else:
-                raise RuntimeError("What to do here?")
+                raise RuntimeError("What to do here? node value {}".format(type(cpvalue)))
 
             #print "  findScopeIdPerm", ressubexpr
             break

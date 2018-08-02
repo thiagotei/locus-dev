@@ -83,7 +83,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                 from icelib.tools.opts.query import Query
                                 optobj = Query.LoopNestInfo()
                                 ret = optobj.apply(v_psf, None, spacename, None, -1, -1)
-                                p.replace(n, Constant(int, ret))
+                                #print "-",p,"-", type(p),"-", n,"-", type(n)
+                                p.replace(n, Constant(int, ret.value))
+                                #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 #print "ret from LoopNestInfo", ret
                 #else:
                 #    print "---Not Found"
@@ -133,6 +135,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 currlist = node.set
                 if isinstance(node.set, ID):
                     currlist = optimizer.getListPerm(node, nscope)
+                #print "View 2", currlist.values, type(currlist.values)
                 _li = [it.value for it in currlist.values]
                 #print "SearchPerm",_li
                 self.__manipulator.add_parameter(PermutationParameter(paramkey,
@@ -358,18 +361,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.debug("buildcmd: {}".format(tmpbuildcmd))
             build_result = self.call_program(tmpbuildcmd)
             if build_result['returncode']:
-                logice.debug("stdout: {}\nstderr: "
+                logice.warn("\nstdout: {}\nstderr: "
                         "{}".format(build_result['stdout'],build_result['stderr']))
-            assert build_result['returncode'] == 0
+                raise RuntimeError("Problems on buildcmd! Ending search...")
         #endif
 
         metric = 0
         if self.optuni.search.runcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             runresult = self.call_program(self.optuni.search.runcmd)
             if runresult['returncode']:
-                logice.debug("stdout: {}\nstderr: "
+                logice.debug("\nstdout: {}\nstderr: "
                         "{}".format(runresult['stdout'],runresult['stderr']))
-            assert runresult['returncode'] == 0
+                raise RuntimeError("Problems on runcmd! Ending search...")
 
             # External function parse metric
             timingfunc = getTimingFunc(self.iceargs.tfunc)
