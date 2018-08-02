@@ -34,7 +34,8 @@ import icelib.frontend.optlang.locus.optimizer as optimizer
 
 argparser = argparse.ArgumentParser(add_help=False)
 
-logice = logging.getLogger("OpenTunerToolLocus")
+#logice = logging.getLogger("OpenTunerToolLocus")
+logice = logging.getLogger(__name__)
 
 class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     """ Opentuner driver to search optimization space """
@@ -62,15 +63,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # obj in this dict.
         self.otparamdict = {}
 
-    def convertOptUni(self, optuni, parsedsrcfiles):
+    def convertOptUni(self, inpoptuni, parsedsrcfiles):
         logice.debug("start")
-        self.optuni = copy.deepcopy(optuni)
+        self.optuni = copy.deepcopy(inpoptuni)
         self.parsedsrcfiles = parsedsrcfiles
 
         ## Get all the query information before going to define the space.
         ## this has not been implemented to be use with multiple code regios using the same label.
         ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
-        for spacename, ent in optuni.iteritems():
+        for spacename, ent in self.optuni.iteritems():
             visitor = GenericVisitorWScope(FuncCall)
             visitor.visit(ent)
             for p,n,s in visitor.values:
@@ -92,7 +93,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.revertsearch = {}
         self.searchnodes = {}
-        for name, ent in optuni.iteritems():
+        for name, ent in self.optuni.iteritems():
             logice.debug("name: %s",name)
             for ty in OrBlock, OptionalStmt,\
                     OrStmt, SearchEnum,\
@@ -277,7 +278,20 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             prebuildres = self.call_program(self.optuni.search.prebuildcmd)
             assert prebuildres['returncode'] == 0
 
+        # Opentuner adds their own handlers, which is not nice.
+        # So, I save and add my handlers back.
+        myhandlers = logging.getLogger().handlers
+        savedhandlers = []
+        for han in myhandlers:
+            savedhandlers.append(han)
+
         oj = TuningRunMain(self, self.otargs)
+
+        for han in savedhandlers:
+            logging.getLogger().addHandler(han)
+
+        root = logging.getLogger()
+        root.setLevel(logging.DEBUG)
         oh = oj.main()
         return oj
 
@@ -291,7 +305,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.finalresult = self.optuni
 
     def compile_and_run(self, desired_result, input, limit):
-        logice.debug("compile_and_run start")
+        logice.debug("start")
 
         cfg = desired_result.configuration.data
         cfg_id = desired_result.configuration_id
@@ -358,7 +372,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 #            elif self.optuni.search.buildoptions:
 #                tmpbuildcmd = tmpbuildcmd.format(params=paramsbuildcmd)
 
-            logice.debug("buildcmd: {}".format(tmpbuildcmd))
+            logice.info("Building...")
+            logice.debug("cmd: {}".format(tmpbuildcmd))
             build_result = self.call_program(tmpbuildcmd)
             if build_result['returncode']:
                 logice.warn("\nstdout: {}\nstderr: "
@@ -368,6 +383,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         metric = 0
         if self.optuni.search.runcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            logice.info("Running...")
+            logice.debug("cmd: {}".format(self.optuni.search.runcmd))
             runresult = self.call_program(self.optuni.search.runcmd)
             if runresult['returncode']:
                 logice.debug("\nstdout: {}\nstderr: "

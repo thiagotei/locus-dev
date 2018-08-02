@@ -13,11 +13,14 @@ CodeReg matmul {
 	blah = 12;
 	dep = Query.LoopNestInfo();
 #	print "#-#-# "+str(dep);
-	looporder = seq(1,dep);
+	looporder = seq(0,dep);
 	#print looporder;
 	permorder = permutation(looporder);
-	#RoseLori.Interchange(order=looporder);
+	RoseLori.Interchange(order=permorder);
 #	RoseLori.Tiling(loop=dep, factor=10);
+	for {
+
+	}
 
 #	inner = Query.ListInnerLoops();
 #	a = inner[0]

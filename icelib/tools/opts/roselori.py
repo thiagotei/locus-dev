@@ -7,6 +7,7 @@ import logging, sys, copy, os
 
 from icelib.optspace.parameters import Integer, PowerOfTwo
 from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from icelib.frontend.optlang.locus.locusast import ListMaker
 from roseuiuc import RoseUiuc
 
 log = logging.getLogger("RoseLori")
@@ -94,13 +95,21 @@ class RoseLori(RoseUiuc):
             log.debug("start")
 
             try:
-                liststr = ",".join(map(str,params.get('order')))
+                order = params.get('order')
+                #print order, type(order)
+                if isinstance(order, list) or\
+                    isinstance(order, ListMaker):
+                    liststr = ",".join(map(str,order))
+                elif isinstance(order, str):
+                    liststr = order
+                else:
+                    raise RuntimeError("order in not recognizable format.")
                 praginfo = self._PRAGMA + " " + liststr
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, self.__name__,\
+                    combind, optid, self.__class__.__name__,\
                     RoseLori.toolPath('loop'+self.getOptName()), args)
 
             return newsrccode

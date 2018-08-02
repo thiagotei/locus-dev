@@ -487,7 +487,7 @@ class SeqCall(LocusNode):
 
         #print type(retmin.value), "What:",type(retmax.value), type(retst.value)
         retseq = []
-        for i in xrange(retmin.value, retmax.value+1, retst.value):
+        for i in xrange(retmin.value, retmax.value, retst.value):
             retseq.append(Constant(type(i),i))
 
         return ListMaker(retseq)
