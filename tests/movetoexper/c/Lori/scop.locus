@@ -19,9 +19,13 @@ CodeReg scop {
 
 ### Tile loops
 
+#	} OR {
+
+### Tile loops
+
 ### Distribute inner loops
-	innerloops = Query.ListInnerLoops();
-	RoseLoriRef.Distribute(loop=innerloops);
+	#innerloops = Query.ListInnerLoops();
+	#RoseLoriRef.Distribute(loop=innerloops);
 
 #	} OR {
 
