@@ -1,10 +1,11 @@
 '''
-
 @author: thiago
 '''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import subprocess
-from icelib.util.globals import *
+import subprocess, logging, sys
+
+log = logging.getLogger("Commands")
 
 class Commands:
 
@@ -14,19 +15,20 @@ class Commands:
     @staticmethod
     def callCmd(cmd):
         try:
-            debug("invoked: {} .".format(cmd),  name="Commands/callCmd", level=3)
-            
+            log.debug("invoked: {}".format(cmd))
+
             #rename the original file to use the name for the generated ones.
             p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
             output, error_out  = p.communicate()
 
-            debug(output)
-            debug(error_out)
-            
+#            log.debug(output)
+#            log.debug(error_out)
+
             if p.returncode:
-                raise Exception(error_out)
-            
+                raise RuntimeError(error_out)
+
         except Exception as e:
-            exit(str(e),1, True)
-            
+            log.error("{}".format(e))
+            raise
+
         return (output,error_out)

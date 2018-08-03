@@ -1,0 +1,34 @@
+'''
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
+
+import logging
+
+import icelib.frontend.optlang.locus.locusast as lcast
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
+
+log = logging.getLogger("Interpreter")
+
+def interpreter(optspace, srccode=None, args=None, combid=0):
+    lcast.LocusNode.iceargs = args
+    lcast.LocusNode.combid = combid
+    log.info("comb "+str(lcast.LocusNode.combid))
+    lcast.LocusNode.optid = 0
+    lcast.LocusNode.codeseqname = optspace.id.name
+    lcast.LocusNode.srccode = srccode
+    optspace.execute(optspace.scope)
+
+    #print the resulting values for scope
+    if log.isEnabledFor(logging.DEBUG):
+        log.debug("Globe scope { %s .",optspace.scope.parent)
+        visitor = GenericVisitor(lcast.Block)
+        visitor.visit(optspace)
+        for _, blk in visitor.values:
+            currscope = blk.scope
+            log.debug("%s - scope { %s .",repr(blk),currscope)
+
+    return lcast.LocusNode.srccode
+
+
+
