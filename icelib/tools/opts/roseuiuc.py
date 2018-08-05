@@ -240,6 +240,8 @@ class RoseUiuc(AbstractOptTool):
         elif isinstance(transfsrcode, SourceCodeCparser):
             transfsrcode.replacePragmaWithCoreg(praginfo, "@ICE loop="+regiongoalname)
 
+            transfsrcode.adjustLoopCoreg(regiongoalname)
+
         else:
             raise NotImplementedError("Source code type not accepted!")
 

@@ -209,6 +209,8 @@ class RoseLoriRef(AbstractOptTool):
 
             transfsrcode.removePragmas(praginfo)
 
+            transfsrcode.adjustLoopCoreg(regiongoalname)
+
             if len(srccode) != len(transfsrcode):
                 raise RuntimeError("The number of Code regions after transformations is incorrect.")
 

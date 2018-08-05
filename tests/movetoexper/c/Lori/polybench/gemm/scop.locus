@@ -10,10 +10,10 @@ CodeReg scop {
 ### Interchange
 	dep = Query.LoopNestInfo();
 #	print "#-#-# "+str(dep);
-#	looporder = seq(0,dep);
+	looporder = seq(0,dep);
 #	#print looporder;
-#	permorder = permutation(looporder);
-#	RoseLori.Interchange(order=permorder);
+	permorder = permutation(looporder);
+	RoseLori.Interchange(order=permorder);
 
 #	{
 
@@ -24,23 +24,25 @@ CodeReg scop {
 #	} OR {
 
 ### Tile loops
+	index = integer(1..dep+1);
+	RoseLori.Tiling(loop=index, factor=integer(2..32));
 
 ### Distribute inner loops
-	#innerloops = Query.ListInnerLoops();
-	#RoseLoriRef.Distribute(loop=innerloops);
+	innerloops = Query.ListInnerLoops();
+	RoseLoriRef.Distribute(loop=innerloops);
 
 #	} OR {
 
 ### Unroll and jam
-	index = integer(1..dep+1);
-	RoseLori.UnrollAndJam(loop=index, factor=poweroftwo(2..4));
+#	index = integer(1..dep+1);
+#	RoseLori.UnrollAndJam(loop=index, factor=poweroftwo(2..4));
 
-# 	}
+#	}
 
 ### Unroll inner loops
-#	innerloops = Query.ListInnerLoops();
-#	leninner = len(innerloops);
-#	print "len "+str(leninner);
-#	RoseLoriRef.Unroll(loop=innerloops, factor=3);
+	innerloops = Query.ListInnerLoops();
+	leninner = len(innerloops);
+	print "len "+str(leninner);
+	RoseLoriRef.Unroll(loop=innerloops, factor=3);
 
 }

@@ -159,6 +159,61 @@ class SourceCode(SourceCodeInterface, Writer):
         # Keep only the annotated regions so no need for filter
         return self.__iter__()
 
+    def adjustLoopCoreg(self,tgtpragma):
+        """Adjust all the loop code regions with the label as tgtpragma to be before the 1st loop
+        in the code region.
+        """
+        print "adjustLoopCoreg ================="
+        for cr in self:
+            print cr.label, cr.type, CodeRegion.LOOP
+            if cr.label == tgtpragma and cr.type == CodeRegion.LOOP:
+                #check if the following statement is a Loop. if not find the 1st loop
+                # and change the pragma.
+                if not isinstance(cr.startnode, c_ast.For):
+                    if isinstance(cr.startnode, c_ast.Compound):
+                        print cr
+                        v = FindFirstLoopVisitor()
+                        v.visit(cr.startnode)
+                        print v.forloopparent
+                        print v.forloop
+
+                        # Remove the pragma from current compound block.
+                        posindex = _findingCompoundChild(cr.parent, cr.pragmabegin)
+                        if posindex:
+                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                                    "the list! Using the 1st one.")
+                            index = posindex[0]
+                            cr.parent.block_items.pop(index)
+                        else:
+                            raise RuntimeError("Could not find tgt pragma {} in parent "
+                                "{}!".format(cr.pragmabegin, cr.parent))
+                        ###
+
+                        #v.forloop.show()
+                        # Add the pragma to the block inside
+                        posindex = _findingCompoundChild(v.forloopparent, v.forloop)
+                        if posindex:
+                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                                    "the list! Using the 1st one.")
+                            index = posindex[0]
+                            print "before ########", index
+                            #v.forloopparent.show()
+                            v.forloopparent.block_items.insert(index, cr.pragmabegin)
+                            print "after ########"
+                            #v.forloopparent.show()
+                            cr.parent = v.forloopparent
+                            cr.startnode = v.forloop
+                        else:
+                            raise RuntimeError("Could not find tgt loop {} in parent "
+                                "{}!".format(v.forloop, v.forloopparent))
+                        ###
+
+                    else:
+                        raise RuntimeError("Only prepared for fixing pragmas before Compound nodes.")
+                print "afterwards!!!"
+                print cr
+
+
     def removePragmas(self, tgtpragmalbl):
         """Remove  all pragmas with the given base string."""
         v = BaseStrPragmaVisitor(tgtpragmalbl)
@@ -683,6 +738,33 @@ class ListInnerLoopsVisitor(c_ast.NodeVisitor):
 
         #print node, foundfor
         return foundfor
+
+class FindFirstLoopVisitor(c_ast.NodeVisitor):
+    """ Find the 1st loop in the Ast and returns. """
+
+    def __init__(self):
+        self.current_parent = None
+        self.forloopparent = None
+        self.forloop = None
+
+    def generic_visit(self, node):
+        if isinstance(node, c_ast.For):
+            self.forloop = node
+            self.forloopparent = self.current_parent
+            #found it and finish visitor.
+            return True
+
+        oldparent = self.current_parent
+        self.current_parent = node
+#        print(node)
+        for name, c in node.children():
+#            print(name)
+            ret = self.visit(c)
+            # if found the loop stop searching the other children.
+            if ret:
+                return ret
+        self.current_parent = oldparent
+        return False
 
 class ChangeStrPragmaVisitor(c_ast.NodeVisitor):
     """ Change the string of the target pragma. Useful for changing pragmas added for rose back to a code region.
