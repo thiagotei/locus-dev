@@ -189,6 +189,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     for i in xrange(cfgint[n.id]):
                         t = next(iternode)
                     self.revertsearch[n.id] = t
+                    #print "@@@ ***",t
+                    #print "@@@ ---"
+                    #print "$$$ ***",p
+                    #print "$$$ ---"
                     p.replace(n, t)
 
                 elif type(n) is OptionalStmt:
@@ -336,14 +340,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             undoList = CodeGen.genCode(self.parsedsrcfiles, self.optuni,\
                 self.iceargs, cfg_id)
 
-            self._revert2origsearchnodes()
-            logice.debug("Returned the optuni to original state.")
-
         except Exception as e:
             # Code generation failed, go to next!
-            logice.exception(e)
+            #logice.exception(e)
+            logice.error(e)
+
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))
+
+        finally:
+            self._revert2origsearchnodes()
+            logice.debug("Returned the optuni to original state.")
+        #end try
 
         #TODO define this properly with compiler selection and different types of flags
         tmpbuildcmd = self.optuni.search.buildcmd

@@ -206,10 +206,14 @@ class RoseLoriRef(AbstractOptTool):
 
             if replacePragma:
                 transfsrcode.replacePragmaWithCoreg(praginfo, "@ICE loop="+regiongoalname)
+                # Only when the ICE pragma was replaced we need to adjust the code region pragma.
+                # Otherwise the pragma will be removed anyway, so no need to fix it.
+                transfsrcode.adjustLoopCoreg(regiongoalname)
+            #endif
 
             transfsrcode.removePragmas(praginfo)
 
-            transfsrcode.adjustLoopCoreg(regiongoalname)
+            #transfsrcode.cleanUpSingleCmpd()
 
             if len(srccode) != len(transfsrcode):
                 raise RuntimeError("The number of Code regions after transformations is incorrect.")

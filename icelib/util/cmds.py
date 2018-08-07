@@ -28,7 +28,7 @@ class Commands:
                 raise RuntimeError(error_out)
 
         except Exception as e:
-            log.error("{}".format(e))
+            #log.error("{}".format(e))
             raise
 
         return (output,error_out)

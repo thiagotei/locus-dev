@@ -159,23 +159,51 @@ class SourceCode(SourceCodeInterface, Writer):
         # Keep only the annotated regions so no need for filter
         return self.__iter__()
 
+    def cleanUpSingleCmpd(self):
+        """
+        Find all the Compound statemtnes that have a single statement that is another Compound stmt.
+        Then I remove it. RoseLori adds a lot of them, that's I try to clean them up.
+        """
+
+        v = GetSingleCmpdVisitor()
+        v.visit(self.ast)
+
+        for parent, cmpd in v.singlecmpds:
+            if isinstance(parent, c_ast.Compound):
+                # Remove the pragma from current compound block.
+                posindex = _findingCompoundChild(parent, cmpd)
+                if posindex:
+                    if len(posindex) > 1: log.warn("Found multiple objects on"
+                            "the list! Using the 1st one.")
+                    index = posindex[0]
+                    parent.block_items[index] = cmpd.block_items[0]
+                else:
+                    log.warn("Could not find tgt pragma {} in parent "
+                        "{}!".format(cmpd, parent))
+                ###
+            elif isinstance(parent, c_ast.For):
+                parent.stmt = cmpd.block_items[0]
+
+            #endif
+
+
     def adjustLoopCoreg(self,tgtpragma):
         """Adjust all the loop code regions with the label as tgtpragma to be before the 1st loop
         in the code region.
         """
-        print "adjustLoopCoreg ================="
+        #print "adjustLoopCoreg ================="
         for cr in self:
-            print cr.label, cr.type, CodeRegion.LOOP
+            #print cr.label, cr.type, CodeRegion.LOOP
             if cr.label == tgtpragma and cr.type == CodeRegion.LOOP:
                 #check if the following statement is a Loop. if not find the 1st loop
                 # and change the pragma.
                 if not isinstance(cr.startnode, c_ast.For):
                     if isinstance(cr.startnode, c_ast.Compound):
-                        print cr
+                        #print cr
                         v = FindFirstLoopVisitor()
                         v.visit(cr.startnode)
-                        print v.forloopparent
-                        print v.forloop
+                        #print v.forloopparent
+                        #print v.forloop
 
                         # Remove the pragma from current compound block.
                         posindex = _findingCompoundChild(cr.parent, cr.pragmabegin)
@@ -196,10 +224,10 @@ class SourceCode(SourceCodeInterface, Writer):
                             if len(posindex) > 1: log.warn("Found multiple objects on"
                                     "the list! Using the 1st one.")
                             index = posindex[0]
-                            print "before ########", index
+                            #print "before ########", index
                             #v.forloopparent.show()
                             v.forloopparent.block_items.insert(index, cr.pragmabegin)
-                            print "after ########"
+                            #print "after ########"
                             #v.forloopparent.show()
                             cr.parent = v.forloopparent
                             cr.startnode = v.forloop
@@ -210,8 +238,8 @@ class SourceCode(SourceCodeInterface, Writer):
 
                     else:
                         raise RuntimeError("Only prepared for fixing pragmas before Compound nodes.")
-                print "afterwards!!!"
-                print cr
+                #print "afterwards!!!"
+                #print cr
 
 
     def removePragmas(self, tgtpragmalbl):
@@ -777,6 +805,27 @@ class ChangeStrPragmaVisitor(c_ast.NodeVisitor):
     def visit_Pragma(self, node):
         if node.string.startswith(self.basepragmastr):
             node.string = self.replstr
+
+class GetSingleCmpdVisitor(c_ast.NodeVisitor):
+    """ Finds all compound blocks that have single stmt that is a compound stmt. Then clean them all!"""
+
+    def __init__(self):
+        self.singlecmpds = []
+        self.current_parent = None
+
+    def generic_visitor(self, node):
+        if isinstance(node, c_ast.Compound):
+            if len(node.block_items) == 1 and \
+                    isinstance(node.block_items[0], c_ast.Compound):
+                self.singlecmpds.append((self.current_parent, node))
+
+        oldparent = self.current_parent
+        self.current_parent = node
+#        print(node)
+        for name, c in node.children():
+            ret = self.visit(c)
+        self.current_parent = oldparent
+
 
 class BaseStrPragmaVisitor(c_ast.NodeVisitor):
     """ Find all pragmas that have a base string given. """

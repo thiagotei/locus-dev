@@ -208,7 +208,7 @@ class RoseUiuc(AbstractOptTool):
             std, error = Commands.callCmd(str_command)
 
         except RuntimeError as e:
-            log.error("Calling RoseUIUC resulted in error {}".format(e))
+            #log.error("Calling RoseUIUC resulted in error {}".format(e))
 
             # Rollback everything and for now returns the nonoptimized input.
             if not args.debug:
@@ -241,6 +241,8 @@ class RoseUiuc(AbstractOptTool):
             transfsrcode.replacePragmaWithCoreg(praginfo, "@ICE loop="+regiongoalname)
 
             transfsrcode.adjustLoopCoreg(regiongoalname)
+
+            #transfsrcode.cleanUpSingleCmpd()
 
         else:
             raise NotImplementedError("Source code type not accepted!")

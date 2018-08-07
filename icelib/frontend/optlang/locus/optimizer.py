@@ -309,7 +309,7 @@ def findScopeIdPerm(expr_id, exprscope):
             # original Locus AST
            #print "findScopeIdPerm 1"
             cpvalue = copy.deepcopy(value)
-            print "***",cpvalue
+            #print "***",cpvalue
             if isinstance(cpvalue, ListMaker):
                 ressubexpr = cpvalue
             elif isinstance(cpvalue, SeqCall):

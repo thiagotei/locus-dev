@@ -58,7 +58,7 @@ argparser.add_argument('--suffixinfo','-a', type=str, default=str(os.getpid()),
 argparser.add_argument('--tfunc', default=None, type=str,
                         help="Accepts user-made function to parse the output of the "
                             "execution in order to sort the best combinations "
-                            "for the chosen metric.")
+                            "for the chosen metric. Example: --tfunc <file>.py:<funcname>")
 argparser.add_argument('--preproc', type=str, default=" ",
                         required=False,
                        help="Information and flags to be passed to the C parser.")
