@@ -72,6 +72,7 @@ class CodeGen(object):
                     newsrccode = interpreter(space, newsrccode, args, combid)
                 except Exception as e:
                     log.error(e)
+                    #log.exception(e)
                     log.warn("Failed opt - {} - on file - {} - at "
                             "annotation - {}.".format("Unavailable",\
                                 filename, annotname))

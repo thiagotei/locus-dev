@@ -68,6 +68,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.optuni = copy.deepcopy(inpoptuni)
         self.parsedsrcfiles = parsedsrcfiles
 
+        ## FIXME: what if the search variable is inside an if or for and it 
+        ## never gets executed because it depends in variable of the code? It should not be in the search.
+
         ## Get all the query information before going to define the space.
         ## this has not been implemented to be use with multiple code regios using the same label.
         ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
@@ -114,8 +117,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.__manipulator = ConfigurationManipulator()
 
+        # nodes that do not have a range valid will be removed from the search dict.
+        self.__removenodes = []
+
         for key, value in self.searchnodes.iteritems():
-            _, node, nscope = value
+            p, node, nscope = value
             paramkey = str(node.id)
             if type(node) is OrBlock:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
@@ -147,14 +153,28 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 _min = optimizer.calcFuncExprVal(node, nscope, min)
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
 
-                self.__manipulator.add_parameter(PowerOfTwoParameter(paramkey,
-                    _min.value, _max.value))
+                if _min.value < _max.value:
+                    self.__manipulator.add_parameter(PowerOfTwoParameter(paramkey,
+                        _min.value, _max.value))
+                else:
+                    t = Constant(int, _min.value)
+                    p.replace(node, t)
+                    logice.warn("SearchPowerOfTwo {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
+                    self.__removenodes.append(key)
+                #endif
             elif type(node) is SearchInteger:
                 _min = optimizer.calcFuncExprVal(node, nscope, min)
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
 
-                self.__manipulator.add_parameter(IntegerParameter(paramkey,
-                    _min.value, _max.value))
+                if _min.value < _max.value:
+                    self.__manipulator.add_parameter(IntegerParameter(paramkey,
+                        _min.value, _max.value))
+                else:
+                    t = Constant(int, _min.value)
+                    p.replace(node, t)
+                    logice.warn("SearchInteger {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
+                    self.__removenodes.append(key)
+                #endif
             else:
                 logice.error("Could not find the correct type for the node {}"
                     "!".format(node))
@@ -164,6 +184,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             # Iterate over the params
 #            for key, val in params_dict.iteritems(): 
 #                self.__manipulator.add_parameter(IntegerParameter(key,val['min'],val['max']))
+
+        print self._prettyprintcfg()
+        if self.__removenodes:
+            for n_id in self.__removenodes:
+                if n_id in self.searchnodes:
+                    del self.searchnodes[n_id]
+                else:
+                    raise RuntimeError("The node {} should be in searchnodes! Weird!".format(n_id))
+                ##
+            ##
+        ##
 
         # Check if there is anything to search!
         if not self.__manipulator.params:
@@ -402,8 +433,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             # External function parse metric
             timingfunc = getTimingFunc(self.iceargs.tfunc)
             if timingfunc:
-                metric = timingfunc(runresult['stdout'], runresult['stderr'])
                 logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
+                try:
+                    metric = timingfunc(runresult['stdout'], runresult['stderr'])
+                except Exception as e:
+                    logice.error("Error: {}. Problem parsing result by {}.\nStd\n {} \nErr:\n {}".format(e, self.iceargs.tfunc,
+                        runresult['stdout'],
+                        runresult['stderr']))
+                    raise RuntimeError(e)
+                #end try
+
                 logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
             else:
                 metric = runresult['time']

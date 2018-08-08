@@ -361,14 +361,19 @@ class ICE(object):
         return srcfilenames
 
 def executeTest(runcmd, tfunc):
-    std, error = Commands.callCmd(runcmd)
-    if error != '':
-        log.warn("running the runcmd - {} - ret error msg! -->\n{}\n----".format(runcmd,error))
-    timingfunc = getTimingFunc(tfunc)
-    if timingfunc:
-        metric = timingfunc(std, error)
-    else:
-        metric = parserUnixTimeComm(std, error)
+    metric = None
+    try:
+        std, error = Commands.callCmd(runcmd)
+        if error != '':
+            log.warn("running the runcmd - {} - ret error msg! -->\n{}\n----".format(runcmd,error))
+        timingfunc = getTimingFunc(tfunc)
+        if timingfunc:
+            metric = timingfunc(std, error)
+        else:
+            metric = parserUnixTimeComm(std, error)
+    except Exception as e:
+        log.error("Error: {}. Problem parsing result by {}:\nStd:\n{}\nErr:\n{}".format(e,tfunc,std, error))
+
     return metric
 
 def parserUnixTimeComm(std, error):
