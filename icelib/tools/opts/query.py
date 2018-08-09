@@ -7,7 +7,8 @@ import logging, sys
 
 
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.frontend.srccode.cparser.sourcecode import ForLoopDepthVisitor,ListInnerLoopsVisitor
+from icelib.frontend.srccode.cparser.sourcecode import ForLoopDepthVisitor,ListInnerLoopsVisitor,\
+        IsPerfectLoopNest
 from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
 from icelib.frontend.optlang.locus.locusast import Constant
@@ -52,6 +53,42 @@ class Query(AbstractOptTool):
                     #print "loop depth",lv.ldepth
                     return Constant(int,lv.ldepth)
 
+    class IsPerfectLoopNest(AbstractOptToolOpt):
+        @staticmethod
+        def getParams():
+            return {}
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def getToolName(cls):
+            return "Query"
+
+        @staticmethod
+        def getOptName():
+            return "IsPerfectLoopNest"
+
+        # Look for the 1st code region!
+        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+
+            if not isinstance(srccode, SourceCodeCparser):
+                raise NotImplementedError("Cannot use ref version without a proper parsers!")
+
+            # get the code region to start the visit
+            #FIXME: this loop should not exist. It should receive the code region..
+            for cr in srccode:
+                if cr.label == regiongoalname:
+                    lv = IsPerfectLoopNest()
+                    ret = lv.visit(cr.startnode)
+                    print "IsPerfectLoopNest returns", ret
+                    return Constant(bool, ret)
+
     class ListInnerLoops(AbstractOptToolOpt):
         @staticmethod
         def getParams():
@@ -71,7 +108,7 @@ class Query(AbstractOptTool):
 
         @staticmethod
         def getOptName():
-            return "LoopNestInfo"
+            return "ListInnerLoops"
 
         # Look for the 1st code region!
         def apply(self, srccode, params, regiongoalname, args, combid, optid):

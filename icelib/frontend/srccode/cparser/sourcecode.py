@@ -767,6 +767,33 @@ class ListInnerLoopsVisitor(c_ast.NodeVisitor):
         #print node, foundfor
         return foundfor
 
+class IsPerfectLoopNest(c_ast.NodeVisitor):
+    """ Checks if the loop is perfectly nested by
+    seeing the compound has more than one statament and 
+    at least on For.
+    """
+
+    def __init__(self):
+        pass
+
+    def generic_visit(self, node):
+        if isinstance(node, c_ast.Compound):
+            foundFor = False
+            for c in node.block_items:
+                if isinstance(c, c_ast.For):
+                    foundFor = True
+                    break
+            ##
+            if len(node.block_items) > 1 and foundFor:
+                return False
+        ##
+
+        for name, c in node.children():
+            ret = self.visit(c)
+            if not ret:
+                return ret
+        return True
+
 class FindFirstLoopVisitor(c_ast.NodeVisitor):
     """ Find the 1st loop in the Ast and returns. """
 

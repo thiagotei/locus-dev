@@ -464,7 +464,7 @@ class SeqCall(LocusNode):
         return ret
 
     def execute(self, scope):
-        log.debug("SeqCall")
+        #log.debug("SeqCall")
         #self.show()
         #print "Scope",scope
         retmin = self.min.execute(scope)
@@ -805,7 +805,7 @@ class Return(LocusNode):
             if isinstance(expret, ID):
                 expret = _lookupID(expret, scope)
             ret.append(expret)
-        log.debug("End Return: %s", ", ".join([str(x) for x in ret]))
+        #log.debug("End Return: %s", ", ".join([str(x) for x in ret]))
         return tuple(ret) if len(ret) > 1 else ret[0]
 
     attr_names = ()
@@ -1025,7 +1025,7 @@ class UnaryOp(LocusNode):
             ret = + ri
         else:
             raise NotImplementedError("Not yet {} !".format(self.op))
-        log.debug("UnaryOp {}".format(ret))
+        #log.debug("UnaryOp {}".format(ret))
         return ret
 
     attr_names = ('op',)
@@ -1132,7 +1132,7 @@ class BinaryOp(LocusNode):
             ret = le > ri
         else:
             raise NotImplementedError("Not yet {} !".format(self.op))
-        log.debug("BinaryOp {}".format(ret))
+        #log.debug("BinaryOp {}".format(ret))
         return ret
 
     attr_names = ('op',)
@@ -1243,7 +1243,7 @@ class AssignStmt(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
-        log.debug("AssignStmt Start")
+        #log.debug("AssignStmt Start")
         #print "lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
         if isinstance(self.lvalue, list):
             left = []
@@ -1293,7 +1293,7 @@ class AssignStmt(LocusNode):
 #            scope[left.name] = right
             _assignID(left, right, scope)
         #endif
-        log.debug("AssignStmt End l: {} r: {}".format(left,right))
+        #log.debug("AssignStmt End l: {} r: {}".format(left,right))
 
     attr_names = ('op',)
 
@@ -1357,7 +1357,7 @@ class ForStmt(LocusNode):
                 retcond = False
         #endif isinstance ID
 
-        log.debug("ForStmt cond = {}".format(retcond))
+        #log.debug("ForStmt cond = {}".format(retcond))
 
 #        print "retcond", retcond, type(retcond)
         # What about the break keyword?
@@ -1375,7 +1375,7 @@ class ForStmt(LocusNode):
                 retcond = False
 
 #            print "retcond", retcond, type(retcond)
-            log.debug("cond = {}".format(retcond))
+            #log.debug("cond = {}".format(retcond))
         #endif
     #endif
 
@@ -1427,7 +1427,7 @@ class IfStmt(LocusNode):
                 ret = False
         #endif isinstance ID
 
-        log.debug("IfStmt ret = %s", ret)
+        #log.debug("IfStmt ret = %s", ret)
         if ret:
             self.trueblock.execute(scope)
         elif self.falseblock is not None:
@@ -1512,10 +1512,10 @@ class Block(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
-        log.debug("Block Start")
+        #log.debug("Block Start")
         for inst in self:
             ret = inst.execute(self.scope)
-        log.debug("Block End")
+        #log.debug("Block End")
         return ret
 
     attr_names = ()
@@ -1622,7 +1622,7 @@ class OptSeqDef(LocusNode):
     def execute(self, scope):
         if self.body is not None:
             ret = self.body.execute(self.scope)
-        log.debug("OptSeq %s ended. ret:  %s",self.id, ret)
+        #log.debug("OptSeq %s ended. ret:  %s",self.id, ret)
         return ret
 
     @property

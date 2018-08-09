@@ -18,7 +18,8 @@ class RoseLori(RoseUiuc):
 
     def __init__(self):
 #        AbstractOptTool.__init__(self, "RoseLori")
-        log.debug("RoseLori init")
+        #log.debug("RoseLori init")
+        pass
 
     class RoseLoriClassBase(RoseUiuc.RoseClassBaseFactor):
 
@@ -36,7 +37,8 @@ class RoseLori(RoseUiuc):
         _PRAGMA = "uiuc_loridistribute"
 
         def __init__(self):
-            log.debug("LoriDistribute")
+            #log.debug("LoriDistribute")
+            pass
 
         @staticmethod
         def getParams():
