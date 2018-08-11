@@ -412,6 +412,31 @@ class Test_locus_parser(unittest.TestCase):
             #print "scopecheck",key,scopecheck[key],intscope[key]
             self.assertEqual(scopecheck[key],intscope[key])
 
+    def test_if(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusiftest, False)
+        locustree.createscope()
+        ent = locustree['blah']
+        #ent.show()
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        scopecheck = {"a": modlocusast.Constant(int, 1)}
+        key = "a"
+        self.assertEqual(scopecheck[key], intscope[key])
+
+locusiftest=r'''
+CodeReg blah {
+    a = 1;
+    b = True;
+    if (b && a > 1)  {
+        a  = 10;
+    }
+}
+'''
+
 locusseqcall1=r'''
 CodeReg seqtest {
     b = seq(3,8);

@@ -1103,7 +1103,7 @@ class BinaryOp(LocusNode):
 #        else:
 #            ri = self.right
 
-        #print "le",type(le), "ri", type(ri)
+        #print "le",type(le), le, self.op, "ri", type(ri), ri
         if self.op == BinaryOp.ADD:
             ret = le + ri
         elif self.op == BinaryOp.SUB:
@@ -1422,6 +1422,11 @@ class IfStmt(LocusNode):
 
             # True means integer > 0 or True
             if retid is not None and retid == Constant(bool, True):
+                ret = True
+            else:
+                ret = False
+        elif isinstance(ret, Constant):
+            if ret is not None and ret == Constant(bool, True):
                 ret = True
             else:
                 ret = False
