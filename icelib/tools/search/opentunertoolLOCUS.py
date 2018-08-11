@@ -340,6 +340,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         for han in savedhandlers:
             logging.getLogger().addHandler(han)
+            #han.setLevel(logging.DEBUG)
 
         oh = oj.main()
         return oj

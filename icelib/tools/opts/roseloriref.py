@@ -107,9 +107,11 @@ class RoseLoriRef(AbstractOptTool):
                 crref, tgtref = params.get('loop')
                 #praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
                 praginfo = cls._PRAGMA + " " + str(params.get('factor'))
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
+                raise
 
+            log.debug("calling tranform")
             newsrccode = RoseLoriRef.transform(srccode, praginfo, regiongoalname,\
                     crref, tgtref, \
                     combind, optid, cls.__name__,\
@@ -127,8 +129,9 @@ class RoseLoriRef(AbstractOptTool):
                 crref, tgtref = params.get('loop')
                 praginfo = cls._PRAGMA + " 1"
 
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
+                raise
 
             newsrccode = RoseLoriRef.transform(srccode, praginfo, regiongoalname,\
                     crref, tgtref, \
@@ -140,6 +143,8 @@ class RoseLoriRef(AbstractOptTool):
     @staticmethod
     def transform(srccode, praginfo, regiongoalname, coregionref, tgtref, combind, optid, optname,  binarypath, args):
         """ This receives and reference of the ast node instead of the name of the code region to be optimized. """
+
+        log.debug("start")
 
         if not isinstance(srccode, SourceCodeCparser):
             raise NotImplementedError("Cannot use ref version without a proper parsers!")
@@ -183,10 +188,10 @@ class RoseLoriRef(AbstractOptTool):
 
         except RuntimeError as e:
             #log.error("Calling RoseLoriRef resulted in error {}".format(e))
+
             # Rollback everything and for now returns the nonoptimized input.
             if not args.debug:
                 RoseLoriRef.removeTmpFiles(tmpfilename)
-#            return srccode
             raise RuntimeError("Optimization {} failed, maybe not legal.".format(str_command),*e.args)
 
         else:

@@ -287,12 +287,13 @@ class SourceCode(SourceCodeInterface, Writer):
         It tgtref can be any node under the coregref. So, remove the ICE pragma or not? It depends.
         """
 
+        tgtloopparent, tgtloop = tgtref
+
         # if the target loop is the 1st. Then the pragma is replaced.
-        if coregref.startnode == tgtref:
+        if coregref.startnode == tgtloop:
             coregref.pragmabegin.string = newpragma
 
         else:
-            tgtloopparent, tgtloop = tgtref
             #Create the label to tgt loop
             c_ast_pragma = c_ast.Pragma(newpragma, tgtloop.coord)
 

@@ -76,12 +76,12 @@ class CodeGen(object):
                         log.error("{}\nSTDOUT:\n{}\nSTDERR:\n{}\n".format(e.args[0],e.args[1],e.args[2]))
                         retexc = e.args[0]
                     else:
-                        log.error(e)
+                        log.error("{}".format(e))
 
                     #log.exception(e)
                     log.warn("Failed opt on file - {} - at "
-                            "annotation - {}.".format(\
-                                filename, annotname))
+                            "annotation - {}. len {}".format(\
+                                filename, annotname, len(e.args)))
 
                     for ud in undoBackup:
                         unwindBackup(ud[1], ud[0])
