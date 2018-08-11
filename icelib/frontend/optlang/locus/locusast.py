@@ -1399,7 +1399,7 @@ class IfStmt(LocusNode):
         epilog="\n\t{"
         prolog="\n\t}"
         if self.cond is not None:
-            ret += " "+str(self.cond)
+            ret += " ("+str(self.cond)+")"
         if self.trueblock is not None:
             ret += epilog+str(self.trueblock)+prolog
         if self.falseblock is not None:
@@ -1513,6 +1513,7 @@ class Block(LocusNode):
 
     def execute(self, scope):
         #log.debug("Block Start")
+        ret = None
         for inst in self:
             ret = inst.execute(self.scope)
         #log.debug("Block End")

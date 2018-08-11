@@ -73,8 +73,8 @@ class CodeGen(object):
                 except Exception as e:
                     log.error(e)
                     #log.exception(e)
-                    log.warn("Failed opt - {} - on file - {} - at "
-                            "annotation - {}.".format("Unavailable",\
+                    log.warn("Failed opt on file - {} - at "
+                            "annotation - {}.".format(\
                                 filename, annotname))
 
                     for ud in undoBackup:

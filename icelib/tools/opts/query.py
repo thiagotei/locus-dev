@@ -86,7 +86,7 @@ class Query(AbstractOptTool):
                 if cr.label == regiongoalname:
                     lv = IsPerfectLoopNest()
                     ret = lv.visit(cr.startnode)
-                    print "IsPerfectLoopNest returns", ret
+                    log.debug("IsPerfectLoopNest returns {}.".format(ret))
                     return Constant(bool, ret)
 
     class ListInnerLoops(AbstractOptToolOpt):

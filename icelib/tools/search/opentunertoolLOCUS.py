@@ -91,6 +91,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                 p.replace(n, Constant(int, ret.value))
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 #print "ret from LoopNestInfo", ret
+                elif n.name == ID("Query.IsPerfectLoopNest"):
+                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                        for coreg in v_psf:
+                            if coreg.label == spacename:
+                                from icelib.tools.opts.query import Query
+                                optobj = Query.IsPerfectLoopNest()
+                                ret = optobj.apply(v_psf, None, spacename, None, -1, -1)
+                                #print "-",p,"-", type(p),"-", n,"-", type(n)
+                                p.replace(n, Constant(bool, ret.value))
                 #else:
                 #    print "---Not Found"
 
@@ -322,11 +331,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         oj = TuningRunMain(self, self.otargs)
 
+        otunerhandlers = logging.getLogger().handlers
+        for han in otunerhandlers:
+            han.setLevel(logging.CRITICAL)
+
+        #root = logging.getLogger()
+        #root.setLevel(logging.DEBUG)
+
         for han in savedhandlers:
             logging.getLogger().addHandler(han)
 
-        root = logging.getLogger()
-        root.setLevel(logging.DEBUG)
         oh = oj.main()
         return oj
 
