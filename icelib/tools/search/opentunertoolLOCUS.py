@@ -122,7 +122,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         #info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
          #   self.searchnodes.iteritems()])
-        logice.debug("end. Searchable nodes:\n%s", self._prettyprintcfg())
+        logice.info("end. Searchable nodes:\n%s", self._prettyprintcfg())
 
         self.__manipulator = ConfigurationManipulator()
 
@@ -363,7 +363,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         cfgint = {int(key):val for key, val in cfg.iteritems()}
 
         #print "input ", input
-        logice.info("cfg_id: {} -> {}".format(cfg_id, self._prettyprintcfg(cfg)))
+        logice.info("@@@ cfg_id: {} -> {}".format(cfg_id, self._prettyprintcfg(cfg)))
         try:
             # Check searchable variable found is between the range.
             # It is important if searchable variables depends on another

@@ -71,7 +71,13 @@ class CodeGen(object):
                 try:
                     newsrccode = interpreter(space, newsrccode, args, combid)
                 except Exception as e:
-                    log.error(e)
+                    retexc = e.args
+                    if len(e.args) == 3:
+                        log.error("{}\nSTDOUT:\n{}\nSTDERR:\n{}\n".format(e.args[0],e.args[1],e.args[2]))
+                        retexc = e.args[0]
+                    else:
+                        log.error(e)
+
                     #log.exception(e)
                     log.warn("Failed opt on file - {} - at "
                             "annotation - {}.".format(\
@@ -80,7 +86,7 @@ class CodeGen(object):
                     for ud in undoBackup:
                         unwindBackup(ud[1], ud[0])
 
-                    raise
+                    raise Exception(retexc)
             #endif allannotss
 
             # In cache mode print out the code regions in the cache dir.

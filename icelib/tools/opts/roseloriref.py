@@ -182,13 +182,12 @@ class RoseLoriRef(AbstractOptTool):
             std, error = Commands.callCmd(str_command)
 
         except RuntimeError as e:
-            log.error("Calling RoseUIUC resulted in error {}".format(e))
-
+            #log.error("Calling RoseLoriRef resulted in error {}".format(e))
             # Rollback everything and for now returns the nonoptimized input.
             if not args.debug:
                 RoseLoriRef.removeTmpFiles(tmpfilename)
 #            return srccode
-            raise RuntimeError("Optimization {} failed, maybe not legal.".format(str_command))
+            raise RuntimeError("Optimization {} failed, maybe not legal.".format(str_command),*e.args)
 
         else:
             log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
