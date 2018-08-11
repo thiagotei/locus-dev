@@ -88,7 +88,8 @@ class SourceCode(SourceCodeInterface, Writer):
         # return the file to use
         retname = srcfilename
         with open(srcfilename, 'r') as f:
-            buf =  f.read()
+            buf1 =  f.read()
+            buf = buf1.replace("__restrict__","restrict")
             matchobj = include_re.findall(buf)
             if matchobj:
                 # save the includes
@@ -202,8 +203,8 @@ class SourceCode(SourceCodeInterface, Writer):
                         #print cr
                         v = FindFirstLoopVisitor()
                         v.visit(cr.startnode)
-                        #print v.forloopparent
-                        #print v.forloop
+                        #print "Aft Search",v.forloopparent
+                        #print "Aft loop",v.forloop
 
                         # Remove the pragma from current compound block.
                         posindex = _findingCompoundChild(cr.parent, cr.pragmabegin)
@@ -217,27 +218,77 @@ class SourceCode(SourceCodeInterface, Writer):
                                 "{}!".format(cr.pragmabegin, cr.parent))
                         ###
 
+                        forloopparent = v.forloopparent
+
                         #v.forloop.show()
                         # Add the pragma to the block inside
-                        posindex = _findingCompoundChild(v.forloopparent, v.forloop)
+                        posindex = _findingCompoundChild(forloopparent, v.forloop)
                         if posindex:
                             if len(posindex) > 1: log.warn("Found multiple objects on"
                                     "the list! Using the 1st one.")
                             index = posindex[0]
                             #print "before ########", index
                             #v.forloopparent.show()
-                            v.forloopparent.block_items.insert(index, cr.pragmabegin)
+                            forloopparent.block_items.insert(index, cr.pragmabegin)
                             #print "after ########"
-                            #v.forloopparent.show()
-                            cr.parent = v.forloopparent
+                            #forloopparent.show()
+                            cr.parent = forloopparent
                             cr.startnode = v.forloop
                         else:
                             raise RuntimeError("Could not find tgt loop {} in parent "
-                                "{}!".format(v.forloop, v.forloopparent))
+                                "{}!".format(v.forloop, forloopparent))
                         ###
 
+                    elif isinstance(cr.startnode, c_ast.Decl):
+
+                        if not isinstance(cr.parent, c_ast.Compound):
+                            raise RuntimeError("Execting a Compound parent, {}.".format(type(cr.parent)))
+
+                        # Find the pragma position current compound block.
+                        posindex = _findingCompoundChild(cr.parent, cr.pragmabegin)
+                        if posindex:
+                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                                    "the list! Using the 1st one.")
+                            pragmaindex = posindex[0]
+                        else:
+                            raise RuntimeError("Could not find tgt pragma {} in parent "
+                                "{}!".format(cr.pragmabegin, cr.parent))
+ 
+                        forloop = None
+                        forindex = pragmaindex+1
+                        if len(cr.parent.block_items) <= forindex:
+                            raise RuntimeError("Compound too short, {} items, for index {}.".format(len(cr.parent.block_items), forindex))
+
+                        #cr.parent.show()
+                        #print pragmaindex
+                        # Find the 1st loop after the pragma
+                        for ch in cr.parent.block_items[forindex:]:
+                            #print type(ch), forindex
+                            if isinstance(ch, c_ast.For):
+                                foloop = ch
+                                break
+                            forindex += 1
+
+                        # Remove the pragma from compound
+                        cr.parent.block_items.pop(pragmaindex)
+                        ###
+
+                        #forloop.show()
+                        # Add the pragma to the block inside
+                        if forindex:
+                            #print "before ########", index
+                            #forloopparent.show()
+                            cr.parent.block_items.insert(forindex-1, cr.pragmabegin)
+                            #print "after ########"
+                            #forloopparent.show()
+                            #cr.parent = forloopparent
+                            cr.startnode = forloop
+                        else:
+                            raise RuntimeError("Could not find tgt loop {} in parent "
+                                "{}!".format(forloop, forloopparent))
+
                     else:
-                        raise RuntimeError("Only prepared for fixing pragmas before Compound nodes.")
+                        raise RuntimeError("Only prepared for fixing pragmas before Compound nodes. {}".format(type(cr.startnode)))
                 #print "afterwards!!!"
                 #print cr
 
@@ -795,6 +846,28 @@ class IsPerfectLoopNest(c_ast.NodeVisitor):
                 return ret
         return True
 
+#class FindParentVisitor(c_ast.NodeVisitor):
+#    """Given a node returns its parent."""
+#
+#    def __init__(self, tgtnode):
+#        print "PLEASE $%#", tgtnode
+#        self.tgtnode = tgtnode
+#        self.tgtparent = None
+#        self.current_parent = None
+#
+#    def generic_visit(self, node):
+#        print "node ", node, "tgtnode",self.tgtnode
+#        if node == self.tgtnode:
+#            print "FindParentVisitor FOund!", self.current_parent
+#            self.tgtparent = self.current_parent
+#
+#        oldparent = self.current_parent
+#        self.current_parent = node
+##        print(node)
+#        for name, c in node.children():
+#            self.visit(c)
+#        self.current_parent = oldparent
+
 class FindFirstLoopVisitor(c_ast.NodeVisitor):
     """ Find the 1st loop in the Ast and returns. """
 
@@ -851,7 +924,7 @@ class GetSingleCmpdVisitor(c_ast.NodeVisitor):
         self.current_parent = node
 #        print(node)
         for name, c in node.children():
-            ret = self.visit(c)
+            self.visit(c)
         self.current_parent = oldparent
 
 

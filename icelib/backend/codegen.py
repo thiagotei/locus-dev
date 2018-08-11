@@ -72,11 +72,12 @@ class CodeGen(object):
                     newsrccode = interpreter(space, newsrccode, args, combid)
                 except Exception as e:
                     retexc = e.args
+                    #FIXME creating a expception class for this!
                     if len(e.args) == 3:
                         log.error("{}\nSTDOUT:\n{}\nSTDERR:\n{}\n".format(e.args[0],e.args[1],e.args[2]))
                         retexc = e.args[0]
                     else:
-                        log.error("{}".format(e))
+                        log.error(e)
 
                     #log.exception(e)
                     log.warn("Failed opt on file - {} - at "

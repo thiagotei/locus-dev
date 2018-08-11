@@ -158,7 +158,8 @@ class RoseLoriRef(AbstractOptTool):
 
         # For inner loops can be a list of target references (tgtref).
         for refs in tgtref:
-            if coregionref.startnode == refs:
+            tgtloopparent, tgtloop = refs
+            if coregionref.startnode == tgtloop:
                 replacePragma = True
             srccode.replaceCoregRefWithPragma(coregionref, refs, praginfo)
         #endif
