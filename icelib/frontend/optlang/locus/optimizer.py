@@ -401,9 +401,11 @@ class DeadCodeElimination(object):
                             n_pa_id.replace(n_id, newvalue)
 
             # Test cond and see if can be resolved. If yes and cond means false, remove it!
+            #print "Cond"
+            #n_if.cond.show()
             ret = n_if.cond.execute(n_if_scope)
             #print "# UOW $$$", ret, type(ret)
-            if ret == Constant(bool, False):
+            if ret == Constant(bool, False) or not ret:
                 from types import NoneType
                 # Eliminate the if statment
                 log.info("Dead code on if {}. Replaced by None.".format(n_if.id))

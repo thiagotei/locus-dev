@@ -1115,9 +1115,16 @@ class BinaryOp(LocusNode):
         elif self.op == BinaryOp.MOD:
             ret = le % ri
         elif self.op == BinaryOp.AND:
-            ret = le and ri
+            # And cannot be overloaded in Constant class so i need to do this.
+            cle = le.value if isinstance(le, Constant) else le
+            cri = ri.value if isinstance(ri, Constant) else ri
+            ret = cle and ri
+            #print "ret WTF",ret, type(ret)
         elif self.op == BinaryOp.OR:
-            ret = le or ri
+            cle = le.value if isinstance(le, Constant) else le
+            cri = ri.value if isinstance(ri, Constant) else ri
+            ret = cle or cri
+            #print "ret @@@ WTF",ret, type(ret)
         elif self.op == BinaryOp.EQ:
             ret = le == ri
         elif self.op == BinaryOp.NE:

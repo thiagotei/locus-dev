@@ -434,6 +434,17 @@ CodeReg blah {
     if (b && a > 1)  {
         a  = 10;
     }
+    if (True && False){
+        #print "MyWo";
+        a = 15;
+    }
+    if (False && True){
+        #print "MyCrazy!!";
+        a = 20;
+    }
+    if (False || False){
+        a = 30;
+    }
 }
 '''
 
