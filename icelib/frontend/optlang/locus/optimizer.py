@@ -7,9 +7,8 @@
 import logging, copy
 
 from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
-SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp
-#from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorCond
+SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorCond, GenericVisitorWScope
 
 log = logging.getLogger("LocusOptimizer")
 
@@ -351,6 +350,112 @@ def getListPerm(permnode, scope):
 
     return ret
 
+
 ##########################################
 ##########################################
+
+class DeadCodeElimination(object):
+    """This only works for some cases where definitions are unique. """
+
+    def __init__(self, astnode):
+        self.astnode = astnode
+
+    def execute(self):
+        # Find IfStmt
+        visitor = GenericVisitorWScope(IfStmt)
+        visitor.visit(self.astnode)
+
+        # Find IDs in the IfStmt.cond
+        for n_pa_if, n_if, n_if_scope in visitor.values:
+            #print "Checking If",n_if.id
+            visID = GenericVisitor(ID)
+            visID.visit(n_if.cond)
+
+            # Check if IDs  are the in the IfStmt scope
+            # and if yes find last write.
+            # Since it is in the scope it will return one write at least.
+            for n_pa_id, n_id in visID.values:
+                #print "Checking ID",n_if.id, n_id.name
+                last_writes = {}
+               # if n_id.name in n_if_scope:
+                visAss = GenericVisitorCond(AssignStmt, None,
+                           cond=lambda n: True if n.lvalue.name == n_id.name else False)
+                #visAss.visit(n_pa_if)
+                visAss.visit(self.astnode)
+
+                # go throught the assignments found, the order matter
+                for n_pa_ass, n_ass in visAss.values:
+                    #print "Checking Ass",n_ass.id
+                    last_writes[n_id.name] = n_ass.rvalue
+
+                #print "last_writes",last_writes
+                if n_id.name in last_writes:
+                    newvalue = last_writes[n_id.name]
+                    #print "Newvalue"
+                    if isinstance(newvalue, Constant):
+                        #print "Replacing", type(n_pa_id), "newvalue", newvalue
+                        # when variable is alone in the cond its parent is None
+                        if n_pa_id is None:
+                            n_if.cond = newvalue
+                        else:
+                            n_pa_id.replace(n_id, newvalue)
+
+            # Test cond and see if can be resolved. If yes and cond means false, remove it!
+            ret = n_if.cond.execute(n_if_scope)
+            #print "# UOW $$$", ret, type(ret)
+            if ret == Constant(bool, False):
+                from types import NoneType
+                # Eliminate the if statment
+                log.info("Dead code on if {}. Replaced by None.".format(n_if.id))
+                n_pa_if.replace(n_if, Constant(NoneType, None))
+
+
+##########################################
+##########################################
+
+# Def Use chain
+
+#class BlockDefUse(object):
+#    """DefUse per block Scope"""
+#    def __init__(self, parentdefuse=None, scope=None):
+#        # combine each write access with each read access (but NOT the other way round)
+#        self.blockdefuse = {} # [var name in str][read access] = last write
+#        self.parentdefuse = scope # defuse pointer to the parent block defuse
+#        self.scope = parentdefuse # scope it refers to
+#        self.last_write = {}
+#
+#class DefUseVisitor(NodeVisitor):
+#
+#    def __init__(self, rootdefuse, curdefuse=None):
+#        self.root_defuse = rootdefuse # dict of the def use for each block
+#        self.current_defuse = curdefuse
+#        #self.current_parent_scope = None
+#        self.current_parent_defuse = None
+#
+#    def generic_visit(self, node):
+#        if isinstance(node, Block):
+#           defuse = BlockDefUse(self.current_defuse,block.scope)
+#           self.current_parent_defuse = self.current_defuse
+#           self.current_defuse = defuse
+#
+#        elif isinstance(node, ID):
+#            # This is read access!
+#            if node.name not in self.current_defuse:
+#                self.current_defuse.blockdefuse[node.name] = {}
+#
+#            if node.name in self.current_defuse.last_write:
+#                self.current_defuse[node.name][node.id] = self.current_defuse.last_write[node.name]
+#            else:
+#                self.current_defuse[node.name][node.id] = "UNDEF"
+#
+#        oldparent = self.current_parent
+#        self.current_parent = node
+#        for c in node:
+#            if isinstance(c, AssignStmt):
+#                if isinstance(c.left, ID):
+#                    # This is an write!
+#                    self.current_defuse.last_write[c.left.name] = c.right
+#            else:
+#                self.visit(c)
+#        self.current_parent = oldparent
 

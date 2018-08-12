@@ -68,8 +68,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.optuni = copy.deepcopy(inpoptuni)
         self.parsedsrcfiles = parsedsrcfiles
 
-        ## FIXME: what if the search variable is inside an if or for and it 
-        ## never gets executed because it depends in variable of the code? It should not be in the search.
 
         ## Get all the query information before going to define the space.
         ## this has not been implemented to be use with multiple code regios using the same label.
@@ -102,6 +100,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                 p.replace(n, Constant(bool, ret.value))
                 #else:
                 #    print "---Not Found"
+
+        ## what if the search variable is inside an if or for and it 
+        ## never gets executed because it depends in variable of the code? It should not be in the search.
+        ## A simple dead code elimination does the job here.
+        for ent in self.optuni.entities():
+            logice.info("DeadCodeElimination Starting on {} ...".format(ent.id.name))
+            #ent.show()
+            dead = optimizer.DeadCodeElimination(ent)
+            dead.execute()
+            #ent.show()
+            logice.info("DeadCodeElimination Ended on {} ...".format(ent.id.name))
 
         self.revertsearch = {}
         self.searchnodes = {}
