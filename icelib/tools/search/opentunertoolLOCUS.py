@@ -98,6 +98,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                 ret = optobj.apply(v_psf, None, spacename, None, -1, -1)
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 p.replace(n, Constant(bool, ret.value))
+                elif n.name == ID("Query.IsDepAvailable"):
+                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                        for coreg in v_psf:
+                            if coreg.label == spacename:
+                                from icelib.tools.opts.query import Query
+                                optobj = Query.IsDepAvailable()
+                                ret = optobj.apply(v_psf, None, spacename, self.iceargs, -1, -1)
+                                #print "-",p,"-", type(p),"-", n,"-", type(n)
+                                p.replace(n, Constant(bool, ret.value))
+
                 #else:
                 #    print "---Not Found"
 

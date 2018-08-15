@@ -12,6 +12,9 @@ from icelib.frontend.srccode.cparser.sourcecode import ForLoopDepthVisitor,ListI
 from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
 from icelib.frontend.optlang.locus.locusast import Constant
+from icelib.tools.opts.roseuiuc import RoseUiuc
+from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
+from icelib.util.cmds import Commands
 
 log = logging.getLogger("Query")
 
@@ -51,6 +54,7 @@ class Query(AbstractOptTool):
                     lv = ForLoopDepthVisitor()
                     lv.visit(cr.startnode)
                     #print "loop depth",lv.ldepth
+                    log.info("LoopNestInfo returns {}.".format(lv.ldepth))
                     return Constant(int,lv.ldepth)
 
     class IsPerfectLoopNest(AbstractOptToolOpt):
@@ -86,8 +90,104 @@ class Query(AbstractOptTool):
                 if cr.label == regiongoalname:
                     lv = IsPerfectLoopNest()
                     ret = lv.visit(cr.startnode)
-                    log.debug("IsPerfectLoopNest returns {}.".format(ret))
+                    log.info("IsPerfectLoopNest returns {}.".format(ret))
                     return Constant(bool, ret)
+
+    class IsDepAvailable(AbstractOptToolOpt):
+        _PRAGMA = "uiuc_loridepavailable"
+
+        @staticmethod
+        def getParams():
+            return {}
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def getToolName(cls):
+            return "Query"
+
+        @staticmethod
+        def getOptName():
+            return "LoriDepAvailable"
+
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combid, optid):
+            log.debug("start")
+
+            try:
+                praginfo = cls._PRAGMA
+            except KeyError, e:
+                log.error("Could not find the info required. {}".format(e))
+
+            newsrccode = cls.transform(srccode, praginfo, regiongoalname,\
+                    combid, optid, cls.__name__,\
+                    RoseUiuc.toolPath('loop'+cls.getOptName()), args)
+
+            log.info("IsDepAvailable returns {}.".format(newsrccode))
+            return newsrccode
+
+        @staticmethod
+        def transform(srccode, praginfo, regiongoalname, combind, optid, optname,  binarypath, args):
+            file_dir = "."
+
+            # Add the loop annot required by the RoseUiuc tool
+            srccode.replaceCoregWithPragma(regiongoalname, praginfo)
+
+            tmpfilename = RoseUiuc.tmp_file_name+'-Query-'+\
+                        args.suffixinfo+'-comb-'+\
+                        str(combind)+'-'+str(optid)+'-'+optname
+
+            if srccode.filetype == ICE_CODEFILE_C:
+                tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_c
+            elif srccode.filetype == ICE_CODEFILE_CXX:
+                tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_cxx
+            elif srccode.filetype == ICE_CODEFILE_F:
+                tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_f
+
+            # Write the code with the required info added
+            srccode.writetofile(tmpfilename)
+
+            # Look for .dep file 
+            # If it exists use it appended to rose command
+            depcontent = RoseUiuc.readContent(srccode.srcfilename, '.dep')
+
+            # Call Rose command
+            str_command = binarypath+' '+depcontent+' '+file_dir+'/'+tmpfilename
+            log.debug("calling rose: {}".format(str_command))
+
+            ret = None
+            try:
+                std, error = Commands.callCmd(str_command)
+
+            except RuntimeError as e:
+                #log.error("Calling RoseUIUC resulted in error {}".format(e))
+
+                ret = False
+            else:
+                log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
+
+                if error != "":
+                    log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
+
+                ret = True
+            finally:
+                # Rollback everything and for now returns the nonoptimized input.
+                if not args.debug:
+                    RoseUiuc.removeTmpFiles(tmpfilename, file_dir)
+            #end try
+
+            if ret is None:
+                raise RuntimeError("Could not get the result of the IsDepAvailable!")
+
+            return Constant(bool, ret)
+        #enddef
+    #endclass
 
     class ListInnerLoops(AbstractOptToolOpt):
         @staticmethod
