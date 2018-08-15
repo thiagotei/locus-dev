@@ -203,7 +203,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 #            for key, val in params_dict.iteritems(): 
 #                self.__manipulator.add_parameter(IntegerParameter(key,val['min'],val['max']))
 
-        print self._prettyprintcfg()
         if self.__removenodes:
             for n_id in self.__removenodes:
                 if n_id in self.searchnodes:
@@ -229,6 +228,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         for key, val in self.searchnodes.iteritems():
             p, n, scope = val
             if n.id in cfgint:
+
+                #self.convertdebug.write("### About to replace {} {}.\n".format(n.id,type(n)))
+                #for ent in self.optuni.entities():
+                    #ent.show(buf=self.convertdebug)
+
                 # The OrBlock, OrStmt, SearchEnum replace by position given
                 if type(n) is OrBlock or\
                     type(n) is OrStmt or\
@@ -272,6 +276,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 else:
                     raise RuntimeError("Type {} not identified.".format(repr(n)))
                 #endif type
+
+                #self.convertdebug.write("&&& Replaced {}\n".format(n.id))
+                #for ent in self.optuni.entities():
+                    #ent.show(buf=self.convertdebug)
+
             else:
                 raise RuntimeError("Could not find in the cfg node id "
                     "{}.".format(n.id))
@@ -310,15 +319,22 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def _revert2origsearchnodes(self):
         logice.debug("Reverting optspace to the original state.")
+        #self.convertdebug.write("=== Reverting \n".format())
         for _id in self.revertsearch:
             if _id in self.searchnodes:
                 p, n, scope = self.searchnodes[_id]
                 t = self.revertsearch[_id]
+                #self.convertdebug.write("@@ {} -> {}\n".format(t.id,_id))
+                #t.show(buf=self.convertdebug)
                 p.replace(t, n)
             else:
                 raise RuntimeError("{} id no find in original "
                         "searchnodes.".format(_id))
             #endif
+
+        #for ent in self.optuni.entities():
+        #    ent.show(buf=self.convertdebug)
+        #self.convertdebug.write("=== End REVERTING \n".format())
 
         self.revertsearch.clear()
 
@@ -349,9 +365,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         for han in savedhandlers:
             logging.getLogger().addHandler(han)
-            #han.setLevel(logging.DEBUG)
+            if self.iceargs.debug:
+                han.setLevel(logging.DEBUG)
 
+        if self.iceargs.debug:
+            logice.setLevel(logging.DEBUG)
+        #print "logice level", logice.getEffectiveLevel()
+
+        #self.convertdebug = open("./convertAstDebug.txt",'w')
+        #try:
         oh = oj.main()
+        #finally:
+            #self.convertdebug.close()
         return oj
 
     def save_final_config(self, configuration):
@@ -388,9 +413,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             return Result(state='ERROR',time=float('inf'))
 
         try:
+            logice.debug("cfgint:\n{}".format(cfgint))
+
+            #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
+
             self.convertDesiredResult(cfgint)
 
-#            logice.debug("cfgoptuni:\n{}".format(cfgoptuni))
+            #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
 
             undoList = CodeGen.genCode(self.parsedsrcfiles, self.optuni,\
                 self.iceargs, cfg_id)
