@@ -262,9 +262,9 @@ class LocusNode(object):
         """
         lead = ' ' * offset
         if nodenames and _my_node_name is not None:
-            buf.write(lead + self.__class__.__name__+ ' <' + _my_node_name + '>: ')
+            buf.write(lead + str(self.id) + ' ' + self.__class__.__name__+ ' <' + _my_node_name + '>: ')
         else:
-            buf.write(lead + self.__class__.__name__+ ': ')
+            buf.write(lead + str(self.id) + ' ' + self.__class__.__name__+ ': ')
 
         if self.attr_names:
             if attrnames:
@@ -432,7 +432,7 @@ class LenCall(StrCall):
 class SeqCall(LocusNode):
 
     def __init__(self, _min=None, _max=None, step=Constant(int,1)):
-        super(LocusNode, self).__init__()
+        super(SeqCall, self).__init__()
         self.max = _max
         self.min = _min
         self.step = step
@@ -1181,7 +1181,14 @@ class ListMaker(LocusNode):
         return tuple(nodelist)
 
     def replace(self, old, new):
-        oldindex = self.values.index(old)
+        oldindex = None
+        for ind, node in enumerate(self.values):
+            if old.id == node.id:
+                oldindex = ind
+                break
+        #endfor
+        if oldindex is None:
+            raise RuntimeError("Could not find the node to replace!")
         self.values[oldindex] = new
 
     def execute(self, scope):
@@ -1470,7 +1477,14 @@ class OrStmt(LocusNode):
         return self.stmts[index]
 
     def replace(self, old, new):
-        oldindex = self.stmts.index(old)
+        oldindex = None
+        for ind, node in enumerate(self.stmts):
+            if old.id == node.id:
+                oldindex = ind
+                break
+        #endfor
+        if oldindex is None:
+            raise RuntimeError("Could not find the node to replace!")
         self.stmts[oldindex] = new
 
     def children(self):
@@ -1514,7 +1528,14 @@ class Block(LocusNode):
             yield child
 
     def replace(self, old, new):
-        oldindex = self.stmts.index(old)
+        oldindex = None
+        for ind, node in enumerate(self.stmts):
+            if old.id == node.id:
+                oldindex = ind
+                break
+        #endfor
+        if oldindex is None:
+            raise RuntimeError("Could not find the node to replace!")
         self.stmts[oldindex] = new
 
     def children(self):

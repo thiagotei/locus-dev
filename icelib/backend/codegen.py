@@ -68,6 +68,10 @@ class CodeGen(object):
                 optid = 0
                 log.debug("optimizing space {} in {}.".format(space.name,\
                         filename))
+                name = "bufspace_"+str(combid)+".txt"
+                #with open(name,  'w') as bufspace:
+                    #bufspace.write("###  Ast fro comb {}".format(combid))
+                    #space.show(buf=bufspace)
                 try:
                     newsrccode = interpreter(space, newsrccode, args, combid)
                 except Exception as e:
@@ -77,9 +81,12 @@ class CodeGen(object):
                         log.error("{}\nSTDOUT:\n{}\nSTDERR:\n{}\n".format(e.args[0],e.args[1],e.args[2]))
                         retexc = e.args[0]
                     else:
-                        log.error(e)
+                        if args.debug:
+                            log.exception(e)
+                        else:
+                            log.error(e)
+                    #endif
 
-                    #log.exception(e)
                     log.warn("Failed opt on file - {} - at "
                             "annotation - {}. len {}".format(\
                                 filename, annotname, len(e.args)))
