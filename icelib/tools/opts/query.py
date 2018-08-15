@@ -3,7 +3,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys
+import logging, sys, copy
 
 
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
@@ -125,7 +125,10 @@ class Query(AbstractOptTool):
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
-            newsrccode = cls.transform(srccode, praginfo, regiongoalname,\
+            # Copy and any changes will be disregarded.
+            querysrccode  = copy.deepcopy(srccode)
+
+            newsrccode = cls.transform(querysrccode, praginfo, regiongoalname,\
                     combid, optid, cls.__name__,\
                     RoseUiuc.toolPath('loop'+cls.getOptName()), args)
 

@@ -27,7 +27,7 @@ CodeReg scop {
 	### Tile loops
 			if (perfect) {
 				indexT1 = integer(1..depth);
-				T1fac = poweroftwo(2..32);
+				T1fac = poweroftwo(8..32);#8,16,32
 				RoseLori.Tiling(loop=indexT1, factor=T1fac);
 			}
 
@@ -36,7 +36,7 @@ CodeReg scop {
 	### Unroll and jam
 			if (depth > 1) {
 				indexUAJ = integer(1..depth-1);
-				UAJfac = poweroftwo(2..4);
+				UAJfac = poweroftwo(2..4);#2,4
 				RoseLori.UnrollAndJam(loop=indexUAJ, factor=UAJfac);
 			}
 
@@ -54,7 +54,7 @@ CodeReg scop {
 	innerloops = Query.ListInnerLoops();
 	#leninner = len(innerloops);
 	#print "len "+str(leninner);
-	UNfac = poweroftwo(2..8);
+	UNfac = poweroftwo(2..8);#2,4,8
 	RoseLoriRef.Unroll(loop=innerloops, factor=UNfac);
 
 }
