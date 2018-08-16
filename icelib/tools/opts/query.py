@@ -13,6 +13,7 @@ from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
 from icelib.frontend.optlang.locus.locusast import Constant
 from icelib.tools.opts.roseuiuc import RoseUiuc
+from icelib.tools.opts.roselori import RoseLori
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from icelib.util.cmds import Commands
 
@@ -130,7 +131,7 @@ class Query(AbstractOptTool):
 
             newsrccode = cls.transform(querysrccode, praginfo, regiongoalname,\
                     combid, optid, cls.__name__,\
-                    RoseUiuc.toolPath('loop'+cls.getOptName()), args)
+                    RoseLori.toolPath('loop'+cls.getOptName()), args)
 
             log.info("IsDepAvailable returns {}.".format(newsrccode))
             return newsrccode
@@ -170,6 +171,7 @@ class Query(AbstractOptTool):
 
             except RuntimeError as e:
                 #log.error("Calling RoseUIUC resulted in error {}".format(e))
+                log.info("Assuming Runtime error means false std:\n{}\n{}".format(str_command, e.args))
 
                 ret = False
             else:
