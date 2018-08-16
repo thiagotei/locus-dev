@@ -95,12 +95,12 @@ class Pips(AbstractOptTool):
                         "Recved {}".format(params))
 
                 paramloop = params['loop']
-                print "LoopOpt", paramloop
+                log.debug("LoopOpt {}".format(paramloop))
 
                 # pips needs the labels and cannot have a pragma ICE before. 
                 # So we need to add the label and not have ICE pragma on
                 # printing out code for Pips.
-                nlabels = srccode.replacePragmaWithLabel(regiongoalname,
+                nlabels = srccode.replaceCoregWithLabel(regiongoalname,
                         Pips._base_codereg_mark, paramloop)
 
                 if nlabels == 0:
@@ -183,7 +183,7 @@ class Pips(AbstractOptTool):
                                 curlabel)
                         if loop:
                             #loop.loop_tiling(matrix=matrixstr)
-                            pipsfunc(fct, loop, optParams)
+                            pipsfunc(fct, ws, loop, curlabel, optParams)
                         else:
                             log.warn("Function {} no loop with "
                                     "label {}.".format(fct.name, curlabel))
@@ -209,7 +209,7 @@ class Pips(AbstractOptTool):
 
                 # Put back the ICE pragma
                 if paramloop == "0":
-                    tranfsrccode.replaceLabelWithPragma(Pips._base_codereg_mark,
+                    tranfsrccode.replaceLabelWithCoreg(Pips._base_codereg_mark,
                         regiongoalname)
 
                 # Needs to put orignal name file, otherwise it write on the file
@@ -255,7 +255,7 @@ class Pips(AbstractOptTool):
             return "Unroll"
 
         @staticmethod
-        def unrollopts(fct, loop, optParams):
+        def unrollopts(fct, ws, loop, curlabel, optParams):
             loop.unroll(**optParams)
 
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
@@ -297,7 +297,7 @@ class Pips(AbstractOptTool):
             return a
 
         @staticmethod
-        def tilingopts(fct, loop, optParams):
+        def tilingopts(fct, ws, loop, curlabel, optParams):
             loop.loop_tiling(**optParams)
 #            fct.partial_eval()
 
@@ -367,8 +367,20 @@ class Pips(AbstractOptTool):
             return "ParallelGenericTiling"
 
         @staticmethod
-        def tilingopts(fct, loop, optParams):
-            loop.parallel_loop_tiling(**optParams)
+        def tilingopts(fct, ws, loop, curlabel, optParams):
+            if 'tiledir' in optParams:
+                ws.props.TILE_DIRECTION = optParams['tiledir']
+            else:
+                ws.props.TILE_DIRECTION = "TI"
+
+            if 'localdir' in optParams:
+                ws.props.LOCAL_TILE_DIRECTION = optParams['localdir']
+            else:
+                ws.props.LOCAL_TILE_DIRECTION = "LI"
+
+            ws.props.LOOP_LABEL = curlabel
+            ws.props.LOOP_TILING_MATRIX = optParams['matrix']
+            fct.parallel_loop_tiling()
 
         @classmethod
         def matrix(cls, matrix):
@@ -388,10 +400,16 @@ class Pips(AbstractOptTool):
                 raise ValueError("In {} factor should be a "
                         "list.".format(self.getOptName()))
 
+            optParams = {}
+            if 'tiledir' in params:
+                optParams['tiledir'] = params['tiledir']
+
+            if 'localdir' in params:
+                optParams['localdir'] = params['localdir']
+
             matrixstr = self.matrix(params['factor'])
             log.debug("matrix {}, loop {}".format(matrixstr, loop))
 
-            optParams = {}
             optParams['matrix'] = matrixstr
 
             return self.applyLoopOpt(srccode, params, Pips.ParallelGenericTiling.tilingopts, optParams, regiongoalname, args, combid, optid)
@@ -412,7 +430,7 @@ class Pips(AbstractOptTool):
             return "LoopFusion"
 
         @staticmethod
-        def loopfusionopts(fct, loop, optParams):
+        def loopfusionopts(fct, ws, loop, curlabel, optParams):
             fct.loop_fusion()
 
         def apply(self, srccode, params, regiongoalname, args, combid, optid):
@@ -443,7 +461,7 @@ class Pips(AbstractOptTool):
             return "HorizontalUnrolling"
 
         @staticmethod
-        def horiunrollopts(fct, loop, optParams):
+        def horiunrollopts(fct, ws, loop, curlabel, optParams):
             loop.unroll(**optParams)
             fct.partial_eval()
             fct.simplify_control()
@@ -497,7 +515,7 @@ class Pips(AbstractOptTool):
             return "UnrollAndJam"
 
         @staticmethod
-        def unrollandjamopts(fct, loop, optParams):
+        def unrollandjamopts(fct, ws, loop, curlabel, optParams):
             loop.unroll(**optParams)
             fct.loop_fusion()
             fct.partial_eval()
