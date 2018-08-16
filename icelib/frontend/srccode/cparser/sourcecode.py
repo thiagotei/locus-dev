@@ -829,15 +829,20 @@ class IsPerfectLoopNest(c_ast.NodeVisitor):
         pass
 
     def generic_visit(self, node):
+        #print "IsPerfectLoopNest",type(node)
         if isinstance(node, c_ast.Compound):
             foundFor = False
-            for c in node.block_items:
-                if isinstance(c, c_ast.For):
-                    foundFor = True
-                    break
+            #print "block", type(node.block_items)
+            if node.block_items is not None:
+                for c in node.block_items:
+                    if isinstance(c, c_ast.For):
+                        foundFor = True
+                        break
+
+                if len(node.block_items) > 1 and foundFor:
+                    return False
+                ##
             ##
-            if len(node.block_items) > 1 and foundFor:
-                return False
         ##
 
         for name, c in node.children():

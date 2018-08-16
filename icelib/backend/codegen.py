@@ -68,7 +68,7 @@ class CodeGen(object):
                 optid = 0
                 log.debug("optimizing space {} in {}.".format(space.name,\
                         filename))
-                name = "bufspace_"+str(combid)+".txt"
+                #name = "bufspace_"+str(combid)+".txt"
                 #with open(name,  'w') as bufspace:
                     #bufspace.write("###  Ast fro comb {}".format(combid))
                     #space.show(buf=bufspace)
