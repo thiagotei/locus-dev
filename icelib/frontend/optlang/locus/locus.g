@@ -6,12 +6,15 @@
 start: (maindef | coderegdef | optseqdef | global_var | searchdef)*
 searchdef: "Search" search_block
 ?search_block: "{" search_stmt (";" search_stmt)* ";" "}"
-?search_stmt: prebuildstmt | measureorigstmt | buildcmdstmt | runcmdstmt
+?search_stmt: prebuildstmt | measureorigstmt | buildcmdstmt | runcmdstmt | runorigstmt | buildorigstmt | checkcmdstmt
 prebuildstmt: "prebuildcmd" "=" string
 ?measureorigstmt: "measureorig" "=" true_stmt -> measureorigstmt_true
                 | "measureorig" "=" false_stmt -> measureorigstmt_false
 buildcmdstmt: "buildcmd" "=" string
 runcmdstmt: "runcmd" "=" string
+runorigstmt: "runorig" "=" string
+buildorigstmt: "buildorig" "=" string
+checkcmdstmt: "checkcmd" "=" string
 
 maindef: "Main" NAME block
 coderegdef: "CodeReg" NAME block

@@ -387,11 +387,12 @@ class LocusTreeTransformer(Transformer):
         # fuse all dicts
         final = {}
         for d in v:
+            print "opt",d
             final.update(d)
         return final
 
     def prebuildstmt(self, v):
-        log.debug("%s", v[0])
+        #log.debug("%s", v[0])
         return {"prebuildcmd":v[0]}
 
     def measureorigstmt_true(self, v):
@@ -403,10 +404,19 @@ class LocusTreeTransformer(Transformer):
         return {"measureorig":False}
 
     def buildcmdstmt(self, v):
-        log.debug("%s",v)
+        #log.debug("%s",v)
         return {'buildcmd':v[0]}
+
+    def buildorigstmt(self, v):
+        #log.debug("%s",v)
+        return {'buildorig':v[0]}
 
     def runcmdstmt(self, v):
         return {'runcmd':v[0]}
 
+    def runorigstmt(self, v):
+        return {'runorig':v[0]}
+
+    def checkcmdstmt(self, v):
+        return {'checkcmd':v[0]}
 

@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys
+import logging, sys, os
 import argparse, copy
 #import adddeps
 import opentuner
@@ -353,7 +353,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         from opentuner.tuningrunmain import TuningRunMain
         #self.parsedsrcfiles = parsedsrcfiles
 
-        if self.optuni.search.prebuildcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+        if self.optuni.search.prebuildcmd is not None and\
+            self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             prebuildres = self.call_program(self.optuni.search.prebuildcmd)
             assert prebuildres['returncode'] == 0
 
@@ -447,18 +448,19 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.debug("Returned the optuni to original state.")
         #end try
 
-        #TODO define this properly with compiler selection and different types of flags
-        tmpbuildcmd = self.optuni.search.buildcmd
+        searchobj = self.optuni.search
+        tmpbuildcmd = searchobj.buildcmd
 
-        if self.optuni.search.buildcmd and \
+        #TODO define this properly with compiler selection and different types of flags
+        if searchobj.buildcmd is not None and \
             self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
 
 # TODO  Needs to find the compiler first. Either allow one single compiler, or do one search for each compiler, or 
 # make opentuner select a compiler.
-#            if self.optuni.search.buildoptions and \
-#                'params' in self.optuni.search.buildoptions:
+#            if searchobj.buildoptions and \
+#                'params' in searchobj.buildoptions:
 #
- #               params_dict = self.optuni.search.buildoptions['params']
+ #               params_dict = searchobj.buildoptions['params']
  #               for key in params_dict:
  #                   # Check if the param is also part of the cfg.
  #                   if key in cfg:
@@ -467,15 +469,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 #end for
             #endif
 
-#            if self.optuni.search.compiler and self.optuni.search.buildoptions:
-#                tmpbuildcmd = tmpbuildcmd.format(compiler=self.optuni.search.compiler,params="\""+paramsbuildcmd+"\"")
-#            elif self.optuni.search.compiler:
-#                tmpbuildcmd = tmpbuildcmd.format(compiler=self.optuni.search.compiler)
-#            elif self.optuni.search.buildoptions:
+#            if searchobj.compiler and searchobj.buildoptions:
+#                tmpbuildcmd = tmpbuildcmd.format(compiler=searchobj.compiler,params="\""+paramsbuildcmd+"\"")
+#            elif searchobj.compiler:
+#                tmpbuildcmd = tmpbuildcmd.format(compiler=searchobj.compiler)
+#            elif searchobj.buildoptions:
 #                tmpbuildcmd = tmpbuildcmd.format(params=paramsbuildcmd)
 
-            logice.info("Building...")
-            logice.debug("cmd: {}".format(tmpbuildcmd))
+            logice.info("Building... {}".format(tmpbuildcmd))
             build_result = self.call_program(tmpbuildcmd)
             if build_result['returncode']:
                 logice.warn("\nstdout: {}\nstderr: "
@@ -484,10 +485,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #endif
 
         metric = 0
-        if self.optuni.search.runcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            logice.info("Running...")
-            logice.debug("cmd: {}".format(self.optuni.search.runcmd))
-            runresult = self.call_program(self.optuni.search.runcmd)
+        if searchobj.runcmd is not None and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            ompth = os.getenv('OMP_NUM_THREADS', None)
+            logice.info("Running... {} | Omp threads {}".format(searchobj.runcmd, ompth))
+            runresult = self.call_program(searchobj.runcmd)
             if runresult['returncode']:
                 logice.debug("\nstdout: {}\nstderr: "
                         "{}".format(runresult['stdout'],runresult['stderr']))
@@ -515,16 +516,27 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.warn("no run cmd!")
         #endif
 
+        if searchobj.checkcmd is not None:
+            runck = self.call_program(searchobj.checkcmd)
+            maxl = 15
+            ckstdout = runck['stdout']
+            ckstderr = runck['stderr']
+            logice.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
+                runck['returncode'], searchobj.checkcmd,
+                ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
+                ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
+        #endif
+
         # Undo the if changes are in place for next tests.
         if self.iceargs.output == ICE_OUTPUT_MODE_INPLACE:
             logice.debug("undolist after each run: {}".format(undoList))
             for ud in undoList:
                 unwindBackup(ud[1], ud[0])
 
-
         logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id,
             metric, "X", self._prettyprintcfg(cfg)))
         return Result(time=metric)
+    #end def
 
     @staticmethod
     def getMinMax(node_params):

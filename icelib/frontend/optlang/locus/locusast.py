@@ -1181,14 +1181,7 @@ class ListMaker(LocusNode):
         return tuple(nodelist)
 
     def replace(self, old, new):
-        oldindex = None
-        for ind, node in enumerate(self.values):
-            if old.id == node.id:
-                oldindex = ind
-                break
-        #endfor
-        if oldindex is None:
-            raise RuntimeError("Could not find the node to replace!")
+        oldindex = _myindexmethod(old, self.values)
         self.values[oldindex] = new
 
     def execute(self, scope):
@@ -1477,14 +1470,7 @@ class OrStmt(LocusNode):
         return self.stmts[index]
 
     def replace(self, old, new):
-        oldindex = None
-        for ind, node in enumerate(self.stmts):
-            if old.id == node.id:
-                oldindex = ind
-                break
-        #endfor
-        if oldindex is None:
-            raise RuntimeError("Could not find the node to replace!")
+        oldindex = _myindexmethod(old, self.stmts)
         self.stmts[oldindex] = new
 
     def children(self):
@@ -1528,14 +1514,7 @@ class Block(LocusNode):
             yield child
 
     def replace(self, old, new):
-        oldindex = None
-        for ind, node in enumerate(self.stmts):
-            if old.id == node.id:
-                oldindex = ind
-                break
-        #endfor
-        if oldindex is None:
-            raise RuntimeError("Could not find the node to replace!")
+        oldindex = _myindexmethod(old, self.stmts)
         self.stmts[oldindex] = new
 
     def children(self):
@@ -1700,11 +1679,16 @@ class Scope(object):
 
 class SearchDef(LocusNode):
 
-    def __init__(self, prebuildcmd=None, measureorig=False, buildcmd=None, runcmd=None, scope=None):
+    def __init__(self, prebuildcmd=None, measureorig=False, buildcmd=None,
+                    runcmd=None, runorig=None, buildorig=None, 
+                    checkcmd=None, scope=None):
         self.prebuildcmd = prebuildcmd
         self.measureorig = measureorig
         self.buildcmd = buildcmd
         self.runcmd = runcmd
+        self.runorig = runorig
+        self.buildorig = buildorig
+        self.checkcmd = checkcmd
         self.scope = scope
 
     def __str__(self):
@@ -1716,6 +1700,25 @@ class SearchDef(LocusNode):
             ret += "buildcmd: " + self.buildcmd
         if self.runcmd is not None:
             ret += "runcmd: " + self.runcmd
+        if self.runorig is not None:
+            ret += "runorig: " + self.runorig
+        if self.buildorig is not None:
+            ret += "buildorig: " + self.buildorig
+        if self.checkcmd is not None:
+            ret += "checkcmd: " + self.checkcmd
         return ret
 
     attr_names = ()
+#end class
+
+def _myindexmethod(old, inplist):
+    oldindex = None
+    for ind, node in enumerate(inplist):
+        if old.id == node.id:
+            oldindex = ind
+            break
+    #endfor
+    if oldindex is None:
+        raise RuntimeError("Could not find the node to replace!")
+    return oldindex
+#end def
