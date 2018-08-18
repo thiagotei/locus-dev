@@ -387,7 +387,6 @@ class LocusTreeTransformer(Transformer):
         # fuse all dicts
         final = {}
         for d in v:
-            print "opt",d
             final.update(d)
         return final
 

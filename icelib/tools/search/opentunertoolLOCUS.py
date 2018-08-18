@@ -516,13 +516,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.warn("no run cmd!")
         #endif
 
+        ckretcode = None
         if searchobj.checkcmd is not None:
             runck = self.call_program(searchobj.checkcmd)
             maxl = 15
             ckstdout = runck['stdout']
             ckstderr = runck['stderr']
+            ckretcode = runck['returncode']
             logice.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
-                runck['returncode'], searchobj.checkcmd,
+                ckretcode, searchobj.checkcmd,
                 ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
                 ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
         #endif
@@ -533,8 +535,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             for ud in undoList:
                 unwindBackup(ud[1], ud[0])
 
-        logice.info("Run cfg_id: {} time: {} cc: {} cfg: {}".format(cfg_id,
-            metric, "X", self._prettyprintcfg(cfg)))
+        logice.info("Run cfg_id: {} check: {} time: {} cc: {} cfg: {} ".format(cfg_id,
+            ckretcode, metric, "X", self._prettyprintcfg(cfg)))
         return Result(time=metric)
     #end def
 
