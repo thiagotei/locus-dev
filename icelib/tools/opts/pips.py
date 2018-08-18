@@ -378,6 +378,9 @@ class Pips(AbstractOptTool):
             else:
                 ws.props.LOCAL_TILE_DIRECTION = "LI"
 
+            if 'checklegal' in optParams:
+                ws.props.CHECK_TRANSFORMATION_LEGALITY = optParams['checklegal']
+
             ws.props.LOOP_LABEL = curlabel
             ws.props.LOOP_TILING_MATRIX = optParams['matrix']
             fct.parallel_loop_tiling()
@@ -406,6 +409,9 @@ class Pips(AbstractOptTool):
 
             if 'localdir' in params:
                 optParams['localdir'] = params['localdir']
+
+            if 'checklegal' in params:
+                optParams['checklegal'] = params['checklegal']
 
             matrixstr = self.matrix(params['factor'])
             log.debug("matrix {}, loop {}".format(matrixstr, loop))
