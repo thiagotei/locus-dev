@@ -9,6 +9,7 @@ import logging, sys, copy
 from icelib.util.misc import unwindBackup
 from icelib.backend.interpreter import interpreter
 from icelib.backend.gencache import GenCache
+from icelib.util.exceptions import OptimizationError
 
 log = logging.getLogger("CodeGen")
 
@@ -72,29 +73,27 @@ class CodeGen(object):
                 #with open(name,  'w') as bufspace:
                     #bufspace.write("###  Ast fro comb {}".format(combid))
                     #space.show(buf=bufspace)
+
                 try:
                     newsrccode = interpreter(space, newsrccode, args, combid)
+
                 except Exception as e:
-                    retexc = e.args
-                    #FIXME creating a expception class for this!
-                    if len(e.args) == 3:
-                        log.error("{}\nSTDOUT:\n{}\nSTDERR:\n{}\n".format(e.args[0],e.args[1],e.args[2]))
-                        retexc = e.args[0]
+                    if isinstance(e, OptimizationError):
+                        msg = str(e)
                     else:
-                        if args.debug:
-                            log.exception(e)
-                        else:
-                            log.error(e)
+                        msg = "Failed opt on"
+                        log.exception(e)
+                        #log.error(e)
                     #endif
 
-                    log.warn("Failed opt on file - {} - at "
-                            "annotation - {}. len {}".format(\
-                                filename, annotname, len(e.args)))
+                    log.warn("{} file: {} at "
+                            "annotation: {}.".format(msg,\
+                                filename, annotname))
 
                     for ud in undoBackup:
                         unwindBackup(ud[1], ud[0])
 
-                    raise Exception(retexc)
+                    raise
             #endif allannotss
 
             # In cache mode print out the code regions in the cache dir.

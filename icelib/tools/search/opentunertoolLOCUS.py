@@ -29,6 +29,7 @@ unwindBackup, getTimingFunc
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
+from icelib.util.exceptions import OptimizationError
 
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
@@ -435,10 +436,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             undoList = CodeGen.genCode(self.parsedsrcfiles, self.optuni,\
                 self.iceargs, cfg_id)
 
+        except OptimizationError as e:
+            return Result(state='ERROR',time=float('inf'))
+
         except Exception as e:
             # Code generation failed, go to next!
-            #logice.exception(e)
-            logice.error(e)
+            logice.exception(e)
+            #logice.error(e)
 
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))

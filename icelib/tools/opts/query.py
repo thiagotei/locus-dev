@@ -167,20 +167,24 @@ class Query(AbstractOptTool):
 
             ret = None
             try:
-                std, error = Commands.callCmd(str_command)
+                std, error, retcode = Commands.callCmd(str_command)
 
-            except RuntimeError as e:
+                if retcode == 0:
+                    ret = True
+                else:
+                    ret = False
+
+            except Exception as e:
                 #log.error("Calling RoseUIUC resulted in error {}".format(e))
-                log.info("Assuming Runtime error means false std:\n{}\n{}".format(str_command, e.args))
+                log.error("std:\n{}\n{}".format(str_command, e))
+                raise
 
-                ret = False
             else:
                 log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
 
                 if error != "":
                     log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
 
-                ret = True
             finally:
                 # Rollback everything and for now returns the nonoptimized input.
                 if not args.debug:

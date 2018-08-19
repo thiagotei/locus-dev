@@ -255,7 +255,7 @@ class ICE(object):
                 if searchobj.buildorig is not None:
                     log.info("Building the original... {}".format(searchobj.buildorig))
                     buildstd, builderr, buildcmdcode = Commands.callCmd(searchobj.buildorig)
-                elif searchiobj.buildcmd is not None:
+                elif searchobj.buildcmd is not None:
                     log.info("Building the original... {}".format(searchobj.buildcmd))
                     buildstd, builderr, buildcmdcode = Commands.callCmd(searchobj.buildcmd)
 

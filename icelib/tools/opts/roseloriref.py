@@ -10,6 +10,7 @@ from icelib.frontend.srccode.cparser.sourcecode \
 from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from icelib.util.cmds import Commands
+from icelib.util.exceptions import OptExecError, NotLegalOptimizationError
 from roseuiuc import RoseUiuc
 from roselori import RoseLori
 
@@ -187,22 +188,28 @@ class RoseLoriRef(AbstractOptTool):
 
         #std, error = ("std output", "err output")#Commands.callCmd(str_command)
         try:
-            std, error = Commands.callCmd(str_command)
+            std, error, retcode = Commands.callCmd(str_command)
 
-        except RuntimeError as e:
+            if retcode == 2:
+                raise NotLegalOptimizationError("Optimization not legal {} .".format(str_command),std,error,retcode)
+            elif retcode != 0:
+                raise OptExecError("Error on optimization {} .".format(str_command),std,error,retcode)
+
+        except Exception as e:
             #log.error("Calling RoseLoriRef resulted in error {}".format(e))
 
             # Rollback everything and for now returns the nonoptimized input.
             if not args.debug:
                 RoseUiuc.removeTmpFiles(tmpfilename, RoseLoriRef.__file_dir)
 
-            raise RuntimeError("Optimization {} failed, maybe not legal.".format(str_command),*e.args)
+            raise
 
         else:
             log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
 
             if error != "":
                 log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
+        #end try
 
         # Read the file
         # Parse transformed regions

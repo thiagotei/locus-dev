@@ -13,7 +13,7 @@ from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
-#from icelib.backend.srccode.regex.writefiles import Writer
+from icelib.util.exceptions import NotLegalOptimizationError, OptExecError
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK,\
         ICE_C_SUFFIX, ICE_CXX_SUFFIX, ICE_FORTRAN_SUFFIX
 from icelib.util.cmds import Commands
@@ -203,24 +203,29 @@ class RoseUiuc(AbstractOptTool):
         str_command = binarypath+' '+depcontent+' '+RoseUiuc.__file_dir+'/'+tmpfilename
         log.debug("calling rose: {}".format(str_command))
 
-        #std, error = ("std output", "err output")#Commands.callCmd(str_command)
         try:
-            std, error = Commands.callCmd(str_command)
+            std, error, retcode = Commands.callCmd(str_command)
 
-        except RuntimeError as e:
+            if retcode == 2:
+                raise NotLegalOptimizationError("Optimization not legal {} .".format(str_command),std,error,retcode)
+            elif retcode != 0:
+                raise OptExecError("Error on optimization {} .".format(str_command),std,error,retcode)
+
+        except Exception as e:
             #log.error("Calling RoseUIUC resulted in error {}".format(e))
 
             # Rollback everything and for now returns the nonoptimized input.
             if not args.debug:
                 RoseUiuc.removeTmpFiles(tmpfilename, RoseUiuc.__file_dir)
 
-            raise RuntimeError("Optimization {} failed, maybe not legal.".format(str_command),*e.args)
+            raise
 
         else:
             log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
 
             if error != "":
                 log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
+        #endtry
 
         # Read the file
         # Parse transformed regions
