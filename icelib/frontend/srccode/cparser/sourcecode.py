@@ -774,9 +774,10 @@ class ForLoopDepthVisitor(c_ast.NodeVisitor):
 #            curldepth = self.ldepth
         self.ldepth = 0
 
-        for name, c in node.children():
-            ret = self.visit(c)
-            childrenldepth.append(self.ldepth)
+        if node is not None:
+            for name, c in node.children():
+                ret = self.visit(c)
+                childrenldepth.append(self.ldepth)
 
         if childrenldepth:
             maxdep = max(childrenldepth)
@@ -797,9 +798,10 @@ class ListInnerLoopsVisitor(c_ast.NodeVisitor):
         oldparent = self.current_parent
         self.current_parent = node
         chret = []
-        for name, c in node.children():
-            ret = self.visit(c)
-            chret.append(ret)
+        if node is not None:
+            for name, c in node.children():
+                ret = self.visit(c)
+                chret.append(ret)
 
         self.current_parent = oldparent
 
