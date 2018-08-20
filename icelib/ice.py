@@ -245,6 +245,8 @@ class ICE(object):
 
             log.debug(self.optuni.search)
 
+            origmetric = None
+
             # Run the original
             if self.optuni.search.measureorig and \
                 self.args.output != ICE_OUTPUT_MODE_STDOUT:
@@ -280,7 +282,7 @@ class ICE(object):
             if self.searchtool.convertOptUni(self.optuni, parsedsrcfiles):
                 # Performs the search and return results.
                 try:
-                    self.searchtool.search()
+                    self.searchtool.search(origmetric)
                 except Exception as e:
                     if self.args.debug:
                         log.exception("Search failed\n{}".format(e))

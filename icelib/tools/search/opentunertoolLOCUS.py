@@ -58,6 +58,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         MeasurementInterface.__init__(self, self.otargs)
 
         self.finalresult = None
+        self.cfgsexecuted = 0
 
         # OpenTuner was returning weird error messages when passing the 
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
@@ -350,9 +351,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.revertsearch.clear()
 
     #def search(self, parsedsrcfiles):
-    def search(self):
+    def search(self, origmetric=None):
         from opentuner.tuningrunmain import TuningRunMain
         #self.parsedsrcfiles = parsedsrcfiles
+        self.origmetric = origmetric
+        logice.info("Orig metric {}.".format(self.origmetric))
 
         if self.optuni.search.prebuildcmd is not None and\
             self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
@@ -366,7 +369,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         for han in myhandlers:
             savedhandlers.append(han)
 
-        oj = TuningRunMain(self, self.otargs)
+        self._trm = TuningRunMain(self, self.otargs)
 
         otunerhandlers = logging.getLogger().handlers
         for han in otunerhandlers:
@@ -384,21 +387,32 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.setLevel(logging.DEBUG)
         #print "logice level", logice.getEffectiveLevel()
 
-        #self.convertdebug = open("./convertAstDebug.txt",'w')
-        #try:
-        oh = oj.main()
-        #finally:
-            #self.convertdebug.close()
-        return oj
+        # Go for search!
+        oh = self._trm.main()
+
+        return self._trm
+    #enddef
 
     def save_final_config(self, configuration):
-        logice.info("Final config: "
-                "{}".format(self._prettyprintcfg(configuration.data)))
+        best_result = self._trm.search_driver.best_result
+        metric = best_result.time
         cfg    = configuration.data
+
+        logice.info("Final Best Result id: {} metric: {} speedup: {} cfgexec: {} config: "
+                "{}".format(
+                    best_result.configuration_id, metric,
+                    None if self.origmetric is None else self.origmetric/metric,
+                    self.cfgsexecuted,
+                    self._prettyprintcfg(cfg)))
+
         cfgint = {int(key):val for key, val in cfg.iteritems()}
         logice.info(cfgint)
+
+        # Converts the final best result into self.optuni to be used later.
+        # For instance, on saving the best_<something>.locus file.
         self.convertDesiredResult(cfgint)
         self.finalresult = self.optuni
+    #enddef
 
     def compile_and_run(self, desired_result, input, limit):
         logice.debug("start")
@@ -499,22 +513,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 raise RuntimeError("Problems on runcmd! Ending search...")
 
             # External function parse metric
-            timingfunc = getTimingFunc(self.iceargs.tfunc)
-            if timingfunc:
-                logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
-                try:
-                    metric = timingfunc(runresult['stdout'], runresult['stderr'])
-                except Exception as e:
-                    logice.error("Error: {}. Problem parsing result by {}.\nStd\n {} \nErr:\n {}".format(e, self.iceargs.tfunc,
-                        runresult['stdout'],
-                        runresult['stderr']))
-                    raise RuntimeError(e)
-                #end try
-
-                logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
-            else:
-                metric = runresult['time']
-            #endif
+            metric = OpenTunerTool.getMetricFromResult(runresult, self.iceargs.tfunc)
 
         else:
             logice.warn("no run cmd!")
@@ -539,10 +538,38 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             for ud in undoList:
                 unwindBackup(ud[1], ud[0])
 
-        logice.info("Run cfg_id: {} check: {} time: {} cc: {} cfg: {} ".format(cfg_id,
-            ckretcode, metric, "X", self._prettyprintcfg(cfg)))
+        # Number of configurations executed
+        self.cfgsexecuted += 1
+
+        logice.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
+            self.cfgsexecuted, ckretcode,
+            metric, None if self.origmetric is None else self.origmetric/metric,
+            "X", self._prettyprintcfg(cfg)))
+
         return Result(time=metric)
     #end def
+
+    @staticmethod
+    def getMetricFromResult(runresult, tfunc):
+        metric = None
+        timingfunc = getTimingFunc(tfunc)
+        if timingfunc:
+            logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
+            try:
+                metric = timingfunc(runresult['stdout'], runresult['stderr'])
+            except Exception as e:
+                logice.error("Error: {}. Problem parsing result by {}.\nStd\n {} \nErr:\n {}".format(e, tfunc,
+                    runresult['stdout'],
+                    runresult['stderr']))
+                raise RuntimeError(e)
+            #end try
+
+            logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
+        else:
+            metric = runresult['time']
+        #endif
+        return metric
+    #endif
 
     @staticmethod
     def getMinMax(node_params):
