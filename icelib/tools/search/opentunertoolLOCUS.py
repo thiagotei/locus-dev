@@ -497,7 +497,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.info("Building... {}".format(tmpbuildcmd))
             build_result = self.call_program(tmpbuildcmd)
             if build_result['returncode']:
-                logice.warn("\nstdout: {}\nstderr: "
+                logice.error("\nstdout: {}\nstderr: "
                         "{}".format(build_result['stdout'],build_result['stderr']))
                 raise RuntimeError("Problems on buildcmd! Ending search...")
         #endif
@@ -508,7 +508,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.info("Running... {} | Omp threads {}".format(searchobj.runcmd, ompth))
             runresult = self.call_program(searchobj.runcmd)
             if runresult['returncode']:
-                logice.debug("\nstdout: {}\nstderr: "
+                logice.error("\nstdout: {}\nstderr: "
                         "{}".format(runresult['stdout'],runresult['stderr']))
                 raise RuntimeError("Problems on runcmd! Ending search...")
 
