@@ -156,7 +156,7 @@ class Pips(AbstractOptTool):
             try:
                 ws.props.USER_LOG_P = False
                 ws.props.PRETTYPRINT_DIV_INTRINSICS = False
-                ws.props.ABORT_ON_USER_ERROR = True
+                ws.props.ABORT_ON_USER_ERROR = False
                 ws.props.MEMORY_EFFECTS_ONLY = False
                 ws.props.PARTIAL_LOOP_TILING = True
                 ws.props.PREPROCESSOR_MISSING_FILE_HANDLING = "generate"

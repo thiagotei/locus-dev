@@ -398,9 +398,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         metric = best_result.time
         cfg    = configuration.data
 
-        logice.info("Final Best Result id: {} metric: {} speedup: {} cfgexec: {} config: "
+        logice.info("Final Best Result id: {} metric: {} origmetric: {} speedup: {} cfgexec: {} config: "
                 "{}".format(
                     best_result.configuration_id, metric,
+                    None if self.origmetric is None else self.origmetric,
                     None if self.origmetric is None else self.origmetric/metric,
                     self.cfgsexecuted,
                     self._prettyprintcfg(cfg)))
