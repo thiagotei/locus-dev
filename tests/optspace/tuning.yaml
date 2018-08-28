@@ -10,7 +10,7 @@ tuning: on
 
 
 rep:
-      - Bultins.Altdesc:
+      - Builtins.Altdesc:
               source: ./replace.c
       - OpenMP.OMPFor:
               clauses: private(uh)
