@@ -89,7 +89,7 @@ class OpenMP(AbstractOptTool):
 
             paramsstr = " ".join(paramlist)
             if paramloop == "0":
-                srccode.replacePragmaWithPragma(regiongoalname,
+                srccode.replaceCoregWithPragma(regiongoalname,
                     OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr))
             else:
                 srccode.addPragmaLoop(regiongoalname,
@@ -110,7 +110,7 @@ class OpenMP(AbstractOptTool):
         def apply(srccode, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
-            srccode.replacePragmaWithPragma(regiongoalname, 
+            srccode.replaceCoregWithPragma(regiongoalname, 
                     OpenMP.genPragma(srccode.filetype, self._OMPTYPE, params))
 
             return srccode

@@ -14,7 +14,8 @@ from icelib.frontend.srccode.cparser.sourcecode \
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
 #from icelib.backend.srccode.regex.writefiles import Writer
-from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
+from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK,\
+        ICE_C_SUFFIX, ICE_CXX_SUFFIX, ICE_FORTRAN_SUFFIX
 from icelib.util.cmds import Commands
 
 log = logging.getLogger("RoseUiuc")
@@ -30,11 +31,11 @@ class RoseUiuc(AbstractOptTool):
         The Param type must be unique (no in a list).
     """
 
-    __file_dir = "." 
-    __tmp_file_name = "tmp"
-    __tmp_file_extension_f = "f90"
-    __tmp_file_extension_c = "c"
-    __tmp_file_extension_cxx = "cpp"
+    file_dir = "." 
+    tmp_file_name = "tmp"
+    tmp_file_extension_f = ICE_FORTRAN_SUFFIX[0] #"f90"
+    tmp_file_extension_c = ICE_C_SUFFIX[0] #"c"
+    tmp_file_extension_cxx = ICE_CXX_SUFFIX[0] #"cpp"
     __tool_dir = "rose"
 
     def __init__(self):
@@ -88,7 +89,7 @@ class RoseUiuc(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, cls.__class__.__name__,\
+                    combind, optid, cls.__name__,\
                     cls.toolPath('loop'+cls.getOptName()), args)
             return newsrccode
 
@@ -177,29 +178,29 @@ class RoseUiuc(AbstractOptTool):
     def transform(srccode, praginfo, regiongoalname, combind, optid, optname,  binarypath, args):
 
         # Add the loop annot required by the RoseUiuc tool
-        newsrccode = RoseUiuc.addRoseUiucLoopAnnot(srccode, regiongoalname,\
-                praginfo)
+        srccode.replaceCoregWithPragma(regiongoalname, praginfo)
 
-        tmpfilename = RoseUiuc.__tmp_file_name+'-'+\
+        tmpfilename = RoseUiuc.tmp_file_name+'-'+\
                     args.suffixinfo+'-comb-'+\
                     str(combind)+'-'+str(optid)+'-'+optname
 
         if srccode.filetype == ICE_CODEFILE_C:
-            tmpfilename = tmpfilename +'.'+ RoseUiuc.__tmp_file_extension_c
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_c
         elif srccode.filetype == ICE_CODEFILE_CXX:
-            tmpfilename = tmpfilename +'.'+ RoseUiuc.__tmp_file_extension_cxx
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_cxx
         elif srccode.filetype == ICE_CODEFILE_F:
-            tmpfilename = tmpfilename +'.'+ RoseUiuc.__tmp_file_extension_f
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_f
 
         # Write the code with the required info added
-        RoseUiuc.printCodeWithAnnot(newsrccode, args, tmpfilename)
+        #REMOVE RoseUiuc.printCodeWithAnnot(newsrccode, args, tmpfilename)
+        srccode.writetofile(tmpfilename)
 
         # Look for .dep file 
         # If it exists use it appended to rose command
         depcontent = RoseUiuc.readContent(srccode.srcfilename, '.dep')
 
         # Call Rose command
-        str_command = binarypath+' '+depcontent+' '+RoseUiuc.__file_dir+'/'+tmpfilename
+        str_command = binarypath+' '+depcontent+' '+RoseUiuc.file_dir+'/'+tmpfilename
         log.debug("calling rose: {}".format(str_command))
 
         #std, error = ("std output", "err output")#Commands.callCmd(str_command)
@@ -221,36 +222,45 @@ class RoseUiuc(AbstractOptTool):
             if error != "":
                 log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
 
-        # Read it back the resulting optimized file
-        transfsrcode = type(srccode)(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
-
-        #transfsrcode = ReadSrcFile.parseSrcFile(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype)
-        #transfsrcode = ReadSrcFile.parseSrcFile("./tmp-22680-comb-2323-1818-Stripmine.c", srccode.filetype)
-
+        # Read the file
         # Parse transformed regions
-        finaltransfcode = RoseUiucParser.parse(transfsrcode, regiongoalname)
+
+        # Read it back the resulting optimized file
+        transfsrcode = type(srccode)(RoseUiuc.file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
+
+        if isinstance(transfsrcode, SourceCodeRegex):
+            transfsrcode = RoseUiucParser.parse(transfsrcode, regiongoalname)
+            #transfsrcode = ReadSrcFile.parseSrcFile("./tmp-22680-comb-2323-1818-Stripmine.c", srccode.filetype)
+
+            # Put back the info in the structure of the optimized code.
+            # This is done to the next loop optimizations.
+            # On the same loop, see the same keys.
+            transfsrcode.makeMetadataCoherent(srccode)
+
+        elif isinstance(transfsrcode, SourceCodeCparser):
+            transfsrcode.replacePragmaWithCoreg(praginfo, "@ICE loop="+regiongoalname)
+
+        else:
+            raise NotImplementedError("Source code type not accepted!")
+
+        transfsrcode.srcfilename = srccode.srcfilename
 
         # Remove temporary information generated by rose
         if not args.debug:
             RoseUiuc.removeTmpFiles(tmpfilename)
 
-        # Put back the info in the structure of the optimized code.
-        # This is done to the next loop optimizations.
-        # On the same loop, see the same keys.
-        finaltransfcode.makeMetadataCoherent(srccode)
-
-        return finaltransfcode
+        return transfsrcode
 
     @staticmethod
     def removeTmpFiles(tmpfilename):
         try:
-            tmpname = RoseUiuc.__file_dir+'/'+tmpfilename
+            tmpname = RoseUiuc.file_dir+'/'+tmpfilename
 
             # remove the tmp file input for rose
             if os.path.isfile(tmpname):
                 os.remove(tmpname)
 
-            tmpname = RoseUiuc.__file_dir+'/rose_'+tmpfilename
+            tmpname = RoseUiuc.file_dir+'/rose_'+tmpfilename
 
             # remove the file tmp output of rose already read and parsed.
             if os.path.isfile(tmpname):
@@ -269,37 +279,6 @@ class RoseUiuc(AbstractOptTool):
         reltoolspath = os.path.dirname(__file__)+"/"+RoseUiuc.__tool_dir+"/"+name+"/"+name
         abstoolpath = os.path.abspath(reltoolspath)
         return abstoolpath
-
-    @staticmethod
-    def addRoseUiucLoopAnnot(srccode, regiongoalname, val):
-        newsrccode = copy.deepcopy(srccode)
-
-        addpragmaaround = []
-        for coreg in newsrccode.annotated():
-            if coreg.label == regiongoalname:
-                addpragmaaround.append(coreg)
-
-        if srccode.filetype == ICE_CODEFILE_C or \
-                srccode.filetype== ICE_CODEFILE_CXX:
-            annotbefore = "#pragma " + val + "\n"
-            annotafter = "// endlooptransformation\n"
-        elif srccode.filetype == ICE_CODEFILE_F:
-            annotbefore = "!$ " + val + "\n"
-            annotafter = "! endlooptransformation\n"
-        else:
-            log.error("Typefile unrecognized.")
-            sys.exit(1)
-
-        for coreg in addpragmaaround:
-            before = CodeRegionAnnot(annotbefore, False, None, 0, None)
-            newsrccode.addBeforeCodeRegion(before, coreg)
-
-            after = CodeRegionAnnot(annotafter, False, None, 0, None)
-            newsrccode.addAfterCodeRegion(after, coreg)
-            coreg.printannot = False
-
-        return newsrccode
-
 
     @staticmethod
     def readContent(srcfilename, extension):
@@ -331,7 +310,7 @@ class RoseUiucParser(object):
     __annot_base_f = '^[ \t]*![ \t]*'
 
     __annot_transf = 'uiuc_\w+'
-    __annot_transf_end = 'endlooptransformation'
+    __annot_transf_end = ICE_ROSE_END_MARK #'endlooptransformation'
 
     __annot_transf_begin_c = r''+__annot_transf+'[ \t\w,.]*\n'
     __annot_transf_end_c = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'

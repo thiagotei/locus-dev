@@ -1,0 +1,227 @@
+'''
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+
+import logging, sys, copy, os
+
+from icelib.frontend.srccode.cparser.sourcecode \
+        import SourceCode as SourceCodeCparser
+from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
+from icelib.util.cmds import Commands
+from roseuiuc import RoseUiuc
+from roselori import RoseLori
+
+log = logging.getLogger("RoseLoriRef")
+
+class RoseLoriRef(AbstractOptTool):
+    """ The class has nested classes that represent the optimizations.
+        The Params of the optimizaton class represents info to the optimization
+        that are fixed. The SearchParams represents infos that can be searched
+        through.
+        They have a method with a dict that inform types for each case.
+        The SearchParams type must be a list a must have  a field 'type' with
+        the possible types of the search parameters. 
+        The Param type must be unique (no in a list).
+    """
+
+    def __init__(self):
+#        AbstractOptTool.__init__(self, "RoseLoriRef")
+        log.debug("RoseLoriRef init")
+
+    class RoseLoriRefClassBase(AbstractOptToolOpt):
+        def __init__(self):
+            log.debug("{}".format("RoseClassBaseFactor"))
+
+        # This class cannot be instantiated. This is not an optimization.
+        def __new__(cls, *args, **kwargs):
+            if cls is RoseLoriRef.RoseLoriRefClassBase:
+                raise TypeError("base class may not be instantiated.")
+            return AbstractOptToolOpt.__new__(cls, *args, **kwargs)
+
+        @staticmethod
+        def toolPath(name):
+            return RoseLoriRef.toolPath(name)
+
+        @staticmethod
+        def getParams():
+            """There are mandatory parameters of the optimizations\
+            They do not have anything to search or optimize. 
+            The 'type' key here is to specify how the search tool will expose
+            the 'factor' parameter to the search."""
+            return {'loop': int, 'type': str}
+
+        @staticmethod
+        def getSearchParams():
+            """There are parameters related to the search.\
+            It depends on the search tool which one is mandatory.
+            This is the type required by the be the optimization tool.
+            For instance, the Rose optimizations require factor as an integer.
+            """
+            return {'factor': int}
+
+        @staticmethod
+        def getSearchTypes():
+            """This is the type used to decribe the optimization space."""
+            """1st one is the defaut."""
+            return {'factor': [Integer, PowerOfTwo]}
+
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+            log.debug("start")
+            try:
+                crref, tgtref = params.get('loop')
+                #praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
+                praginfo = cls._PRAGMA + " " + "1" + " " +\
+                str(params.get('factor'))
+            except KeyError, e:
+                log.error("Could not find the info required. {}".format(e))
+
+            #def transform(srccode, praginfo, coregionname, coregionref, tgtref, args, combind, optid):
+
+            newsrccode = RoseLoriRef.transform(srccode, praginfo, regiongoalname,\
+                    crref, tgtref, \
+                    combind, optid, cls.__class__.__name__,\
+                    cls.toolPath('loop'+cls.getOptName()), args)
+            return newsrccode
+
+        @staticmethod
+        def getToolName():
+            return "RoseLoriRef"
+
+    @staticmethod
+    def toolPath(name):
+        reltoolspath = os.path.dirname(__file__)+"/"+RoseLori.tool_dir+"/"+name+"/"+name
+        abstoolpath = os.path.abspath(reltoolspath)
+        return abstoolpath
+
+    class StripMine(RoseLoriRefClassBase):
+        _PRAGMA = "uiuc_loristripmine"
+
+        def __init__(self):
+            log.debug("{}".format(self.__class__.__name__))
+            super(RoseLoriRef.StripMine, self).__init__()
+
+        @staticmethod
+        def getOptName():
+            return "LoriStripMine"
+
+    class UnrollAndJam(RoseLoriRefClassBase):
+        _PRAGMA = "uiuc_loriunrollandjam"
+
+        def __init__(self):
+            log.debug("{}".format(self.__class__.__name__))
+            super(RoseLoriRef.UnrollAndJam, self).__init__()
+
+        @staticmethod
+        def getOptName():
+            return "LoriUnrollAndJam"
+
+    class Unroll(RoseLori.Unroll):
+        _PRAGMA = "uiuc_loriunroll"
+
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+            log.debug("start")
+
+            try:
+                crref, tgtref = params.get('loop')
+                #praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
+                praginfo = cls._PRAGMA + " " + str(params.get('factor'))
+            except KeyError, e:
+                log.error("Could not find the info required. {}".format(e))
+
+            newsrccode = RoseLoriRef.transform(srccode, praginfo, regiongoalname,\
+                    crref, tgtref, \
+                    combind, optid, cls.__name__,\
+                    RoseLoriRef.toolPath('loop'+cls.getOptName()), args)
+
+            return newsrccode
+
+    @staticmethod
+    def transform(srccode, praginfo, regiongoalname, coregionref, tgtref, combind, optid, optname,  binarypath, args):
+        """ This receives and reference of the ast node instead of the name of the code region to be optimized. """
+
+        if not isinstance(srccode, SourceCodeCparser):
+            raise NotImplementedError("Cannot use ref version without a proper parsers!")
+
+        #print "LoriRef",type(coregionref), type(tgtref), tgtref
+
+        # This is used if the target node is the same as the coregionref because
+        # the ICE pragma will change be changed.
+        # if they are not the same, a new pragma for the tool must be added and then removed.
+        replacePragma = False
+
+        # For inner loops can be a list of target references (tgtref).
+        for refs in tgtref:
+            if coregionref.startnode == refs:
+                replacePragma = True
+            srccode.replaceCoregRefWithPragma(coregionref, refs, praginfo)
+        #endif
+
+        tmpfilename = RoseUiuc.tmp_file_name+'-'+\
+                    args.suffixinfo+'-comb-'+\
+                    str(combind)+'-'+str(optid)+'-'+optname
+
+        if srccode.filetype == ICE_CODEFILE_C:
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_c
+        elif srccode.filetype == ICE_CODEFILE_CXX:
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_cxx
+        elif srccode.filetype == ICE_CODEFILE_F:
+            tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_f
+
+        # Write the code with the required info added
+        #REMOVE RoseLoriRef.printCodeWithAnnot(newsrccode, args, tmpfilename)
+        srccode.writetofile(tmpfilename)
+
+        # Call Rose command
+        str_command = binarypath+' '+RoseUiuc.file_dir+'/'+tmpfilename
+        log.debug("calling rose: {}".format(str_command))
+
+        #std, error = ("std output", "err output")#Commands.callCmd(str_command)
+        try:
+            std, error = Commands.callCmd(str_command)
+
+        except RuntimeError as e:
+            log.error("Calling RoseUIUC resulted in error {}".format(e))
+
+            # Rollback everything and for now returns the nonoptimized input.
+            if not args.debug:
+                RoseLoriRef.removeTmpFiles(tmpfilename)
+#            return srccode
+            raise RuntimeError("Optimization {} failed, maybe not legal.".format(str_command))
+
+        else:
+            log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
+
+            if error != "":
+                log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
+
+        # Read the file
+        # Parse transformed regions
+
+        # Read it back the resulting optimized file
+        transfsrcode = type(srccode)(RoseUiuc.file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
+
+        if isinstance(transfsrcode, SourceCodeCparser):
+
+            if replacePragma:
+                transfsrcode.replacePragmaWithCoreg(praginfo, "@ICE loop="+regiongoalname)
+
+            transfsrcode.removePragmas(praginfo)
+
+            if len(srccode) != len(transfsrcode):
+                raise RuntimeError("The number of Code regions after transformations is incorrect.")
+
+        else:
+            raise NotImplementedError("Source code type not accepted!")
+
+        transfsrcode.srcfilename = srccode.srcfilename
+
+        # Remove temporary information generated by rose
+        if not args.debug:
+            RoseLoriRef.removeTmpFiles(tmpfilename)
+
+        return transfsrcode
+

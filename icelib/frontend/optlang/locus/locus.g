@@ -27,9 +27,10 @@ block: "{" subblock* "}"
 
 ?stmt: set_stmt | compound_stmt
 ?set_stmt: small_stmt (";" small_stmt)* ";"
-?small_stmt:  (expr_stmt | flow_stmt)
+?small_stmt:  (expr_stmt | flow_stmt | print_stmt)
 
 ?global_var: expr_stmt ";"
+print_stmt: "print" [ test ("," test)* [","] ]
 ?expr_stmt: testlist augassign star_stmt -> augassign2
          | testlist "=" star_stmt    -> assign
          | star_stmt
@@ -47,7 +48,7 @@ return_stmt: "return" [testlist]
 ?compound_stmt: if_stmt | for_stmt | while_stmt 
 if_stmt: "if" test block ("elif" test block)* ["else" block]
 while_stmt: "while" test block
-for_stmt: "for" "(" [test] ";" test ";" test ")" block
+for_stmt: "for" "(" expr_stmt ";" test ";" expr_stmt ")" block
 
 
 ?test: or_test
@@ -84,10 +85,14 @@ rangeexpr: expr ".." expr [".." expr]
        | power
 ?power: molecule ["**" factor]
 ?molecule: molecule "(" [arglist] ")" -> func_call
+         | molecule "[" [subscriptlist] "]" -> getitem
          | "enum" "(" testlist ")" -> enum_call
          | "poweroftwo" "(" rangeexpr ")" -> pwtwo_call
          | "integer" "(" rangeexpr ")" -> integer_call
-         | "permutation" "(" testlist ")" -> integer_call
+         | "permutation" "(" (test | listmaker) ")" -> perm_call
+         | "seq" "(" test "," test ["," test] ")" -> seq_call
+         | "len" "(" test ")" -> len_call
+         | "str" "(" test ")" -> str_call
          | molecule "." NAME -> getattr
          | atom
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple
@@ -103,7 +108,7 @@ rangeexpr: expr ".." expr [".." expr]
 listmaker: test ("," test )* [","]
 //dictorsetmaker: (test ":" test ("," test ":" test)* [","])
 ?testlist: test ("," test)* [","]
-
+?subscriptlist: test ("," test)* [","]
 arglist: (argument ",")* (argument [","])
 argument: test | test "=" test
 

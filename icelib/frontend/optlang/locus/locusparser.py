@@ -39,7 +39,7 @@ class LocusParser(AbstractOptLang):
 
         if optfilename is not None:
             try:
-                self.locustree = self.parseFile(optfilename, False)
+                self.locustree = self.parseFile(optfilename, False) #debug)
             except Exception as e:
                 if debug:
                     log.exception("Error parsing the locus file {}".format(e))
@@ -69,7 +69,7 @@ class LocusParser(AbstractOptLang):
             #pydot__tree_to_png(larktree, "./locusgrammar.png")
             if printlarktree:
                 log.info(larktree.pretty())
-        #        print larktree.pretty()
+                #print larktree.pretty()
             locustransformer = LocusTreeTransformer()
             locustransformer.transform(larktree)
             locustree = locustransformer.ast
@@ -144,6 +144,24 @@ class LocusTreeTransformer(Transformer):
         #print "testlist", l
         return l
 
+    def tuple(self, v):
+        #print "tuple",v
+        return locusast.TupleMaker(v)
+
+    def print_stmt(self, v):
+        #print "print_stmt %%%",v
+        return locusast.PrintStmt(*v)
+
+    def getitem(self, v):
+        #print "getitem %%%", v
+        return locusast.GetItem(*v)
+
+    def len_call(self, v):
+        return locusast.LenCall(v[0])
+
+    def str_call(self, v):
+        return locusast.StrCall(v[0])
+
     def enum_call(self,v):
         return locusast.SearchEnum(v[0])
 
@@ -154,6 +172,14 @@ class LocusTreeTransformer(Transformer):
     def pwtwo_call(self, v):
         #print v[0]
         return locusast.SearchPowerOfTwo(v[0])
+
+    def perm_call(self, v):
+        #print "perm_call",v
+        return locusast.SearchPerm(v[0])
+
+    def seq_call(self, v):
+        #print "seq_call", v
+        return locusast.SeqCall(*v)
 
     def neg_factor(self, v):
         return locusast.UnaryOp(locusast.UnaryOp.NEG,v[0])
@@ -259,7 +285,7 @@ class LocusTreeTransformer(Transformer):
         return locusast.IfStmt(*v)
 
     def for_stmt(self, v):
-        raise NotImplementedError("For not implemented")
+        return locusast.ForStmt(*v)
 
     def while_stmt(self, v):
         raise NotImplementedError("While not implemented")

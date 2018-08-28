@@ -100,8 +100,8 @@ class ScopeCreator(NodeVisitor):
 #            print "block node", repr(node)
             #
             # Flow statments (if, for, while) share the same block parent scope.
-            # TODO add forstmt here later!
-            if isinstance(self.parent, IfStmt):
+            if isinstance(self.parent, IfStmt) or \
+                    isinstance(self.parent, ForStmt):
 #                print "parent ifstmt"
                 node.scope = self.parentscope
                 oldparentscope = self.parentscope
@@ -131,10 +131,29 @@ class ScopeCreator(NodeVisitor):
                 self.parentscope = node.scope
             #endif parent, IfStmt...
         elif isinstance(node, AssignStmt):
-            #FIXME for case when assigning to tuples
 #            print "parentscope", repr(self.parentscope)
 #            print "ScopeCreater",node.lvalue.name,type(node.rvalue)
-            self.parentscope[node.lvalue.name] = None #node.rvalue
+            #
+            # Check if variable can be found. If found,
+            # do nothing! It means at this point that this variable is 
+            # global and was put to scope before.
+            #
+            def findit(val):
+                try:
+                    _lookupID(val, self.parentscope)
+                except KeyError as e:
+#                   print "added by force"
+                    self.parentscope[val.name] = None #node.rvalue
+            #end def
+
+            #print "ScopeCreator",node.lvalue
+            if isinstance(node.lvalue, list):
+                for lv in node.lvalue:
+                    findit(lv)
+            else:
+                findit(node.lvalue)
+#            print "ScopeCreator",node.lvalue, "END"
+
         #endif node, Block...
 
         oldparent = self.parent
@@ -148,9 +167,9 @@ class ScopeCreator(NodeVisitor):
 #endclass ScopeCreator 
 
 def compareLocusASTs(ast1, ast2):
+    #print type(ast1), type(ast2)
     if type(ast1) != type(ast2):
         return False
-#    print type(ast1), type(ast2)
     sefields = ast1.children()
     otfields = ast2.children()
     if len(sefields) != len(otfields):
@@ -165,9 +184,11 @@ def compareLocusASTs(ast1, ast2):
 #end compareLocusASTs
 
 def _assignID(_id, newvalue, topscope):
+#    print "_assignID",_id, newvalue
     while topscope:
-        if _id in topscope:
-            topscope[_id] = newvalue
+#        print "++",topscope
+        if _id.name in topscope:
+            topscope[_id.name] = newvalue
             return
         topscope = topscope.parent
     raise KeyError("Could not find the var {}".format(_id))
@@ -175,7 +196,7 @@ def _assignID(_id, newvalue, topscope):
 
 def _lookupID(_id, topscope):
     while topscope:
-    #    print "topscope",topscope
+        #print "topscope",topscope
         if _id.name in topscope:
             return topscope[_id.name]
         topscope = topscope.parent
@@ -268,131 +289,6 @@ class LocusNode(object):
                 _my_node_name=child_name)
 
 #endclass 
-
-class MainDef(LocusNode):
-
-    def __init__(self):
-        raise NotImplementedError()
-
-class SearchPowerOfTwo(LocusNode):
-
-    def __init__(self, rg=None):
-        super(SearchPowerOfTwo, self).__init__()
-        self.rangeexpr = rg
-
-    def __iter__(self):
-        if self.rangeexpr is not None:
-            yield self.rangeexpr
-
-    def children(self):
-        nodelist = []
-        if self.rangeexpr is not None: nodelist.append(("rangeexpr", self.rangeexpr))
-        return tuple(nodelist)
-
-    def __str__(self):
-        ret = "poweroftwo("+str(self.rangeexpr)+")"
-        return ret
-
-    def execute(self, scope):
-        ret = self.rangeexpr.execute(scope)
-        if isinstance(ret, ID):
-            ret = _lookupID(ret, scope)
-        return ret
-
-    attr_names = ()
-
-class SearchInteger(SearchPowerOfTwo):
-
-    def __str__(self):
-        ret = "integer("+str(self.rangeexpr)+")"
-        return ret
-
-class SearchEnum(LocusNode):
-
-    def __init__(self, vs=None):
-        super(SearchEnum, self).__init__()
-        self.values = vs or []
-
-    def __iter__(self):
-        for v in self.values:
-            yield v
-
-    def children(self):
-        nodelist = []
-        for i, child in enumerate(self.values):
-            nodelist.append(("valus[{}]".format(i), child))
-        return tuple(nodelist)
-
-    def __str__(self):
-        ret = "enum("+str(self.children())+")"
-        return ret
-
-    def execute(self, scope):
-        ret = None
-        if self.values:
-            ret = self.values[0].execute(scope)
-        if isinstance(ret, ID):
-            ret = _lookupID(ret, scope)
-        return ret
-
-    attr_names = ()
-
-class OptionalStmt(LocusNode):
-
-    def __init__(self, stmt=None):
-        super(OptionalStmt, self).__init__()
-        self.stmt = stmt
-
-    def __str__(self):
-        ret = "OptionalStmt:"
-        ret += "\n" + str(self.stmt)
-        return ret
-
-    def __iter__(self):
-        if self.stmt is not None:
-            yield self.stmt
-
-    def children(self):
-        nodelist = []
-        if self.stmt is not None: nodelist.append(("stmt", self.stmt))
-        return tuple(nodelist)
-
-    def execute(self, scope):
-        raise RuntimeError("OptionalStmt cannot be executed!")
-
-    attr_names = ()
-
-class ID(LocusNode):
-
-    def __init__(self, name=None):
-        super(ID, self).__init__()
-        self.name = name
-
-    def __str__(self):
-        return str(self.name)
-
-    def __iter__(self):
-        return
-        yield
-
-    def children(self):
-        nodelist = []
-        return tuple(nodelist)
-
-    def __eq__(self, other):
-        if not isinstance(other, ID):
-            return False
-        return self.name == other.name
-
-    def __ne__(self, other):
-        return not self == other
-
-    def execute(self, scope):
-#        val = _lookupID(self, scope)
-#        ret = val.execute(scope)
-        return self
-
-    attr_names = ('name',)
 
 class Constant(LocusNode):
 
@@ -494,6 +390,312 @@ class Constant(LocusNode):
 
     attr_names = ('type', 'value',)
 
+class StrCall(LocusNode):
+
+    def __init__(self, inp):
+        super(StrCall, self).__init__()
+        self.inp = inp
+
+    def __iter__(self):
+        if self.inp is not None:
+            yield self.inp
+
+    def children(self):
+        nodelist = []
+        if self.inp is not None: nodelist.append(("inp", self.inp))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "str("+str(self.inp)+")"
+        return ret
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return Constant(str,str(ret))
+
+    attr_names = ()
+
+class LenCall(StrCall):
+
+    def __str__(self):
+        ret = "len("+str(self.inp)+")"
+        return ret
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return Constant(int, len(ret))
+
+class SeqCall(LocusNode):
+
+    def __init__(self, _min=None, _max=None, step=Constant(int,1)):
+        super(LocusNode, self).__init__()
+        self.max = _max
+        self.min = _min
+        self.step = step
+
+    def __iter__(self):
+        if self.max is not None:
+            yield self.max
+        if self.min is not None:
+            yield self.min
+        if self.step is not None:
+            yield self.step
+
+    def children(self):
+        nodelist = []
+        if self.min is not None: nodelist.append(("min", self.min))
+        if self.max is not None: nodelist.append(("max", self.max))
+        if self.step is not None: nodelist.append(("step", self.step))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "seq("
+        if self.min is not None:
+            ret += str(self.min)+","
+        if self.max is not None:
+            ret += str(self.max)+","
+        if self.step is not None:
+            ret += str(self.step)
+        ret +=")"
+        return ret
+
+    def execute(self, scope):
+        retmin = self.min.execute(scope)
+        if isinstance(retmin, ID):
+            retmin = _lookupID(retmin, scope)
+
+        retmax = self.max.execute(scope)
+        if isinstance(retmax, ID):
+            retmax = _lookupID(retmax, scope)
+
+        retst = self.step.execute(scope)
+        if isinstance(retst, ID):
+            retst = _lookupID(retst, scope)
+
+        retseq = []
+        for i in xrange(retmin.value, retmax.value, retst.value):
+            retseq.append(Constant(type(i),i))
+
+        return ListMaker(retseq)
+
+    attr_names = ()
+
+class GetItem(LocusNode):
+
+    def __init__(self, _id, index):
+        super(GetItem, self).__init__()
+        self.id = _id
+        self.index = index
+
+    def __iter__(self):
+        if self.id is not None:
+            yield self.id
+        if self.index is not None:
+            yield self.index
+
+    def children(self):
+        nodelist = []
+        if self.id is not None: nodelist.append(("id", self.id))
+        if self.index is not None: nodelist.append(("index", self.index))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = str(self.id)+"[]"
+        return ret
+
+    def execute(self, scope):
+        ret = self.id.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        #print "GetItem-execute",ret, type(ret)
+        return ret[self.index.value]
+
+    attr_names = ('index',)
+
+class PrintStmt(LocusNode):
+
+    def __init__(self, inp):
+        super(PrintStmt, self).__init__()
+        self.inp = inp
+
+    def __iter__(self):
+        if self.inp is not None:
+            yield self.inp
+
+    def children(self):
+        nodelist = []
+        if self.inp is not None: nodelist.append(("inp", self.inp))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "print "+str(self.inp)
+        return ret
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        print ret
+
+    attr_names = ()
+
+class MainDef(LocusNode):
+
+    def __init__(self):
+        raise NotImplementedError()
+
+class SearchPowerOfTwo(LocusNode):
+
+    def __init__(self, rg=None):
+        super(SearchPowerOfTwo, self).__init__()
+        self.rangeexpr = rg
+
+    def __iter__(self):
+        if self.rangeexpr is not None:
+            yield self.rangeexpr
+
+    def children(self):
+        nodelist = []
+        if self.rangeexpr is not None: nodelist.append(("rangeexpr", self.rangeexpr))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "poweroftwo("+str(self.rangeexpr)+")"
+        return ret
+
+    def execute(self, scope):
+        ret = self.rangeexpr.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return ret
+
+    attr_names = ()
+
+class SearchInteger(SearchPowerOfTwo):
+
+    def __str__(self):
+        ret = "integer("+str(self.rangeexpr)+")"
+        return ret
+
+class SearchPerm(LocusNode):
+    """ Receives a ListMaker """
+
+    def __init__(self, rg=None):
+        super(SearchPerm, self).__init__()
+        self.set = rg
+
+    def __iter__(self):
+        if self.set is not None:
+            yield self.set
+
+    def children(self):
+        nodelist = []
+        if self.set is not None: nodelist.append(("set", self.set))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "permutation("+str(self.set)+")"
+        return ret
+
+    def execute(self, scope):
+        ret = self.set.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return ret
+
+    attr_names = ()
+
+class SearchEnum(LocusNode):
+
+    def __init__(self, vs=None):
+        super(SearchEnum, self).__init__()
+        self.values = vs or []
+
+    def __iter__(self):
+        for v in self.values:
+            yield v
+
+    def children(self):
+        nodelist = []
+        for i, child in enumerate(self.values):
+            nodelist.append(("valus[{}]".format(i), child))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "enum("+str(self.children())+")"
+        return ret
+
+    def execute(self, scope):
+        ret = None
+        if self.values:
+            ret = self.values[0].execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        return ret
+
+    attr_names = ()
+
+class OptionalStmt(LocusNode):
+
+    def __init__(self, stmt=None):
+        super(OptionalStmt, self).__init__()
+        self.stmt = stmt
+
+    def __str__(self):
+        ret = "OptionalStmt:"
+        ret += "\n" + str(self.stmt)
+        return ret
+
+    def __iter__(self):
+        if self.stmt is not None:
+            yield self.stmt
+
+    def children(self):
+        nodelist = []
+        if self.stmt is not None: nodelist.append(("stmt", self.stmt))
+        return tuple(nodelist)
+
+    def execute(self, scope):
+        raise RuntimeError("OptionalStmt cannot be executed!")
+
+    attr_names = ()
+
+class ID(LocusNode):
+
+    def __init__(self, name=None):
+        super(ID, self).__init__()
+        self.name = name
+
+    def __str__(self):
+        return str(self.name)
+
+    def __iter__(self):
+        return
+        yield
+
+    def children(self):
+        nodelist = []
+        return tuple(nodelist)
+
+    def __eq__(self, other):
+        if not isinstance(other, ID):
+            return False
+        return self.name == other.name
+
+    def __ne__(self, other):
+        return not self == other
+
+    def execute(self, scope):
+#        val = _lookupID(self, scope)
+#        ret = val.execute(scope)
+        return self
+
+    attr_names = ('name',)
+
 class RangeExpr(LocusNode):
 
     def __init__(self, _min=None, _max=None, step=Constant(int,1)):
@@ -521,6 +723,8 @@ class RangeExpr(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
+        # The default value of RangeExpr is its minimum value. So when executed it
+        # should execute and return the min value.
         return self.min.execute(scope)
         #raise RuntimeError("RangeExpr cannot be executed!")
 
@@ -673,7 +877,7 @@ class FuncCall(LocusNode):
                     # For now ICE optimizations only accept name actual arguments.
                     if actargid is not None and actargexp is not None:
                         # look only in the scope of the 
-#                        print "FuncCall ", actargid, actargexp
+                        # print "FuncCall ", actargid, actargexp
                         evalexp = actargexp.execute(scope)
                         if isinstance(evalexp, ID):
                             evalexp = _lookupID(evalexp, scope)
@@ -691,9 +895,18 @@ class FuncCall(LocusNode):
 #                print self.srccode
                 log.info("Calling opt "+str(LocusNode.optid)+
                         " "+str(type(optobj))+" .")
-                LocusNode.srccode = optobj.apply(self.srccode, actualparams,
+                # 
+                # This is just a workaround to execute queries on the code for arbitrary code
+                # using the optmization tools infra.
+                #
+                funcret = optobj.apply(self.srccode, actualparams,
                         self.codeseqname, self.iceargs, LocusNode.combid, LocusNode.optid)
-                LocusNode.optid += 1
+                if classname == "Query":
+                    ret = funcret
+                else:
+                    LocusNode.srccode = funcret
+                    LocusNode.optid += 1
+                #endif
 
             else:
                 # Go through actual arguments and initialized the formal
@@ -874,7 +1087,7 @@ class BinaryOp(LocusNode):
 #        else:
 #            ri = self.right
 
-        #print "le",type(le), type(ri)
+        #print "le",type(le), "ri", type(ri)
         if self.op == BinaryOp.ADD:
             ret = le + ri
         elif self.op == BinaryOp.SUB:
@@ -920,6 +1133,23 @@ class ListMaker(LocusNode):
         for v in self.values:
             yield v
 
+    def __eq__(self, other):
+        if not isinstance(other, ListMaker):
+            return False
+        if len(self) != len(other):
+            return False
+
+        for v, o in itertools.izip(self, other):
+            if v != o:
+                return False
+        return True
+
+    def __ne__(self, other):
+        return not self == other
+
+    def __len__(self):
+        return len(self.values)
+
     def children(self):
         nodelist = []
         #if self.values is not None: nodelist.append(("values", self.values))
@@ -946,6 +1176,17 @@ class ListMaker(LocusNode):
 
     attr_names = ()
 
+class TupleMaker(ListMaker):
+    def __init__(self, values=None):
+        super(TupleMaker, self).__init__()
+        self.values = values or ()
+
+    def __str__(self):
+        return "("+", ".join(map(str,self.values))+")"
+
+    def execute(self, scope):
+        return tuple(ListMaker.execute(self, scope))
+
 class AssignStmt(LocusNode):
 
     EQUAL = "="
@@ -959,9 +1200,15 @@ class AssignStmt(LocusNode):
     def __str__(self):
         ret = ""
         epilog = ""
-        ret += epilog+str(self.lvalue)
+        if isinstance(self.lvalue, list):
+            ret += ",".join(map(str,self.lvalue))
+        else:
+            ret += epilog+str(self.lvalue)
         ret += self.op
-        ret += epilog+str(self.rvalue)
+        if isinstance(self.rvalue, list):
+            ret += ",".join(map(str,self.rvalue))
+        else:
+            ret += epilog+str(self.rvalue)
         return ret
 
     def __iter__(self):
@@ -981,40 +1228,140 @@ class AssignStmt(LocusNode):
 
     def execute(self, scope):
         log.debug("AssignStmt Start")
-        left = self.lvalue.execute(scope)
-        right = self.rvalue.execute(scope)
+        #print "lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
+        if isinstance(self.lvalue, list):
+            left = []
+            for lv in self.lvalue:
+                left.append(lv.execute(scope))
+#            left = tuple(left)
+        else:
+            left = self.lvalue.execute(scope)
+
+        if isinstance(self.rvalue, list):
+            right = []
+            for rv in self.rvalue:
+                right.append(rv.execute(scope))
+#            right = tuple(right)
+        else:
+            right = self.rvalue.execute(scope)
 
         if self.op != AssignStmt.EQUAL:
             raise NotImplementedError("Not implemented the {} op for "
                     "now".format(self.op))
 
-        if (isinstance(left,tuple) and\
-            not isinstance(right, tuple)) or\
-            (not isinstance(left,tuple) and\
-            isinstance(right, tuple)):
-            raise RuntimeError("Assignment types incompatible!")
+        if (isinstance(left,list) and\
+                not isinstance(right, list)): # or\
+        #    (not isinstance(left,list) and\
+        #    isinstance(right, list)):
+                raise RuntimeError("Assignment types incompatible! types: l {} r {}".format(type(left),type(right)))
 
-        elif isinstance(left,tuple) and\
-                isinstance(right, tuple):
+        elif isinstance(left, list) and\
+                isinstance(right, list):
             if len(left) != len(right):
-                raise RuntimeError("Tuple's lenght in assignment incompatible!")
+                raise RuntimeError("Tuple's lenght in assignment incompatible! >>> {} = {} <<<".format(",".join(map(str,left)),
+                    ",".join(map(str,right))))
             else:
                 for l, r in itertools.izip(left, right):
+                    #print "assign tuple",l,r
                     if isinstance(r, ID):
                         r = _lookupID(r, scope)
 
-                    scope[l.name] = r
+                    #scope[l.name] = r
+                    _assignID(l, r, scope)
                 #endif
             #endif
         else:
             if isinstance(right, ID):
                 right = _lookupID(right, scope)
 
-            scope[left.name] = right
+#            scope[left.name] = right
+            _assignID(left, right, scope)
         #endif
         log.debug("AssignStmt End l: {} r: {}".format(left,right))
 
     attr_names = ('op',)
+
+class ForStmt(LocusNode):
+
+    def __init__(self, init=None, cond=None, _next=None, body=None):
+        super(ForStmt, self).__init__()
+        self.init = init
+        self.cond = cond
+        self.next = _next
+        self.body = body
+
+    def children(self):
+        nodelist = []
+        if self.init is not None: nodelist.append(("init", self.init))
+        if self.cond is not None: nodelist.append(("cond", self.cond))
+        if self.next is not None: nodelist.append(("next", self.next))
+        if self.body is not None: nodelist.append(("body", self.body))
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = "for ("
+        epilog = "\n\t{"
+        prolog = "\n\t}"
+        if self.init is not None:
+            ret += " "+str(self.init)
+        ret += ";"
+        if self.cond is not None:
+            ret += " "+str(self.cond)
+        ret += ";"
+        if self.next is not None:
+            ret += " "+str(self.next)
+        ret += ") "
+        if self.body is not None:
+            ret += epilog+str(self.body)+prolog
+        else:
+            ret += "{}"
+        return ret
+
+    def __iter__(self):
+        if self.init is not None:
+            yield self.init
+        if self.cond is not None:
+            yield self.cond
+        if self.next is not None:
+            yield self.next
+        if self.body is not None:
+            yield self.body
+
+    def execute(self, scope):
+        retinit = self.init.execute(scope)
+        retcond = self.cond.execute(scope)
+
+        if isinstance(retcond, ID):
+            retid = _lookupID(retcond, scope)
+
+            # True means integer > 0 or True
+            if retid is not None and retid == Constant(bool, True):
+                retcond = True
+            else:
+                retcond = False
+        #endif isinstance ID
+
+        log.debug("ForStmt cond = {}".format(retcond))
+
+#        print "retcond", retcond, type(retcond)
+        # What about the break keyword?
+        while retcond:
+            self.body.execute(scope)
+            retnext = self.next.execute(scope)
+            retcond = self.cond.execute(scope)
+            if isinstance(retcond, ID):
+                retcond = _lookupID(retcond, scope)
+
+            # True means integer > 0 or True
+            if retcond is not None and retcond == Constant(bool, True):
+                retcond = True
+            else:
+                retcond = False
+
+#            print "retcond", retcond, type(retcond)
+            log.debug("cond = {}".format(retcond))
+        #endif
+    #endif
 
 class IfStmt(LocusNode):
 

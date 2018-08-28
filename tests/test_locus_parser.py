@@ -15,6 +15,7 @@ from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
         OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor, GenericVisitorWScope
 from icelib.backend.interpreter import interpreter
+from icelib.util.misc import Capturing
 import icelib.frontend.optlang.locus.locusast as modlocusast
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
@@ -129,12 +130,12 @@ class Test_locus_parser(unittest.TestCase):
 
     def test_searchable_types(self):
         lp = LocusParser()
-        locustree = lp.parse(locussearchable1, False)
+        locustree = lp.parse(locussearchable1, True)
 
         argsTiling =[modlocusast.Argument(modlocusast.ID("factor"),
             modlocusast.SearchInteger(modlocusast.RangeExpr(
                 modlocusast.Constant(int, 2),modlocusast.Constant(int,10))))]
-        func = modlocusast.FuncCall(modlocusast.ID("Tiling"),argsTiling)
+        func = modlocusast.FuncCall(modlocusast.ID("Pips.Tiling"),argsTiling)
         assA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
                 modlocusast.ID("a"),
                 modlocusast.SearchPowerOfTwo(modlocusast.RangeExpr(modlocusast.Constant(int,2),modlocusast.Constant(int,1024))))
@@ -142,7 +143,15 @@ class Test_locus_parser(unittest.TestCase):
                 modlocusast.ID("b"),
                 modlocusast.SearchEnum([modlocusast.Constant(str,"O1"),modlocusast.Constant(str,"O2"),
                     modlocusast.Constant(str,"O3")]))
-        blockcs = modlocusast.Block([func, assA, assB])
+        permA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                    modlocusast.ID("li"),
+                    modlocusast.ListMaker([modlocusast.Constant(int,1),
+                        modlocusast.Constant(int,2),
+                        modlocusast.Constant(int,3)]))
+        assP = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("p"), 
+                modlocusast.SearchPerm(modlocusast.ID("li")))
+        blockcs = modlocusast.Block([func, assA, assB, permA, assP])
         codeseq = modlocusast.CodeRegDef(modlocusast.ID("jungle"),blockcs)
         #assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
         glbvar  = modlocusast.ID("globalvar")
@@ -150,6 +159,7 @@ class Test_locus_parser(unittest.TestCase):
                     modlocusast.Constant(int,3),modlocusast.Constant(int,4)])
         #print "%%%"
         #codeseq.show()
+        #locustree[codeseq.id.name].show()
         compret = modlocusast.compareLocusASTs(codeseq, locustree[codeseq.id.name] )
         self.assertTrue(compret)
         compret = modlocusast.compareLocusASTs(searchnum,
@@ -206,6 +216,8 @@ class Test_locus_parser(unittest.TestCase):
             else:
                 # did not find the proper key
                 self.assertTrue(False)
+
+        self.assertEqual(modlocusast.Constant(int,18), locustree.scope["j"])
 
     def test_conditional_search(self):
         lp = LocusParser()
@@ -264,18 +276,19 @@ class Test_locus_parser(unittest.TestCase):
 #                62: (33, 512),
 #                70: (2, 1024), #tileK_2
 #                78: (33, 519)} #tileJ_2
-        dictcheck = [(12, 16),#
-                (2, 1024), #tileK_2
-                (28, 33),  #tileI_3
-                (33, 519), #tileJ_2
-                (4, 512), #tileK
-                (2, 512), # tileI
-                (6, 512), # tileJ
+        dictcheck = [
+                (12, 16),#
                 (7, 30),#
+                (2, 512), # tileI
+                (6, 8), # tileI_2
+                (28, 33),  #tileI_3
+                (4, 512), #tileK
+                (6, 512), # tileJ
                 (33, 512),
-                (6, 8)] # tileI_2
+                (2, 1024), #tileK_2
+                (33, 519)] #tileJ_2
 
-        dictfound = []
+        dictfound = {}
 
         for key, value in self.searchnodes.iteritems():
             _, node, nscope = value
@@ -296,14 +309,135 @@ class Test_locus_parser(unittest.TestCase):
             #endif
 
             #print key,": _min", _min, type(_min) , " _max", _max, type(_max)
-#            print key,": _min", _min, " _max", _max
-            #dictfound[key] = (_min.value, _max.value)
-            dictfound.append( (_min.value, _max.value) )
+            #print key,": _min", _min, " _max", _max
+            dictfound[key] = (_min.value, _max.value)
+            #dictfound.append( (_min.value, _max.value) )
         #endfor
 #        print dictcheck
 #        print dictfound
-        self.assertEqual(dictfound, dictcheck)
+        listfound = [value for (key, value) in sorted(dictfound.items())]
+        self.assertEqual(listfound, dictcheck)
     #enddef
+
+    def test_interpreter_for(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusfor1, False)
+        locustree.createscope()
+#        print locustree.scope
+
+        scopecheck = {"globalvar": modlocusast.Constant(int,13)}
+        ent = locustree['jungle']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+#        print "values", visitor.values
+        intscope = visitor.values[0][1].scope
+
+#        print "intscope parent",intscope.parent
+#        print "intscope",intscope
+
+        key = "globalvar"
+        self.assertEqual(scopecheck[key], locustree.scope[key])
+
+    def test_list_access(self):
+        """This test list access and print command."""
+
+        lp = LocusParser()
+        locustree = lp.parse(locuslistacc1, False)
+        locustree.createscope()
+
+        scopecheck = {"res": modlocusast.Constant(str,"4 opa 3")}
+        ent = locustree['jundle']
+        #ent.show()
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        with Capturing() as output:
+            interpreter(ent)
+        #this test the print stmt. but i removed because
+        #if there is anything being printed out this error will show up and
+        # might confuse me in the future.
+        #refoutput = ['\"Print worked!! 4 opa 3\"']
+        #self.assertEqual(refoutput,output)
+        intscope = visitor.values[0][1].scope
+        #print "intscope",intscope
+        key = "res";
+        self.assertEqual(scopecheck[key], intscope[key])
+
+    def test_tuple_assign(self):
+        """This test tuple assignement"""
+        lp = LocusParser()
+        locustree = lp.parse(locustupleass1, True)
+        locustree.createscope()
+        ent = locustree['jundle']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        scopecheck = {"a": modlocusast.Constant(int,10),
+                      "b": modlocusast.Constant(int,25),
+                      "h": (111,222),
+                      "p": 222,
+                      "c": modlocusast.Constant(int,15)}
+        for key in scopecheck:
+            self.assertEqual(scopecheck[key],intscope[key])
+
+    def test_seq_call(self):
+        """Test seq call """
+        lp = LocusParser()
+        locustree = lp.parse(locusseqcall1, True)
+        locustree.createscope()
+        ent = locustree['seqtest']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        blist = []
+        clist = []
+        dlist = []
+        for i in xrange(3,8):
+            blist.append(modlocusast.Constant(int, i))
+        for i in xrange(3,11,2):
+            clist.append(modlocusast.Constant(int, i))
+        for i in xrange(4,19,3):
+            dlist.append(modlocusast.Constant(int, i))
+        scopecheck = {"b": modlocusast.ListMaker(blist),
+                      "c": modlocusast.ListMaker(clist),
+                      "d": modlocusast.ListMaker(dlist)}
+        #print intscope
+        #for key in "c","b","d":
+        #    print key,intscope[key]
+        for key in scopecheck:
+            #print "scopecheck",key,scopecheck[key],intscope[key]
+            self.assertEqual(scopecheck[key],intscope[key])
+
+locusseqcall1=r'''
+CodeReg seqtest {
+    b = seq(3,8);
+    c = seq(3,11,2);
+    t1,t2,t3 = 4,19,3;
+    d = seq(t1,t2,t3);
+}
+'''
+
+locustupleass1=r'''
+gl = 15;
+CodeReg jundle {
+    a,b,c = 10,12+13,gl;
+    h = (111,222);
+    p = h[1];
+}
+'''
+
+locuslistacc1=r'''
+CodeReg jundle {
+    a = [1,2,3];
+    b = a[0];
+    res = str(b+a[2])+" opa "+str(len(a));
+    print "Print worked!! "+res;
+}
+'''
 
 locusbinaryop1=r'''
 j = 10;
@@ -316,6 +450,7 @@ OptSeq Tiling(loop, mat)
 }
 CodeReg matmul {
     i = j+3;
+    j = 18;
     h = i*5;
     z = h % 6;
     if h == 65 && z == 5 {
@@ -329,6 +464,13 @@ CodeReg matmul {
     }
 }
 '''
+locusfor1=r'''
+globalvar = 1;
+CodeReg jungle {
+    for(a=1; a<5; a = a+1) {
+        globalvar = globalvar + 3;
+    }
+}'''
 
 locussearchable1=r'''
 globalvar = enum(1,2,3,4);
@@ -336,6 +478,8 @@ CodeReg jungle {
     Pips.Tiling(factor=integer(2..10));
     a = poweroftwo(2..1024);
     b = enum("O1", "O2", "O3");
+    li = [1,2,3];
+    p = permutation(li);
 }'''
 
 locusoptional1=r'''

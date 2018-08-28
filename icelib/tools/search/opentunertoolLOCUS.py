@@ -19,8 +19,8 @@ from opentuner import Result
 from icelib.backend.codegen import CodeGen
 #from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
-    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, RangeExpr, Constant,\
-    AssignStmt, ID, Constant
+    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
+    Constant, AssignStmt, ID, Constant, ListMaker
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
@@ -72,6 +72,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.debug("name: %s",name)
             for ty in OrBlock, OptionalStmt,\
                     OrStmt, SearchEnum,\
+                    SearchPerm, \
                     SearchPowerOfTwo:
 
                 visitor = GenericVisitorWScope(ty)
@@ -100,8 +101,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.stmts))))
             elif type(node) is SearchEnum:
+                #print "###Param###",node.values, type(node.values)
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.values))))
+            elif type(node) is SearchPerm:
+                #print "###Param###",node.set.values, type(node.set.values)
+                # node.rangeexpr is a ListMaker type. It is comprise Constant types. 
+                # need the conversion.
+                _li = [it.value for it in node.set.values]
+                print _li
+                self.__manipulator.add_parameter(PermutationParameter(paramkey,
+                    _li))
             elif type(node) is SearchPowerOfTwo:
                 # traverse AST get the max of all paths and put that value
                 # during execution it will be curbed.
@@ -164,6 +174,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
                 elif isinstance(n, SearchPowerOfTwo):
                     t = Constant(int, cfgint[n.id])
+                    p.replace(n, t)
+                    self.revertsearch[n.id] = t
+
+                elif isinstance(n, SearchPerm):
+                    # Create a listmaker a convert the items to whatever type it is.
+                    #print "convertDesiredResult", len(cfgint[n.id]), cfgint[n.id]
+                    newlist = []
+                    for el in cfgint[n.id]:
+                        newlist.append(Constant(type(el),el))
+                    t = ListMaker(newlist)
                     p.replace(n, t)
                     self.revertsearch[n.id] = t
 

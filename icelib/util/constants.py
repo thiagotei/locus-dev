@@ -4,7 +4,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 ICE_C_SUFFIX = ['c', 'h']
-ICE_CXX_SUFFIX = ['C', 'cc', 'cxx', 'cpp', 'H', 'hh', 'hpp']
+ICE_CXX_SUFFIX = ['cpp', 'C', 'cc', 'cxx', 'H', 'hh', 'hpp']
 ICE_FORTRAN_SUFFIX = ['f90', 'fpp', 'f']
 
 ICE_CODEFILE_C = 0
@@ -16,6 +16,8 @@ ICE_OUTPUT_MODE_INPLACE = 'inplace'
 ICE_OUTPUT_MODE_SUFFIX = 'suffix'
 
 ICE_CACHE_DIR_NAME = '.ice-cache'
+
+ICE_ROSE_END_MARK = 'endlooptransformation'
 
 def stringCodeType(typefile):
     if typefile == ICE_CODEFILE_C:
