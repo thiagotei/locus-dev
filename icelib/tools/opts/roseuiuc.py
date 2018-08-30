@@ -118,18 +118,18 @@ class RoseUiuc(AbstractOptTool):
         def getSearchTypes():
             return {'order': [Boolean]}
 
-        @staticmethod
-        def apply(srccode, params, regiongoalname, args, combind, optid):
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
-                praginfo = self._PRAGMA + " " + params.get('order')
+                praginfo = cls._PRAGMA + " " + params.get('order')
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, RoseUiuc.Interchange.__class__.__name__,\
-                    RoseUiuc.toolPath('loop'+getOptName()), args)
+                    combind, optid, cls.__name__,\
+                    RoseUiuc.toolPath('loop'+cls.getOptName()), args)
  
             return newsrccode
 
