@@ -282,7 +282,17 @@ class LocusTreeTransformer(Transformer):
         return locusast.Block(ret)
 
     def if_stmt(self, v):
-        return locusast.IfStmt(*v)
+        #print "----if_stmt----"
+        #print v
+        ifblks = []
+        elseblk = None
+        for i,k in zip(v[0::2], v[1::2]):
+            ifblks.append((i, k))
+        if len(v) % 2 != 0:
+            elseblk = v[-1]
+        #print "ifblks",ifblks
+        #print "elseblk", elseblk
+        return locusast.IfStmt(ifblks, elseblk)
 
     def for_stmt(self, v):
         return locusast.ForStmt(*v)

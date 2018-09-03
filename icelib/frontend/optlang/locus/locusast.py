@@ -95,14 +95,14 @@ class ScopeCreator(NodeVisitor):
 
     def generic_visit(self, node):
         oldparentscope = None
-#        print type(node), "parentscope", repr(self.parentscope)
+        #print type(node), "parentscope", repr(self.parentscope)
         if isinstance(node, Block):
-#            print "block node", repr(node)
+            #print "block node", repr(node)
             #
             # Flow statments (if, for, while) share the same block parent scope.
             if isinstance(self.parent, IfStmt) or \
                     isinstance(self.parent, ForStmt):
-#                print "parent ifstmt"
+                #print "parent ifstmt"
                 node.scope = self.parentscope
                 oldparentscope = self.parentscope
             else:
@@ -1251,7 +1251,7 @@ class AssignStmt(LocusNode):
 
     def execute(self, scope):
         #log.debug("AssignStmt Start")
-        #print "lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
+        #print "AssignStmt: lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
         if isinstance(self.lvalue, list):
             left = []
             for lv in self.lvalue:
@@ -1387,6 +1387,80 @@ class ForStmt(LocusNode):
     #endif
 
 class IfStmt(LocusNode):
+    def __init__(self, ifblks=None, elseblk=None):
+        """ifblks is list of tuples (cond,block) and elseblk is the block for the else stmt.""" 
+        super(IfStmt, self).__init__()
+        self.ifblks = ifblks
+        self.elseblk = elseblk
+
+    def children(self):
+        nodelist = []
+        for i, cond, blk in enumerate(self.ifblks):
+            nodelist.append(("cond[{}]".format(i), cond))
+            nodelist.append(("ifblk[{}]".format(i), blk))
+        if self.elseblk is not None:
+            nodelist.append("elseblk",self.elseblk)
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = ""
+        epilog=" {"
+        prolog="\n\t} "
+        ifepilog ="if"
+        for cond,blk in self.ifblks:
+            ret += ifepilog+" ("+str(cond)+")"
+            ret += epilog+str(blk)+prolog
+            ifepilog = "elif"
+        if self.elseblk is not None:
+            ret += " else "
+            ret += epilog+str(self.elseblk)+prolog
+        return ret
+
+    def __iter__(self):
+        for cond, blk in self.ifblks:
+            yield cond
+            yield blk
+        if self.elseblk is not None:
+            yield self.elseblk
+
+    def execute(self, scope):
+        theblk = None
+        for cond,blk in self.ifblks:
+            #print "blk", blk
+            ret = cond.execute(scope)
+
+            if isinstance(ret, ID):
+                retid = _lookupID(ret, scope)
+
+                # True means integer > 0 or True
+                if retid is not None and retid == Constant(bool, True):
+                    ret = True
+                    theblk = blk
+                    break
+                else:
+                    ret = False
+            elif isinstance(ret, Constant):
+                if ret is not None and ret == Constant(bool, True):
+                    ret = True
+                    theblk = blk
+                    break
+                else:
+                    ret = False
+            elif ret:
+                theblk = blk
+            #endif isinstance ID
+            #print "ret", type(ret), ret, theblk
+        #endfor
+
+        if theblk is not None:
+            #print "execuint theblk"
+            theblk.execute(scope)
+        elif self.elseblk is not None:
+            self.elseblk.execute(scope)
+
+    attr_names = ()
+
+class IfStmtOLD(LocusNode):
 
     def __init__(self, cond=None, true=None, false=None):
         super(IfStmt, self).__init__()

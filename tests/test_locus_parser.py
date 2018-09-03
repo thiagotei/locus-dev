@@ -475,6 +475,37 @@ class Test_locus_parser(unittest.TestCase):
         key = "a"
         self.assertEqual(scopecheck[key], intscope[key])
 
+    def test_if_elif(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuselseiftest, False)
+        locustree.createscope()
+        ent = locustree['blah']
+        #print ent
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        scopecheck = {"a": modlocusast.Constant(int, 20)}
+        key = "a"
+        #print intscope[key]
+        self.assertEqual(scopecheck[key], intscope[key])
+
+locuselseiftest=r'''
+CodeReg blah {
+    a = 1;
+    b = True;
+    if (b && a > 1)  {
+        a  = 10;
+    } elif (a == 1) {
+        a = 20;
+    } else {
+        a = 30;
+    }
+    #print "Value of a:"+str(a);
+}
+'''
+
 locusiftest=r'''
 CodeReg blah {
     a = 1;
