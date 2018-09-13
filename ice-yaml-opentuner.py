@@ -8,7 +8,7 @@ import logging
 from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
 from icelib.frontend.optlang.synyaml.yamlparser import YamlParser
 from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.tools.search.opentunertool import OpenTunerTool, \
+from icelib.tools.search.opentunertool_yaml import OpenTunerTool, \
                     argparser as tunerargparser
 
 log = logging.getLogger('Ice-Yaml-Opentuner')

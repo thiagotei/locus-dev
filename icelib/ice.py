@@ -13,7 +13,7 @@ ICE_CACHE_DIR_NAME, stringCodeType
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
-from icelib.tools.search.nosearchtoollocus import NoSearchTool
+from icelib.tools.search.nosearchtool_locus import NoSearchTool
 from icelib.frontend.srccode.regex.sourcecode \
         import SourceCode as SourceCodeRegex
 from icelib.frontend.srccode.cparser.sourcecode \
