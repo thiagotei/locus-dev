@@ -1,0 +1,60 @@
+
+Search {
+	prebuildcmd = "";
+	measureorig = True;
+	buildcmd = "make clean; make ./psycho_4.c_psycho_4_init_line210.vec";
+	runcmd = "./psycho_4.c_psycho_4_init_line210.vec ../input 10";
+}
+
+CodeReg scop {
+	depAvail = Query.IsDepAvailable();
+	#print "IsDepAvailable "+str(depAvail);
+	perfect = Query.IsPerfectLoopNest();
+	depth = Query.LoopNestInfo();
+	#print "#-#-# "+str(depth);
+
+	if (depAvail) {
+		if (perfect && depth > 1) {
+	### Interchange
+			#print looporder;
+			looporder = seq(0,depth);
+			permorder = permutation(looporder);
+			RoseLori.Interchange(order=permorder);
+		}
+
+		{
+
+	### Tile loops
+			if (perfect) {
+				indexT1 = integer(1..depth);
+				T1fac = poweroftwo(8..32);#8,16,32
+				RoseLori.Tiling(loop=indexT1, factor=T1fac);
+			}
+
+		} OR {
+
+	### Unroll and jam
+			if (depth > 1) {
+				indexUAJ = integer(1..depth-1);
+				UAJfac = poweroftwo(2..4);#2,4
+				RoseLori.UnrollAndJam(loop=indexUAJ, factor=UAJfac);
+			}
+
+		} OR {
+		#empty
+			None;
+		}
+
+	### Distribute inner loops
+		innerloops = Query.ListInnerLoops();
+		*RoseLoriRef.Distribute(loop=innerloops);
+	}
+
+### Unroll inner loops
+	innerloops = Query.ListInnerLoops();
+	#leninner = len(innerloops);
+	#print "len "+str(leninner);
+	UNfac = poweroftwo(2..8);#2,4,8
+	RoseLoriRef.Unroll(loop=innerloops, factor=UNfac);
+
+}

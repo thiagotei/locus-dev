@@ -95,14 +95,14 @@ class ScopeCreator(NodeVisitor):
 
     def generic_visit(self, node):
         oldparentscope = None
-#        print type(node), "parentscope", repr(self.parentscope)
+        #print type(node), "parentscope", repr(self.parentscope)
         if isinstance(node, Block):
-#            print "block node", repr(node)
+            #print "block node", repr(node)
             #
             # Flow statments (if, for, while) share the same block parent scope.
             if isinstance(self.parent, IfStmt) or \
                     isinstance(self.parent, ForStmt):
-#                print "parent ifstmt"
+                #print "parent ifstmt"
                 node.scope = self.parentscope
                 oldparentscope = self.parentscope
             else:
@@ -262,9 +262,9 @@ class LocusNode(object):
         """
         lead = ' ' * offset
         if nodenames and _my_node_name is not None:
-            buf.write(lead + self.__class__.__name__+ ' <' + _my_node_name + '>: ')
+            buf.write(lead + str(self.id) + ' ' + self.__class__.__name__+ ' <' + _my_node_name + '>: ')
         else:
-            buf.write(lead + self.__class__.__name__+ ': ')
+            buf.write(lead + str(self.id) + ' ' + self.__class__.__name__+ ': ')
 
         if self.attr_names:
             if attrnames:
@@ -432,7 +432,7 @@ class LenCall(StrCall):
 class SeqCall(LocusNode):
 
     def __init__(self, _min=None, _max=None, step=Constant(int,1)):
-        super(LocusNode, self).__init__()
+        super(SeqCall, self).__init__()
         self.max = _max
         self.min = _min
         self.step = step
@@ -464,18 +464,28 @@ class SeqCall(LocusNode):
         return ret
 
     def execute(self, scope):
+        #log.debug("SeqCall")
+        #self.show()
+        #print "Scope",scope
         retmin = self.min.execute(scope)
         if isinstance(retmin, ID):
             retmin = _lookupID(retmin, scope)
+        #print "seq min 2", retmin, type(retmin), retmin.value, type(retmin.value)
 
         retmax = self.max.execute(scope)
+        #print "seq max", retmax
         if isinstance(retmax, ID):
-            retmax = _lookupID(retmax, scope)
+            #print "SCOPE",retmax,scope[retmax.name], type(scope[retmax.name])
+            tmp = _lookupID(retmax, scope)
+            #print "seq max tmp", tmp, type(tmp),type(tmp.value)
+            retmax = tmp
+        #print "seq max 2", retmax, type(retmax), retmax.value, type(retmax.value)
 
         retst = self.step.execute(scope)
         if isinstance(retst, ID):
             retst = _lookupID(retst, scope)
 
+        #print type(retmin.value), "What:",type(retmax.value), type(retst.value)
         retseq = []
         for i in xrange(retmin.value, retmax.value, retst.value):
             retseq.append(Constant(type(i),i))
@@ -508,11 +518,17 @@ class GetItem(LocusNode):
         return ret
 
     def execute(self, scope):
+        retind = self.index.execute(scope)
+        if isinstance(retind, ID):
+            retind = _lookupID(retind, scope)
+
         ret = self.id.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
+
         #print "GetItem-execute",ret, type(ret)
-        return ret[self.index.value]
+        #print "index", retind, type(retind)
+        return ret[retind.value]
 
     attr_names = ('index',)
 
@@ -789,7 +805,7 @@ class Return(LocusNode):
             if isinstance(expret, ID):
                 expret = _lookupID(expret, scope)
             ret.append(expret)
-        log.debug("End Return: %s", ", ".join([str(x) for x in ret]))
+        #log.debug("End Return: %s", ", ".join([str(x) for x in ret]))
         return tuple(ret) if len(ret) > 1 else ret[0]
 
     attr_names = ()
@@ -1009,7 +1025,7 @@ class UnaryOp(LocusNode):
             ret = + ri
         else:
             raise NotImplementedError("Not yet {} !".format(self.op))
-        log.debug("UnaryOp {}".format(ret))
+        #log.debug("UnaryOp {}".format(ret))
         return ret
 
     attr_names = ('op',)
@@ -1087,7 +1103,7 @@ class BinaryOp(LocusNode):
 #        else:
 #            ri = self.right
 
-        #print "le",type(le), "ri", type(ri)
+        #print "le",type(le), le, self.op, "ri", type(ri), ri
         if self.op == BinaryOp.ADD:
             ret = le + ri
         elif self.op == BinaryOp.SUB:
@@ -1099,9 +1115,16 @@ class BinaryOp(LocusNode):
         elif self.op == BinaryOp.MOD:
             ret = le % ri
         elif self.op == BinaryOp.AND:
-            ret = le and ri
+            # And cannot be overloaded in Constant class so i need to do this.
+            cle = le.value if isinstance(le, Constant) else le
+            cri = ri.value if isinstance(ri, Constant) else ri
+            ret = cle and ri
+            #print "ret WTF",ret, type(ret)
         elif self.op == BinaryOp.OR:
-            ret = le or ri
+            cle = le.value if isinstance(le, Constant) else le
+            cri = ri.value if isinstance(ri, Constant) else ri
+            ret = cle or cri
+            #print "ret @@@ WTF",ret, type(ret)
         elif self.op == BinaryOp.EQ:
             ret = le == ri
         elif self.op == BinaryOp.NE:
@@ -1116,7 +1139,7 @@ class BinaryOp(LocusNode):
             ret = le > ri
         else:
             raise NotImplementedError("Not yet {} !".format(self.op))
-        log.debug("BinaryOp {}".format(ret))
+        #log.debug("BinaryOp {}".format(ret))
         return ret
 
     attr_names = ('op',)
@@ -1158,7 +1181,7 @@ class ListMaker(LocusNode):
         return tuple(nodelist)
 
     def replace(self, old, new):
-        oldindex = self.values.index(old)
+        oldindex = _myindexmethod(old, self.values)
         self.values[oldindex] = new
 
     def execute(self, scope):
@@ -1227,8 +1250,8 @@ class AssignStmt(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
-        log.debug("AssignStmt Start")
-        #print "lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
+        #log.debug("AssignStmt Start")
+        #print "AssignStmt: lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
         if isinstance(self.lvalue, list):
             left = []
             for lv in self.lvalue:
@@ -1277,7 +1300,7 @@ class AssignStmt(LocusNode):
 #            scope[left.name] = right
             _assignID(left, right, scope)
         #endif
-        log.debug("AssignStmt End l: {} r: {}".format(left,right))
+        #log.debug("AssignStmt End l: {} r: {}".format(left,right))
 
     attr_names = ('op',)
 
@@ -1341,7 +1364,7 @@ class ForStmt(LocusNode):
                 retcond = False
         #endif isinstance ID
 
-        log.debug("ForStmt cond = {}".format(retcond))
+        #log.debug("ForStmt cond = {}".format(retcond))
 
 #        print "retcond", retcond, type(retcond)
         # What about the break keyword?
@@ -1359,11 +1382,85 @@ class ForStmt(LocusNode):
                 retcond = False
 
 #            print "retcond", retcond, type(retcond)
-            log.debug("cond = {}".format(retcond))
+            #log.debug("cond = {}".format(retcond))
         #endif
     #endif
 
 class IfStmt(LocusNode):
+    def __init__(self, ifblks=None, elseblk=None):
+        """ifblks is list of tuples (cond,block) and elseblk is the block for the else stmt.""" 
+        super(IfStmt, self).__init__()
+        self.ifblks = ifblks
+        self.elseblk = elseblk
+
+    def children(self):
+        nodelist = []
+        for i, cond, blk in enumerate(self.ifblks):
+            nodelist.append(("cond[{}]".format(i), cond))
+            nodelist.append(("ifblk[{}]".format(i), blk))
+        if self.elseblk is not None:
+            nodelist.append("elseblk",self.elseblk)
+        return tuple(nodelist)
+
+    def __str__(self):
+        ret = ""
+        epilog=" {"
+        prolog="\n\t} "
+        ifepilog ="if"
+        for cond,blk in self.ifblks:
+            ret += ifepilog+" ("+str(cond)+")"
+            ret += epilog+str(blk)+prolog
+            ifepilog = "elif"
+        if self.elseblk is not None:
+            ret += " else "
+            ret += epilog+str(self.elseblk)+prolog
+        return ret
+
+    def __iter__(self):
+        for cond, blk in self.ifblks:
+            yield cond
+            yield blk
+        if self.elseblk is not None:
+            yield self.elseblk
+
+    def execute(self, scope):
+        theblk = None
+        for cond,blk in self.ifblks:
+            #print "blk", blk
+            ret = cond.execute(scope)
+
+            if isinstance(ret, ID):
+                retid = _lookupID(ret, scope)
+
+                # True means integer > 0 or True
+                if retid is not None and retid == Constant(bool, True):
+                    ret = True
+                    theblk = blk
+                    break
+                else:
+                    ret = False
+            elif isinstance(ret, Constant):
+                if ret is not None and ret == Constant(bool, True):
+                    ret = True
+                    theblk = blk
+                    break
+                else:
+                    ret = False
+            elif ret:
+                theblk = blk
+            #endif isinstance ID
+            #print "ret", type(ret), ret, theblk
+        #endfor
+
+        if theblk is not None:
+            #print "execuint theblk"
+            theblk.execute(scope)
+        elif self.elseblk is not None:
+            self.elseblk.execute(scope)
+
+    attr_names = ()
+
+class IfStmtOLD(LocusNode):
 
     def __init__(self, cond=None, true=None, false=None):
         super(IfStmt, self).__init__()
@@ -1383,7 +1480,7 @@ class IfStmt(LocusNode):
         epilog="\n\t{"
         prolog="\n\t}"
         if self.cond is not None:
-            ret += " "+str(self.cond)
+            ret += " ("+str(self.cond)+")"
         if self.trueblock is not None:
             ret += epilog+str(self.trueblock)+prolog
         if self.falseblock is not None:
@@ -1409,9 +1506,14 @@ class IfStmt(LocusNode):
                 ret = True
             else:
                 ret = False
+        elif isinstance(ret, Constant):
+            if ret is not None and ret == Constant(bool, True):
+                ret = True
+            else:
+                ret = False
         #endif isinstance ID
 
-        log.debug("IfStmt ret = %s", ret)
+        #log.debug("IfStmt ret = %s", ret)
         if ret:
             self.trueblock.execute(scope)
         elif self.falseblock is not None:
@@ -1442,7 +1544,7 @@ class OrStmt(LocusNode):
         return self.stmts[index]
 
     def replace(self, old, new):
-        oldindex = self.stmts.index(old)
+        oldindex = _myindexmethod(old, self.stmts)
         self.stmts[oldindex] = new
 
     def children(self):
@@ -1486,7 +1588,7 @@ class Block(LocusNode):
             yield child
 
     def replace(self, old, new):
-        oldindex = self.stmts.index(old)
+        oldindex = _myindexmethod(old, self.stmts)
         self.stmts[oldindex] = new
 
     def children(self):
@@ -1496,10 +1598,11 @@ class Block(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
-        log.debug("Block Start")
+        #log.debug("Block Start")
+        ret = None
         for inst in self:
             ret = inst.execute(self.scope)
-        log.debug("Block End")
+        #log.debug("Block End")
         return ret
 
     attr_names = ()
@@ -1606,7 +1709,7 @@ class OptSeqDef(LocusNode):
     def execute(self, scope):
         if self.body is not None:
             ret = self.body.execute(self.scope)
-        log.debug("OptSeq %s ended. ret:  %s",self.id, ret)
+        #log.debug("OptSeq %s ended. ret:  %s",self.id, ret)
         return ret
 
     @property
@@ -1650,11 +1753,16 @@ class Scope(object):
 
 class SearchDef(LocusNode):
 
-    def __init__(self, prebuildcmd=None, measureorig=False, buildcmd=None, runcmd=None, scope=None):
+    def __init__(self, prebuildcmd=None, measureorig=False, buildcmd=None,
+                    runcmd=None, runorig=None, buildorig=None, 
+                    checkcmd=None, scope=None):
         self.prebuildcmd = prebuildcmd
         self.measureorig = measureorig
         self.buildcmd = buildcmd
         self.runcmd = runcmd
+        self.runorig = runorig
+        self.buildorig = buildorig
+        self.checkcmd = checkcmd
         self.scope = scope
 
     def __str__(self):
@@ -1666,6 +1774,25 @@ class SearchDef(LocusNode):
             ret += "buildcmd: " + self.buildcmd
         if self.runcmd is not None:
             ret += "runcmd: " + self.runcmd
+        if self.runorig is not None:
+            ret += "runorig: " + self.runorig
+        if self.buildorig is not None:
+            ret += "buildorig: " + self.buildorig
+        if self.checkcmd is not None:
+            ret += "checkcmd: " + self.checkcmd
         return ret
 
     attr_names = ()
+#end class
+
+def _myindexmethod(old, inplist):
+    oldindex = None
+    for ind, node in enumerate(inplist):
+        if old.id == node.id:
+            oldindex = ind
+            break
+    #endfor
+    if oldindex is None:
+        raise RuntimeError("Could not find the node to replace!")
+    return oldindex
+#end def

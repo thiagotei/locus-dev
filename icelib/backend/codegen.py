@@ -9,6 +9,7 @@ import logging, sys, copy
 from icelib.util.misc import unwindBackup
 from icelib.backend.interpreter import interpreter
 from icelib.backend.gencache import GenCache
+from icelib.util.exceptions import OptimizationError
 
 log = logging.getLogger("CodeGen")
 
@@ -66,14 +67,27 @@ class CodeGen(object):
             # same time.
             for annotname, space in allannots.iteritems():
                 optid = 0
-                log.debug("optimizing space {} in {}.".format(space.name,\
+                log.info("optimizing space {} in {}.".format(space.name,\
                         filename))
+                #name = "bufspace_"+str(combid)+".txt"
+                #with open(name,  'w') as bufspace:
+                    #bufspace.write("###  Ast fro comb {}".format(combid))
+                    #space.show(buf=bufspace)
+
                 try:
                     newsrccode = interpreter(space, newsrccode, args, combid)
+
                 except Exception as e:
-                    log.error(e)
-                    log.warn("Failed opt - {} - on file - {} - at "
-                            "annotation - {}.".format("Unavailable",\
+                    if isinstance(e, OptimizationError):
+                        msg = str(e)
+                    else:
+                        msg = "Failed opt on"
+                        log.exception(e)
+                        #log.error(e)
+                    #endif
+
+                    log.warn("{} file: {} at "
+                            "annotation: {}.".format(msg,\
                                 filename, annotname))
 
                     for ud in undoBackup:

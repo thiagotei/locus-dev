@@ -13,7 +13,7 @@ ICE_CACHE_DIR_NAME, stringCodeType
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
-from icelib.tools.search.nosearchtoollocus import NoSearchTool
+from icelib.tools.search.nosearchtool_locus import NoSearchTool
 from icelib.frontend.srccode.regex.sourcecode \
         import SourceCode as SourceCodeRegex
 from icelib.frontend.srccode.cparser.sourcecode \
@@ -58,7 +58,7 @@ argparser.add_argument('--suffixinfo','-a', type=str, default=str(os.getpid()),
 argparser.add_argument('--tfunc', default=None, type=str,
                         help="Accepts user-made function to parse the output of the "
                             "execution in order to sort the best combinations "
-                            "for the chosen metric.")
+                            "for the chosen metric. Example: --tfunc <file>.py:<funcname>")
 argparser.add_argument('--preproc', type=str, default=" ",
                         required=False,
                        help="Information and flags to be passed to the C parser.")
@@ -239,31 +239,57 @@ class ICE(object):
         if self.args.search and self.searchtool:
 
             if self.optuni.search is None:
-                raise RuntimeError("OptUni has no search information define. "
-                        "Check your input file.")
+                raise RuntimeError("OptUni has no Search information defined. "
+                        "Check your input file!")
             #endif
 
             log.debug(self.optuni.search)
+
+            origmetric = None
 
             # Run the original
             if self.optuni.search.measureorig and \
                 self.args.output != ICE_OUTPUT_MODE_STDOUT:
 
-                log.info("Building and running the original...".format())
+                searchobj = self.optuni.search
+                buildcmdcode = None
 
-                if self.optuni.search.buildcmd:
-                    Commands.callCmd(self.optuni.search.buildcmd)
+                if searchobj.buildorig is not None:
+                    log.info("Building the original... {}".format(searchobj.buildorig))
+                    buildstd, builderr, buildcmdcode = Commands.callCmd(searchobj.buildorig)
+                elif searchobj.buildcmd is not None:
+                    log.info("Building the original... {}".format(searchobj.buildcmd))
+                    buildstd, builderr, buildcmdcode = Commands.callCmd(searchobj.buildcmd)
 
-                if self.optuni.search.runcmd:
-                    origmetric = executeTest(self.optuni.search.runcmd, self.args.tfunc)
+                if buildcmdcode is not None and buildcmdcode != 0:
+                    raise RuntimeError("Error on execution of build"
+                            "\nSTDOUT:\n{}\nSTDERR:\n{}\nRet code: {}\n".format(
+                                buildstd, builderr, buildcmdcode))
+                #endif
+                ompth = os.getenv('OMP_NUM_THREADS', None)
+                if searchobj.runorig is not None:
+                    log.info("Running the original... {} | Omp threads {}".format(searchobj.runorig, ompth))
+                    origmetric = executeTest(searchobj.runorig, self.args.tfunc)
+                elif searchobj.runcmd is not None:
+                    log.info("Running the original... {} | Omp threads {}".format(searchobj.runcmd, ompth))
+                    origmetric = executeTest(searchobj.runcmd, self.args.tfunc)
 
                     log.info("Result metric for original {} .".format(origmetric))
+                #endif
             #endif run orig
 
             # The search tool convert the optimization universe from ICE to their optimization space.
-            if self.searchtool.convertOptUni(self.optuni):
+            if self.searchtool.convertOptUni(self.optuni, parsedsrcfiles):
                 # Performs the search and return results.
-                self.searchtool.search(parsedsrcfiles)
+                try:
+                    self.searchtool.search(origmetric)
+                except Exception as e:
+                    if self.args.debug:
+                        log.exception("Search failed\n{}".format(e))
+                    else:
+                        log.error("Search failed\n{}".format(e))
+                    return
+
                 bestfilename = "./best_"+self.args.suffixinfo+"_"+self.args.optfile
                 GenLocus.searchmode(self.searchtool.finalresult,
                         bestfilename)
@@ -353,14 +379,19 @@ class ICE(object):
         return srcfilenames
 
 def executeTest(runcmd, tfunc):
-    std, error = Commands.callCmd(runcmd)
-    if error != '':
-        log.warn("running the runcmd - {} - ret error msg! -->\n{}\n----".format(runcmd,error))
-    timingfunc = getTimingFunc(tfunc)
-    if timingfunc:
-        metric = timingfunc(std, error)
-    else:
-        metric = parserUnixTimeComm(std, error)
+    metric = None
+    try:
+        std, error, retcode = Commands.callCmd(runcmd)
+        if error != '':
+            log.warn("running the runcmd:\n{}\nret error:\n{}\nret code: {}\n----".format(runcmd,error,retcode))
+        timingfunc = getTimingFunc(tfunc)
+        if timingfunc:
+            metric = timingfunc(std, error)
+        else:
+            metric = parserUnixTimeComm(std, error)
+    except Exception as e:
+        log.error("Error: {}. Problem parsing result by {}:\nStd:\n{}\nErr:\n{}\nRet code:{}\n".format(e,tfunc,std,error,retcode))
+
     return metric
 
 def parserUnixTimeComm(std, error):

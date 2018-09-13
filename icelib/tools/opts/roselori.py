@@ -7,6 +7,7 @@ import logging, sys, copy, os
 
 from icelib.optspace.parameters import Integer, PowerOfTwo
 from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from icelib.frontend.optlang.locus.locusast import ListMaker
 from roseuiuc import RoseUiuc
 
 log = logging.getLogger("RoseLori")
@@ -17,7 +18,8 @@ class RoseLori(RoseUiuc):
 
     def __init__(self):
 #        AbstractOptTool.__init__(self, "RoseLori")
-        log.debug("RoseLori init")
+        #log.debug("RoseLori init")
+        pass
 
     class RoseLoriClassBase(RoseUiuc.RoseClassBaseFactor):
 
@@ -35,7 +37,8 @@ class RoseLori(RoseUiuc):
         _PRAGMA = "uiuc_loridistribute"
 
         def __init__(self):
-            log.debug("LoriDistribute")
+            #log.debug("LoriDistribute")
+            pass
 
         @staticmethod
         def getParams():
@@ -54,8 +57,8 @@ class RoseLori(RoseUiuc):
             #return {'order': [Boolean]}
             return {}
 
-        @staticmethod
-        def apply(srccode, params, regiongoalname, args, combind, optid):
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -64,10 +67,18 @@ class RoseLori(RoseUiuc):
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, RoseLori.LoriDistribute.__class__.__name__,\
+                    combind, optid, cls.__name__,\
                     RoseLori.toolPath('loop'+getOptName()), args)
 
             return newsrccode
+
+        @staticmethod
+        def getOptName():
+            return "LoriDistribute"
+
+        @staticmethod
+        def getToolName():
+            return "RoseLori"
 
     class Interchange(AbstractOptToolOpt):
         _PRAGMA = "uiuc_loriinterchange"
@@ -90,18 +101,26 @@ class RoseLori(RoseUiuc):
         def getSearchTypes():
             return {'order': [Boolean]}
 
-        @staticmethod
-        def apply(srccode, params, regiongoalname, args, combind, optid):
+        def apply(self, srccode, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
-                praginfo = self._PRAGMA + " " + params.get('order')
+                order = params.get('order')
+                #print order, type(order)
+                if isinstance(order, list) or\
+                    isinstance(order, ListMaker):
+                    liststr = ",".join(map(str,order))
+                elif isinstance(order, str):
+                    liststr = order
+                else:
+                    raise RuntimeError("order in not recognizable format.")
+                praginfo = self._PRAGMA + " " + liststr
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, RoseUiuc.Interchange.__class__.__name__,\
-                    RoseLori.toolPath('loop'+getOptName()), args)
+                    combind, optid, self.__class__.__name__,\
+                    RoseLori.toolPath('loop'+self.getOptName()), args)
 
             return newsrccode
 
@@ -162,7 +181,7 @@ class RoseLori(RoseUiuc):
             log.debug("start")
 
             try:
-                praginfo = self._PRAGMA + " " + params.get('factor')
+                praginfo = cls._PRAGMA + " " + params.get('factor')
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 

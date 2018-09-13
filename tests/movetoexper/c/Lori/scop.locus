@@ -1,0 +1,42 @@
+
+Search {
+	prebuildcmd = "";
+	measureorig = False;
+	buildcmd = "make clean; make";
+	runcmd = "./matmul_ice";
+}
+
+CodeReg scop {
+### Interchange
+#	dep = Query.LoopNestInfo();
+#	print "#-#-# "+str(dep);
+#	looporder = seq(0,dep);
+#	#print looporder;
+#	permorder = permutation(looporder);
+#	RoseLori.Interchange(order=permorder);
+
+#	{
+
+### Tile loops
+
+#	} OR {
+
+### Tile loops
+
+### Distribute inner loops
+	#innerloops = Query.ListInnerLoops();
+	#RoseLoriRef.Distribute(loop=innerloops);
+
+#	} OR {
+
+### Unroll and jam
+
+# 	}
+
+### Unroll inner loops
+#	innerloops = Query.ListInnerLoops();
+#	leninner = len(innerloops);
+#	print "len "+str(leninner);
+#	RoseLoriRef.Unroll(loop=innerloops, factor=3);
+
+}

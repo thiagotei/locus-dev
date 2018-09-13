@@ -6,10 +6,13 @@
 #include <sys/time.h>
 //#include <pips_runtime.h>
 
+#define M 128 
+#define N 128
+#define K 128 
 
-#define M 2048 
-#define N 2048
-#define K 2048 
+//#define M 2048 
+//#define N 2048
+//#define K 2048 
 #define alpha 1
 #define beta 1
 

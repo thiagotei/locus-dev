@@ -128,6 +128,54 @@ class Test_locus_parser(unittest.TestCase):
 
         self.assertTrue(compret)
 
+    def test_replace_myindex(self):
+        # There was problem when replacing constant of NoneType
+        # the list.index function would replace by the 1st constant none found,
+        # since the __eq__ operator on Constant in overload and only compares the value, not
+        # the node id. therefore I created a new index function to consider always the node id.
+        # this test tries that.
+        from types import NoneType
+
+        # Testing replace on Block
+        noneNode1 = modlocusast.Constant(NoneType, None)
+        assA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
+                modlocusast.ID("a"),
+                modlocusast.SearchPowerOfTwo(modlocusast.RangeExpr(modlocusast.Constant(int,2),modlocusast.Constant(int,1024))))
+        noneNode2 = modlocusast.Constant(NoneType, None)
+        blockA = modlocusast.Block([noneNode1, assA, noneNode2])
+
+        func = modlocusast.FuncCall(modlocusast.ID("Pips.Tiling"),None)
+        blockA.replace(noneNode2, func)
+
+        blockA_ids_check = [noneNode1.id, assA.id, func.id]
+        blockA_ids = [n.id for n in blockA]
+        self.assertEqual(blockA_ids_check, blockA_ids)
+
+#        block1 = modlocusast.Block([noneNode1])
+#        block2 = modlocusast.Block([assA])
+#        block3 = modlocusast.Block([noneNode2])
+#        block4 = modlocusast.Block([func])
+#        orblockB = modlocusast.OrBlock([block1, block2, block3])
+#        orblockB.replace(block3, block4)
+#        orblockB_ids_check = [block1.id, block2.id, block4.id]
+#        orblockB_ids = [n.id for n in orblockB]
+#        self.assertEqual(orblockB_ids_check, orblockB_ids)
+
+        # Testing replace on OrStmt
+        funcB = modlocusast.FuncCall(modlocusast.ID("Rose.Interchange"),None)
+        orstmtA = modlocusast.OrStmt([noneNode1, func, noneNode2])
+        orstmtA.replace(noneNode2, funcB)
+        orstmtA_ids_check = [noneNode1.id, func.id, funcB.id]
+        orstmtA_ids = [n.id for n in orstmtA]
+        self.assertEqual(orstmtA_ids_check, orstmtA_ids)
+
+        # Testing replace on ListMaker
+        lmakerA = modlocusast.ListMaker([noneNode1, func, noneNode2])
+        lmakerA.replace(noneNode2, funcB)
+        lmakerA_ids_check = [noneNode1.id, func.id, funcB.id]
+        lmakerA_ids = [n.id for n in lmakerA]
+        self.assertEqual(lmakerA_ids_check, lmakerA_ids)
+
     def test_searchable_types(self):
         lp = LocusParser()
         locustree = lp.parse(locussearchable1, True)
@@ -325,7 +373,7 @@ class Test_locus_parser(unittest.TestCase):
         locustree.createscope()
 #        print locustree.scope
 
-        scopecheck = {"globalvar": modlocusast.Constant(int,13)}
+        scopecheck = {"globalvar": modlocusast.Constant(int,23)}
         ent = locustree['jungle']
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
@@ -333,8 +381,8 @@ class Test_locus_parser(unittest.TestCase):
 #        print "values", visitor.values
         intscope = visitor.values[0][1].scope
 
-#        print "intscope parent",intscope.parent
-#        print "intscope",intscope
+        #print "intscope parent",intscope.parent
+        #print "intscope",intscope
 
         key = "globalvar"
         self.assertEqual(scopecheck[key], locustree.scope[key])
@@ -412,6 +460,73 @@ class Test_locus_parser(unittest.TestCase):
             #print "scopecheck",key,scopecheck[key],intscope[key]
             self.assertEqual(scopecheck[key],intscope[key])
 
+    def test_if(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusiftest, False)
+        locustree.createscope()
+        ent = locustree['blah']
+        #ent.show()
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        scopecheck = {"a": modlocusast.Constant(int, 1)}
+        key = "a"
+        self.assertEqual(scopecheck[key], intscope[key])
+
+    def test_if_elif(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuselseiftest, False)
+        locustree.createscope()
+        ent = locustree['blah']
+        #print ent
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        interpreter(ent)
+        intscope = visitor.values[0][1].scope
+        #print intscope
+        scopecheck = {"a": modlocusast.Constant(int, 20)}
+        key = "a"
+        #print intscope[key]
+        self.assertEqual(scopecheck[key], intscope[key])
+
+locuselseiftest=r'''
+CodeReg blah {
+    a = 1;
+    b = True;
+    if (b && a > 1)  {
+        a  = 10;
+    } elif (a == 1) {
+        a = 20;
+    } else {
+        a = 30;
+    }
+    #print "Value of a:"+str(a);
+}
+'''
+
+locusiftest=r'''
+CodeReg blah {
+    a = 1;
+    b = True;
+    if (b && a > 1)  {
+        a  = 10;
+    }
+    if (True && False){
+        #print "MyWo";
+        a = 15;
+    }
+    if (False && True){
+        #print "MyCrazy!!";
+        a = 20;
+    }
+    if (False || False){
+        a = 30;
+    }
+}
+'''
+
 locusseqcall1=r'''
 CodeReg seqtest {
     b = seq(3,8);
@@ -468,7 +583,8 @@ locusfor1=r'''
 globalvar = 1;
 CodeReg jungle {
     for(a=1; a<5; a = a+1) {
-        globalvar = globalvar + 3;
+        #print globalvar + 3 + a;
+        globalvar = globalvar + 3 + a;
     }
 }'''
 

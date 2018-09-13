@@ -8,7 +8,7 @@ import logging
 from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
 from icelib.frontend.optlang.synyaml.yamlparser import YamlParser
 from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.tools.search.hyperopttool import HyperOptTool, argparser as hyopargparser
+from icelib.tools.search.hyperopttool_yaml import HyperOptTool, argparser as hyopargparser
 
 log = logging.getLogger('Ice-Yaml-Hyperopt')
 

@@ -8,10 +8,11 @@ import logging
 from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.tools.search.opentunertoolLOCUS import OpenTunerTool, \
+from icelib.tools.search.opentunertool_locus import OpenTunerTool, \
                     argparser as tunerargparser
 
-log = logging.getLogger('Ice-Locus-Opentuner')
+#log = logging.getLogger('Ice-Locus-Opentuner')
+log = logging.getLogger(__name__)
 
 argparser = argparse.ArgumentParser(add_help=True,
         parents=[iceargparser,

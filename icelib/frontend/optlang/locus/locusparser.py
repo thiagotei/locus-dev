@@ -282,7 +282,17 @@ class LocusTreeTransformer(Transformer):
         return locusast.Block(ret)
 
     def if_stmt(self, v):
-        return locusast.IfStmt(*v)
+        #print "----if_stmt----"
+        #print v
+        ifblks = []
+        elseblk = None
+        for i,k in zip(v[0::2], v[1::2]):
+            ifblks.append((i, k))
+        if len(v) % 2 != 0:
+            elseblk = v[-1]
+        #print "ifblks",ifblks
+        #print "elseblk", elseblk
+        return locusast.IfStmt(ifblks, elseblk)
 
     def for_stmt(self, v):
         return locusast.ForStmt(*v)
@@ -391,7 +401,7 @@ class LocusTreeTransformer(Transformer):
         return final
 
     def prebuildstmt(self, v):
-        log.debug("%s", v[0])
+        #log.debug("%s", v[0])
         return {"prebuildcmd":v[0]}
 
     def measureorigstmt_true(self, v):
@@ -403,10 +413,19 @@ class LocusTreeTransformer(Transformer):
         return {"measureorig":False}
 
     def buildcmdstmt(self, v):
-        log.debug("%s",v)
+        #log.debug("%s",v)
         return {'buildcmd':v[0]}
+
+    def buildorigstmt(self, v):
+        #log.debug("%s",v)
+        return {'buildorig':v[0]}
 
     def runcmdstmt(self, v):
         return {'runcmd':v[0]}
 
+    def runorigstmt(self, v):
+        return {'runorig':v[0]}
+
+    def checkcmdstmt(self, v):
+        return {'checkcmd':v[0]}
 

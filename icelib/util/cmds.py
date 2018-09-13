@@ -24,11 +24,11 @@ class Commands:
 #            log.debug(output)
 #            log.debug(error_out)
 
-            if p.returncode:
-                raise RuntimeError(error_out)
+#            if p.returncode:
+#                raise RuntimeError(output,error_out)
 
         except Exception as e:
-            log.error("{}".format(e))
+            #log.error("{}".format(e))
             raise
 
-        return (output,error_out)
+        return (output,error_out, p.returncode)

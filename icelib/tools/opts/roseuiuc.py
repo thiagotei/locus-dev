@@ -13,7 +13,7 @@ from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
-#from icelib.backend.srccode.regex.writefiles import Writer
+from icelib.util.exceptions import NotLegalOptimizationError, OptExecError
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK,\
         ICE_C_SUFFIX, ICE_CXX_SUFFIX, ICE_FORTRAN_SUFFIX
 from icelib.util.cmds import Commands
@@ -31,7 +31,7 @@ class RoseUiuc(AbstractOptTool):
         The Param type must be unique (no in a list).
     """
 
-    file_dir = "." 
+    __file_dir = "." 
     tmp_file_name = "tmp"
     tmp_file_extension_f = ICE_FORTRAN_SUFFIX[0] #"f90"
     tmp_file_extension_c = ICE_C_SUFFIX[0] #"c"
@@ -97,6 +97,51 @@ class RoseUiuc(AbstractOptTool):
         def getToolName():
             return "RoseUiuc"
 
+    class LICM(AbstractOptToolOpt):
+        """Loop Invariant Code Motion"""
+        _PRAGMA = "uiuc_licm"
+
+        def __init__(self):
+            log.debug("LICM")
+
+        @staticmethod
+        def getParams():
+            return {}
+
+        @staticmethod
+        def getSearchParams():
+            # The param order should come as string but the search is
+            # used as boolean.
+            return {}
+            #return {'order': Integer, 'type': [Permutation]}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+            log.debug("start")
+
+            try:
+                praginfo = cls._PRAGMA
+            except KeyError, e:
+                log.error("Could not find the info required. {}".format(e))
+
+            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
+                    combind, optid, cls.__name__,\
+                    RoseUiuc.toolPath('loop'+cls.getOptName()), args)
+ 
+            return newsrccode
+
+        @staticmethod
+        def getToolName():
+            return "RoseUiuc"
+
+        @staticmethod
+        def getOptName():
+            return "ICM"
+
     class Interchange(AbstractOptToolOpt):
         _PRAGMA = "uiuc_interchange"
 
@@ -118,18 +163,18 @@ class RoseUiuc(AbstractOptTool):
         def getSearchTypes():
             return {'order': [Boolean]}
 
-        @staticmethod
-        def apply(srccode, params, regiongoalname, args, combind, optid):
+        @classmethod
+        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
-                praginfo = self._PRAGMA + " " + params.get('order')
+                praginfo = cls._PRAGMA + " " + params.get('order')
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
-                    combind, optid, RoseUiuc.Interchange.__class__.__name__,\
-                    RoseUiuc.toolPath('loop'+getOptName()), args)
+                    combind, optid, cls.__name__,\
+                    RoseUiuc.toolPath('loop'+cls.getOptName()), args)
  
             return newsrccode
 
@@ -200,33 +245,38 @@ class RoseUiuc(AbstractOptTool):
         depcontent = RoseUiuc.readContent(srccode.srcfilename, '.dep')
 
         # Call Rose command
-        str_command = binarypath+' '+depcontent+' '+RoseUiuc.file_dir+'/'+tmpfilename
+        str_command = binarypath+' '+depcontent+' '+RoseUiuc.__file_dir+'/'+tmpfilename
         log.debug("calling rose: {}".format(str_command))
 
-        #std, error = ("std output", "err output")#Commands.callCmd(str_command)
         try:
-            std, error = Commands.callCmd(str_command)
+            std, error, retcode = Commands.callCmd(str_command)
 
-        except RuntimeError as e:
-            log.error("Calling RoseUIUC resulted in error {}".format(e))
+            if retcode == 2:
+                raise NotLegalOptimizationError("Optimization not legal {} .".format(str_command),std,error,retcode)
+            elif retcode != 0:
+                raise OptExecError("Error on optimization {} .".format(str_command),std,error,retcode)
+
+            # Read the file
+            # Parse transformed regions
+
+            # Read it back the resulting optimized file
+            transfsrcode = type(srccode)(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
+
+        except Exception as e:
+            #log.error("Calling RoseUIUC resulted in error {}".format(e))
 
             # Rollback everything and for now returns the nonoptimized input.
             if not args.debug:
-                RoseUiuc.removeTmpFiles(tmpfilename)
-#            return srccode
-            raise RuntimeError("Optimization {} failed, maybe not legal.".format(str_command))
+                RoseUiuc.removeTmpFiles(tmpfilename, RoseUiuc.__file_dir)
+
+            raise
 
         else:
             log.debug("result of runnning:\n\tstd:\n{}\n-----".format(std))
 
             if error != "":
                 log.debug("result of runnning:\n\terror:\n{}\n-----".format(error))
-
-        # Read the file
-        # Parse transformed regions
-
-        # Read it back the resulting optimized file
-        transfsrcode = type(srccode)(RoseUiuc.file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
+        #endtry
 
         if isinstance(transfsrcode, SourceCodeRegex):
             transfsrcode = RoseUiucParser.parse(transfsrcode, regiongoalname)
@@ -240,6 +290,10 @@ class RoseUiuc(AbstractOptTool):
         elif isinstance(transfsrcode, SourceCodeCparser):
             transfsrcode.replacePragmaWithCoreg(praginfo, "@ICE loop="+regiongoalname)
 
+            transfsrcode.adjustLoopCoreg(regiongoalname)
+
+            #transfsrcode.cleanUpSingleCmpd()
+
         else:
             raise NotImplementedError("Source code type not accepted!")
 
@@ -247,20 +301,27 @@ class RoseUiuc(AbstractOptTool):
 
         # Remove temporary information generated by rose
         if not args.debug:
-            RoseUiuc.removeTmpFiles(tmpfilename)
+            RoseUiuc.removeTmpFiles(tmpfilename, RoseUiuc.__file_dir)
 
         return transfsrcode
 
     @staticmethod
-    def removeTmpFiles(tmpfilename):
+    def removeTmpFiles(tmpfilename, basedir):
         try:
-            tmpname = RoseUiuc.file_dir+'/'+tmpfilename
+            tmpname = basedir+'/'+tmpfilename
 
             # remove the tmp file input for rose
             if os.path.isfile(tmpname):
                 os.remove(tmpname)
 
-            tmpname = RoseUiuc.file_dir+'/rose_'+tmpfilename
+            titmpname, file_extension = os.path.splitext(tmpfilename)
+            tmpname = basedir+'/'+titmpname+".ti"
+
+            # remove the tmp file with .ti extension that is generated by def-use LICM
+            if os.path.isfile(tmpname):
+                os.remove(tmpname)
+
+            tmpname = basedir+'/rose_'+tmpfilename
 
             # remove the file tmp output of rose already read and parsed.
             if os.path.isfile(tmpname):

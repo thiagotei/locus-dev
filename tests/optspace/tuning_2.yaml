@@ -1,0 +1,62 @@
+---
+
+search:
+    prebuildcmd:
+    measureorig: False # Implement
+    buildcmd: make realclean;  make #make realclean;  make CC={compiler} COPT={params} 
+    #buildoptions: {'icc': {'params': {'-O': {'default': 3, 'max': 3, 'min': 0}}}, 'gcc': {'params': {'-O': {'default': 3, 'max': 3, 'min': 0}}}}
+    runcmd: ./mmc
+#    baseline:
+
+#replaced by the parameter search #tuning: on
+
+
+#rep:
+#      - Bultins.Altdesc:
+#              source: ./replace.c
+#      - OpenMP.OMPFor:
+              #              clauses: private(uh)
+#              schedule: [static, dynamic]
+#      - Moya.Specialize:
+#              ignore: arg1, arg2, arg3
+#      - Moya.Declare:
+#              clauses: allocator memsafe 
+matmul:
+        #   - Moya.Specialize:
+        #      ignore: arg1, arg2, arg3
+        #  - Moya.Declare:
+        #      clauses: allocator memsafe 
+           - Pips.Tiling:
+               loop: "0"
+               factor: [2,4,1]
+           - Pips.Unroll:
+               loop: "0.0.0.0.0.0"
+               factor: 3
+        #           - Pips.Unroll:
+        #       loop: "0.0.0"
+        #       factor: 3
+
+           - OpenMP.OMPFor:
+               clauses: private(uh)
+               schedule: [dynamic,static]
+               chunk: 5..7
+
+        #      - RoseUiuc.Interchange:
+        #        order: 0,3,2,1
+        #      - RoseUiuc.Stripmine:
+        #        loop: 4
+        #        factor: 2..8
+        #        type: integer 
+
+#matmulRepeat:
+#       - RoseUiuc.Stripmine:
+#                loop: 4
+#                factor: 5
+#       - RoseUiuc.Stripmine:
+#                loop: 3
+#                factor: 3
+#       - RoseUiuc.Interchange:
+#                order: 1,3,0,2,4
+...
+
+
