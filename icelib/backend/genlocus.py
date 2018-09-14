@@ -23,7 +23,7 @@ class GenLocus(object):
         with open(filename, 'w') as fout:
             for label, altdescpath in dictcoderegs.iteritems():
                 buf ="CodeReg "+label+" {\n"
-                buf+="\tBultins.Altdesc(source=\""+altdescpath+"\");\n"
+                buf+="\tBuiltins.Altdesc(source=\""+altdescpath+"\");\n"
                 buf+="}\n"
                 fout.write(buf)
 

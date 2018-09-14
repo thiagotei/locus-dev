@@ -11,9 +11,9 @@ Permutation, Boolean
 from icelib.util.misc import readBuffer
 from icelib.backend.gencache import GenCache
 
-log = logging.getLogger("Bultins")
+log = logging.getLogger("Builtins")
 
-class Bultins(AbstractOptTool):
+class Builtins(AbstractOptTool):
 
     def __init__(self):
         pass
@@ -25,7 +25,7 @@ class Bultins(AbstractOptTool):
 
         @staticmethod
         def getToolName():
-            return "Bultins"
+            return "Builtins"
 
         @staticmethod
         def getOptName():
