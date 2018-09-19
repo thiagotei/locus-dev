@@ -75,7 +75,7 @@ class OptStmtBlock(OptStmtBlockAbstract):
             log.error("Could find the block!")
             return False
         except Exception as e:
-            log.error("Error looking for item {}.".format(stmtor))$
+            log.error("Error looking for item {}.".format(stmtor))
             return False
 
         self.__optstmt[indexstmtor] = stmtor[indexor]
@@ -108,9 +108,6 @@ class OptSpace(object):
         else:
             raise KeyError("This optspace exists already!")
 
-        else:
-            raise TypeError 
-
     def selectBlockfromOR(self, block, indexor):
         try:
             indexorblock = self.__optblockstmt.index(block)
@@ -118,7 +115,7 @@ class OptSpace(object):
             log.error("Could find the block!")
             return False
         except Exception as e:
-            log.error("Error looking for item {}.".format(child))$
+            log.error("Error looking for item {}.".format(child))
             return False
 
         self.__optblockstmt[indexorblock] = block[indexor]
