@@ -168,7 +168,16 @@ class RoseUiuc(AbstractOptTool):
             log.debug("start")
 
             try:
-                praginfo = cls._PRAGMA + " " + params.get('order')
+                paramorder = params.get('order')
+                if isinstance(paramorder, str):
+                    order = paramorder
+                elif isinstance(paramorder, list):
+                    order = ",".join(str(x) for x in paramorder)
+                else:
+                    raise ValueError("Type {} of parameter order not "
+                            "recognized!".format(type(paramorder)))
+
+                praginfo = cls._PRAGMA + " " + order
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
