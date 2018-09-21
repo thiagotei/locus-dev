@@ -41,6 +41,10 @@ class GenLocus(object):
             buf += "}\n\n"
             return buf
 
+        if optuni is None:
+            log.warn("Gen Locus not successful! Optuni is None.")
+            return
+
         with open(filename, 'w') as fout:
             for symname, symobj in optuni.iteritems():
                 #symobj.show()

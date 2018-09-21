@@ -20,6 +20,7 @@ setup(
       'bin/ice-locus.py',
       'bin/ice-locus-opentuner.py',
       'bin/ice-yaml-opentuner.py',
-      'bin/ice-yaml-hyperopt.py'
+      'bin/ice-yaml-hyperopt.py',
+      'bin/ice-locus-opentuner-loredb.py'
     ],
 )

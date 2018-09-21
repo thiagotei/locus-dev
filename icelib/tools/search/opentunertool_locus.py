@@ -359,6 +359,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # For instance, on saving the best_<something>.locus file.
         self.convertDesiredResult(cfgint)
         self.finalresult = self.optuni
+        print "hey ", self.finalresult
     #enddef
 
     def compile_and_run(self, desired_result, input, limit):
