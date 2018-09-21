@@ -290,7 +290,11 @@ class ICE(object):
                         log.error("Search failed\n{}".format(e))
                     return
 
-                bestfilename = "./best_"+self.args.suffixinfo+"_"+self.args.optfile
+                # Remove extensio to optfile name
+                glocoptfile, glocoptfile_ext = os.path.splitext(self.args.optfile)
+                # Remove periods and remove slashes.
+                glocoptfile = glocoptfile.replace(".","").replace("/","_").strip("_")
+                bestfilename = "./best_"+self.args.suffixinfo+"_"+glocoptfile+".locus"
                 GenLocus.searchmode(self.searchtool.finalresult,
                         bestfilename)
                 log.info("Generated Locus with the best variant in "
