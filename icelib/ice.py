@@ -290,28 +290,31 @@ class ICE(object):
                         log.error("Search failed\n{}".format(e))
                     return
 
-                # Remove extensio to optfile name
-                glocoptfile, glocoptfile_ext = os.path.splitext(self.args.optfile)
-                # Remove periods and remove slashes.
-                glocoptfile = glocoptfile.replace(".","").replace("/","_").strip("_")
-                bestfilename = "./best_"+self.args.suffixinfo+"_"+glocoptfile+".locus"
-                GenLocus.searchmode(self.searchtool.finalresult,
-                        bestfilename)
-                log.info("Generated Locus with the best variant in "
-                        "{}.".format(bestfilename))
+                if self.searchtool.finalresult is not None:
+                    # Remove extensio to optfile name
+                    glocoptfile, glocoptfile_ext = os.path.splitext(self.args.optfile)
+                    # Remove periods and remove slashes.
+                    glocoptfile = glocoptfile.replace(".","").replace("/","_").strip("_")
+                    bestfilename = "./best_"+self.args.suffixinfo+"_"+glocoptfile+".locus"
+                    if GenLocus.searchmode(self.searchtool.finalresult,
+                            bestfilename):
+                        log.info("Generated Locus with the best variant in "
+                            "{}.".format(bestfilename))
 
-                if self.args.cache:
-                    log.info("Generating cache with the best variant.")
-                    fillcache = True
-                    try:
-                        CodeGen.genCode(parsedsrcfiles, self.searchtool.finalresult,
-                            self.args, "best", fillcache)
-                    except Exception as e:
-                        if self.args.debug:
-                            log.exception("CodeGen failed\n{}".format(e))
-                        else:
-                            log.error("CodeGen failed\n{}".format(e))
-
+                    if self.args.cache:
+                        log.info("Generating cache with the best variant.")
+                        fillcache = True
+                        try:
+                            CodeGen.genCode(parsedsrcfiles, self.searchtool.finalresult,
+                                self.args, "best", fillcache)
+                        except Exception as e:
+                            if self.args.debug:
+                                log.exception("CodeGen failed\n{}".format(e))
+                            else:
+                                log.error("CodeGen failed\n{}".format(e))
+                    #endif
+                else:
+                    log.warn("Search tool final result is None!")
                 #endif
             else:
                 self.genCodeNoSearch(parsedsrcfiles, 0)

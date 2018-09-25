@@ -303,10 +303,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.origmetric = origmetric
         logice.info("Orig metric {}.".format(self.origmetric))
 
-        if self.optuni.search.prebuildcmd is not None and\
+        prebuildcmd = self.optuni.search.prebuildcmd
+        if prebuildcmd is not None and\
             self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            prebuildres = self.call_program(self.optuni.search.prebuildcmd)
-            assert prebuildres['returncode'] == 0
+            logice.info("Pre-Building... {}".format(prebuildcmd))
+            prebuildres = self.call_program(prebuildcmd)
+            if prebuildres['returncode']:
+                logice.error("\nstdout: {}\nstderr: "
+                        "{}".format(prebuildres['stdout'],prebuildres['stderr']))
+                raise RuntimeError("Problems on Pre-buildcmd! Ending search...")
+            #endif
+        #endif
 
         # Opentuner adds their own handlers, which is not nice.
         # So, I save and add my handlers back.
@@ -359,7 +366,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # For instance, on saving the best_<something>.locus file.
         self.convertDesiredResult(cfgint)
         self.finalresult = self.optuni
-        print "hey ", self.finalresult
     #enddef
 
     def compile_and_run(self, desired_result, input, limit):
