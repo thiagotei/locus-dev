@@ -296,18 +296,24 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.revertsearch.clear()
 
-    #def search(self, parsedsrcfiles):
     def search(self, origmetric=None):
-        from opentuner.tuningrunmain import TuningRunMain
-        #self.parsedsrcfiles = parsedsrcfiles
-        self.origmetric = origmetric
-        logice.info("Orig metric {}.".format(self.origmetric))
+        ret = self.search_construct(self, self, origmetric)
+    #enddef
 
-        prebuildcmd = self.optuni.search.prebuildcmd
+    @staticmethod
+    def search_construct(miobj, optobj, origmetric):
+        """miobj: is the MeasurementInterface object that will conduct the search.
+           optobj: is the OpentTunerTool object responsible to convert and get results.
+        """
+        from opentuner.tuningrunmain import TuningRunMain
+        optobj.origmetric = origmetric
+        logice.info("Orig metric {}.".format(optobj.origmetric))
+
+        prebuildcmd = optobj.optuni.search.prebuildcmd
         if prebuildcmd is not None and\
-            self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            optobj.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             logice.info("Pre-Building... {}".format(prebuildcmd))
-            prebuildres = self.call_program(prebuildcmd)
+            prebuildres = optobj.call_program(prebuildcmd)
             if prebuildres['returncode']:
                 logice.error("\nstdout: {}\nstderr: "
                         "{}".format(prebuildres['stdout'],prebuildres['stderr']))
@@ -322,7 +328,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         for han in myhandlers:
             savedhandlers.append(han)
 
-        self._trm = TuningRunMain(self, self.otargs)
+        optobj._trm = TuningRunMain(miobj, optobj.otargs)
 
         otunerhandlers = logging.getLogger().handlers
         for han in otunerhandlers:
@@ -333,18 +339,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         for han in savedhandlers:
             logging.getLogger().addHandler(han)
-            if self.iceargs.debug:
+            if optobj.iceargs.debug:
                 han.setLevel(logging.DEBUG)
 
-        if self.iceargs.debug:
+        if optobj.iceargs.debug:
             logice.setLevel(logging.DEBUG)
         #print "logice level", logice.getEffectiveLevel()
 
         # Go for search!
-        oh = self._trm.main()
+        oh = optobj._trm.main()
 
-        return self._trm
-    #enddef
+        return optobj._trm
+    #endif
 
     def save_final_config(self, configuration):
         best_result = self._trm.search_driver.best_result

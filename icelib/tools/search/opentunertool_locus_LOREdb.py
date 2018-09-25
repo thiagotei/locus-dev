@@ -24,7 +24,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
     def __init__(self, iceargs): 
         self.optool = OpenTunerTool(iceargs)
         self.finalresult = self.optool.finalresult
-        AbstractSearchTool.__init__(self, "OpenTuner")
+        AbstractSearchTool.__init__(self, "OpenTunerLoreDb")
 
         logice.info("Number of tests: %d",self.optool.iceargs.ntests)
 
@@ -38,54 +38,8 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         return self.optool.manipulator()
 
     def search(self, origmetric=None):
-        from opentuner.tuningrunmain import TuningRunMain
-        logice.info("Search other {}".format( self.finalresult))
-        #self.parsedsrcfiles = parsedsrcfiles
-        #self.origmetric = origmetric
-        self.optool.origmetric = origmetric
-        logice.info("Orig metric {}.".format(self.optool.origmetric))
-
-        prebuildcmd = self.optool.optuni.search.prebuildcmd
-        if prebuildcmd is not None and\
-            self.optool.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            logice.info("Pre-Building... {}".format(prebuildcmd))
-            prebuildres = self.call_program(prebuildcmd)
-            if prebuildres['returncode']:
-                logice.error("\nstdout: {}\nstderr: "
-                        "{}".format(prebuildres['stdout'],prebuildres['stderr']))
-                raise RuntimeError("Problems on Pre-buildcmd! Ending search...")
-            #endif
-        #endif
-
-        # Opentuner adds their own handlers, which is not nice.
-        # So, I save and add my handlers back.
-        myhandlers = logging.getLogger().handlers
-        savedhandlers = []
-        for han in myhandlers:
-            savedhandlers.append(han)
-
-        self.optool._trm = TuningRunMain(self, self.optool.otargs)
-
-        otunerhandlers = logging.getLogger().handlers
-        for han in otunerhandlers:
-            han.setLevel(logging.CRITICAL)
-
-        #root = logging.getLogger()
-        #root.setLevel(logging.DEBUG)
-
-        for han in savedhandlers:
-            logging.getLogger().addHandler(han)
-            if self.optool.iceargs.debug:
-                han.setLevel(logging.DEBUG)
-
-        if self.optool.iceargs.debug:
-            logice.setLevel(logging.DEBUG)
-        #print "logice level", logice.getEffectiveLevel()
-
-        # Go for search!
-        oh = self.optool._trm.main()
-
-        return self.optool._trm
+        ret = OpenTunerTool.search_construct(self, self.optool, origmetric)
+        return ret
     #enddef
 
     def save_final_config(self, configuration):
