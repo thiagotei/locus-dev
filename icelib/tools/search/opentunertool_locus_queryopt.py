@@ -65,16 +65,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # obj in this dict.
         self.otparamdict = {}
 
-    def convertOptUni(self, inpoptuni, parsedsrcfiles):
-        logice.debug("start")
-        self.optuni = copy.deepcopy(inpoptuni)
-        self.parsedsrcfiles = parsedsrcfiles
-
-
+    @staticmethod
+    def queryOpt(optuni, parsedsrcfiles)
         ## Get all the query information before going to define the space.
         ## this has not been implemented to be use with multiple code regios using the same label.
         ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
-        for spacename, ent in self.optuni.iteritems():
+        for spacename, ent in optuni.iteritems():
             visitor = GenericVisitorWScope(FuncCall)
             visitor.visit(ent)
             for p,n,s in visitor.values:
@@ -116,13 +112,22 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         ## what if the search variable is inside an if or for and it 
         ## never gets executed because it depends in variable of the code? It should not be in the search.
         ## A simple dead code elimination does the job here.
-        for ent in self.optuni.entities():
+        for ent in optuni.entities():
             logice.info("DeadCodeElimination Starting on {} ...".format(ent.id.name))
             #ent.show()
             dead = optimizer.DeadCodeElimination(ent)
             dead.execute()
             #ent.show()
             logice.info("DeadCodeElimination Ended on {} ...".format(ent.id.name))
+        #endif
+    #endif
+
+    def convertOptUni(self, inpoptuni, parsedsrcfiles):
+        logice.debug("start")
+        self.optuni = copy.deepcopy(inpoptuni)
+        self.parsedsrcfiles = parsedsrcfiles
+
+        self.queryOpt(self.optuni, self.parsedsrcfiles)
 
         self.revertsearch = {}
         self.searchnodes = {}
