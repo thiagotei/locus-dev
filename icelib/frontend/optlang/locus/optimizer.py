@@ -367,50 +367,79 @@ class DeadCodeElimination(object):
 
         # Find IDs in the IfStmt.cond
         for n_pa_if, n_if, n_if_scope in visitor.values:
+
             #print "Checking If",n_if.id
-            visID = GenericVisitor(ID)
-            visID.visit(n_if.cond)
+            delifblks = []
+            # go on each if block, each IfStmt contains 1 or more if blocks and an 0 or 1 else block.
+            for ind, (cond, blk) in enumerate(n_if.ifblks):
+                visID = GenericVisitor(ID)
+                #visID.visit(n_if.cond)
+                visID.visit(cond)
 
-            # Check if IDs  are the in the IfStmt scope
-            # and if yes find last write.
-            # Since it is in the scope it will return one write at least.
-            for n_pa_id, n_id in visID.values:
-                #print "Checking ID",n_if.id, n_id.name
-                last_writes = {}
-               # if n_id.name in n_if_scope:
-                visAss = GenericVisitorCond(AssignStmt, None,
-                           cond=lambda n: True if n.lvalue.name == n_id.name else False)
-                #visAss.visit(n_pa_if)
-                visAss.visit(self.astnode)
+                # Check if IDs  are the in the IfStmt scope
+                # and if yes find last write.
+                # Since it is in the scope it will return one write at least.
+                for n_pa_id, n_id in visID.values:
+                    #print "Checking ID",n_if.id, n_id.name
+                    last_writes = {}
+                   # if n_id.name in n_if_scope:
+                    visAss = GenericVisitorCond(AssignStmt, None,
+                               cond=lambda n: True if n.lvalue.name == n_id.name else False)
+                    #visAss.visit(n_pa_if)
+                    visAss.visit(self.astnode)
 
-                # go throught the assignments found, the order matter
-                for n_pa_ass, n_ass in visAss.values:
-                    #print "Checking Ass",n_ass.id
-                    last_writes[n_id.name] = n_ass.rvalue
+                    # go throught the assignments found, the order matter
+                    for n_pa_ass, n_ass in visAss.values:
+                        #print "Checking Ass",n_ass.id
+                        last_writes[n_id.name] = n_ass.rvalue
 
-                #print "last_writes",last_writes
-                if n_id.name in last_writes:
-                    newvalue = last_writes[n_id.name]
-                    #print "Newvalue"
-                    if isinstance(newvalue, Constant):
-                        #print "Replacing", type(n_pa_id), "newvalue", newvalue
-                        # when variable is alone in the cond its parent is None
-                        if n_pa_id is None:
-                            n_if.cond = newvalue
-                        else:
-                            n_pa_id.replace(n_id, newvalue)
+                    #print "last_writes",last_writes
+                    if n_id.name in last_writes:
+                        newvalue = last_writes[n_id.name]
+                        #print "Newvalue"
+                        if isinstance(newvalue, Constant):
+                            #print "Replacing", type(n_pa_id), "newvalue", newvalue
+                            # when variable is alone in the cond its parent is None
+                            if n_pa_id is None:
+                                #n_if.cond = newvalue
+                                cond = newvalue
+                            else:
+                                n_pa_id.replace(n_id, newvalue)
+                #endfor
 
-            # Test cond and see if can be resolved. If yes and cond means false, remove it!
-            #print "Cond"
-            #n_if.cond.show()
-            ret = n_if.cond.execute(n_if_scope)
-            #print "# UOW $$$", ret, type(ret)
-            if ret == Constant(bool, False) or not ret:
-                from types import NoneType
+                # Test cond and see if can be resolved. If yes and cond means false, remove it!
+                #print "Cond"
+                #n_if.cond.show()
+                #ret = n_if.cond.execute(n_if_scope)
+                ret = cond.execute(n_if_scope)
+                #print "# UOW $$$", ret, type(ret)
+                if ret == Constant(bool, False) or not ret:
+                    #n_pa_if.replace(n_if, Constant(NoneType, None))
+                    #log.info("ind {} to be removed".format(ind))
+                    delifblks.append(ind)
+                #endif
+            #endfor
+
+            #log.info("delifblks {}".format(delifblks))
+            # remove the if blocks found as false. Needs to be sorted so indice removal start from the end.
+            for ind in sorted(delifblks,reverse=True):
                 # Eliminate the if statment
-                log.info("Dead code on if {}. Replaced by None.".format(n_if.id))
-                n_pa_if.replace(n_if, Constant(NoneType, None))
+                del n_if.ifblks[ind]
+                log.info("Dead code on if block: {} ind: {}.".format(n_if.id, ind))
 
+            # needs to fix the code in case all if blocks were removed and there is an else
+            if len(n_if.ifblks) == 0:      
+                from types import NoneType
+                if n_if.elseblk is not None:
+                    log.info("No ifblks, so else became a block outside of if.")
+                    n_pa_if.replace(n_if, n_if.elseblk)
+                else:
+                    log.info("The whole IfStmt replaced by None (all ifblks removed and no else).")
+                    n_pa_if.replace(n_if, Constant(NoneType, None))
+                #endif
+            #endif
+        #endfor
+    #endef
 
 ##########################################
 ##########################################

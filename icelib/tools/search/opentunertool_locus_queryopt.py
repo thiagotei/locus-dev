@@ -66,7 +66,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.otparamdict = {}
 
     @staticmethod
-    def queryOpt(optuni, parsedsrcfiles)
+    def queryOpt(optuni, parsedsrcfiles, iceargs):
         ## Get all the query information before going to define the space.
         ## this has not been implemented to be use with multiple code regios using the same label.
         ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
@@ -102,7 +102,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
                                 optobj = Query.IsDepAvailable()
-                                ret = optobj.apply(v_psf, None, spacename, self.iceargs, -1, -1)
+                                ret = optobj.apply(v_psf, None, spacename, iceargs, -1, -1)
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 p.replace(n, Constant(bool, ret.value))
 
@@ -127,7 +127,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.optuni = copy.deepcopy(inpoptuni)
         self.parsedsrcfiles = parsedsrcfiles
 
-        self.queryOpt(self.optuni, self.parsedsrcfiles)
+        self.queryOpt(self.optuni, self.parsedsrcfiles, self.iceargs)
 
         self.revertsearch = {}
         self.searchnodes = {}
