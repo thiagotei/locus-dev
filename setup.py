@@ -21,7 +21,6 @@ setup(
       'bin/ice-locus-opentuner.py',
       'bin/ice-yaml-opentuner.py',
       'bin/ice-yaml-hyperopt.py',
-      'bin/ice-locus-opentuner-loredb.py',
-      'bin/ice-locus-opentuner-qryopt.py'
+      'bin/ice-locus-opentuner-loredb.py'
     ],
 )
