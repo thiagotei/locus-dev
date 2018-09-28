@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys, os
+import logging, sys, os, copy
 import argparse
 import opentuner
 
@@ -13,6 +13,7 @@ from opentuner import Result
 
 from searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.opentunertool_locus import OpenTunerTool
+from icelib.tools.search.opentunertool_locus_queryopt import OpenTunerTool as OpTuToolQry
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT
 
 argparser = argparse.ArgumentParser(add_help=False)
@@ -31,7 +32,9 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         MeasurementInterface.__init__(self, self.optool.otargs)
 
     def convertOptUni(self, inpoptuni, parsedsrcfiles):
-        ret = self.optool.convertOptUni(inpoptuni, parsedsrcfiles)
+        optuni = copy.deepcopy(inpoptuni)
+        OpTuToolQry.queryOpt(optuni, parsedsrcfiles, self.optool.iceargs)
+        ret = self.optool.convertOptUni(optuni, parsedsrcfiles)
         return ret
 
     def manipulator(self):

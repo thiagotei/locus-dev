@@ -1767,19 +1767,20 @@ class SearchDef(LocusNode):
 
     def __str__(self):
         ret = ""
+        epilog = " "
         if self.prebuildcmd is not None:
-            ret += "prebuildcmd: "+self.prebuildcmd
-        ret += "measureorig: "+str(self.measureorig)
+            ret += "prebuildcmd: "+self.prebuildcmd + epilog
+        ret += "measureorig: "+str(self.measureorig) + epilog
         if self.buildcmd is not None:
-            ret += "buildcmd: " + self.buildcmd
+            ret += "buildcmd: " + self.buildcmd + epilog
         if self.runcmd is not None:
-            ret += "runcmd: " + self.runcmd
+            ret += "runcmd: " + self.runcmd + epilog
         if self.runorig is not None:
-            ret += "runorig: " + self.runorig
+            ret += "runorig: " + self.runorig + epilog
         if self.buildorig is not None:
-            ret += "buildorig: " + self.buildorig
+            ret += "buildorig: " + self.buildorig + epilog
         if self.checkcmd is not None:
-            ret += "checkcmd: " + self.checkcmd
+            ret += "checkcmd: " + self.checkcmd + epilog
         return ret
 
     attr_names = ()
