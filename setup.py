@@ -2,12 +2,12 @@ from setuptools import setup, find_packages
 
 setup(
     name='ice',
-    version='0.0.0',
+    version='1.1.2',
     url='https://bitbucket.org/xpacc-dev/ice/wiki/Home',
     license='',
-    author='Thiago Teixeira:',
+    author='Thiago S F X Teixeira:',
     author_email='tteixei2@illinois.edu',
-    description='Pre-processing and optimization search space tool for program autotuning',
+    description='A System for Program Optimization.',
     #long_description=read_md('README.md'),
     packages=find_packages(),
     package_data={
