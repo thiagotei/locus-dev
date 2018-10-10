@@ -19,6 +19,9 @@ ICE_CACHE_DIR_NAME = '.ice-cache'
 
 ICE_ROSE_END_MARK = 'endlooptransformation'
 
+# Installation path for the uiuc-compiler-opts
+ICE_TOOL_PATH_CMPOPTS = 'ICE_CMPOPTS_PATH'
+
 def stringCodeType(typefile):
     if typefile == ICE_CODEFILE_C:
         strres = "ICE_CODEFILE_C"

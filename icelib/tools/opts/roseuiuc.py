@@ -15,7 +15,7 @@ from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
 from icelib.util.exceptions import NotLegalOptimizationError, OptExecError
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK,\
-        ICE_C_SUFFIX, ICE_CXX_SUFFIX, ICE_FORTRAN_SUFFIX
+        ICE_C_SUFFIX, ICE_CXX_SUFFIX, ICE_FORTRAN_SUFFIX, ICE_TOOL_PATH_CMPOPTS
 from icelib.util.cmds import Commands
 
 log = logging.getLogger("RoseUiuc")
@@ -36,7 +36,7 @@ class RoseUiuc(AbstractOptTool):
     tmp_file_extension_f = ICE_FORTRAN_SUFFIX[0] #"f90"
     tmp_file_extension_c = ICE_C_SUFFIX[0] #"c"
     tmp_file_extension_cxx = ICE_CXX_SUFFIX[0] #"cpp"
-    __tool_dir = "rose"
+    #__tool_dir = "rose"
 
     def __init__(self):
 #        AbstractOptTool.__init__(self, "RoseUiuc")
@@ -346,7 +346,11 @@ class RoseUiuc(AbstractOptTool):
 
     @staticmethod
     def toolPath(name):
-        reltoolspath = os.path.dirname(__file__)+"/"+RoseUiuc.__tool_dir+"/"+name+"/"+name
+        tool_dir = os.getenv(ICE_TOOL_PATH_CMPOPTS, None)
+        #reltoolspath = os.path.dirname(__file__)+"/"+RoseUiuc.__tool_dir+"/"+name+"/"+name
+        if tool_dir is None:
+            raise OptExecError("ICE_CMPOPTS_PATH not defined!")
+        reltoolspath = tool_dir+"/bin/"+name
         abstoolpath = os.path.abspath(reltoolspath)
         return abstoolpath
 
