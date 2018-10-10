@@ -148,7 +148,6 @@ class ICE(object):
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
                 os.getenv(ICE_TOOL_PATH_CMPOPTS, None)))
 
-
         log.debug("Optuni: %s", self.optuni.show())
 
         # Create the cache dir
