@@ -65,10 +65,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # obj in this dict.
         self.otparamdict = {}
 
-    def convertOptUni(self, inpoptuni, parsedsrcfiles):
+    def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
         logice.debug("start")
         self.optuni = copy.deepcopy(inpoptuni)
         self.parsedsrcfiles = parsedsrcfiles
+        self.orighashes = orighashes
 
 
         ## Get all the query information before going to define the space.
@@ -448,7 +449,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
 
-            undoList = CodeGen.genCode(self.parsedsrcfiles, self.optuni,\
+            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, self.optuni,\
                 self.iceargs, cfg_id)
 
         except OptimizationError as e:

@@ -71,7 +71,7 @@ class RoseLoriRef(AbstractOptTool):
             return {'factor': [Integer, PowerOfTwo]}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
             try:
                 crref, tgtref = params.get('loop')
@@ -103,7 +103,7 @@ class RoseLoriRef(AbstractOptTool):
         _PRAGMA = "uiuc_loriunroll"
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -125,7 +125,7 @@ class RoseLoriRef(AbstractOptTool):
     class Distribute(RoseLori.Distribute):
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:

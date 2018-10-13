@@ -58,7 +58,7 @@ class RoseLori(RoseUiuc):
             return {}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -101,7 +101,7 @@ class RoseLori(RoseUiuc):
         def getSearchTypes():
             return {'order': [Boolean]}
 
-        def apply(self, srccode, params, regiongoalname, args, combind, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -177,7 +177,7 @@ class RoseLori(RoseUiuc):
             return {'factor': [Integer, PowerOfTwo]}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:

@@ -29,7 +29,7 @@ class Test_opt_moya(unittest.TestCase):
         sr.readandparse()
 
         moya_sp = Moya.Specialize()
-        moya_sp.apply(sr, {}, 'matmul', None, 0, 0)
+        moya_sp.apply(sr, [], {}, 'matmul', None, 0, 0)
 
         buf = sr.unparseandwrite(lambda x: x)
         with open(dir_path+'/data/mmc_test_moya_specialize_regex.c', 'r') as f:
@@ -51,7 +51,7 @@ class Test_opt_moya(unittest.TestCase):
         sr.readandparse()
 
         moya_sp = Moya.Declare()
-        moya_sp.apply(sr, {}, 'matmul', None, 0, 0)
+        moya_sp.apply(sr, [], {}, 'matmul', None, 0, 0)
 
         buf = sr.unparseandwrite(lambda x: x)
         with open(dir_path+'/data/mmc_test_moya_declare_regex.c', 'r') as f:

@@ -58,7 +58,7 @@ class Moya(AbstractOptTool):
         def getParams():
             return {'ignore' : str, 'max': int}
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             #Moya can only be applied to functions
@@ -89,7 +89,7 @@ class Moya(AbstractOptTool):
             return {'clauses' : str}
 
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             #Moya can only be applied to functions

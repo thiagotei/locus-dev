@@ -43,7 +43,7 @@ class Query(AbstractOptTool):
             return "LoopNestInfo"
 
         # Look for the 1st code region!
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
@@ -80,7 +80,7 @@ class Query(AbstractOptTool):
             return "IsPerfectLoopNest"
 
         # Look for the 1st code region!
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
@@ -118,7 +118,7 @@ class Query(AbstractOptTool):
             return "LoriDepAvailable"
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combid, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             log.debug("start")
 
             try:
@@ -220,7 +220,7 @@ class Query(AbstractOptTool):
             return "ListInnerLoops"
 
         # Look for the 1st code region!
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
