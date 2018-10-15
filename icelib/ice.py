@@ -315,7 +315,7 @@ class ICE(object):
                     log.info("Generating cache with the best variant.")
                     fillcache = True
                     try:
-                        CodeGen.genCode(parsedsrcfiles, orighashes, self.searchtool.finalresult,
+                        CodeGen.genCode(parsedsrcfiles, coregorighashes, self.searchtool.finalresult,
                             self.args, "best", fillcache)
                     except Exception as e:
                         if self.args.debug:
@@ -325,11 +325,11 @@ class ICE(object):
 
                 #endif
             else:
-                self.genCodeNoSearch(parsedsrcfiles, orighashes, 0)
+                self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
             #endif
 
         else:
-            self.genCodeNoSearch(parsedsrcfiles, orighashes, 0)
+            self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
         #endif search
 
     def genCodeNoSearch(self, parsedsrcfiles, orighashes, combid):
@@ -372,7 +372,8 @@ class ICE(object):
                 #   return []
         else:
             log.debug("Looking though dir %s", self.args.srcdir)
-            allfiles = [ join(self.args.srcdir,f) for f in listdir(self.args.srcdir) if isfile(join(self.args.srcdir,f)) ]
+            allfiles = [ join(self.args.srcdir,f) for f in
+                    os.listdir(self.args.srcdir) if os.path.isfile(join(self.args.srcdir,f)) ]
             log.debug("Files in the current dir %s ", allfiles)
             for f in allfiles:
                 if f.count('.') > 0:

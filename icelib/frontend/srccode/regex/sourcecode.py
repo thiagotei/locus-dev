@@ -224,7 +224,7 @@ class SourceCode(SourceCodeInterface, Writer):
         return hashes
 
     def replaceCodeRegion(self, codereg, newcoreg):
-        coreg.buffer = newcoreg
+        codereg.buffer = newcoreg
         return self
 
 #    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, hashkey):

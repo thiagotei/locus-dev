@@ -51,24 +51,25 @@ class Builtins(AbstractOptTool):
             newbuffer = readBuffer(params['source'])
 
             # Find the hash
-            stripebuf, alt_hashkey = GenCache.striphashkey(newbuffer, srccode.filetype)
+            stripebuf, file_hashkey = GenCache.striphashkey(newbuffer, srccode.filetype)
 
 #            srccode.replaceCodeRegion(regiongoalname, stripebuf, hashkey)
 
             for ind, coreg in enumerate(srccode.annotated()):
                 if coreg.label == regiongoalname:
-                    label_orighash = orighashes[ind][0]
-                    coreg_hashkey  = orighashes[ind][1]
-                    if coreg.label != label_orighash:
+                    label_orig = orighashes[ind][0]
+                    hash_orig  = orighashes[ind][1]
+                    if coreg.label != label_orig:
                         raise RuntimeError("Labels of the orighash and coreg are "
-                                " different. {} != {}.".format(label_orighash, coreg.label))
+                                " different. {} != {}.".format(label_orig, coreg.label))
                     #endif
 
-                    if coreg_hashkey == alt_hashkey:
+                    if hash_orig == file_hashkey:
                         srccode.replaceCodeRegion(coreg, stripebuf)
                     else:
                         raise RuntimeError("Hash keys do not match label: {}\nsourcecode: "
-                                        "{}\naltdesc: {}\n".format(tgtpragmalbl, coreg.hashkey, hashkey))
+                                        "{}\naltdesc: {}\n".format(label_orig,
+                                        hash_orig, file_hashkey))
                     #endif
                 #endif
             #endfor
