@@ -234,8 +234,12 @@ class RoseUiuc(AbstractOptTool):
         # Add the loop annot required by the RoseUiuc tool
         srccode.replaceCoregWithPragma(regiongoalname, praginfo)
 
+        # Extract srcfilename without the extension
+        basename = os.path.splitext(srccode.srcfilename)[0]
+
         tmpfilename = RoseUiuc.tmp_file_name+'-'+\
-                    args.suffixinfo+'-comb-'+\
+                    args.suffixinfo+'-'+basename+\
+                    '-'+regiongoalname+'-comb-'+\
                     str(combind)+'-'+str(optid)+'-'+optname
 
         if srccode.filetype == ICE_CODEFILE_C:
@@ -390,7 +394,7 @@ class RoseUiucParser(object):
     __annot_transf_end_c = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'
 
     __annot_transf_begin_f = r'\$[ \t]+'+__annot_transf+'[ \t\w,.]*'
-    __annot_transf_end_f = r'\$[ \t]+'+__annot_transf_end+'[ \t]*'
+    __annot_transf_end_f = r'[ \t]+'+__annot_transf_end+'[ \t]*'
 
     __annot_begin_f = r''+__annot_base_f+'('\
     +__annot_transf_begin_f+'|'\
@@ -431,6 +435,8 @@ class RoseUiucParser(object):
                     matchobj = RoseUiucParser.__annot_begin_c_re.search(codebuf)
                 elif newsrccode.filetype == ICE_CODEFILE_F:
                     matchobj = RoseUiucParser.__annot_begin_f_re.search(codebuf)
+
+                log.debug("{}".format(codebuf))
 
                 if not matchobj:
                     log.debug("Couldnt find anything!")

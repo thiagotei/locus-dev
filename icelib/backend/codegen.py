@@ -67,7 +67,7 @@ class CodeGen(object):
             # same time.
             for annotname, space in allannots.iteritems():
                 optid = 0
-                log.info("optimizing space {} in {}.".format(space.name,\
+                log.info("=== optimizing space {} in {}.".format(space.name,\
                         filename))
                 #name = "bufspace_"+str(combid)+".txt"
                 #with open(name,  'w') as bufspace:

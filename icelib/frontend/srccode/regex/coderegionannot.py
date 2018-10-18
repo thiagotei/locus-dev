@@ -64,7 +64,7 @@ class CodeRegionAnnot(CRI):
 
     def check(self, other):
         res = True
-        if self.annotated <> other.annotated:
+        if self.annotated != other.annotated:
             log.warn("annotated attr is different! {} vs "
                     "{}".format(self.annotated,other.annotated))
             res = False
@@ -74,7 +74,7 @@ class CodeRegionAnnot(CRI):
 #           print "==="
 #           return False
         if self._annotinfo:
-            res =  self._annotinfo.check(other._annotinfo)
+            res = self._annotinfo.check(other._annotinfo)
             if res == False:
                 log.warn("annotinfo is different! {} vs "
                     "{}".format(self._annotinfo,other._annotinfo))

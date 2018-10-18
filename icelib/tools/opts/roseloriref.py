@@ -167,8 +167,12 @@ class RoseLoriRef(AbstractOptTool):
             srccode.replaceCoregRefWithPragma(coregionref, refs, praginfo)
         #endif
 
+        # Extract srcfilename without the extension
+        basename = os.path.splitext(srccode.srcfilename)[0]
+
         tmpfilename = RoseUiuc.tmp_file_name+'-'+\
-                    args.suffixinfo+'-comb-'+\
+                    args.suffixinfo+'-'+basename+\
+                    '-'+regiongoalname+'-comb-'+\
                     str(combind)+'-'+str(optid)+'-'+optname
 
         if srccode.filetype == ICE_CODEFILE_C:
