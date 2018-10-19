@@ -30,7 +30,7 @@ class Test_opt_roseuiuc(unittest.TestCase):
         #reltoolspath = os.path.dirname(__file__)+"/"+RoseUiuc.__tool_dir+"/"+name+"/"+name$
         if tool_dir is None:
             #raise OptExecError("ICE_CMPOPTS_PATH not defined!")
-			return False
+			raise RuntimeError("ICE_CMPOPTS_PATH not defined!")
 
 		args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
@@ -47,11 +47,13 @@ class Test_opt_roseuiuc(unittest.TestCase):
 		ice_inst.run()
 		return True
 
-	def test_fortran(self):
+	def test_cxx(self):
 		''' '''
         path = os.path.abspath(__file__)
         dir_path = os.path.dirname(path)
-        fileinput = dir_path+'/data/rose-test/CSTestKernelsFortran.f90'
+		filename = '/data/rose-test/CSTestKernelsCXX'
+		ext = '.cpp'
+        fileinput = dir_path+filename+ext
         optinput = dir_path+'/data/rose-test/tuneTestingRose.opt'
         #print "Eita!!!"
         retrun = self.basecall(fileinput, optinput)
@@ -59,10 +61,10 @@ class Test_opt_roseuiuc(unittest.TestCase):
 		if not retrun:
 			self.fail("System could not finish properly.")
 
-		with open(dir_path+'/data/rose-test/CSTestKernelsFortran.answer.f90', 'r') as f:
+		with open(dir_path+filename+'.answer'+ext, 'r') as f:
 			codeAnswer = f.read()
 
-		respath = dir_path+'/data/rose-test/CSTestKernelsFortran.ice.f90'
+		respath = dir_path+filename+'.ice'+ext
 		with open(respath, 'r') as f:
 			codeRes = f.read()
 
@@ -72,9 +74,32 @@ class Test_opt_roseuiuc(unittest.TestCase):
 			os.remove(respath)
 	#endif
 
-	def test_cxx(self):
+	def test_fortran(self):
 		''' '''
-        pass
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+		filename = '/data/rose-test/CSTestKernelsFortran'
+		ext = '.f90'
+        fileinput = dir_path+filename+ext
+        optinput = dir_path+'/data/rose-test/tuneTestingRose.opt'
+        #print "Eita!!!"
+        retrun = self.basecall(fileinput, optinput)
+
+		if not retrun:
+			self.fail("System could not finish properly.")
+
+		with open(dir_path+filename+'.answer'+ext, 'r') as f:
+			codeAnswer = f.read()
+
+		respath = dir_path+filename+'.ice'+ext
+		with open(respath, 'r') as f:
+			codeRes = f.read()
+
+        self.assertEqual(codeRes, codeAnswer)
+
+		if os.path.isfile(respath):
+			os.remove(respath)
+	#endif
 
 	def test_c(self):
 		''' '''
