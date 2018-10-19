@@ -35,8 +35,8 @@ class Test_opt_roseuiuc(unittest.TestCase):
 		args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
                 #['-t',locuspath,'-f',srccodepath,'--debug'])
-		#iceinit_logging()
-		logging.basicConfig(level=logging.CRITICAL)
+		iceinit_logging()
+		#logging.basicConfig(level=logging.CRITICAL)
 		if args.debug:
 			logging.root.setLevel(logging.DEBUG)
         #log.setLevel(logging.DEBUG)
@@ -103,7 +103,29 @@ class Test_opt_roseuiuc(unittest.TestCase):
 
 	def test_c(self):
 		''' '''
-        pass
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+		filename = '/data/rose-test/matmul'
+		ext = '.c'
+        fileinput = dir_path+filename+ext
+        optinput = dir_path+'/data/rose-test/matmul.locus'
+        retrun = self.basecall(fileinput, optinput)
+
+		if not retrun:
+			self.fail("System could not finish properly.")
+
+		with open(dir_path+filename+'.answer'+ext, 'r') as f:
+			codeAnswer = f.read()
+
+		respath = dir_path+filename+'.ice'+ext
+		with open(respath, 'r') as f:
+			codeRes = f.read()
+
+        self.assertEqual(codeRes, codeAnswer)
+
+		if os.path.isfile(respath):
+			os.remove(respath)
+	#endif
 
 if __name__ == '__main__':
     unittest.main()
