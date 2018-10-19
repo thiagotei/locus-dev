@@ -107,8 +107,8 @@ class Pips(AbstractOptTool):
                     raise RuntimeError("Added {} labels which means could not"
                             " find the code regions.".format(nlabels))
 
-                # Extract srcfilename without the extension$
-                basename = os.path.splitext(srccode.srcfilename)[0]$
+                # Extract srcfilename without the extension
+                basename = os.path.splitext(srccode.srcfilename)[0]
 
                 tmpfilename = Pips._tmp_file_name+'-'+\
                     args.suffixinfo+'-'+basename+\
