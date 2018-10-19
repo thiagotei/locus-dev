@@ -27,10 +27,14 @@ class Test_opt_roseuiuc(unittest.TestCase):
 
 	def basecall(self, srccodepath, locuspath):
         tool_dir = os.getenv(ICE_TOOL_PATH_CMPOPTS, None)
-        #reltoolspath = os.path.dirname(__file__)+"/"+RoseUiuc.__tool_dir+"/"+name+"/"+name$
         if tool_dir is None:
             #raise OptExecError("ICE_CMPOPTS_PATH not defined!")
 			raise RuntimeError("ICE_CMPOPTS_PATH not defined!")
+
+        ld_values = os.getenv("LD_LIBRARY_PATH", None)
+        #print "ld_values", ld_values
+        if ld_values is None or 'jre' not in ld_values:
+            raise RuntimeError("LD_LIBRARY_PATH does not have jre path!")
 
 		args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
