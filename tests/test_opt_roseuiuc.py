@@ -35,8 +35,8 @@ class Test_opt_roseuiuc(unittest.TestCase):
 		args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
                 #['-t',locuspath,'-f',srccodepath,'--debug'])
-		iceinit_logging()
-		#logging.basicConfig(level=logging.CRITICAL)
+		#iceinit_logging()
+		logging.basicConfig(level=logging.CRITICAL)
 		if args.debug:
 			logging.root.setLevel(logging.DEBUG)
         #log.setLevel(logging.DEBUG)
