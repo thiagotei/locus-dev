@@ -23,6 +23,7 @@ from icelib.frontend.srccode.cparser.sourcecode \
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.util.misc import readBuffer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
+from icelib.util.misc import getBasenameFile
 
 
 class Pips(AbstractOptTool):
@@ -108,7 +109,7 @@ class Pips(AbstractOptTool):
                             " find the code regions.".format(nlabels))
 
                 # Extract srcfilename without the extension
-                basename = os.path.splitext(srccode.srcfilename)[0]
+                basename = getBasenameFile(srccode.srcfilename)
 
                 tmpfilename = Pips._tmp_file_name+'-'+\
                     args.suffixinfo+'-'+basename+\

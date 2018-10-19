@@ -138,3 +138,8 @@ def getDefaultTiming(std, error):
 
     return result
 
+def getBasenameFile(path):
+    # Extract srcfilename without the extension
+    name = os.path.basename(path)
+    namenoext = os.path.splitext(name)[0]
+    return namenoext

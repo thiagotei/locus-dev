@@ -17,6 +17,7 @@ from icelib.util.exceptions import NotLegalOptimizationError, OptExecError
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK,\
         ICE_C_SUFFIX, ICE_CXX_SUFFIX, ICE_FORTRAN_SUFFIX, ICE_TOOL_PATH_CMPOPTS
 from icelib.util.cmds import Commands
+from icelib.util.misc import getBasenameFile
 
 log = logging.getLogger("RoseUiuc")
 
@@ -235,7 +236,7 @@ class RoseUiuc(AbstractOptTool):
         srccode.replaceCoregWithPragma(regiongoalname, praginfo)
 
         # Extract srcfilename without the extension
-        basename = os.path.splitext(srccode.srcfilename)[0]
+        basename = getBasenameFile(srccode.srcfilename)
 
         tmpfilename = RoseUiuc.tmp_file_name+'-'+\
                     args.suffixinfo+'-'+basename+\
@@ -436,7 +437,7 @@ class RoseUiucParser(object):
                 elif newsrccode.filetype == ICE_CODEFILE_F:
                     matchobj = RoseUiucParser.__annot_begin_f_re.search(codebuf)
 
-                log.debug("{}".format(codebuf))
+                #log.debug("{}".format(codebuf))
 
                 if not matchobj:
                     log.debug("Couldnt find anything!")

@@ -13,6 +13,7 @@ from icelib.util.cmds import Commands
 from icelib.util.exceptions import OptExecError, NotLegalOptimizationError
 from roseuiuc import RoseUiuc
 from roselori import RoseLori
+from icelib.util.misc import getBasenameFile
 
 log = logging.getLogger("RoseLoriRef")
 
@@ -168,7 +169,7 @@ class RoseLoriRef(AbstractOptTool):
         #endif
 
         # Extract srcfilename without the extension
-        basename = os.path.splitext(srccode.srcfilename)[0]
+        basename = getBasenameFile(srccode.srcfilename)
 
         tmpfilename = RoseUiuc.tmp_file_name+'-'+\
                     args.suffixinfo+'-'+basename+\

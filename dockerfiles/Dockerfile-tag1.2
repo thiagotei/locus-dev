@@ -121,7 +121,7 @@ RUN mkdir ${hdf5pathbase} \
    && tar zxf hdf5-1.10.2.tar.gz \
    && rm -f hdf5-1.10.2.tar.gz \
    && cd hdf5-1.10.2 \
-   && FC=mpif90 CC=mpicc CXX=mpicxx ./configure --prefix=${hdf5pathinstall} --enable-parallel --enable-fortran \
+   && FC=mpif90 CC=mpicc CXX=mpicxx ./configure --prefix=${hdf5pathinstall} --enable-parallel --enable-fortran --enable-symbols=yes --enable-shared=yes \
    && make -j4 install \
    && cd ${hdf5pathbase} \
    && rm -rf hdf5-1.10.2 \
