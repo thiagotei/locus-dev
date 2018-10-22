@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name='ice',
-    version='1.1.2',
+    version='1.1.3',
     url='https://bitbucket.org/xpacc-dev/ice/wiki/Home',
     license='',
     author='Thiago S F X Teixeira:',
