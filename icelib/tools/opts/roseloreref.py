@@ -12,12 +12,12 @@ from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE
 from icelib.util.cmds import Commands
 from icelib.util.exceptions import OptExecError, NotLegalOptimizationError
 from roseuiuc import RoseUiuc
-from roselori import RoseLori
+from roselore import RoseLore
 from icelib.util.misc import getBasenameFile
 
-log = logging.getLogger("RoseLoriRef")
+log = logging.getLogger("RoseLoreRef")
 
-class RoseLoriRef(AbstractOptTool):
+class RoseLoreRef(AbstractOptTool):
     """ The class has nested classes that represent the optimizations.
         The Params of the optimizaton class represents info to the optimization
         that are fixed. The SearchParams represents infos that can be searched
@@ -31,22 +31,22 @@ class RoseLoriRef(AbstractOptTool):
     __file_dir = "." 
 
     def __init__(self):
-#        AbstractOptTool.__init__(self, "RoseLoriRef")
-        log.debug("RoseLoriRef init")
+#        AbstractOptTool.__init__(self, "RoseLoreRef")
+        log.debug("RoseLoreRef init")
 
-    class RoseLoriRefClassBase(AbstractOptToolOpt):
+    class RoseLoreRefClassBase(AbstractOptToolOpt):
         def __init__(self):
             log.debug("{}".format("RoseClassBaseFactor"))
 
         # This class cannot be instantiated. This is not an optimization.
         def __new__(cls, *args, **kwargs):
-            if cls is RoseLoriRef.RoseLoriRefClassBase:
+            if cls is RoseLoreRef.RoseLoreRefClassBase:
                 raise TypeError("base class may not be instantiated.")
             return AbstractOptToolOpt.__new__(cls, *args, **kwargs)
 
         @staticmethod
         def toolPath(name):
-            return RoseLoriRef.toolPath(name)
+            return RoseLoreRef.toolPath(name)
 
         @staticmethod
         def getParams():
@@ -84,7 +84,7 @@ class RoseLoriRef(AbstractOptTool):
 
             #def transform(srccode, praginfo, coregionname, coregionref, tgtref, args, combind, optid):
 
-            newsrccode = RoseLoriRef.transform(srccode, praginfo, regiongoalname,\
+            newsrccode = RoseLoreRef.transform(srccode, praginfo, regiongoalname,\
                     crref, tgtref, \
                     combind, optid, cls.__class__.__name__,\
                     cls.toolPath('loop'+cls.getOptName()), args)
@@ -92,16 +92,16 @@ class RoseLoriRef(AbstractOptTool):
 
         @staticmethod
         def getToolName():
-            return "RoseLoriRef"
+            return "RoseLoreRef"
 
     @staticmethod
     def toolPath(name):
-        reltoolspath = os.path.dirname(__file__)+"/"+RoseLori.tool_dir+"/"+name+"/"+name
+        reltoolspath = os.path.dirname(__file__)+"/"+RoseLore.tool_dir+"/"+name+"/"+name
         abstoolpath = os.path.abspath(reltoolspath)
         return abstoolpath
 
-    class Unroll(RoseLori.Unroll):
-        _PRAGMA = "uiuc_loriunroll"
+    class Unroll(RoseLore.Unroll):
+        _PRAGMA = "uiuc_loreunroll"
 
         @classmethod
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
@@ -116,14 +116,14 @@ class RoseLoriRef(AbstractOptTool):
                 raise
 
             log.debug("calling tranform")
-            newsrccode = RoseLoriRef.transform(srccode, praginfo, regiongoalname,\
+            newsrccode = RoseLoreRef.transform(srccode, praginfo, regiongoalname,\
                     crref, tgtref, \
                     combind, optid, cls.__name__,\
-                    RoseLoriRef.toolPath('loop'+cls.getOptName()), args)
+                    RoseLoreRef.toolPath('loop'+cls.getOptName()), args)
 
             return newsrccode
 
-    class Distribute(RoseLori.Distribute):
+    class Distribute(RoseLore.Distribute):
 
         @classmethod
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
@@ -137,10 +137,10 @@ class RoseLoriRef(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
                 raise
 
-            newsrccode = RoseLoriRef.transform(srccode, praginfo, regiongoalname,\
+            newsrccode = RoseLoreRef.transform(srccode, praginfo, regiongoalname,\
                     crref, tgtref, \
                     combind, optid, cls.__name__,\
-                    RoseLoriRef.toolPath('loop'+cls.getOptName()), args)
+                    RoseLoreRef.toolPath('loop'+cls.getOptName()), args)
 
             return newsrccode
 
@@ -153,7 +153,7 @@ class RoseLoriRef(AbstractOptTool):
         if not isinstance(srccode, SourceCodeCparser):
             raise NotImplementedError("Cannot use ref version without a proper parsers!")
 
-        #print "LoriRef",type(coregionref), type(tgtref), tgtref
+        #print "LoreRef",type(coregionref), type(tgtref), tgtref
 
         # This is used if the target node is the same as the coregionref because
         # the ICE pragma will change be changed.
@@ -184,11 +184,11 @@ class RoseLoriRef(AbstractOptTool):
             tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_f
 
         # Write the code with the required info added
-        #REMOVE RoseLoriRef.printCodeWithAnnot(newsrccode, args, tmpfilename)
+        #REMOVE RoseLoreRef.printCodeWithAnnot(newsrccode, args, tmpfilename)
         srccode.writetofile(tmpfilename)
 
         # Call Rose command
-        str_command = binarypath+' '+RoseLoriRef.__file_dir+'/'+tmpfilename
+        str_command = binarypath+' '+RoseLoreRef.__file_dir+'/'+tmpfilename
         log.debug("calling rose: {}".format(str_command))
 
         #std, error = ("std output", "err output")#Commands.callCmd(str_command)
@@ -201,11 +201,11 @@ class RoseLoriRef(AbstractOptTool):
                 raise OptExecError("Error on optimization {} .".format(str_command),std,error,retcode)
 
         except Exception as e:
-            #log.error("Calling RoseLoriRef resulted in error {}".format(e))
+            #log.error("Calling RoseLoreRef resulted in error {}".format(e))
 
             # Rollback everything and for now returns the nonoptimized input.
             if not args.debug:
-                RoseUiuc.removeTmpFiles(tmpfilename, RoseLoriRef.__file_dir)
+                RoseUiuc.removeTmpFiles(tmpfilename, RoseLoreRef.__file_dir)
 
             raise
 
@@ -220,7 +220,7 @@ class RoseLoriRef(AbstractOptTool):
         # Parse transformed regions
 
         # Read it back the resulting optimized file
-        transfsrcode = type(srccode)(RoseLoriRef.__file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
+        transfsrcode = type(srccode)(RoseLoreRef.__file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
 
         if isinstance(transfsrcode, SourceCodeCparser):
 
@@ -245,7 +245,7 @@ class RoseLoriRef(AbstractOptTool):
 
         # Remove temporary information generated by rose
         if not args.debug:
-            RoseUiuc.removeTmpFiles(tmpfilename, RoseLoriRef.__file_dir)
+            RoseUiuc.removeTmpFiles(tmpfilename, RoseLoreRef.__file_dir)
 
         return transfsrcode
 
