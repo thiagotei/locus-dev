@@ -1,0 +1,136 @@
+'''
+
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+
+import argparse
+import re, unittest, sys, logging, itertools, os
+
+from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
+from icelib.frontend.optlang.locus.locusparser import LocusParser
+from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
+from icelib.util.constants import ICE_TOOL_PATH_CMPOPTS
+
+if '.' not in sys.path:
+    sys.path.insert(0,'.')
+if '..' not in sys.path:
+    sys.path.insert(0, '..')
+
+log = logging.getLogger(__name__)
+
+argparser = argparse.ArgumentParser(add_help=True,
+        parents=[iceargparser,
+        optlangargparser])
+
+class Test_opt_roseuiuc(unittest.TestCase):
+
+	def basecall(self, srccodepath, locuspath):
+        tool_dir = os.getenv(ICE_TOOL_PATH_CMPOPTS, None)
+        if tool_dir is None:
+            #raise OptExecError("ICE_CMPOPTS_PATH not defined!")
+			raise RuntimeError("ICE_CMPOPTS_PATH not defined!")
+
+        ld_values = os.getenv("LD_LIBRARY_PATH", None)
+        #print "ld_values", ld_values
+        if ld_values is None or 'jre' not in ld_values:
+            raise RuntimeError("LD_LIBRARY_PATH does not have jre path!")
+
+		args = argparser.parse_args(
+                ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
+                #['-t',locuspath,'-f',srccodepath,'--debug'])
+		#iceinit_logging()
+		logging.basicConfig(level=logging.CRITICAL)
+		if args.debug:
+			logging.root.setLevel(logging.DEBUG)
+        #log.setLevel(logging.DEBUG)
+		#    print "Main running"
+		log.debug("Main running!")
+		lp = LocusParser(args.optfile, args.debug)
+		ice_inst = ICE(lp, None, args)
+		ice_inst.run()
+		return True
+
+	def test_cxx(self):
+		''' '''
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+		filename = '/data/rose-test/CSTestKernelsCXX'
+		ext = '.cpp'
+        fileinput = dir_path+filename+ext
+        optinput = dir_path+'/data/rose-test/tuneTestingRose.opt'
+        #print "Eita!!!"
+        retrun = self.basecall(fileinput, optinput)
+
+		if not retrun:
+			self.fail("System could not finish properly.")
+
+		with open(dir_path+filename+'.answer'+ext, 'r') as f:
+			codeAnswer = f.read()
+
+		respath = dir_path+filename+'.ice'+ext
+		with open(respath, 'r') as f:
+			codeRes = f.read()
+
+        self.assertEqual(codeRes, codeAnswer)
+
+		if os.path.isfile(respath):
+			os.remove(respath)
+	#endif
+
+	def test_fortran(self):
+		''' '''
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+		filename = '/data/rose-test/CSTestKernelsFortran'
+		ext = '.f90'
+        fileinput = dir_path+filename+ext
+        optinput = dir_path+'/data/rose-test/tuneTestingRose.opt'
+        #print "Eita!!!"
+        retrun = self.basecall(fileinput, optinput)
+
+		if not retrun:
+			self.fail("System could not finish properly.")
+
+		with open(dir_path+filename+'.answer'+ext, 'r') as f:
+			codeAnswer = f.read()
+
+		respath = dir_path+filename+'.ice'+ext
+		with open(respath, 'r') as f:
+			codeRes = f.read()
+
+        self.assertEqual(codeRes, codeAnswer)
+
+		if os.path.isfile(respath):
+			os.remove(respath)
+	#endif
+
+	def test_c(self):
+		''' '''
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+		filename = '/data/rose-test/matmul'
+		ext = '.c'
+        fileinput = dir_path+filename+ext
+        optinput = dir_path+'/data/rose-test/matmul.locus'
+        retrun = self.basecall(fileinput, optinput)
+
+		if not retrun:
+			self.fail("System could not finish properly.")
+
+		with open(dir_path+filename+'.answer'+ext, 'r') as f:
+			codeAnswer = f.read()
+
+		respath = dir_path+filename+'.ice'+ext
+		with open(respath, 'r') as f:
+			codeRes = f.read()
+
+        self.assertEqual(codeRes, codeAnswer)
+
+		if os.path.isfile(respath):
+			os.remove(respath)
+	#endif
+
+if __name__ == '__main__':
+    unittest.main()
+

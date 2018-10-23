@@ -43,7 +43,7 @@ class Builtins(AbstractOptTool):
         def getSearchTypes():
             return {}
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
             """ Apply the current opt using the params on the code region with
             the name regiongoal. """
             log.debug("start {}".format(params))
@@ -51,8 +51,26 @@ class Builtins(AbstractOptTool):
             newbuffer = readBuffer(params['source'])
 
             # Find the hash
-            stripebuf, hashkey = GenCache.striphashkey(newbuffer, srccode.filetype)
+            stripebuf, file_hashkey = GenCache.striphashkey(newbuffer, srccode.filetype)
 
-            srccode.replaceCodeRegion(regiongoalname, stripebuf, hashkey)
+#            srccode.replaceCodeRegion(regiongoalname, stripebuf, hashkey)
 
+            for ind, coreg in enumerate(srccode.annotated()):
+                if coreg.label == regiongoalname:
+                    label_orig = orighashes[ind][0]
+                    hash_orig  = orighashes[ind][1]
+                    if coreg.label != label_orig:
+                        raise RuntimeError("Labels of the orighash and coreg are "
+                                " different. {} != {}.".format(label_orig, coreg.label))
+                    #endif
+
+                    if hash_orig == file_hashkey:
+                        srccode.replaceCodeRegion(coreg, stripebuf)
+                    else:
+                        raise RuntimeError("Hash keys do not match label: {}\nsourcecode: "
+                                        "{}\naltdesc: {}\n".format(label_orig,
+                                        hash_orig, file_hashkey))
+                    #endif
+                #endif
+            #endfor
             return srccode

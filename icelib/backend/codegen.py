@@ -20,7 +20,7 @@ class CodeGen(object):
         pass
 
     @staticmethod
-    def genCode(parsedsrcfiles, optuni, args, combid, fillcache=False):
+    def genCode(parsedsrcfiles, orighashes, optuni, args, combid, fillcache=False):
         """ Go through the files with annotations and apply the curren sequence. """
         undoBackup = []
 
@@ -67,7 +67,7 @@ class CodeGen(object):
             # same time.
             for annotname, space in allannots.iteritems():
                 optid = 0
-                log.info("optimizing space {} in {}.".format(space.name,\
+                log.info("=== optimizing space {} in {}.".format(space.name,\
                         filename))
                 #name = "bufspace_"+str(combid)+".txt"
                 #with open(name,  'w') as bufspace:
@@ -75,7 +75,8 @@ class CodeGen(object):
                     #space.show(buf=bufspace)
 
                 try:
-                    newsrccode = interpreter(space, newsrccode, args, combid)
+                    newsrccode = interpreter(space, newsrccode,
+                            orighashes[filename], args, combid)
 
                 except Exception as e:
                     if isinstance(e, OptimizationError):

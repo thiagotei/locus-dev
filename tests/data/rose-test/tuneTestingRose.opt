@@ -1,0 +1,31 @@
+CodeReg unrollTestFortran{
+RoseUiuc.Unroll(loop=3,factor=3);
+}
+
+CodeReg unrollTestCXX{
+RoseUiuc.Unroll(loop=3,factor=3);
+}
+
+CodeReg interchangeTestFortran{
+RoseUiuc.Interchange(order="1,2,0");
+}
+
+CodeReg interchangeTestCXX{
+RoseUiuc.Interchange(order="1,2,0");
+}
+
+CodeReg tileTestFortran{
+RoseUiuc.Unroll(loop=3,factor=3);
+}
+
+CodeReg tileTestCXX{
+RoseUiuc.Unroll(loop=3,factor=3);
+}
+
+CodeReg stripMineTestFortran{
+RoseUiuc.StripMine(loop=3,factor=3);
+}
+
+CodeReg stripMineTestCXX{
+RoseUiuc.StripMine(loop=3,factor=3);
+}

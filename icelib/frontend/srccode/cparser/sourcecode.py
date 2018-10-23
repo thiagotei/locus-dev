@@ -79,6 +79,10 @@ class SourceCode(SourceCodeInterface, Writer):
 
         return preprocres
 
+    def gethashes(self):
+        hashes = []
+        return hashes
+
     @classmethod
     def saveincludes(cls, srcfilename, outputfilename, includes):
         #log.debug("start")

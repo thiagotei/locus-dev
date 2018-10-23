@@ -48,7 +48,7 @@ class Pragma(AbstractOptTool):
         def getToolName(cls):
             return "Pragma"
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             if 'loop' in params:

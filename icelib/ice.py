@@ -158,6 +158,7 @@ class ICE(object):
         # Go through the src codes and check which pragmas are present.
         srcfilesinfo = self.listSrcFiles()
         parsedsrcfiles = {}
+        coregorighashes = {}
         for sfi in srcfilesinfo:
             log.info("Reading and Parsing %s ", sfi.name)
 
@@ -180,6 +181,9 @@ class ICE(object):
                 else:
                     raise ValueError("Does not recgonize this filetype"
                             " %s.",sfi.srctype)
+
+                # Save the original hash
+                coregorighashes[sfi.name] = parsedsrcfiles[sfi.name].gethashes()
 
                 if self.args.gchash:
                     sys.stdout.write("File "+sfi.name+":\n")
@@ -285,7 +289,8 @@ class ICE(object):
             #endif run orig
 
             # The search tool convert the optimization universe from ICE to their optimization space.
-            if self.searchtool.convertOptUni(self.optuni, parsedsrcfiles):
+            if self.searchtool.convertOptUni(self.optuni, parsedsrcfiles,
+                    coregorighashes):
                 # Performs the search and return results.
                 try:
                     self.searchtool.search(origmetric)
@@ -323,14 +328,14 @@ class ICE(object):
                     log.warn("Search tool final result is None!")
                 #endif
             else:
-                self.genCodeNoSearch(parsedsrcfiles, 0)
+                self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
             #endif
 
         else:
-            self.genCodeNoSearch(parsedsrcfiles, 0)
+            self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
         #endif search
 
-    def genCodeNoSearch(self, parsedsrcfiles, combid):
+    def genCodeNoSearch(self, parsedsrcfiles, orighashes, combid):
         # Invoke the tools and apply the optimizations.
         # Sometimes the optimization space has multiple options, in the case with no search
         # one optimization sequence needs to be selected.
@@ -340,7 +345,7 @@ class ICE(object):
 
         # Call codegen
         try:
-            CodeGen.genCode(parsedsrcfiles, seqoptuni, self.args, combid,
+            CodeGen.genCode(parsedsrcfiles, orighashes, seqoptuni, self.args, combid,
                     fillcache)
         except Exception as e:
             if self.args.debug:
@@ -370,7 +375,8 @@ class ICE(object):
                 #   return []
         else:
             log.debug("Looking though dir %s", self.args.srcdir)
-            allfiles = [ join(self.args.srcdir,f) for f in listdir(self.args.srcdir) if isfile(join(self.args.srcdir,f)) ]
+            allfiles = [ join(self.args.srcdir,f) for f in
+                    os.listdir(self.args.srcdir) if os.path.isfile(join(self.args.srcdir,f)) ]
             log.debug("Files in the current dir %s ", allfiles)
             for f in allfiles:
                 if f.count('.') > 0:

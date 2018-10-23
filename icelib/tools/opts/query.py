@@ -13,7 +13,7 @@ from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
 from icelib.frontend.optlang.locus.locusast import Constant
 from icelib.tools.opts.roseuiuc import RoseUiuc
-from icelib.tools.opts.roselori import RoseLori
+from icelib.tools.opts.roselore import RoseLore
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from icelib.util.cmds import Commands
 
@@ -43,7 +43,7 @@ class Query(AbstractOptTool):
             return "LoopNestInfo"
 
         # Look for the 1st code region!
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
@@ -80,7 +80,7 @@ class Query(AbstractOptTool):
             return "IsPerfectLoopNest"
 
         # Look for the 1st code region!
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
@@ -95,7 +95,7 @@ class Query(AbstractOptTool):
                     return Constant(bool, ret)
 
     class IsDepAvailable(AbstractOptToolOpt):
-        _PRAGMA = "uiuc_loridepavailable"
+        _PRAGMA = "uiuc_loredepavailable"
 
         @staticmethod
         def getParams():
@@ -115,10 +115,10 @@ class Query(AbstractOptTool):
 
         @staticmethod
         def getOptName():
-            return "LoriDepAvailable"
+            return "LoreDepAvailable"
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combid, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             log.debug("start")
 
             try:
@@ -131,7 +131,7 @@ class Query(AbstractOptTool):
 
             newsrccode = cls.transform(querysrccode, praginfo, regiongoalname,\
                     combid, optid, cls.__name__,\
-                    RoseLori.toolPath('loop'+cls.getOptName()), args)
+                    RoseLore.toolPath('loop'+cls.getOptName()), args)
 
             log.info("IsDepAvailable returns {}.".format(newsrccode))
             return newsrccode
@@ -220,7 +220,7 @@ class Query(AbstractOptTool):
             return "ListInnerLoops"
 
         # Look for the 1st code region!
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")

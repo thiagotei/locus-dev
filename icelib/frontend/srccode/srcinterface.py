@@ -81,3 +81,8 @@ class SourceCodeInterface(object):
         """ Print out the hash for all code regions. """
         pass
 
+    @abstractmethod
+    def gethashes(self):
+        """ Return a list with the hash for all code regions. """
+        pass
+

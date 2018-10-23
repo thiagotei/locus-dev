@@ -10,13 +10,14 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
 
 log = logging.getLogger("Interpreter")
 
-def interpreter(optspace, srccode=None, args=None, combid=0):
+def interpreter(optspace, srccode=None, orighashes=None, args=None, combid=0):
     lcast.LocusNode.iceargs = args
     lcast.LocusNode.combid = combid
     log.info("comb "+str(lcast.LocusNode.combid))
     lcast.LocusNode.optid = 0
     lcast.LocusNode.codeseqname = optspace.id.name
     lcast.LocusNode.srccode = srccode
+    lcast.LocusNode.orighashes = orighashes
     optspace.execute(optspace.scope)
 
     #print the resulting values for scope

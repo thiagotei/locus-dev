@@ -453,7 +453,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
 
-            undoList = CodeGen.genCode(self.parsedsrcfiles, self.optuni,\
+            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, self.optuni,\
                 self.iceargs, cfg_id)
 
         except OptimizationError as e:

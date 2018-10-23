@@ -217,17 +217,26 @@ class SourceCode(SourceCodeInterface, Writer):
         for coreg in self.annotated():
             writefunc(coreg.label+": "+coreg.hashkey+"\n")
 
-    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, hashkey):
-
+    def gethashes(self):
+        hashes = []
         for coreg in self.annotated():
-            if coreg.label == tgtpragmalbl:
-                if coreg.hashkey == hashkey:
-                    coreg.buffer = newcoreg
-                else:
-                    raise RuntimeError("Hash keys do not match label: {}\nsourcecode: "
-                            "{}\naltdesc: {}\n".format(tgtpragmalbl, coreg.hashkey, hashkey))
+            hashes.append((coreg.label, coreg.hashkey))
+        return hashes
 
+    def replaceCodeRegion(self, codereg, newcoreg):
+        codereg.buffer = newcoreg
         return self
+
+#    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, hashkey):
+#
+#        for coreg in self.annotated():
+#            if coreg.label == tgtpragmalbl:
+#                if coreg.hashkey == hashkey:
+#                    coreg.buffer = newcoreg
+#                else:
+#                    raise RuntimeError("Hash keys do not match label: {}\nsourcecode: "
+#                            "{}\naltdesc: {}\n".format(tgtpragmalbl, coreg.hashkey, hashkey))
+#        return self
 
     # Add lable and keep ICE pragma
     def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):

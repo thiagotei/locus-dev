@@ -212,6 +212,7 @@ class LocusNode(object):
     combid = 0
     optid = 0
     srccode = None
+    orighashes = None
     ####
     __id = 0
 
@@ -915,7 +916,7 @@ class FuncCall(LocusNode):
                 # This is just a workaround to execute queries on the code for arbitrary code
                 # using the optmization tools infra.
                 #
-                funcret = optobj.apply(self.srccode, actualparams,
+                funcret = optobj.apply(self.srccode, self.orighashes, actualparams,
                         self.codeseqname, self.iceargs, LocusNode.combid, LocusNode.optid)
                 if classname == "Query":
                     ret = funcret

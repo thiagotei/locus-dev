@@ -1,0 +1,5 @@
+
+CodeReg matmul {
+	RoseUiuc.Interchange(order="0,2,1");
+	RoseUiuc.Unroll(loop=3, factor=4);
+}

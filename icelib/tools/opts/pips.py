@@ -23,6 +23,7 @@ from icelib.frontend.srccode.cparser.sourcecode \
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
 from icelib.util.misc import readBuffer
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
+from icelib.util.misc import getBasenameFile
 
 
 class Pips(AbstractOptTool):
@@ -107,8 +108,12 @@ class Pips(AbstractOptTool):
                     raise RuntimeError("Added {} labels which means could not"
                             " find the code regions.".format(nlabels))
 
+                # Extract srcfilename without the extension
+                basename = getBasenameFile(srccode.srcfilename)
+
                 tmpfilename = Pips._tmp_file_name+'-'+\
-                    args.suffixinfo+'-comb-'+\
+                    args.suffixinfo+'-'+basename+\
+                    '-'+regiongoalname+'-comb-'+\
                     str(combid)+'-'+str(optid)+'-'+cls.getOptName()
 
                 if srccode.filetype == ICE_CODEFILE_C:
@@ -258,7 +263,7 @@ class Pips(AbstractOptTool):
         def unrollopts(fct, ws, loop, curlabel, optParams):
             loop.unroll(**optParams)
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if 'factor' not in params or 'loop' not in params:
                 raise ValueError("Expecting a factor param."
@@ -301,7 +306,7 @@ class Pips(AbstractOptTool):
             loop.loop_tiling(**optParams)
 #            fct.partial_eval()
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if 'factor' not in params or 'loop' not in params:
                 raise ValueError("Expecting a factor param."
@@ -393,7 +398,7 @@ class Pips(AbstractOptTool):
             #print a
             return a
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
 
             if 'factor' not in params or 'loop' not in params:
                 raise ValueError("Expecting a factor param."
@@ -439,7 +444,7 @@ class Pips(AbstractOptTool):
         def loopfusionopts(fct, ws, loop, curlabel, optParams):
             fct.loop_fusion()
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
             if 'loop' not in params:
                 params['loop'] = "0"
 
@@ -487,7 +492,7 @@ class Pips(AbstractOptTool):
             fct.dead_code_elimination()
             #fct.partial_eval()
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
             if 'factor' not in params or 'loop' not in params:
                 raise ValueError("Expecting a factor param."
                         "Recved {}".format(params))
@@ -530,7 +535,7 @@ class Pips(AbstractOptTool):
             fct.display()
             fct.scalarization()
 
-        def apply(self, srccode, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
             if 'factor' not in params or 'loop' not in params:
                 raise ValueError("Expecting a factor param."
                         "Recved {}".format(params))

@@ -17,6 +17,7 @@ from icelib.util.exceptions import NotLegalOptimizationError, OptExecError
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK,\
         ICE_C_SUFFIX, ICE_CXX_SUFFIX, ICE_FORTRAN_SUFFIX, ICE_TOOL_PATH_CMPOPTS
 from icelib.util.cmds import Commands
+from icelib.util.misc import getBasenameFile
 
 log = logging.getLogger("RoseUiuc")
 
@@ -80,7 +81,7 @@ class RoseUiuc(AbstractOptTool):
             return {'factor': [Integer, PowerOfTwo]}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
             try:
                 praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
@@ -120,7 +121,7 @@ class RoseUiuc(AbstractOptTool):
             return {}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -164,7 +165,7 @@ class RoseUiuc(AbstractOptTool):
             return {'order': [Boolean]}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -234,8 +235,12 @@ class RoseUiuc(AbstractOptTool):
         # Add the loop annot required by the RoseUiuc tool
         srccode.replaceCoregWithPragma(regiongoalname, praginfo)
 
+        # Extract srcfilename without the extension
+        basename = getBasenameFile(srccode.srcfilename)
+
         tmpfilename = RoseUiuc.tmp_file_name+'-'+\
-                    args.suffixinfo+'-comb-'+\
+                    args.suffixinfo+'-'+basename+\
+                    '-'+regiongoalname+'-comb-'+\
                     str(combind)+'-'+str(optid)+'-'+optname
 
         if srccode.filetype == ICE_CODEFILE_C:
@@ -390,7 +395,7 @@ class RoseUiucParser(object):
     __annot_transf_end_c = r'^[ \t]*//[ \t]+'+__annot_transf_end+'[ \t]*\n'
 
     __annot_transf_begin_f = r'\$[ \t]+'+__annot_transf+'[ \t\w,.]*'
-    __annot_transf_end_f = r'\$[ \t]+'+__annot_transf_end+'[ \t]*'
+    __annot_transf_end_f = r'[ \t]+'+__annot_transf_end+'[ \t]*'
 
     __annot_begin_f = r''+__annot_base_f+'('\
     +__annot_transf_begin_f+'|'\
@@ -431,6 +436,8 @@ class RoseUiucParser(object):
                     matchobj = RoseUiucParser.__annot_begin_c_re.search(codebuf)
                 elif newsrccode.filetype == ICE_CODEFILE_F:
                     matchobj = RoseUiucParser.__annot_begin_f_re.search(codebuf)
+
+                #log.debug("{}".format(codebuf))
 
                 if not matchobj:
                     log.debug("Couldnt find anything!")

@@ -10,34 +10,34 @@ from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.frontend.optlang.locus.locusast import ListMaker
 from roseuiuc import RoseUiuc
 
-log = logging.getLogger("RoseLori")
+log = logging.getLogger("RoseLore")
 
-class RoseLori(RoseUiuc):
+class RoseLore(RoseUiuc):
 
-    tool_dir = "roselori"
+    tool_dir = "roselore"
 
     def __init__(self):
-#        AbstractOptTool.__init__(self, "RoseLori")
-        #log.debug("RoseLori init")
+#        AbstractOptTool.__init__(self, "RoseLore")
+        #log.debug("RoseLore init")
         pass
 
-    class RoseLoriClassBase(RoseUiuc.RoseClassBaseFactor):
+    class RoseLoreClassBase(RoseUiuc.RoseClassBaseFactor):
 
         @staticmethod
         def toolPath(name):
-            return RoseLori.toolPath(name)
+            return RoseLore.toolPath(name)
 
     @staticmethod
     def toolPath(name):
-        reltoolspath = os.path.dirname(__file__)+"/"+RoseLori.tool_dir+"/"+name+"/"+name
+        reltoolspath = os.path.dirname(__file__)+"/"+RoseLore.tool_dir+"/"+name+"/"+name
         abstoolpath = os.path.abspath(reltoolspath)
         return abstoolpath
 
     class Distribute(AbstractOptToolOpt):
-        _PRAGMA = "uiuc_loridistribute"
+        _PRAGMA = "uiuc_loredistribute"
 
         def __init__(self):
-            #log.debug("LoriDistribute")
+            #log.debug("LoreDistribute")
             pass
 
         @staticmethod
@@ -58,7 +58,7 @@ class RoseLori(RoseUiuc):
             return {}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -68,23 +68,23 @@ class RoseLori(RoseUiuc):
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
                     combind, optid, cls.__name__,\
-                    RoseLori.toolPath('loop'+getOptName()), args)
+                    RoseLore.toolPath('loop'+getOptName()), args)
 
             return newsrccode
 
         @staticmethod
         def getOptName():
-            return "LoriDistribute"
+            return "LoreDistribute"
 
         @staticmethod
         def getToolName():
-            return "RoseLori"
+            return "RoseLore"
 
     class Interchange(AbstractOptToolOpt):
-        _PRAGMA = "uiuc_loriinterchange"
+        _PRAGMA = "uiuc_loreinterchange"
 
         def __init__(self):
-            log.debug("LoriInterchange")
+            log.debug("LoreInterchange")
 
         @staticmethod
         def getParams():
@@ -101,7 +101,7 @@ class RoseLori(RoseUiuc):
         def getSearchTypes():
             return {'order': [Boolean]}
 
-        def apply(self, srccode, params, regiongoalname, args, combind, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -120,45 +120,45 @@ class RoseLori(RoseUiuc):
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
                     combind, optid, self.__class__.__name__,\
-                    RoseLori.toolPath('loop'+self.getOptName()), args)
+                    RoseLore.toolPath('loop'+self.getOptName()), args)
 
             return newsrccode
 
         @staticmethod
         def getToolName():
-            return "RoseLori"
+            return "RoseLore"
 
         @staticmethod
         def getOptName():
-            return "LoriInterchange"
+            return "LoreInterchange"
 
-    class Tiling(RoseLoriClassBase):
-        _PRAGMA = "uiuc_loritiling"
+    class Tiling(RoseLoreClassBase):
+        _PRAGMA = "uiuc_loretiling"
 
         def __init__(self):
             log.debug("{}".format(self.__class__.__name__))
-            super(RoseLori.Tiling, self).__init__()
+            super(RoseLore.Tiling, self).__init__()
 
         @staticmethod
         def getOptName():
-            return "LoriTiling"
+            return "LoreTiling"
 
-    class UnrollAndJam(RoseLoriClassBase):
-        _PRAGMA = "uiuc_loriunrollandjam"
+    class UnrollAndJam(RoseLoreClassBase):
+        _PRAGMA = "uiuc_loreunrollandjam"
 
         def __init__(self):
             log.debug("{}".format(self.__class__.__name__))
-            super(RoseLori.UnrollAndJam, self).__init__()
+            super(RoseLore.UnrollAndJam, self).__init__()
 
         @staticmethod
         def getOptName():
-            return "LoriUnrollAndJam"
+            return "LoreUnrollAndJam"
 
     class Unroll(AbstractOptToolOpt):
-        _PRAGMA = "uiuc_loriunroll"
+        _PRAGMA = "uiuc_loreunroll"
 
         def __init__(self):
-            log.debug("LoriUnroll")
+            log.debug("LoreUnroll")
 
         @staticmethod
         def getParams():
@@ -177,7 +177,7 @@ class RoseLori(RoseUiuc):
             return {'factor': [Integer, PowerOfTwo]}
 
         @classmethod
-        def apply(cls, srccode, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
             log.debug("start")
 
             try:
@@ -187,15 +187,15 @@ class RoseLori(RoseUiuc):
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
                     combind, optid, cls.__name__,\
-                    RoseLori.toolPath('loop'+getOptName()), args)
+                    RoseLore.toolPath('loop'+getOptName()), args)
 
             return newsrccode
 
         @staticmethod
         def getOptName():
-            return "LoriUnroll"
+            return "LoreUnroll"
 
         @staticmethod
         def getToolName():
-            return "RoseLori"
+            return "RoseLore"
 
