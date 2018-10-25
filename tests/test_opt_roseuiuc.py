@@ -31,10 +31,6 @@ class Test_opt_roseuiuc(unittest.TestCase):
             #raise OptExecError("ICE_CMPOPTS_PATH not defined!")
 			raise RuntimeError("ICE_CMPOPTS_PATH not defined!")
 
-        ld_values = os.getenv("LD_LIBRARY_PATH", None)
-        #print "ld_values", ld_values
-        if ld_values is None or 'jre' not in ld_values:
-            raise RuntimeError("LD_LIBRARY_PATH does not have jre path!")
 
 		args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
@@ -50,6 +46,34 @@ class Test_opt_roseuiuc(unittest.TestCase):
 		ice_inst = ICE(lp, None, args)
 		ice_inst.run()
 		return True
+
+    def check_ld_lib_path(self):
+        ld_values = os.getenv("LD_LIBRARY_PATH", None)
+        #print "ld_values", ld_values
+        if ld_values is None or 'jre' not in ld_values:
+            #raise RuntimeError("LD_LIBRARY_PATH does not have jre path!")
+            found = False
+        else:
+            found = True
+        return found
+
+    def open_result(self, respath):
+        codeRes = None
+        try:
+            f = open(respath, 'r')
+        except IOError as err:
+            ldfound = self.check_ld_lib_path()
+            if not ldfound:
+                raise RuntimeError("ICE did not finish correctly! It may be LD_LIBRARY_PATH that does not have jre path or Rose does not have the Fortran frontend!")
+            else:
+                raise RuntimeError("ICE did not finish correctly! It may be Rose does not have the Fortran frontend! Check the jre path on LD_LIBRARY_PATH.")
+        else:
+		    with f:
+			    codeRes = f.read()
+            #endwith
+        #endif
+        return codeRes
+    #endif
 
 	def test_cxx(self):
 		''' '''
@@ -69,8 +93,7 @@ class Test_opt_roseuiuc(unittest.TestCase):
 			codeAnswer = f.read()
 
 		respath = dir_path+filename+'.ice'+ext
-		with open(respath, 'r') as f:
-			codeRes = f.read()
+        codeRes = self.open_result(respath)
 
         self.assertEqual(codeRes, codeAnswer)
 
@@ -96,8 +119,7 @@ class Test_opt_roseuiuc(unittest.TestCase):
 			codeAnswer = f.read()
 
 		respath = dir_path+filename+'.ice'+ext
-		with open(respath, 'r') as f:
-			codeRes = f.read()
+        codeRes = self.open_result(respath)
 
         self.assertEqual(codeRes, codeAnswer)
 
@@ -122,8 +144,7 @@ class Test_opt_roseuiuc(unittest.TestCase):
 			codeAnswer = f.read()
 
 		respath = dir_path+filename+'.ice'+ext
-		with open(respath, 'r') as f:
-			codeRes = f.read()
+        codeRes = self.open_result(respath)
 
         self.assertEqual(codeRes, codeAnswer)
 
