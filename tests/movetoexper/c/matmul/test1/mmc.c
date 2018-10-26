@@ -33,9 +33,9 @@ int main(int argc, char *argv[])
 	}
 
     tLoop = 1.0e10;
-#pragma @ICE loop=matmul
     for (tests=0; tests<maxTest; tests++) {
 	tStart = mysecond();
+#pragma @ICE loop=matmul
 	for (i=0; i<matSize; i++)
 	    for (j=0; j<matSize; j++) {
 		for (k=0; k<matSize; k++)
@@ -49,10 +49,10 @@ int main(int argc, char *argv[])
 	    fprintf(stderr, "Failed matC sign test\n");
 	}
     }
-#pragma @ICE endloop
+//#pragma @ICE endloop
         
     int    i2, j2, k2, tests2;
-#pragma @ICE loop=matmulRepeat
+//#pragma @ICE loop=matmulRepeat
     for (tests2=0; tests2<maxTest; tests2++) {
 	tStart = mysecond();
 	for (i2=0; i2<matSize; i2++)
@@ -68,7 +68,7 @@ int main(int argc, char *argv[])
 	    fprintf(stderr, "Failed matC sign test\n");
 	}
     }
-#pragma @ICE endloop
+//#pragma @ICE endloop
 
     /* Note that explicit formats are used to limit the number of
        significant digits printed (at most this many digits are significant) */

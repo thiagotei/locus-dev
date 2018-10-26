@@ -1,0 +1,4 @@
+
+CodeReg matmul {
+	RoseUiuc.Interchange(order=[2,0,1]);
+}
