@@ -428,11 +428,86 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #end try
 
         searchobj = self.optuni.search
-        tmpbuildcmd = searchobj.buildcmd
 
+        OpenTunerTool.buildVariant(searchobj.buildcmd, self.iceargs.output, self.call_program)
+
+        metric,_ = OpenTunerTool.assessVariant(searchobj.runcmd, self.iceargs.output, 
+                                                self.iceargs.tfunc, self.call_program)
+
+        ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
+
+        OpenTunerTool.variantEpilog(undoList, self.iceargs.output, 
+                                    metric, self.origmetric, 
+                                    cfg_id, ckretcode, cfg, 
+                                    self.cfgsexecuted, self._prettyprintcfg)
+
+        return Result(time=metric)
+    #end def
+
+    @staticmethod
+    def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode, cfg, cfgsexecuted, prettyprintcfg_fn):
+        # Undo the if changes are in place for next tests.
+        if outputmode == ICE_OUTPUT_MODE_INPLACE:
+            logice.debug("undolist after each run: {}".format(undoList))
+            for ud in undoList:
+                unwindBackup(ud[1], ud[0])
+            #endfor
+        #endif
+
+        # Number of configurations executed
+        cfgsexecuted += 1
+
+        logice.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
+            cfgsexecuted, ckretcode,
+            metric, None if origmetric is None else origmetric/metric,
+            "X", prettyprintcfg_fn(cfg)))
+    #end def
+
+    @staticmethod
+    def checkVariantResult(checkcmd, call_fn):
+        ckretcode = None
+        if checkcmd is not None:
+            runck = call_fn(checkcmd)
+            maxl = 15
+            ckstdout = runck['stdout']
+            ckstderr = runck['stderr']
+            ckretcode = runck['returncode']
+            logice.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
+                ckretcode, searchobj.checkcmd,
+                ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
+                ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
+        #endif
+        return ckretcode
+    #end def
+
+    @staticmethod
+    def assessVariant(runcmd, outputmode, tfunc, call_fn):
+        metric = 0
+        runresult = None
+        if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
+            ompth = os.getenv('OMP_NUM_THREADS', None)
+            logice.info("Running... {} | Omp threads {}".format(runcmd, ompth))
+            runresult = call_fn(runcmd)
+            if runresult['returncode']:
+                logice.error("\nstdout: {}\nstderr: "
+                        "{}".format(runresult['stdout'],runresult['stderr']))
+                raise RuntimeError("Problems on runcmd! Ending search...")
+
+            # External function parse metric
+            metric = OpenTunerTool.getMetricFromResult(runresult, tfunc)
+
+        else:
+            logice.warn("no run cmd!")
+        #endif
+
+        return metric, runresult
+    #end def
+
+    @staticmethod
+    def buildVariant(buildcmd, outputmode, call_fn):
         #TODO define this properly with compiler selection and different types of flags
-        if searchobj.buildcmd is not None and \
-            self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+        if buildcmd is not None and \
+            outputmode != ICE_OUTPUT_MODE_STDOUT:
 
 # TODO  Needs to find the compiler first. Either allow one single compiler, or do one search for each compiler, or 
 # make opentuner select a compiler.
@@ -455,59 +530,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 #            elif searchobj.buildoptions:
 #                tmpbuildcmd = tmpbuildcmd.format(params=paramsbuildcmd)
 
-            logice.info("Building... {}".format(tmpbuildcmd))
-            build_result = self.call_program(tmpbuildcmd)
+            logice.info("Building... {}".format(buildcmd))
+            build_result = call_fn(buildcmd)
             if build_result['returncode']:
                 logice.error("\nstdout: {}\nstderr: "
                         "{}".format(build_result['stdout'],build_result['stderr']))
                 raise RuntimeError("Problems on buildcmd! Ending search...")
         #endif
-
-        metric = 0
-        if searchobj.runcmd is not None and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            ompth = os.getenv('OMP_NUM_THREADS', None)
-            logice.info("Running... {} | Omp threads {}".format(searchobj.runcmd, ompth))
-            runresult = self.call_program(searchobj.runcmd)
-            if runresult['returncode']:
-                logice.error("\nstdout: {}\nstderr: "
-                        "{}".format(runresult['stdout'],runresult['stderr']))
-                raise RuntimeError("Problems on runcmd! Ending search...")
-
-            # External function parse metric
-            metric = OpenTunerTool.getMetricFromResult(runresult, self.iceargs.tfunc)
-
-        else:
-            logice.warn("no run cmd!")
-        #endif
-
-        ckretcode = None
-        if searchobj.checkcmd is not None:
-            runck = self.call_program(searchobj.checkcmd)
-            maxl = 15
-            ckstdout = runck['stdout']
-            ckstderr = runck['stderr']
-            ckretcode = runck['returncode']
-            logice.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
-                ckretcode, searchobj.checkcmd,
-                ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
-                ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
-        #endif
-
-        # Undo the if changes are in place for next tests.
-        if self.iceargs.output == ICE_OUTPUT_MODE_INPLACE:
-            logice.debug("undolist after each run: {}".format(undoList))
-            for ud in undoList:
-                unwindBackup(ud[1], ud[0])
-
-        # Number of configurations executed
-        self.cfgsexecuted += 1
-
-        logice.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
-            self.cfgsexecuted, ckretcode,
-            metric, None if self.origmetric is None else self.origmetric/metric,
-            "X", self._prettyprintcfg(cfg)))
-
-        return Result(time=metric)
     #end def
 
     @staticmethod
