@@ -15,7 +15,7 @@ from icelib.backend.codegen import CodeGen
 from searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.opentunertool_locus import OpenTunerTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorWScope
 from icelib.frontend.optlang.locus.locusast import ID, FuncCall, Constant
 from icelib.util.exceptions import OptimizationError
 import icelib.frontend.optlang.locus.optimizer as optimizer
@@ -108,6 +108,14 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             return Result(state='ERROR',time=float('inf'))
 
         finally:
+            # Get all the optimizations executed
+            for ent in self.optool.optuni.entities():
+                visID = GenericVisitor(FuncCall)
+                visID.visit(ent)
+                for pa_func, func in visID.values:
+                    logice.info("Ent: {} Func name: {}".format(ent.id, func.name))
+
+            # Revert the AST to the original
             self.optool._revert2origsearchnodes()
             logice.debug("Returned the optuni to original state.")
         #end try
