@@ -96,9 +96,10 @@ class RoseLoreRef(AbstractOptTool):
 
     @staticmethod
     def toolPath(name):
-        reltoolspath = os.path.dirname(__file__)+"/"+RoseLore.tool_dir+"/"+name+"/"+name
-        abstoolpath = os.path.abspath(reltoolspath)
-        return abstoolpath
+        #reltoolspath = os.path.dirname(__file__)+"/"+RoseLore.tool_dir+"/"+name+"/"+name
+        #abstoolpath = os.path.abspath(reltoolspath)
+        #return abstoolpath
+        return RoseUiuc.toolPath(name)
 
     class Unroll(RoseLore.Unroll):
         _PRAGMA = "uiuc_loreunroll"

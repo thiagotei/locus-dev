@@ -29,9 +29,10 @@ class RoseLore(RoseUiuc):
 
     @staticmethod
     def toolPath(name):
-        reltoolspath = os.path.dirname(__file__)+"/"+RoseLore.tool_dir+"/"+name+"/"+name
-        abstoolpath = os.path.abspath(reltoolspath)
-        return abstoolpath
+        #reltoolspath = os.path.dirname(__file__)+"/"+RoseLore.tool_dir+"/"+name+"/"+name
+        #abstoolpath = os.path.abspath(reltoolspath)
+        #return abstoolpath
+        return RoseUiuc.toolPath(name)
 
     class Distribute(AbstractOptToolOpt):
         _PRAGMA = "uiuc_loredistribute"

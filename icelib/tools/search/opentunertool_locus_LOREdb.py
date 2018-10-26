@@ -19,6 +19,10 @@ from icelib.frontend.optlang.locus.locusast import ID, FuncCall, Constant
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
 argparser = argparse.ArgumentParser(add_help=False)
+argparser.add_argument('--loredb-save',
+                        required=False, default=False, action='store_true',
+                       help="Save the variants result on the DB.")
+
 logice = logging.getLogger(__name__)
 
 class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
@@ -33,10 +37,10 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         MeasurementInterface.__init__(self, self.optool.otargs)
 
-    def convertOptUni(self, inpoptuni, parsedsrcfiles):
+    def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
         optuni = copy.deepcopy(inpoptuni)
         self.queryOpt(optuni, parsedsrcfiles, self.optool.iceargs)
-        ret = self.optool.convertOptUni(optuni, parsedsrcfiles)
+        ret = self.optool.convertOptUni(optuni, parsedsrcfiles, orighashes)
         return ret
 
     def manipulator(self):
@@ -54,7 +58,57 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
     def compile_and_run(self, desired_result, input, limit):
         logice.info("exec")
+
         res = self.optool.compile_and_run(desired_result, input, limit)
+
+#        cfg = desired_result.configuration.data
+#        cfg_id = desired_result.configuration_id
+#
+#        # change back the key of the cfg to integer
+#        cfgint = {int(key):val for key, val in cfg.iteritems()}
+#
+#        logice.info("@@@ cfg_id: {} -> {}".format(cfg_id, self._prettyprintcfg(cfg)))
+#        try:
+#            # Check searchable variable found is between the range.
+#            # It is important if searchable variables depends on another
+#            # searchable variables the values will only be known at this time,
+#            # at "runtime".
+#            optimizer.checkBounds(self.searchnodes, cfgint)
+#        except Exception as e:
+#            # Code generation failed, go to next!
+#            #logice.exception(e)
+#            logice.warn(e)
+#            # Fixed What to return to OpenTuner when experiment fail?
+#            return Result(state='ERROR',time=float('inf'))
+#
+#        try:
+#            logice.debug("cfgint:\n{}".format(cfgint))
+#
+#            #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
+#
+#            self.optool.convertDesiredResult(cfgint)
+#
+#            #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
+#
+#            undoList = CodeGen.genCode(self.optool.parsedsrcfiles, self.optool.orighashes, self.optool.optuni,\
+#                self.optool.iceargs, cfg_id)
+#
+#        except OptimizationError as e:
+#            return Result(state='ERROR',time=float('inf'))
+#
+#        except Exception as e:
+#            # Code generation failed, go to next!
+#            logice.exception(e)
+#            #logice.error(e)
+#
+#            # Fixed What to return to OpenTuner when experiment fail?
+#            return Result(state='ERROR',time=float('inf'))
+#
+#        finally:
+#            self.optool._revert2origsearchnodes()
+#            logice.debug("Returned the optuni to original state.")
+#        #end try
+
         return res
     #end def
 
@@ -75,7 +129,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
                                 optobj = Query.LoopNestInfo()
-                                ret = optobj.apply(v_psf, None, spacename, None, -1, -1)
+                                ret = optobj.apply(v_psf, None, None, spacename, None, -1, -1)
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 p.replace(n, Constant(int, ret.value))
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
@@ -86,7 +140,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
                                 optobj = Query.IsPerfectLoopNest()
-                                ret = optobj.apply(v_psf, None, spacename, None, -1, -1)
+                                ret = optobj.apply(v_psf, None, None, spacename, None, -1, -1)
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 p.replace(n, Constant(bool, ret.value))
                 elif n.name == ID("Query.IsDepAvailable"):
@@ -95,7 +149,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
                                 optobj = Query.IsDepAvailable()
-                                ret = optobj.apply(v_psf, None, spacename, iceargs, -1, -1)
+                                ret = optobj.apply(v_psf, None, None, spacename, iceargs, -1, -1)
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 p.replace(n, Constant(bool, ret.value))
 
