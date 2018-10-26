@@ -408,8 +408,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
 
-            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, self.optuni,\
-                self.iceargs, cfg_id)
+            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, 
+                    self.optuni, self.iceargs, cfg_id)
 
         except OptimizationError as e:
             return Result(state='ERROR',time=float('inf'))
@@ -429,12 +429,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         searchobj = self.optuni.search
 
-        OpenTunerTool.buildVariant(searchobj.buildcmd, self.iceargs.output, self.call_program)
+        OpenTunerTool.buildVariant(searchobj.buildcmd, 
+                self.iceargs.output, self.call_program)
 
         metric,_ = OpenTunerTool.assessVariant(searchobj.runcmd, self.iceargs.output, 
                                                 self.iceargs.tfunc, self.call_program)
 
-        ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
+        ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, 
+                                                    self.call_program)
 
         OpenTunerTool.variantEpilog(undoList, self.iceargs.output, 
                                     metric, self.origmetric, 

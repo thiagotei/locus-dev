@@ -11,11 +11,13 @@ import opentuner
 from opentuner.measurement import MeasurementInterface
 from opentuner import Result
 
+from icelib.backend.codegen import CodeGen
 from searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.opentunertool_locus import OpenTunerTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from icelib.frontend.optlang.locus.locusast import ID, FuncCall, Constant
+from icelib.util.exceptions import OptimizationError
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
 argparser = argparse.ArgumentParser(add_help=False)
@@ -59,57 +61,71 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
     def compile_and_run(self, desired_result, input, limit):
         logice.info("exec")
 
-        res = self.optool.compile_and_run(desired_result, input, limit)
+        #res = self.optool.compile_and_run(desired_result, input, limit)
 
-#        cfg = desired_result.configuration.data
-#        cfg_id = desired_result.configuration_id
-#
-#        # change back the key of the cfg to integer
-#        cfgint = {int(key):val for key, val in cfg.iteritems()}
-#
-#        logice.info("@@@ cfg_id: {} -> {}".format(cfg_id, self._prettyprintcfg(cfg)))
-#        try:
-#            # Check searchable variable found is between the range.
-#            # It is important if searchable variables depends on another
-#            # searchable variables the values will only be known at this time,
-#            # at "runtime".
-#            optimizer.checkBounds(self.searchnodes, cfgint)
-#        except Exception as e:
-#            # Code generation failed, go to next!
-#            #logice.exception(e)
-#            logice.warn(e)
-#            # Fixed What to return to OpenTuner when experiment fail?
-#            return Result(state='ERROR',time=float('inf'))
-#
-#        try:
-#            logice.debug("cfgint:\n{}".format(cfgint))
-#
-#            #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
-#
-#            self.optool.convertDesiredResult(cfgint)
-#
-#            #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
-#
-#            undoList = CodeGen.genCode(self.optool.parsedsrcfiles, self.optool.orighashes, self.optool.optuni,\
-#                self.optool.iceargs, cfg_id)
-#
-#        except OptimizationError as e:
-#            return Result(state='ERROR',time=float('inf'))
-#
-#        except Exception as e:
-#            # Code generation failed, go to next!
-#            logice.exception(e)
-#            #logice.error(e)
-#
-#            # Fixed What to return to OpenTuner when experiment fail?
-#            return Result(state='ERROR',time=float('inf'))
-#
-#        finally:
-#            self.optool._revert2origsearchnodes()
-#            logice.debug("Returned the optuni to original state.")
-#        #end try
+        cfg = desired_result.configuration.data
+        cfg_id = desired_result.configuration_id
 
-        return res
+        # change back the key of the cfg to integer
+        cfgint = {int(key):val for key, val in cfg.iteritems()}
+
+        logice.info("@@@ cfg_id: {} -> {}".format(cfg_id, self.optool._prettyprintcfg(cfg)))
+        try:
+            # Check searchable variable found is between the range.
+            # It is important if searchable variables depends on another
+            # searchable variables the values will only be known at this time,
+            # at "runtime".
+            optimizer.checkBounds(self.optool.searchnodes, cfgint)
+        except Exception as e:
+            # Code generation failed, go to next!
+            #logice.exception(e)
+            logice.warn(e)
+            # Fixed What to return to OpenTuner when experiment fail?
+            return Result(state='ERROR',time=float('inf'))
+
+        try:
+            logice.debug("cfgint:\n{}".format(cfgint))
+
+            #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
+
+            self.optool.convertDesiredResult(cfgint)
+
+            #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
+
+            undoList = CodeGen.genCode(self.optool.parsedsrcfiles, 
+                    self.optool.orighashes, self.optool.optuni, 
+                    self.optool.iceargs, cfg_id)
+
+        except OptimizationError as e:
+            return Result(state='ERROR',time=float('inf'))
+
+        except Exception as e:
+            # Code generation failed, go to next!
+            logice.exception(e)
+            #logice.error(e)
+
+            # Fixed What to return to OpenTuner when experiment fail?
+            return Result(state='ERROR',time=float('inf'))
+
+        finally:
+            self.optool._revert2origsearchnodes()
+            logice.debug("Returned the optuni to original state.")
+        #end try
+
+        searchobj = self.optool.optuni.search
+
+        OpenTunerTool.buildVariant(searchobj.buildcmd, self.optool.iceargs.output, self.call_program)
+
+        metric,_ = OpenTunerTool.assessVariant(searchobj.runcmd, self.optool.iceargs.output,
+                self.optool.iceargs.tfunc, self.call_program)
+
+        ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
+
+        OpenTunerTool.variantEpilog(undoList, self.optool.iceargs.output, metric,
+                self.optool.origmetric, cfg_id, ckretcode, cfg,
+                self.optool.cfgsexecuted, self.optool._prettyprintcfg)
+
+        return Result(time=metric)
     #end def
 
     @staticmethod
