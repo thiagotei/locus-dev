@@ -285,7 +285,7 @@ def findScopeIdPerm(expr_id, exprscope):
     varname = expr_id.name
     ressubexpr = None
 
-#        print "dictid/varname:", varname
+    #print "dictid/varname:", varname
     #get the last write on idval
     while scope != None:
         if scope.node:
@@ -306,7 +306,7 @@ def findScopeIdPerm(expr_id, exprscope):
         if value:
             # Needs a deep copy in case of replace. Do not want to change the
             # original Locus AST
-           #print "findScopeIdPerm 1"
+            #print "findScopeIdPerm 1"
             cpvalue = copy.deepcopy(value)
             #print "***",cpvalue
             if isinstance(cpvalue, ListMaker):
@@ -489,4 +489,13 @@ class DeadCodeElimination(object):
 #            else:
 #                self.visit(c)
 #        self.current_parent = oldparent
+
+
+######
+######
+######
+# Return the value of the an expression. if the expression contains any variable it finds the last
+# assingment. It is not robust to check for data-flow values.
+
+
 

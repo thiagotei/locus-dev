@@ -16,19 +16,39 @@ from searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.opentunertool_locus import OpenTunerTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorWScope
-from icelib.frontend.optlang.locus.locusast import ID, FuncCall, Constant
+from icelib.frontend.optlang.locus.locusast import ID, FuncCall, Constant, Argument
 from icelib.util.exceptions import OptimizationError
 import icelib.frontend.optlang.locus.optimizer as optimizer
+import loredb as loredb
 
 argparser = argparse.ArgumentParser(add_help=False)
-argparser.add_argument('--loredb-save',
+argparser.add_argument('--loredb_save',
                         required=False, default=False, action='store_true',
                        help="Save the variants result on the DB.")
+
+argparser.add_argument('--loredb_user',
+                        required=False, default="None", 
+                       help="User for the DB.")
+
+argparser.add_argument('--loredb_ip',
+                        required=False, default="None", 
+                       help="Ip address for the DB's machine.")
+
+argparser.add_argument('--loredb_pass',
+                        required=False, default="None", 
+                       help="Password  for the DB.")
+
 
 logice = logging.getLogger(__name__)
 
 class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
     """ Opentuner driver to search optimization space """
+
+    __INTERCHANGE_NAME = "RoseLore.Interchange"
+    __DIST_NAME = "RoseLoreRef.Distribute"
+    __TILING_NAME = "RoseLore.Tiling"
+    __UNAJ_NAME = "RoseLore.UnrollAndJam"
+    __UNROLL_NAME = "RoseLoreRef.Unroll"
 
     def __init__(self, iceargs): 
         self.optool = OpenTunerTool(iceargs)
@@ -38,6 +58,14 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         logice.info("Number of tests: %d",self.optool.iceargs.ntests)
 
         MeasurementInterface.__init__(self, self.optool.otargs)
+        
+        iceargsobj = self.optool.iceargs
+
+        if iceargsobj.loredb_save:
+            args = (iceargsobj.loredb_ip, iceargsobj.loredb_user, \
+                    iceargsobj.loredb_pass, "locus") 
+            logice.info("Creating the connection... {}".format(args))
+            loredb.connect(args)
 
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
         optuni = copy.deepcopy(inpoptuni)
@@ -50,6 +78,13 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
     def search(self, origmetric=None):
         ret = OpenTunerTool.search_construct(self, self.optool, origmetric)
+
+        # Closing connection to the db
+        if self.optool.iceargs.loredb_save:
+            loredb.disconnect()
+            logice.info("Closed the db connection.")
+        #endif
+            
         return ret
     #enddef
 
@@ -108,12 +143,11 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             return Result(state='ERROR',time=float('inf'))
 
         finally:
-            # Get all the optimizations executed
-            for ent in self.optool.optuni.entities():
-                visID = GenericVisitor(FuncCall)
-                visID.visit(ent)
-                for pa_func, func in visID.values:
-                    logice.info("Ent: {} Func name: {}".format(ent.id, func.name))
+            # Info about the transformations to be save on the Database.
+            dbmutationlist, dbmutationdict = OpenTunerToolLoredb.getTransfInfo(self.optool.optuni)
+
+            logice.info("dbmutationlist: {}".format(dbmutationlist))
+            logice.info("dbmutationdict: {}".format(dbmutationdict))
 
             # Revert the AST to the original
             self.optool._revert2origsearchnodes()
@@ -193,4 +227,129 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         #endif
     #endif
 
+    @staticmethod
+    def getTransfInfo(optuni):
+        dbmutationdict = {}
+        dbmutationlist = []
+        # Get all the optimizations executed
+        #for ent in self.optool.optuni.entities():
+        for ent in optuni.entities():
+            visID = GenericVisitorWScope(FuncCall)
+            visID.visit(ent)
+
+            for pa_func, func, funcscope in visID.values:
+                logice.info("Ent: {} Func name: {}".format(ent.id, func.name))
+
+                for arg in func.arglist:
+                    logice.debug("    Args: {} type: {}".format(arg, type(arg)))
+
+                func_name_str = str(func.name)
+
+                if func_name_str == OpenTunerToolLoredb.__INTERCHANGE_NAME:
+                    arg = next(iter(func.arglist)) # Assuming 1 arg
+                    depth_value="None"
+                    depth_value = optimizer.findScopeIdPerm(ID("depth"), funcscope)
+
+                    if arg.expr is not None:
+                        #get depth value from permorder variable
+                        order = optimizer.findScopeIdPerm(arg.expr, funcscope)
+                    #endif
+
+                    #Calc the lexicographic order
+                    lexorder = OpenTunerToolLoredb.getLexicoRank(order)
+                    dbmutationlist.append("interchange")
+                    dbmutationdict['interchange'] = "depth="+str(depth_value)+",order="+str(lexorder)
+
+                elif func_name_str == OpenTunerToolLoredb.__TILING_NAME or\
+                        func_name_str == OpenTunerToolLoredb.__UNAJ_NAME:
+                    iter_arg = iter(func.arglist)
+                    arg = next(iter_arg) # Assuming 1 arg
+                    level="None"
+                    if arg.id is not None and\
+                        str(arg.id) == "loop" and\
+                        arg.expr is not None:
+                        level = optimizer.findScopeIdPerm(arg.expr, funcscope)
+                    #endif
+
+                    arg = next(iter_arg) # Assuming 2 arg
+                    factor="None"
+                    if arg.id is not None and\
+                        str(arg.id) == "factor" and\
+                        arg.expr is not None:
+                        factor = optimizer.findScopeIdPerm(arg.expr, funcscope)
+                    #endif
+
+                    if func_name_str == OpenTunerToolLoredb.__TILING_NAME:
+                        optname = 'tiling'
+                    elif func_name_str == OpenTunerToolLoredb.__UNAJ_NAME:
+                        optname = 'unrollandjam'
+                    #endif
+
+                    #logice.info("level|indexUAJ={} size|T1fac={}".format(level, factor))
+                    dbmutationlist.append(optname)
+                    dbmutationdict[optname] = "level="+str(level)+",size="+str(factor)
+
+                elif func_name_str == OpenTunerToolLoredb.__UNROLL_NAME:
+                    factor="None"
+                    for arg in func.arglist:
+                        if arg.id is not None and\
+                            str(arg.id) == "factor" and\
+                            arg.expr is not None:
+                            factor = optimizer.findScopeIdPerm(arg.expr, funcscope)
+                            break
+                        #endif
+                    #endfor
+
+                    #logice.info("size|UNfac={}".format(factor))
+                    optname = 'unrolling'
+                    dbmutationlist.append(optname)
+                    dbmutationdict[optname] = str(factor)
+
+                elif func_name_str == OpenTunerToolLoredb.__DIST_NAME:
+                    #get depAvail  var
+                    allow_dep = optimizer.findScopeIdPerm(ID("depAvail"), funcscope)
+                    str_allow_dep = "1" if allow_dep else "0"
+                    dbmutationlist.append("distribute")
+                    dbmutationdict['distribute'] = "allow_dep="+str_allow_dep
+                    #logice.info("depAvail={}".format(allow_dep))
+
+                elif "Query." in str(func_name_str):
+                    logice.debug("Query function {} ignored!".format(func_name_str))
+
+                else:
+                    raise RuntimeError("Found an FuncCall {} not recognized.".format(func_name_str))
+                #endif
+            #endfor
+        #endfor
+        return dbmutationlist,dbmutationdict
+    #enddef
+
+    @staticmethod
+    def getLexicoRank(vecorder):
+        vecorderval = [int(val.value) 
+                if val.type == int else TypeError("Expecting int and got {} .".format(val.type)) 
+                for val in vecorder]
+        pos = len(vecorder)
+        origvec = list(range(pos))
+        # if the vec is in ascendent order return 0 (Which means no interchange)
+        if origvec == vecorderval:
+            return 0
+        #endif
+        final_pos = 0
+        for val_int in vecorderval:
+            minv = pos-1 if pos-1 < val_int else val_int
+            final_pos += minv * OpenTunerToolLoredb.myfactorial(pos-1)
+            pos -= 1
+        #endfor
+        return final_pos
+    #enddef
+
+    @staticmethod
+    def myfactorial(n):
+        result = 1
+        for i in range(2,n+1):
+            result *= i
+        #endfor
+        return result
+    #endif
 
