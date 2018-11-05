@@ -27,17 +27,20 @@ argparser.add_argument('--loredb_save',
                        help="Save the variants result on the DB.")
 
 argparser.add_argument('--loredb_user',
-                        required=False, default="None", 
+                        required=False, default=None, 
                        help="User for the DB.")
 
 argparser.add_argument('--loredb_ip',
-                        required=False, default="None", 
+                        required=False, default=None, 
                        help="Ip address for the DB's machine.")
 
 argparser.add_argument('--loredb_pass',
-                        required=False, default="None", 
+                        required=False, default=None, 
                        help="Password  for the DB.")
 
+argparser.add_argument('--loredb_bench',
+                        required=False, default=None, 
+                       help="Info about the benchmark to saved on DB's machine (6 infos separated by colon).")
 
 logice = logging.getLogger(__name__)
 
@@ -62,9 +65,17 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         iceargsobj = self.optool.iceargs
 
         if iceargsobj.loredb_save:
+            if iceargsobj.loredb_bench is None:
+                raise ValueError("loredb_bench is missing!")
+            else:
+                loredb_broken = iceargsobj.loredb_bench.split(':')
+                if len(loredb_broken) != 6:
+                    raise ValueError("Expecting 6 values separated by colon. Received {} .".format(iceargsobj.loredb_bench))
+                #endif
+            #endif
             args = (iceargsobj.loredb_ip, iceargsobj.loredb_user, \
                     iceargsobj.loredb_pass, "locus") 
-            logice.info("Creating the connection... {}".format(args))
+            logice.info("Creating the connection... {} {}".format(args, iceargsobj.loredb_bench))
             loredb.connect(args)
 
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
@@ -143,11 +154,12 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             return Result(state='ERROR',time=float('inf'))
 
         finally:
-            # Info about the transformations to be save on the Database.
-            dbmutationlist, dbmutationdict = OpenTunerToolLoredb.getTransfInfo(self.optool.optuni)
-
-            logice.info("dbmutationlist: {}".format(dbmutationlist))
-            logice.info("dbmutationdict: {}".format(dbmutationdict))
+            if self.optool.iceargs.loredb_save:
+                # Info about the transformations to be save on the Database.
+                dbmutationdict, dbmutationlist = OpenTunerToolLoredb.getTransfInfo(self.optool.optuni)
+                logice.info("dbmutationdict: {}".format(dbmutationdict))
+                logice.info("dbmutationlist: {}".format(dbmutationlist))
+            #endif
 
             # Revert the AST to the original
             self.optool._revert2origsearchnodes()
@@ -156,10 +168,29 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         searchobj = self.optool.optuni.search
 
-        OpenTunerTool.buildVariant(searchobj.buildcmd, self.optool.iceargs.output, self.call_program)
+        ccmetrics = {}
+        for ccmode in ["sse","avx","avx2","novec","o3","base"]:
+            revbuildcmd = searchobj.buildcmd.replace('CCMODE',ccmode)
+            OpenTunerTool.buildVariant(revbuildcmd, self.optool.iceargs.output, self.call_program)
 
-        metric,_ = OpenTunerTool.assessVariant(searchobj.runcmd, self.optool.iceargs.output,
+            revruncmd = searchobj.runcmd.replace('CCMODE',ccmode)
+            metric,_ = OpenTunerTool.assessVariant(revruncmd, self.optool.iceargs.output,
                 self.optool.iceargs.tfunc, self.call_program)
+            ccmetrics[ccmode] = metric
+        #endfor            
+
+        medianccmet = {key+"_median": val for key, val in ccmetrics.iteritems()}
+        logice.info("median ccmetrics {}".format(medianccmet))
+
+        if self.optool.iceargs.loredb_save:
+            compinfo = ("icc", "17.0.1")
+            machinfo = "E5-1630"
+            logice.info("Saving metrics at the DB... ")
+            lid = loredb.insert_loop(ldb_bench_list[:5], int(ldb_bench_list[5]))
+            mid = loredb.insert_mutation(lid, dbmutationdict, dbmutationlist)
+            loredb.insert_execution(lid, mid, compinfo, machinfo, medianccmet)
+            #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
+        #endif
 
         ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
 
@@ -167,7 +198,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                 self.optool.origmetric, cfg_id, ckretcode, cfg,
                 self.optool.cfgsexecuted, self.optool._prettyprintcfg)
 
-        return Result(time=metric)
+        return Result(time=medianccmet["avx2_median"])
     #end def
 
     @staticmethod
@@ -321,7 +352,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                 #endif
             #endfor
         #endfor
-        return dbmutationlist,dbmutationdict
+        return dbmutationdict,dbmutationlist
     #enddef
 
     @staticmethod
