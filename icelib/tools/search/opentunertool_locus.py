@@ -438,7 +438,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, 
                                                     self.call_program)
 
-        OpenTunerTool.variantEpilog(undoList, self.iceargs.output, 
+        self.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, self.iceargs.output, 
                                     metric, self.origmetric, 
                                     cfg_id, ckretcode, cfg, 
                                     self.cfgsexecuted, self._prettyprintcfg)
@@ -463,6 +463,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             cfgsexecuted, ckretcode,
             metric, None if origmetric is None else origmetric/metric,
             "X", prettyprintcfg_fn(cfg)))
+
+        return cfgsexecuted
     #end def
 
     @staticmethod

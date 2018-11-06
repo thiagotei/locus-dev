@@ -105,10 +105,6 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
     #enddef
 
     def compile_and_run(self, desired_result, input, limit):
-        logice.info("exec")
-
-        #res = self.optool.compile_and_run(desired_result, input, limit)
-
         cfg = desired_result.configuration.data
         cfg_id = desired_result.configuration_id
 
@@ -197,7 +193,8 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
 
-        OpenTunerTool.variantEpilog(undoList, self.optool.iceargs.output, metric,
+        self.optool.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, 
+                self.optool.iceargs.output, metric,
                 self.optool.origmetric, cfg_id, ckretcode, cfg,
                 self.optool.cfgsexecuted, self.optool._prettyprintcfg)
 
