@@ -153,7 +153,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))
 
-        finally:
+        else:
             if self.optool.iceargs.loredb_save:
                 # Info about the transformations to be save on the Database.
                 dbmutationdict, dbmutationlist = OpenTunerToolLoredb.getTransfInfo(self.optool.optuni)
@@ -161,6 +161,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                 logice.info("dbmutationlist: {}".format(dbmutationlist))
             #endif
 
+        finally:
             # Revert the AST to the original
             self.optool._revert2origsearchnodes()
             logice.debug("Returned the optuni to original state.")
@@ -186,7 +187,9 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             compinfo = ("icc", "17.0.1")
             machinfo = "E5-1630"
             logice.info("Saving metrics at the DB... ")
-            lid = loredb.insert_loop(ldb_bench_list[:5], int(ldb_bench_list[5]))
+            ldb_bench_list = self.optool.iceargs.loredb_bench.split(':')
+            ldb_bench_list[5] = int(ldb_bench_list[5])
+            lid = loredb.insert_loop(*ldb_bench_list)
             mid = loredb.insert_mutation(lid, dbmutationdict, dbmutationlist)
             loredb.insert_execution(lid, mid, compinfo, machinfo, medianccmet)
             #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
