@@ -140,7 +140,8 @@ def insert_execution(lid, mid, compiler, cpu, times, vect_tweak = "", pluto = Fa
     values = ", ".join(map(str, times.values()))
     query  = """INSERT INTO executions(id, mutation_number, compiler_vendor, compiler_version, cpu_model, vectorization_tweak, pluto, %s)
                 VALUES (%%s, %%s, %%s, %%s, %%s, %%s, %d, %s)""" % (args, int(pluto), values)
-    return cursor.execute(query, (lid, mid, list(compiler), cpu, vect_tweak))
+    #return cursor.execute(query, (lid, mid, list(compiler), cpu, vect_tweak))
+    return cursor.execute(query, (lid, mid, compiler[0], compiler[1], cpu, vect_tweak))
 
 def commit():
     global conn

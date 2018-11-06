@@ -316,7 +316,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                     if func_name_str == OpenTunerToolLoredb.__TILING_NAME:
                         optname = 'tiling'
                     elif func_name_str == OpenTunerToolLoredb.__UNAJ_NAME:
-                        optname = 'unrollandjam'
+                        optname = 'unrolljam'
                     #endif
 
                     #logice.info("level|indexUAJ={} size|T1fac={}".format(level, factor))
@@ -343,8 +343,9 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                     #get depAvail  var
                     allow_dep = optimizer.findScopeIdPerm(ID("depAvail"), funcscope)
                     str_allow_dep = "1" if allow_dep else "0"
-                    dbmutationlist.append("distribute")
-                    dbmutationdict['distribute'] = "allow_dep="+str_allow_dep
+                    optname = "distribution"
+                    dbmutationlist.append(optname)
+                    dbmutationdict[optname] = "allow_dep="+str_allow_dep
                     #logice.info("depAvail={}".format(allow_dep))
 
                 elif "Query." in str(func_name_str):
