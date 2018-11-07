@@ -89,7 +89,7 @@ def select_runtime(lid, mid, compiler, conf = "base"):
     query   = """SELECT %s_median FROM executions WHERE id = %%s AND mutation_number = %%s
                  AND compiler_vendor = %%s AND compiler_version = %%s AND pluto=0""" % conf
     #_, mean = cursor.execute(query, (lid, mid, *compiler)), cursor.fetchone()
-    _, mean = cursor.execute(query, (lid, mid, list(compiler))), cursor.fetchone()
+    _, mean = cursor.execute(query, tuple([lid, mid] + list(compiler))), cursor.fetchone()
     return None if mean is None else mean[0]
 
 def select_best_mutation(lid, compiler, conf = "base"):
@@ -97,7 +97,7 @@ def select_best_mutation(lid, compiler, conf = "base"):
     query  = """SELECT mutation_number FROM executions WHERE id=%%s
                 AND compiler_vendor=%%s AND compiler_version=%%s AND pluto=0
                 ORDER BY %s_median ASC LIMIT 1""" % conf
-    _, mean = cursor.execute(query, (lid, list(compiler))), cursor.fetchone()
+    _, mean = cursor.execute(query, tuple([lid] + list(compiler))), cursor.fetchone()
     return None if mean is None else int(mean[0])
 
 def select_best_mutation_any_conf(lid, compiler):
@@ -108,12 +108,12 @@ def select_best_mutation_any_conf(lid, compiler):
                 AND compiler_vendor=%%s AND compiler_version=%%s AND pluto=0
                 ORDER BY LEAST(%s) ASC
                 LIMIT 1""" % (", ".join(tmp))
-    _, mid = cursor.execute(query, (lid, list(compiler))), cursor.fetchone()
+    _, mid = cursor.execute(query, tuple([lid] + list(compiler))), cursor.fetchone()
     if (mid is None):
         return None
     query  = """SELECT %s FROM executions WHERE id=%%s AND mutation_number = %%s
                 AND compiler_vendor=%%s AND compiler_version=%%s AND pluto=0""" % (", ".join(tmp))
-    _, means = cursor.execute(query, (lid, list(mid), list(compiler))), [int(x) for x in cursor.fetchone()]
+    _, means = cursor.execute(query, tuple([lid] + list(mid) + list(compiler))), [int(x) for x in cursor.fetchone()]
     val, idx = min((val, idx) for (idx, val) in enumerate(means))
     return (mid[0], confs[idx], val)
 
@@ -130,8 +130,13 @@ def insert_mutation(lid, transformations, order):
     mid    = 0 if mid is None else (mid + 1)
     args   = ", ".join([("%s_order, %s_arg" % (t, t)) for t in transformations])
     values = ", ".join([("%d, \"%s\"" % (order.index(t), transformations[t])) for t in transformations])
-    query  = """INSERT INTO mutations(id, mutation_number, %s)
-                VALUES (%%s, %%s, %s)""" % (args, values)
+    if args and values:
+        query  = """INSERT INTO mutations(id, mutation_number, %s)
+                    VALUES (%%s, %%s, %s)""" % (args, values)
+    else:
+        query  = """INSERT INTO mutations(id, mutation_number)
+                    VALUES (%s, %s)"""
+
     cursor.execute(query, (lid, mid))
     return mid
 
@@ -141,7 +146,8 @@ def insert_execution(lid, mid, compiler, cpu, times, vect_tweak = "", pluto = Fa
     query  = """INSERT INTO executions(id, mutation_number, compiler_vendor, compiler_version, cpu_model, vectorization_tweak, pluto, %s)
                 VALUES (%%s, %%s, %%s, %%s, %%s, %%s, %d, %s)""" % (args, int(pluto), values)
     #return cursor.execute(query, (lid, mid, list(compiler), cpu, vect_tweak))
-    return cursor.execute(query, (lid, mid, compiler[0], compiler[1], cpu, vect_tweak))
+    #return cursor.execute(query, (lid, mid, compiler[0], compiler[1], cpu, vect_tweak))
+    return cursor.execute(query, tuple([lid, mid] + list(compiler) + [cpu, vect_tweak]))
 
 def commit():
     global conn

@@ -61,7 +61,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         logice.info("Number of tests: %d",self.optool.iceargs.ntests)
 
         MeasurementInterface.__init__(self, self.optool.otargs)
-        
+
         iceargsobj = self.optool.iceargs
 
         if iceargsobj.loredb_save:
@@ -77,6 +77,8 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                     iceargsobj.loredb_pass, "locus") 
             logice.info("Creating the connection... {} {}".format(args, iceargsobj.loredb_bench))
             loredb.connect(args)
+        #endif
+    #enddef
 
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
         optuni = copy.deepcopy(inpoptuni)
@@ -88,6 +90,18 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         return self.optool.manipulator()
 
     def search(self, origmetric=None):
+
+        searchobj = self.optool.optuni.search
+
+        # Run the oringinal with all the compiler modes.
+        medianccmet = OpenTunerToolLoredb.runCCmodesLore(searchobj.buildcmd,
+                searchobj.runcmd, self.optool.iceargs.output,
+                self.optool.iceargs.loredb_save,
+                self.optool.iceargs.loredb_bench, {}, [],
+                self.optool.iceargs.tfunc, self.call_program)
+
+        origmetric = medianccmet["avx2_median"]
+
         ret = OpenTunerTool.search_construct(self, self.optool, origmetric)
 
         # Closing connection to the db
@@ -95,7 +109,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             loredb.disconnect()
             logice.info("Closed the db connection.")
         #endif
-            
+
         return ret
     #enddef
 
@@ -165,31 +179,15 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         searchobj = self.optool.optuni.search
 
-        ccmetrics = {}
-        for ccmode in ["sse","avx","avx2","novec","o3","base"]:
-            revbuildcmd = searchobj.buildcmd.replace('CCMODE',ccmode)
-            OpenTunerTool.buildVariant(revbuildcmd, self.optool.iceargs.output, self.call_program)
-
-            revruncmd = searchobj.runcmd.replace('CCMODE',ccmode)
-            metric,_ = OpenTunerTool.assessVariant(revruncmd, self.optool.iceargs.output,
+        # Run all the compiler mode for the current variants.
+        medianccmet = OpenTunerToolLoredb.runCCmodesLore(searchobj.buildcmd,
+                searchobj.runcmd, self.optool.iceargs.output,
+                self.optool.iceargs.loredb_save,
+                self.optool.iceargs.loredb_bench,
+                dbmutationdict, dbmutationlist,
                 self.optool.iceargs.tfunc, self.call_program)
-            ccmetrics[ccmode] = metric
-        #endfor            
 
-        medianccmet = {key+"_median": val for key, val in ccmetrics.iteritems()}
-        logice.info("median ccmetrics {}".format(medianccmet))
-
-        if self.optool.iceargs.loredb_save:
-            compinfo = ("icc", "17.0.1")
-            machinfo = "E5-1630"
-            logice.info("Saving metrics at the DB... ")
-            ldb_bench_list = self.optool.iceargs.loredb_bench.split(':')
-            ldb_bench_list[5] = int(ldb_bench_list[5])
-            lid = loredb.insert_loop(*ldb_bench_list)
-            mid = loredb.insert_mutation(lid, dbmutationdict, dbmutationlist)
-            loredb.insert_execution(lid, mid, compinfo, machinfo, medianccmet)
-            #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
-        #endif
+        metric = medianccmet["avx2_median"]
 
         ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
 
@@ -198,8 +196,53 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                 self.optool.origmetric, cfg_id, ckretcode, cfg,
                 self.optool.cfgsexecuted, self.optool._prettyprintcfg)
 
-        return Result(time=medianccmet["avx2_median"])
+        return Result(time=metric)
     #end def
+
+    @staticmethod
+    def runCCmodesLore(buildcmd, runcmd,
+            argoutput, argldb_save, argldb_bench,
+            dbmutationdict, dbmutationlist, tfunc, call_fn):
+        ccmetrics = {}
+        for ccmode in ["sse","avx","avx2","novec","o3","base"]:
+            #revbuildcmd = searchobj.buildcmd.replace('CCMODE',ccmode)
+            #OpenTunerTool.buildVariant(revbuildcmd, self.optool.iceargs.output, self.call_program)
+            revbuildcmd = buildcmd.replace('CCMODE',ccmode)
+            OpenTunerTool.buildVariant(revbuildcmd, argoutput, call_fn)
+
+            #revruncmd = searchobj.runcmd.replace('CCMODE',ccmode)
+            #metric,_ = OpenTunerTool.assessVariant(revruncmd, self.optool.iceargs.output,
+            #    self.optool.iceargs.tfunc, self.call_program)
+            revruncmd = runcmd.replace('CCMODE',ccmode)
+            metric,_ = OpenTunerTool.assessVariant(revruncmd, argoutput,
+                tfunc, call_fn)
+            ccmetrics[ccmode] = metric
+        #endfor
+
+        medianccmet = {key+"_median": val for key, val in ccmetrics.iteritems()}
+        logice.info("median ccmetrics {}".format(medianccmet))
+
+        #if self.optool.iceargs.loredb_save:
+        if argldb_save:
+            compinfo = ("icc", "17.0.1")
+            machinfo = "E5-1630"
+            logice.info("Saving metrics at the DB... ")
+            ldb_bench_list = argldb_bench.split(':')
+            ldb_bench_list[5] = int(ldb_bench_list[5])
+            lid = loredb.insert_loop(*ldb_bench_list)
+            if lid is not None:
+                mid = loredb.insert_mutation(lid, dbmutationdict, dbmutationlist)
+                loredb.insert_execution(lid, mid, compinfo, machinfo, medianccmet)
+                loredb.commit()
+                #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
+                logice.info("   DB loopid= {} mutid= {}".format(lid, mid))
+            else:
+                logice.error("Problem on loop insertion in the database!")
+            #endif
+        #endif
+
+        return medianccmet
+    #enddef
 
     @staticmethod
     def queryOpt(optuni, parsedsrcfiles, iceargs):
