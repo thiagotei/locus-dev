@@ -68,15 +68,21 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             if iceargsobj.loredb_bench is None:
                 raise ValueError("loredb_bench is missing!")
             else:
-                loredb_broken = iceargsobj.loredb_bench.split(':')
-                if len(loredb_broken) != 6:
+                ldb_bench_list = iceargsobj.loredb_bench.split(':')
+                if len(ldb_bench_list) != 6:
                     raise ValueError("Expecting 6 values separated by colon. Received {} .".format(iceargsobj.loredb_bench))
                 #endif
-            #endif
+           #endif
             args = (iceargsobj.loredb_ip, iceargsobj.loredb_user, \
                     iceargsobj.loredb_pass, "locus") 
             logice.info("Creating the connection... {} {}".format(args, iceargsobj.loredb_bench))
             loredb.connect(args)
+
+            #Save loop infor in the DB.
+            #ldb_bench_list[5] = int(ldb_bench_list[5])
+            self.ldb_lid = loredb.insert_loop(*ldb_bench_list)
+            loredb.commit()
+            logice.info("Saved loopid= {}".format(self.ldb_lid))
         #endif
     #enddef
 
@@ -97,7 +103,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         medianccmet = OpenTunerToolLoredb.runCCmodesLore(searchobj.buildcmd,
                 searchobj.runcmd, self.optool.iceargs.output,
                 self.optool.iceargs.loredb_save,
-                self.optool.iceargs.loredb_bench, {}, [],
+                self.ldb_lid, {}, [],
                 self.optool.iceargs.tfunc, self.call_program)
 
         origmetric = medianccmet["avx2_median"]
@@ -183,7 +189,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         medianccmet = OpenTunerToolLoredb.runCCmodesLore(searchobj.buildcmd,
                 searchobj.runcmd, self.optool.iceargs.output,
                 self.optool.iceargs.loredb_save,
-                self.optool.iceargs.loredb_bench,
+                self.ldb_lid,
                 dbmutationdict, dbmutationlist,
                 self.optool.iceargs.tfunc, self.call_program)
 
@@ -201,7 +207,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
     @staticmethod
     def runCCmodesLore(buildcmd, runcmd,
-            argoutput, argldb_save, argldb_bench,
+            argoutput, argldb_save, ldb_lid,
             dbmutationdict, dbmutationlist, tfunc, call_fn):
         ccmetrics = {}
         for ccmode in ["sse","avx","avx2","novec","o3","base"]:
@@ -227,15 +233,12 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             compinfo = ("icc", "17.0.1")
             machinfo = "E5-1630"
             logice.info("Saving metrics at the DB... ")
-            ldb_bench_list = argldb_bench.split(':')
-            ldb_bench_list[5] = int(ldb_bench_list[5])
-            lid = loredb.insert_loop(*ldb_bench_list)
-            if lid is not None:
-                mid = loredb.insert_mutation(lid, dbmutationdict, dbmutationlist)
-                loredb.insert_execution(lid, mid, compinfo, machinfo, medianccmet)
+            if ldb_lid is not None:
+                mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist)
+                loredb.insert_execution(ldb_lid, mid, compinfo, machinfo, medianccmet)
                 loredb.commit()
                 #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
-                logice.info("   DB loopid= {} mutid= {}".format(lid, mid))
+                logice.info("   DB loopid= {} mutid= {}".format(ldb_lid, mid))
             else:
                 logice.error("Problem on loop insertion in the database!")
             #endif
