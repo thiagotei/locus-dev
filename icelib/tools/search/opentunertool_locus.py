@@ -477,7 +477,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             ckstderr = runck['stderr']
             ckretcode = runck['returncode']
             logice.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
-                ckretcode, searchobj.checkcmd,
+                ckretcode, checkcmd,
                 ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
                 ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
         #endif
