@@ -93,9 +93,12 @@ except:
 the_logging_config = {
   'version': 1,
   'disable_existing_loggers': False,
-  'formatters': {'console': {'format': '[%(relativeCreated)6.0fs] '
+  'formatters': {'console': {'format': 
+                                        #'[%(relativeCreated)6.0fs] '
+                                        '[%(asctime)-15s] '
                                        '%(levelname)7s %(name)s %(funcName)s: '
-                                       '%(message)s'},
+                                       '%(message)s',
+                             'datefmt' : '%Y-%m-%d %H:%M:%S'},
                  'file': {'format': '[%(asctime)-15s] '
                                     '%(levelname)7s %(name)s %(funcName)s: '
                                     '%(message)s '
