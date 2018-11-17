@@ -3,7 +3,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import argparse, logging, os, sys
+import argparse, logging, os, sys, platform
 from os.path import isdir, isfile, join
 
 from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
@@ -146,6 +146,7 @@ class ICE(object):
             return
 
         ### Log some important env variables here.
+        log.info("{} = {}".format("Host", platform.node()))
         log.info("{} = {}".format('OMP_NUM_THREADS',
                 os.getenv('OMP_NUM_THREADS', None)))
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
