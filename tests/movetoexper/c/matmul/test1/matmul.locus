@@ -1,4 +1,9 @@
-
+Search {
+	buildcmd="make clean mmc_thiago";
+	runcmd="time ./mmc_thiago";
+}
 CodeReg matmul {
-	RoseUiuc.Interchange(order=[2,0,1]);
+	perm = permutation([0,1,2]);
+	#RoseUiuc.Interchange(order=[2,0,1]);
+	RoseUiuc.Interchange(order=perm);
 }
