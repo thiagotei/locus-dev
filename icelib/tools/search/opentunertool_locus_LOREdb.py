@@ -64,6 +64,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         iceargsobj = self.optool.iceargs
 
+        self.ldb_lid = None
         if iceargsobj.loredb_save:
             if iceargsobj.loredb_bench is None:
                 raise ValueError("loredb_bench is missing!")
@@ -100,8 +101,20 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         searchobj = self.optool.optuni.search
 
         # Run the oringinal with all the compiler modes.
-        medianccmet = OpenTunerToolLoredb.runCCmodesLore(searchobj.buildcmd,
-                searchobj.runcmd, self.optool.iceargs.output,
+        if searchobj.buildorig is not None:
+            buildcmd = searchobj.buildorig
+        else:
+            buildcmd = searchobj.buildcmd
+        #endif
+
+        if searchobj.runorig is not None:
+            runcmd = searchobj.runorig
+        else:
+            runcmd = searchobj.runcmd
+        #endif
+
+        medianccmet = OpenTunerToolLoredb.runCCmodesLore(buildcmd,
+                runcmd, self.optool.iceargs.output,
                 self.optool.iceargs.loredb_save,
                 self.ldb_lid, {}, [],
                 self.optool.iceargs.tfunc, self.call_program)
@@ -170,6 +183,8 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             return Result(state='ERROR',time=float('inf'))
 
         else:
+            dbmutationdict = {}
+            dbmutationlist = []
             if self.optool.iceargs.loredb_save:
                 # Info about the transformations to be save on the Database.
                 dbmutationdict, dbmutationlist = OpenTunerToolLoredb.getTransfInfo(self.optool.optuni)
@@ -195,7 +210,9 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         metric = medianccmet["avx2_median"]
 
-        ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
+        #ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
+        ckretcodedict = OpenTunerToolLoredb.checkVariantResult(searchobj.checkcmd, self.call_program) 
+        ckretcode = ckretcodedict["avx2_median"]
 
         self.optool.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, 
                 self.optool.iceargs.output, metric,
@@ -246,6 +263,27 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         return medianccmet
     #enddef
+
+    @staticmethod
+    def checkVariantResult(checkcmd, call_fn):
+        ckretcodedict = {}
+        if checkcmd is not None:
+            for ccmode in ["sse","avx","avx2","novec","o3","base"]:
+                revckcmd = checkcmd.replace('CCMODE',ccmode)
+                runck = call_fn(revckcmd)
+                maxl = 1500
+                ckstdout = runck['stdout']
+                ckstderr = runck['stderr']
+                ckretcode = runck['returncode']
+                logice.info("Checking {} retcode: {} {} stderr: {} stdout: {}".format(
+                    ccmode, ckretcode, revckcmd,
+                    ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
+                    ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
+                ckretcodedict[ccmode+"_median"] = ckretcode
+            #endfor
+        #endif
+        return ckretcodedict
+    #end def
 
     @staticmethod
     def queryOpt(optuni, parsedsrcfiles, iceargs):
