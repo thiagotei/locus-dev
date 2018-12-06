@@ -243,7 +243,8 @@ class SourceCode(SourceCodeInterface, Writer):
                                 "{}!".format(v.forloop, forloopparent))
                         ###
 
-                    elif isinstance(cr.startnode, c_ast.Decl):
+                    elif isinstance(cr.startnode, c_ast.Decl) or \
+                           isinstance(cr.startnode, c_ast.Assignment) :
 
                         if not isinstance(cr.parent, c_ast.Compound):
                             raise RuntimeError("Execting a Compound parent, {}.".format(type(cr.parent)))
@@ -292,7 +293,8 @@ class SourceCode(SourceCodeInterface, Writer):
                                 "{}!".format(forloop, forloopparent))
 
                     else:
-                        raise RuntimeError("Only prepared for fixing pragmas before Compound nodes. {}".format(type(cr.startnode)))
+                        raise RuntimeError("Only prepared for fixing pragmas "
+                                "before Compound, Decl, Assignment nodes. {}".format(type(cr.startnode)))
                 #print "afterwards!!!"
                 #print cr
 
