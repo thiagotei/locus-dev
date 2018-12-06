@@ -1,3 +1,8 @@
+'''
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+
 from setuptools import setup, find_packages
 
 setup(
@@ -10,9 +15,20 @@ setup(
     description='A System for Program Optimization.',
     #long_description=read_md('README.md'),
     packages=find_packages(),
+    include_package_data=True,
     package_data={
       '': ['*.g'],
     },
+    install_requires=[
+        "pyyaml==3.12",
+        "opentuner==0.8.0",
+        "pycparser==2.18",
+        "lark-parser==0.5.5",
+        "mysqlclient==1.3.13"
+    ],
+    dependency_links=[
+        "git+https://github.com/hyperopt/hyperopt.git@1785e4d5280695b6b1e83b21ccf9c32d6999d3a3"
+    ],
     #entry_points={
       ##'console_scripts': [
         #'ice-locus = ice-locus.__main__:main']},
