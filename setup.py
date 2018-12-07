@@ -23,8 +23,8 @@ setup(
         "pyyaml==3.12",
         "opentuner==0.8.0",
         "pycparser==2.18",
-        "lark-parser==0.5.5",
-        "mysqlclient==1.3.13"
+        "lark-parser==0.5.5"
+        #"mysqlclient==1.3.13" # Only used by Lore experiments.
     ],
     dependency_links=[
         "git+https://github.com/hyperopt/hyperopt.git@1785e4d5280695b6b1e83b21ccf9c32d6999d3a3"
