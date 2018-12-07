@@ -18,7 +18,7 @@ pipelines:
 #          - pip install -r requirements.txt
 #          - python ice-yaml-opentuner.py
   branches:
-    refact2.0:
+    refact3.0:
       - step:
          deployment: test
          caches:
