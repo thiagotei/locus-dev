@@ -424,6 +424,6 @@ def parserUnixTimeComm(std, error):
         if m and len(m) >= 3:
            result = float(m[2]) 
     except Exception as e:
-        err(e, name="ice_main/getTiming")
+        log.error(e)
 
     return result
