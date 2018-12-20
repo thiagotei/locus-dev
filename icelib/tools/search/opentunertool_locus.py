@@ -540,6 +540,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 logice.error("\nstdout: {}\nstderr: "
                         "{}".format(build_result['stdout'],build_result['stderr']))
                 raise RuntimeError("Problems on buildcmd! Ending search...")
+
+            logice.info("Building stdout:\n{}".format(build_result['stdout']))
         #endif
     #end def
 

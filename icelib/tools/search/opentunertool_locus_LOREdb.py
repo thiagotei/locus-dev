@@ -212,7 +212,11 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         #ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
         ckretcodedict = OpenTunerToolLoredb.checkVariantResult(searchobj.checkcmd, self.call_program) 
-        ckretcode = ckretcodedict["avx2_median"]
+        if ckretcodedict and "avx2_median" in ckretcodedict:
+            ckretcode = ckretcodedict["avx2_median"]
+        else:
+            ckretcode = None
+        #endif
 
         self.optool.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, 
                 self.optool.iceargs.output, metric,
