@@ -384,12 +384,15 @@ class LocusTreeTransformer(Transformer):
         return locusast.Constant(NoneType, None)
 
     def searchdef(self, v):
-#        print "SearchDef",v
-        v_proc = {x: v[0][x].value if isinstance(v[0][x],locusast.Constant) \
-                else  v[0][x] for x in v[0] }
-#        print "v_proc", v_proc
+        """The search def block scope is the global scope."""
+        #print "SearchDef",v
+        #v_proc = {x: v[0][x].value if isinstance(v[0][x],locusast.Constant) \
+        #        else  v[0][x] for x in v[0] }
+        v_proc = {x: v[0][x] for x in v[0] }
+        #print "v_proc", v_proc
         se = locusast.SearchDef(**v_proc)
-        se.scope = locusast.Scope()
+        #se.scope = locusast.Scope()
+        se.scope = self.ast.scope
         return se
 
     def search_block(self, v):

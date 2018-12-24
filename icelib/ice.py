@@ -259,6 +259,8 @@ class ICE(object):
 
             log.debug(self.optuni.search)
 
+            # TODO compute the search objs here 
+
             origmetric = None
 
             # Run the original
@@ -269,11 +271,14 @@ class ICE(object):
                 buildcmdcode = None
 
                 if searchobj.buildorig is not None:
-                    log.info("Building the original... {}".format(searchobj.buildorig))
-                    buildstd, builderr, buildcmdcode = Commands.callCmd(searchobj.buildorig)
+                    localbuildorig = searchobj.execute(searchobj.buildorig)
+                    log.info("Building the original... {}".format(localbuildorig))
+                    buildstd, builderr, buildcmdcode = Commands.callCmd(localbuildorig)
                 elif searchobj.buildcmd is not None:
-                    log.info("Building the original... {}".format(searchobj.buildcmd))
-                    buildstd, builderr, buildcmdcode = Commands.callCmd(searchobj.buildcmd)
+                    localbuildcmd = searchobj.execute(searchobj.buildcmd)
+                    log.info("Building the original... {}".format(localbuildcmd))
+                    buildstd, builderr, buildcmdcode = Commands.callCmd(localbuildcmd)
+                #endif
 
                 if buildcmdcode is not None and buildcmdcode != 0:
                     raise RuntimeError("Error on execution of build"
@@ -282,14 +287,17 @@ class ICE(object):
                 #endif
                 ompth = os.getenv('OMP_NUM_THREADS', None)
                 if searchobj.runorig is not None:
-                    log.info("Running the original... {} | Omp threads {}".format(searchobj.runorig, ompth))
-                    origmetric = executeTest(searchobj.runorig, self.args.tfunc)
+                    localrunorig = searchobj.execute(searchobj.runorig)
+                    log.info("Running the original... {} | Omp threads {}".format(localrunorig, ompth))
+                    origmetric = executeTest(localrunorig, self.args.tfunc)
                 elif searchobj.runcmd is not None:
-                    log.info("Running the original... {} | Omp threads {}".format(searchobj.runcmd, ompth))
-                    origmetric = executeTest(searchobj.runcmd, self.args.tfunc)
-
-                    log.info("Result metric for original {} .".format(origmetric))
+                    localruncmd = searchobj.runcmd(searchobj.runcmd)
+                    log.info("Running the original... {} | Omp threads {}".format(localruncmd, ompth))
+                    origmetric = executeTest(localruncmd, self.args.tfunc)
                 #endif
+
+                log.info("Result metric for original {} .".format(origmetric if
+                    origmetric is not None else "N/A"))
             #endif run orig
 
             # The search tool convert the optimization universe from ICE to their optimization space.
@@ -411,18 +419,26 @@ def executeTest(runcmd, tfunc):
         if timingfunc:
             metric = timingfunc(std, error)
         else:
-            metric = parserUnixTimeComm(std, error)
+            #metric = parserUnixTimeComm(std, error)
+            log.error("Could not get metric for original!"
+                    "You should provide a function for parsing the metric from the progrma output.")
+            metric = None
     except Exception as e:
         log.error("Error: {}. Problem parsing result by {}:\nStd:\n{}\nErr:\n{}\nRet code:{}\n".format(e,tfunc,std,error,retcode))
 
     return metric
 
 def parserUnixTimeComm(std, error):
+    import re
+    result = None
     try:
-        m = re.split('\s*', error)
-        result = 'N/A' 
-        if m and len(m) >= 3:
-           result = float(m[2]) 
+        log.debug("std: {} error: {}".format(std, error))
+        r = re.search('.*real.*', std)
+        m = []
+        if r:
+            m = re.split('\s*', error)
+            if m and len(m) >= 2:
+                result = float(m[1]) 
     except Exception as e:
         log.error(e)
 

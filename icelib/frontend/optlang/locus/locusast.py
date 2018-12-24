@@ -1757,6 +1757,7 @@ class SearchDef(LocusNode):
     def __init__(self, prebuildcmd=None, measureorig=False, buildcmd=None,
                     runcmd=None, runorig=None, buildorig=None, 
                     checkcmd=None, scope=None):
+        self.scope = scope
         self.prebuildcmd = prebuildcmd
         self.measureorig = measureorig
         self.buildcmd = buildcmd
@@ -1764,25 +1765,44 @@ class SearchDef(LocusNode):
         self.runorig = runorig
         self.buildorig = buildorig
         self.checkcmd = checkcmd
-        self.scope = scope
 
     def __str__(self):
         ret = ""
         epilog = " "
         if self.prebuildcmd is not None:
-            ret += "prebuildcmd: "+self.prebuildcmd + epilog
+            ret += "prebuildcmd: "+str(self.prebuildcmd) + epilog
         ret += "measureorig: "+str(self.measureorig) + epilog
         if self.buildcmd is not None:
-            ret += "buildcmd: " + self.buildcmd + epilog
+            ret += "buildcmd: " + str(self.buildcmd) + epilog
         if self.runcmd is not None:
-            ret += "runcmd: " + self.runcmd + epilog
+            ret += "runcmd: " + str(self.runcmd) + epilog
         if self.runorig is not None:
-            ret += "runorig: " + self.runorig + epilog
+            ret += "runorig: " + str(self.runorig) + epilog
         if self.buildorig is not None:
-            ret += "buildorig: " + self.buildorig + epilog
+            ret += "buildorig: " + str(self.buildorig) + epilog
         if self.checkcmd is not None:
-            ret += "checkcmd: " + self.checkcmd + epilog
+            ret += "checkcmd: " + str(self.checkcmd) + epilog
         return ret
+
+    def execute(self, cmd):
+        """After the execution it must return a string."""
+        log.info("Interpreting: {} type: {}".format(cmd, type(cmd)))
+        ret = None
+        if cmd is not None:
+            tmp = cmd.execute(self.scope)
+            try:
+                ret = tmp.value
+            except AttributeError as e:
+                log.error("cmd.execute: {} type: {}".format(tmp,type(tmp)))
+            #endif
+        else:
+            log.error("Cannot execute! cmd is None")
+        #endif
+
+        log.debug("cmd ret: {} type: {}".format(ret,type(ret)))
+
+        return ret
+    #enddef
 
     attr_names = ()
 #end class

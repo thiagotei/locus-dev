@@ -310,7 +310,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         optobj.origmetric = origmetric
         logice.info("Orig metric {}.".format(optobj.origmetric))
 
-        prebuildcmd = optobj.optuni.search.prebuildcmd
+        searchobj = optobj.optuni.search
+        prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
         if prebuildcmd is not None and\
             optobj.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             logice.info("Pre-Building... {}".format(prebuildcmd))
@@ -398,6 +399,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.warn(e)
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))
+        #end except
+
+        searchobj = self.optuni.search
 
         try:
             logice.debug("cfgint:\n{}".format(cfgint))
@@ -405,6 +409,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
 
             self.convertDesiredResult(cfgint)
+
+            ###
+            # Evaluate the global scope.
+            # intrepeter.globalscpinterpreter(self.optuni<only the statemets>)
+
+            ###
+            # Evaluate the search def block statements that may depend on the
+            # global scope.
+            localbuildcmd = searchobj.execute(searchobj.buildcmd)
+            localruncmd = searchobj.execute(searchobj.runcmd)
+            localcheckcmd = searchobj.execute(searchobj.checkcmd)
+            #endfor
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
 
@@ -427,15 +443,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.debug("Returned the optuni to original state.")
         #end try
 
-        searchobj = self.optuni.search
-
-        OpenTunerTool.buildVariant(searchobj.buildcmd, 
+        OpenTunerTool.buildVariant(localbuildcmd, 
                 self.iceargs.output, self.call_program)
 
-        metric,_ = OpenTunerTool.assessVariant(searchobj.runcmd, self.iceargs.output, 
+        metric,_ = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 
                                                 self.iceargs.tfunc, self.call_program)
 
-        ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, 
+        ckretcode = OpenTunerTool.checkVariantResult(localcheckcmd, 
                                                     self.call_program)
 
         self.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, self.iceargs.output, 

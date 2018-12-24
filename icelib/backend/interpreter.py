@@ -11,6 +11,9 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
 log = logging.getLogger("Interpreter")
 
 def interpreter(optspace, srccode=None, orighashes=None, args=None, combid=0):
+    """Interprets each code region, the code region is given by the optspace
+    parameter.
+    """
     lcast.LocusNode.iceargs = args
     lcast.LocusNode.combid = combid
     log.info("comb "+str(lcast.LocusNode.combid))
@@ -32,4 +35,14 @@ def interpreter(optspace, srccode=None, orighashes=None, args=None, combid=0):
     return lcast.LocusNode.srccode
 
 
+def globalscpinterpreter(globalspace):
+    """The global scope is not suppose to call any trasnformation. So, less
+    parameters are required.
+    Flow-control and search variables can exist on the global scope and used
+    on the search def block.
+    """
+    log.info("Global scope being interpreted...")
+    #globalspace.execute()
+    raise NotImplementedError("global scope Interpreter need to be done. change "
+            "grammar and run on the statements!.")
 
