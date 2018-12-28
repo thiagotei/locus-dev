@@ -108,8 +108,9 @@ class Pips(AbstractOptTool):
                     raise RuntimeError("Added {} labels which means could not"
                             " find the code regions.".format(nlabels))
 
-                # Extract srcfilename without the extension
-                basename = getBasenameFile(srccode.srcfilename)
+                # Extract srcfilename without the extension, and replace any
+                # periods (Pips does not like it, dont know why.)
+                basename = getBasenameFile(srccode.srcfilename).replace(".","-")
 
                 tmpfilename = Pips._tmp_file_name+'-'+\
                     args.suffixinfo+'-'+basename+\
