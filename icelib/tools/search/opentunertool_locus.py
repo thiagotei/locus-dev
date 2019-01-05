@@ -511,6 +511,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                         "{}".format(runresult['stdout'],runresult['stderr']))
                 raise RuntimeError("Problems on runcmd! Ending search...")
 
+            logice.info("Running stdout:\n{}".format(runresult['stdout']))
+
             # External function parse metric
             metric = OpenTunerTool.getMetricFromResult(runresult, tfunc)
 

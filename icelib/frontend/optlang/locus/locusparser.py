@@ -102,6 +102,10 @@ class LocusTreeTransformer(Transformer):
             elif isinstance(n, locusast.OptSeqDef):
                 self.ast[n.id.name] = n
             elif isinstance(n, locusast.AssignStmt):
+                # TODO add a block member to this class and all the 
+                # nodes that are not SearchDef, CodeRegDef and OptSeqDef are
+                # added to it in order. They'll be interpreted before any
+                # SearchDef, CodeRegDef and OptSeqDef.
                 #Assuming only variables for now declared besides OptSeq and CodeSeq.
 #                print "%%% ", n.lvalue.name
                 self.ast[n.lvalue.name] = n.rvalue

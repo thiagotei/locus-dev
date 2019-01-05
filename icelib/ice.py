@@ -415,6 +415,10 @@ def executeTest(runcmd, tfunc):
         std, error, retcode = Commands.callCmd(runcmd)
         if error != '':
             log.warn("running the runcmd:\n{}\nret error:\n{}\nret code: {}\n----".format(runcmd,error,retcode))
+        else:
+            log.info("Running stdout:\n{}".format(std))
+        #endif
+
         timingfunc = getTimingFunc(tfunc)
         if timingfunc:
             metric = timingfunc(std, error)
