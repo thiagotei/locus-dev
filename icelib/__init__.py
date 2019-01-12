@@ -1,4 +1,6 @@
 
+from _version import __version__
+
 #def argparsers():
 #  """
 #  return a list of ArguementParser to be used as parents to the user's

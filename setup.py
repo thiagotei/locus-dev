@@ -3,14 +3,34 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
+import re, os
 from setuptools import setup, find_packages
+
+
+PKG = "icelib"
+VERSIONFILE = os.path.join(PKG, "_version.py")
+verstr = "unknown"
+try:
+    verstrline = open(VERSIONFILE, "rt").read()
+except EnvironmentError:
+    pass
+else:
+    VSRE = r"^__version__ = ['\"]([^'\"]*)['\"]"
+    mo = re.search(VSRE, verstrline, re.M)
+    if mo:
+        verstr = mo.group(1)
+    else:
+        raise RuntimeError("Unable to find version string in %s.".format(VERSIONFILE))
+    #endif
+#endif
 
 setup(
     name='ice',
-    version='1.1.4',
+    #version='1.1.4',
+    version=verstr,
     url='https://bitbucket.org/xpacc-dev/ice/wiki/Home',
     license='',
-    author='Thiago S F X Teixeira:',
+    author='Thiago S F X Teixeira',
     author_email='tteixei2@illinois.edu',
     description='A System for Program Optimization.',
     #long_description=read_md('README.md'),

@@ -6,6 +6,7 @@
 import argparse, logging, os, sys, platform
 from os.path import isdir, isfile, join
 
+from _version import __version__
 from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
 ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
 ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
@@ -24,6 +25,7 @@ from icelib.backend.gencache import GenCache
 from icelib.backend.genlocus import GenLocus
 
 argparser = argparse.ArgumentParser(add_help=False)
+argparser.add_argument('--version', '-v', action='version', version="%(prog)s "+__version__)
 argparser.add_argument('--srcfiles','-f',
                        required=False, nargs='*',
                        help="Only enable when no srcfiles are provided. Dir with source files, default is ./ .")
