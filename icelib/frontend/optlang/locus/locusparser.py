@@ -90,7 +90,8 @@ log = logging.getLogger("LocusTreeTransformer")
 
 class LocusTreeTransformer(Transformer):
     def __init__(self):
-        self.ast = locusast.LocusAST(scope=locusast.Scope())
+        self.topblk = locusast.Block()
+        self.ast = locusast.LocusAST(topblk=self.topblk)
 
     def start(self, v):
         log.debug("Start %s",v)
@@ -98,17 +99,17 @@ class LocusTreeTransformer(Transformer):
             if isinstance(n, locusast.SearchDef):
                 self.ast.search = n
             elif isinstance(n, locusast.CodeRegDef):
-                self.ast[n.id.name] = n
+                self.ast.functable[n.id.name] = n
             elif isinstance(n, locusast.OptSeqDef):
-                self.ast[n.id.name] = n
-            elif isinstance(n, locusast.AssignStmt):
-                # TODO add a block member to this class and all the 
+                self.ast.functable[n.id.name] = n
+            elif isinstance(n, locusast.LocusNode):
+                # A block member to this class and all the 
                 # nodes that are not SearchDef, CodeRegDef and OptSeqDef are
                 # added to it in order. They'll be interpreted before any
                 # SearchDef, CodeRegDef and OptSeqDef.
-                #Assuming only variables for now declared besides OptSeq and CodeSeq.
 #                print "%%% ", n.lvalue.name
-                self.ast[n.lvalue.name] = n.rvalue
+                #self.ast.symtable[n.lvalue.name] = n.rvalue
+                self.topblk.stmts.append(n)
             else:
                 log.warn("Type %s not recognized!",type(n))
 
@@ -396,7 +397,7 @@ class LocusTreeTransformer(Transformer):
         #print "v_proc", v_proc
         se = locusast.SearchDef(**v_proc)
         #se.scope = locusast.Scope()
-        se.scope = self.ast.scope
+        se.scope = self.topblk.scope
         return se
 
     def search_block(self, v):

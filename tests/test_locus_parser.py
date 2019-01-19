@@ -14,7 +14,7 @@ if '..' not in sys.path:
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
         OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor, GenericVisitorWScope
-from icelib.backend.interpreter import interpreter
+from icelib.backend.interpreter import interpreter,topblkinterpreter
 from icelib.util.misc import Capturing
 import icelib.frontend.optlang.locus.locusast as modlocusast
 import icelib.frontend.optlang.locus.optimizer as optimizer
@@ -28,7 +28,14 @@ class Test_locus_parser(unittest.TestCase):
 #        locustree = lp.parse(locuscode1, True)
         locustree = lp.parse(locuscode1, False)
 
-        checktree = modlocusast.LocusAST(scope=modlocusast.Scope())
+        listmk = modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
+                    modlocusast.Constant(int,2)])
+        assign =        modlocusast.ID("flag")
+        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL, assign,
+                listmk)
+        checktopblk = modlocusast.Block()
+        checktopblk.stmts.append(assign)
+        checktree = modlocusast.LocusAST(topblk=checktopblk)
 
         argsTiling = [modlocusast.Argument(modlocusast.ID("loop"),modlocusast.Constant(str,"0.0.0")),
                     modlocusast.Argument(modlocusast.ID("factor"),modlocusast.Constant(int,2))]
@@ -39,11 +46,6 @@ class Test_locus_parser(unittest.TestCase):
         func = modlocusast.FuncCall(modlocusast.ID("Tile2D"))
         blockcs = modlocusast.Block([func])
         codeseq = modlocusast.CodeRegDef(modlocusast.ID("matmul"),blockcs)
-#        assign = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
-        assign =        modlocusast.ID("flag")
-        listmk = modlocusast.ListMaker([modlocusast.Constant(int,0),modlocusast.Constant(int,1),
-                    modlocusast.Constant(int,2)])
-        checktree[assign.name] = listmk
         checktree[codeseq.id.name] = codeseq
         checktree[optseq2d.id.name] = optseq2d
 
@@ -53,6 +55,8 @@ class Test_locus_parser(unittest.TestCase):
 #        print "== parsedtree",locustree
 #        for name, node   in  locustree:
 #            print node
+        compret = modlocusast.compareLocusASTs(checktopblk,locustree.topblk)
+        self.assertTrue(compret)
 
         compret = False
         for symid, symrootA in checktree.iteritems():
@@ -205,13 +209,17 @@ class Test_locus_parser(unittest.TestCase):
         glbvar  = modlocusast.ID("globalvar")
         searchnum = modlocusast.SearchEnum([modlocusast.Constant(int,1),modlocusast.Constant(int,2),
                     modlocusast.Constant(int,3),modlocusast.Constant(int,4)])
+        assGlb = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL, glbvar,
+                searchnum)
+        blkGlb = modlocusast.Block()
+        blkGlb.stmts.append(assGlb)
         #print "%%%"
         #codeseq.show()
         #locustree[codeseq.id.name].show()
         compret = modlocusast.compareLocusASTs(codeseq, locustree[codeseq.id.name] )
         self.assertTrue(compret)
-        compret = modlocusast.compareLocusASTs(searchnum,
-            locustree[glbvar.name] )
+        compret = modlocusast.compareLocusASTs(blkGlb,
+            locustree.topblk )
         self.assertTrue(compret)
 
     def test_scopes(self):
@@ -239,7 +247,7 @@ class Test_locus_parser(unittest.TestCase):
             #Checking parents of the scope
             self.assertEqual(node.scope.parent,
                     visitor.values[checklist[i]][1].scope if checklist[i] is
-                    not None else locustree.scope)
+                    not None else locustree.topblk.scope)
             i += 1
 
     def test_interpreter_op(self):
@@ -256,6 +264,7 @@ class Test_locus_parser(unittest.TestCase):
         ent = locustree['matmul']
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
         interpreter(ent)
         intscope = visitor.values[0][1].scope
         for key in scopecheck:
@@ -265,7 +274,7 @@ class Test_locus_parser(unittest.TestCase):
                 # did not find the proper key
                 self.assertTrue(False)
 
-        self.assertEqual(modlocusast.Constant(int,18), locustree.scope["j"])
+        self.assertEqual(modlocusast.Constant(int,18), locustree.topblk.scope["j"])
 
     def test_conditional_search(self):
         lp = LocusParser()
@@ -314,6 +323,14 @@ class Test_locus_parser(unittest.TestCase):
             #endfor ty
         #endfor optuni
 
+        # Get the vars on the top blk
+        for ty in modlocusast.SearchPowerOfTwo,modlocusast.SearchEnum:
+            visitor = GenericVisitorWScope(ty)
+            visitor.visit(locustree.topblk)
+            dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
+            self.searchnodes.update(dictid)
+        #endfor ty
+
 #        dictcheck = {6: (12, 16),#
 #                14: (7, 30),#
 #                21: (2, 512), # tileI
@@ -361,9 +378,10 @@ class Test_locus_parser(unittest.TestCase):
             dictfound[key] = (_min.value, _max.value)
             #dictfound.append( (_min.value, _max.value) )
         #endfor
-#        print dictcheck
-#        print dictfound
+        #print dictcheck, len(dictcheck)
+        #print dictfound
         listfound = [value for (key, value) in sorted(dictfound.items())]
+        #print listfound, len(listfound)
         self.assertEqual(listfound, dictcheck)
     #enddef
 
@@ -377,6 +395,7 @@ class Test_locus_parser(unittest.TestCase):
         ent = locustree['jungle']
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
         interpreter(ent)
 #        print "values", visitor.values
         intscope = visitor.values[0][1].scope
@@ -385,7 +404,7 @@ class Test_locus_parser(unittest.TestCase):
         #print "intscope",intscope
 
         key = "globalvar"
-        self.assertEqual(scopecheck[key], locustree.scope[key])
+        self.assertEqual(scopecheck[key], locustree.topblk.scope[key])
 
     def test_list_access(self):
         """This test list access and print command."""
@@ -419,7 +438,9 @@ class Test_locus_parser(unittest.TestCase):
         ent = locustree['jundle']
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
         interpreter(ent)
+        #print visitor.values[0][1].scope
         intscope = visitor.values[0][1].scope
         #print intscope
         scopecheck = {"a": modlocusast.Constant(int,10),

@@ -12,86 +12,102 @@ from icelib.util.misc import getOptClass, getToolClass
 log = logging.getLogger("LocusAST")
 
 class LocusAST(object):
+    """ There is a top scope for code in global scope, and a function scope for 
+    CoreRegDef, OptSeqDef, and def functions. The top code scope is interpreted
+    before all the others.
+    """
 
-#    def __init__(self, codeseq={}, optseq={}, _vars={}, searchdef=None):
-#        self.codeseq = codeseq
-#        self.optseq = optseq
-#        self.vars = _vars
-    def __init__(self, symtable=None, searchdef=None, scope=None):
-        #self.symtable = symtable or {}
+    def __init__(self, topblk=None, searchdef=None, functable=None):
         self.search = searchdef
-        self.scope = scope
+        self.topblk = topblk
+        self.functable = functable or {}
 
     def __iter__(self):
-        return self.scope.__iter__()
+        return self.functable.__iter__()
 
     def __contains__(self, key):
-        return key in self.scope
+        return key in self.functable
 
     def __setitem__(self, key, item):
-        self.scope[key] = item
+        self.functable[key] = item
 
     def __getitem__(self, key):
         #return self.symtable[key]
-        return self.scope[key]
+        return self.functable[key]
 
     def __delitem__(self, key):
         #del self.symtable[key]
-        del self.scope[key]
+        del self.functable[key]
 
     def iteritems(self):
-        return self.scope.iteritems()
+        return self.functable.iteritems()
 
     def optspacenames(self):
-        for symname in self:
-            if isinstance(self[symname], CodeRegDef):
+        for symname in self.functable:
+            if isinstance(self.functable[symname], CodeRegDef):
                 yield symname
 
     def optspaces(self):
-        for symname in self:
-            obj = self[symname]
+        for symname in self.functable:
+            obj = self.functable[symname]
             if isinstance(obj, CodeRegDef):
                 yield obj
 
     def getoptspace(self, name):
-        if name in self and isinstance(self[name], CodeRegDef):
-            return self[name]
+        if self.functable is None:
+            return KeyError("Optspace table empty!")
+        #endif
+
+        if name in self.functable and isinstance(self.functable[name], CodeRegDef):
+            return self.functable[name]
         else:
             raise KeyError("OptSpace {} does not exist in the space.".format(name))
+        #endif
 
     # In the locus AST entities are the optspaces (CodeRegDef) and 
     # also the OptSeqDef that can be called by CodeRegDef.
     def entities(self):
-        for symname in self:
-            if isinstance(self[symname], CodeRegDef) or\
-               isinstance(self[symname], OptSeqDef):
-                obj = self[symname]
+        for symname in self.functable:
+            if isinstance(self.functable[symname], CodeRegDef) or\
+               isinstance(self.functable[symname], OptSeqDef):
+                obj = self.functable[symname]
                 yield obj
 
     def entitiesnames(self):
-        for symname in self:
-            if isinstance(self[symname], CodeRegDef) or\
-               isinstance(self[symname], OptSeqDef):
+        for symname in self.functable:
+            if isinstance(self.functable[symname], CodeRegDef) or\
+               isinstance(self.functable[symname], OptSeqDef):
                 yield symname
 
     def show(self):
-        ret = [ent for ent in self.scope]
-        return ", ".join(ret)
+        retfun = [ent for ent in self.functable]
+        retsym = [ent for ent in self.topblk.scope]
+        return ", ".join(retsym+retfun)
 
     # Create the scope for entitities (CodeRegDef, OptSeqDef)
     def createscope(self):
+        # Create top-most scope
+        visitor = ScopeCreator(functable=self.functable)
+        visitor.visit(self.topblk)
+
+        # Create the scope for the entities (CodeReg, OptSeq) with
+        # the top-most scope as parent scope.
         for ent in self.entities():
-            visitor = ScopeCreator(parentscope=self.scope)
+            visitor = ScopeCreator(parentscope=self.topblk.scope,
+                    functable=self.functable)
             visitor.visit(ent)
+        #endfor
+    #enddef
 #endclass LocusAST
 
 # This creates the scopes after parsing the code.
 class ScopeCreator(NodeVisitor):
 
-    def __init__(self, parent=None, parentscope=None):
+    def __init__(self, parent=None, parentscope=None, functable=None):
         self.values = []
         self.parent = parent
         self.parentscope = parentscope
+        self.functable = functable
 
     def generic_visit(self, node):
         oldparentscope = None
@@ -110,6 +126,7 @@ class ScopeCreator(NodeVisitor):
                 node.scope = Scope()
                 node.scope.parent = self.parentscope
                 node.scope.node = node
+                node.scope.functable = self.functable
 
                 # this is to get only the 1st block
                 if isinstance(self.parent, CodeRegDef):
@@ -200,6 +217,12 @@ def _lookupID(_id, topscope):
         if _id.name in topscope:
             return topscope[_id.name]
         topscope = topscope.parent
+    raise KeyError("Could not find the var {}".format(_id))
+#end lookupID
+
+def _lookupFunc(_id, functable):
+    if functable and _id.name in functable:
+        return functable[_id.name]
     raise KeyError("Could not find the var {}".format(_id))
 #end lookupID
 
@@ -869,7 +892,7 @@ class FuncCall(LocusNode):
         if self.name is not None:
             func = None
             try:
-                func = _lookupID(self.name, scope)
+                func = _lookupFunc(self.name, scope.functable)
             except KeyError as e:
                 log.debug("FuncCall Not found %s in scope, assuming optimization.", self.name)
 
@@ -1721,10 +1744,11 @@ class OptSeqDef(LocusNode):
 
 class Scope(object):
 
-    def __init__(self, table=None, parent=None):
+    def __init__(self, table=None, parent=None, functable=None):
         self.table = table or {}
         self.parent = parent
         self.node = None # this the node that this scope represents.
+        self.functable = functable # contains list of CodeReg,OptSeq,def.
 
     def __getitem__(self, key):
         return self.table[key]

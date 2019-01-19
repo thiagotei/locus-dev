@@ -25,7 +25,7 @@ def interpreter(optspace, srccode=None, orighashes=None, args=None, combid=0):
 
     #print the resulting values for scope
     if log.isEnabledFor(logging.DEBUG):
-        log.debug("Globe scope { %s .",optspace.scope.parent)
+        log.debug("Globe scope { %s }.",optspace.scope.parent)
         visitor = GenericVisitor(lcast.Block)
         visitor.visit(optspace)
         for _, blk in visitor.values:
@@ -35,14 +35,14 @@ def interpreter(optspace, srccode=None, orighashes=None, args=None, combid=0):
     return lcast.LocusNode.srccode
 
 
-def globalscpinterpreter(globalspace):
+def topblkinterpreter(topblk):
     """The global scope is not suppose to call any trasnformation. So, less
     parameters are required.
     Flow-control and search variables can exist on the global scope and used
     on the search def block.
     """
     log.info("Global scope being interpreted...")
-    #globalspace.execute()
-    raise NotImplementedError("global scope Interpreter need to be done. change "
-            "grammar and run on the statements!.")
+    topblk.execute(topblk.scope)
+    #raise NotImplementedError("global scope Interpreter need to be done. change "
+    #"grammar and run on the statements!.")
 

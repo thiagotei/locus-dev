@@ -7,7 +7,7 @@
 import logging, sys, copy
 
 from icelib.util.misc import unwindBackup
-from icelib.backend.interpreter import interpreter
+from icelib.backend.interpreter import interpreter, topblkinterpreter
 from icelib.backend.gencache import GenCache
 from icelib.util.exceptions import OptimizationError
 
@@ -30,6 +30,10 @@ class CodeGen(object):
        # optuni.show()
 #        for ot in optuni.entities():
 #            ot.show()
+
+        # Global scope interpretation before code regions and Optseqs are
+        # interpreted.
+        topblkinterpreter(optuni.topblk)
 
         #for files
         # Go through each file that has an annotation.
