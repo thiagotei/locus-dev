@@ -23,6 +23,7 @@ from icelib.util.cmds import Commands
 from icelib.util.misc import getTimingFunc
 from icelib.backend.gencache import GenCache
 from icelib.backend.genlocus import GenLocus
+from icelib.backend.interpreter import topblkinterpreter
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--version', '-v', action='version', version="%(prog)s "+__version__)
@@ -148,6 +149,7 @@ class ICE(object):
             return
 
         ### Log some important env variables here.
+        log.info("{} = {}".format("ICE version", __version__))
         log.info("{} = {}".format("Host", platform.node()))
         log.info("{} = {}".format('OMP_NUM_THREADS',
                 os.getenv('OMP_NUM_THREADS', None)))
@@ -261,8 +263,6 @@ class ICE(object):
 
             log.debug(self.optuni.search)
 
-            # TODO compute the search objs here 
-
             origmetric = None
 
             # Run the original
@@ -272,14 +272,22 @@ class ICE(object):
                 searchobj = self.optuni.search
                 buildcmdcode = None
 
+                #Interpret global block that might used by build and run cmds.
+                topblkinterpreter(self.optuni.topblk)
+
+                log.debug("topscope: {}".format(self.optuni.topblk.scope))
+                log.debug("searchscope: {}".format(self.optuni.search.scope))
+
                 if searchobj.buildorig is not None:
                     localbuildorig = searchobj.execute(searchobj.buildorig)
                     log.info("Building the original... {}".format(localbuildorig))
-                    buildstd, builderr, buildcmdcode = Commands.callCmd(localbuildorig)
+                    if localbuildorig is not None:
+                        buildstd, builderr, buildcmdcode = Commands.callCmd(localbuildorig)
                 elif searchobj.buildcmd is not None:
                     localbuildcmd = searchobj.execute(searchobj.buildcmd)
                     log.info("Building the original... {}".format(localbuildcmd))
-                    buildstd, builderr, buildcmdcode = Commands.callCmd(localbuildcmd)
+                    if localbuildcmd is not None:
+                        buildstd, builderr, buildcmdcode = Commands.callCmd(localbuildcmd)
                 #endif
 
                 if buildcmdcode is not None and buildcmdcode != 0:
@@ -287,15 +295,18 @@ class ICE(object):
                             "\nSTDOUT:\n{}\nSTDERR:\n{}\nRet code: {}\n".format(
                                 buildstd, builderr, buildcmdcode))
                 #endif
+
                 ompth = os.getenv('OMP_NUM_THREADS', None)
                 if searchobj.runorig is not None:
                     localrunorig = searchobj.execute(searchobj.runorig)
                     log.info("Running the original... {} | Omp threads {}".format(localrunorig, ompth))
-                    origmetric = executeTest(localrunorig, self.args.tfunc)
+                    if localrunorig is not None:
+                        origmetric = executeTest(localrunorig, self.args.tfunc)
                 elif searchobj.runcmd is not None:
-                    localruncmd = searchobj.runcmd(searchobj.runcmd)
+                    localruncmd = searchobj.execute(searchobj.runcmd)
                     log.info("Running the original... {} | Omp threads {}".format(localruncmd, ompth))
-                    origmetric = executeTest(localruncmd, self.args.tfunc)
+                    if localruncmd is not None:
+                        origmetric = executeTest(localruncmd, self.args.tfunc)
                 #endif
 
                 log.info("Result metric for original {} .".format(origmetric if

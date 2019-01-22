@@ -90,7 +90,8 @@ log = logging.getLogger("LocusTreeTransformer")
 
 class LocusTreeTransformer(Transformer):
     def __init__(self):
-        self.topblk = locusast.Block()
+        scp = locusast.Scope()
+        self.topblk = locusast.Block(scope=scp)
         self.ast = locusast.LocusAST(topblk=self.topblk)
 
     def start(self, v):

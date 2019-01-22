@@ -122,8 +122,10 @@ class ScopeCreator(NodeVisitor):
                 node.scope = self.parentscope
                 oldparentscope = self.parentscope
             else:
-#                print "parent not flow"
-                node.scope = Scope()
+                # print "parent not flow"
+                if node.scope is None:
+                    node.scope = Scope()
+                #endif
                 node.scope.parent = self.parentscope
                 node.scope.node = node
                 node.scope.functable = self.functable
@@ -1814,10 +1816,14 @@ class SearchDef(LocusNode):
         ret = None
         if cmd is not None:
             tmp = cmd.execute(self.scope)
+            if isinstance(tmp, ID):
+                tmp = _lookupID(tmp, self.scope)
+            #endif
+
             try:
                 ret = tmp.value
             except AttributeError as e:
-                log.error("cmd.execute: {} type: {}".format(tmp,type(tmp)))
+                log.error("cmd.execute has not return a Constant: {} type: {}".format(tmp,type(tmp)))
             #endif
         else:
             log.error("Cannot execute! cmd is None")
