@@ -437,7 +437,7 @@ def executeTest(runcmd, tfunc):
             metric = timingfunc(std, error)
         else:
             #metric = parserUnixTimeComm(std, error)
-            log.error("Could not get metric for original!"
+            log.error("Could not get metric for original! "
                     "You should provide a function for parsing the metric from the progrma output.")
             metric = None
     except Exception as e:
