@@ -3,14 +3,15 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import argparse, logging, os, sys, platform
+import argparse, logging, os, sys, platform, shutil
 from os.path import isdir, isfile, join
 
 from _version import __version__
 from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
 ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
 ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
-ICE_CACHE_DIR_NAME, ICE_TOOL_PATH_CMPOPTS, stringCodeType
+ICE_CACHE_DIR_NAME, ICE_TOOL_PATH_CMPOPTS, stringCodeType, \
+ICE_WORK_DIR_NAME, ICE_WORK_DIR_PLACE, ICE_RUN_DIR_NAME, ICE_ERROR, ICE_OK
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
@@ -108,7 +109,7 @@ the_logging_config = {
                                     '@%(filename)s:%(lineno)d'}},
   'handlers': {'console': {'class': 'logging.StreamHandler',
                            'formatter': 'console',
-                           'level': 'DEBUG'},
+                           'level': 'INFO'},
                'file': {'class': 'logging.FileHandler',
                         'filename': 'ice.log',
                         'formatter': 'file',
@@ -120,10 +121,30 @@ the_logging_config = {
 
 
 def init_logging():
+    dirpath = createWorkingDir()
+    the_logging_config['handlers']['file']['filename']=dirpath+"/ice.log"
     dictConfig(the_logging_config)
+
     global init_logging
     init_logging = lambda: None
 
+    return dirpath
+
+def createWorkingDir():
+    import hashlib, time
+    hashrun = hashlib.sha256(str(time.time())).hexdigest()[:10]
+    dirpath = ICE_WORK_DIR_PLACE+'/'+ICE_WORK_DIR_NAME+'/'+ICE_RUN_DIR_NAME+hashrun
+    if not os.path.isdir(dirpath):
+        #os.mkdir(dirpath)
+        os.makedirs(dirpath)
+        #print "Created working dir. Hashrun ", hashrun
+    #    log.info("Created working dir.")
+    else:
+    #    log.info("Working dir existed.")
+        print "Error! Working dir - "+dirpath+" - existed."
+        sys.exit(1)
+    #endif
+    return dirpath
 
 class ICE(object):
     '''The whole system is around this class '''
@@ -134,7 +155,6 @@ class ICE(object):
         self.searchtool = searchtool
         self.args = args
         log.debug(self.args)
-#       self.__iceagps = argparse.ArgumentParser(parents=argparser+agps)
 
     class SrcFileInfo: 
         def __init__(self, name, srctype):
@@ -146,11 +166,18 @@ class ICE(object):
         self.optuni = self.optfrontend.genOptUni()
         if self.optuni is None:
             log.info("No optimization universe provided.")
-            return
+            return ICE_ERROR
+
+        try:
+            self.args.rundirpath
+        except AttributeError as e:
+            log.error("No rundirpath defined on args!")
+            return ICE_ERROR
 
         ### Log some important env variables here.
         log.info("{} = {}".format("ICE version", __version__))
         log.info("{} = {}".format("Host", platform.node()))
+        log.info("{} = {}".format("Run dir", self.args.rundirpath))
         log.info("{} = {}".format('OMP_NUM_THREADS',
                 os.getenv('OMP_NUM_THREADS', None)))
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
@@ -162,6 +189,9 @@ class ICE(object):
         if self.args.cache:
             GenCache.createcachedir(self.args.optfile)
         #endif
+
+        # Save the locus in the rundir
+        shutil.copy2(self.args.optfile, self.args.rundirpath)
 
         # Go through the src codes and check which pragmas are present.
         srcfilesinfo = self.listSrcFiles()
@@ -246,7 +276,7 @@ class ICE(object):
 
         if not parsedsrcfiles:
             log.info("No files found or annotations found.")
-            return
+            return ICE_ERROR
 
         if self.args.search and not self.searchtool:
             log.warn("ATTENTION!! The serch tool is undefined! Cannot perform search.")
@@ -324,14 +354,14 @@ class ICE(object):
                         log.exception("Search failed\n{}".format(e))
                     else:
                         log.error("Search failed\n{}".format(e))
-                    return
+                    return ICE_ERROR
 
                 if self.searchtool.finalresult is not None:
                     # Remove extensio to optfile name
                     glocoptfile, glocoptfile_ext = os.path.splitext(self.args.optfile)
                     # Remove periods and remove slashes.
                     glocoptfile = glocoptfile.replace(".","").replace("/","_").strip("_")
-                    bestfilename = "./best_"+self.args.suffixinfo+"_"+glocoptfile+".locus"
+                    bestfilename = self.args.rundirpath+"/best_"+self.args.suffixinfo+"_"+glocoptfile+".locus"
                     if GenLocus.searchmode(self.searchtool.finalresult,
                             bestfilename):
                         log.info("Generated Locus with the best variant in "
@@ -359,6 +389,8 @@ class ICE(object):
         else:
             self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
         #endif search
+
+        return ICE_OK
 
     def genCodeNoSearch(self, parsedsrcfiles, orighashes, combid):
         # Invoke the tools and apply the optimizations.

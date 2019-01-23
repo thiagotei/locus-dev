@@ -238,6 +238,8 @@ class RoseUiuc(AbstractOptTool):
         # Extract srcfilename without the extension
         basename = getBasenameFile(srccode.srcfilename)
 
+        RoseUiuc.__file_dir = args.rundirpath
+
         tmpfilename = RoseUiuc.tmp_file_name+'-'+\
                     args.suffixinfo+'-'+basename+\
                     '-'+regiongoalname+'-comb-'+\
@@ -251,15 +253,16 @@ class RoseUiuc(AbstractOptTool):
             tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_f
 
         # Write the code with the required info added
-        #REMOVE RoseUiuc.printCodeWithAnnot(newsrccode, args, tmpfilename)
-        srccode.writetofile(tmpfilename)
+        srccode.writetofile(RoseUiuc.__file_dir+'/'+tmpfilename)
 
         # Look for .dep file 
         # If it exists use it appended to rose command
         depcontent = RoseUiuc.readContent(srccode.srcfilename, '.dep')
 
         # Call Rose command
-        str_command = binarypath+' '+depcontent+' '+RoseUiuc.__file_dir+'/'+tmpfilename
+        str_command = binarypath+' '+depcontent+' '+RoseUiuc.__file_dir+'/'+tmpfilename+ \
+                ' -rose:o '+RoseUiuc.__file_dir+'/rose_'+tmpfilename
+
         log.debug("calling rose: {}".format(str_command))
 
         try:

@@ -7,10 +7,13 @@
 import argparse
 import re, unittest, sys, logging, itertools, os
 
-from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
+from icelib.ice import ICE, argparser as iceargparser, \
+init_logging as iceinit_logging, createWorkingDir
+
+
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.util.constants import ICE_TOOL_PATH_CMPOPTS
+from icelib.util.constants import ICE_TOOL_PATH_CMPOPTS, ICE_OK
 
 if '.' not in sys.path:
     sys.path.insert(0,'.')
@@ -31,21 +34,27 @@ class Test_opt_roseuiuc(unittest.TestCase):
             #raise OptExecError("ICE_CMPOPTS_PATH not defined!")
 			raise RuntimeError("ICE_CMPOPTS_PATH not defined!")
 
-
 		args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
                 #['-t',locuspath,'-f',srccodepath,'--debug'])
 		#iceinit_logging()
+        dirpath = createWorkingDir()
 		logging.basicConfig(level=logging.CRITICAL)
 		if args.debug:
 			logging.root.setLevel(logging.DEBUG)
         #log.setLevel(logging.DEBUG)
 		#    print "Main running"
 		log.debug("Main running!")
+        args.rundirpath = dirpath
 		lp = LocusParser(args.optfile, args.debug)
 		ice_inst = ICE(lp, None, args)
-		ice_inst.run()
-		return True
+		iceret = ice_inst.run()
+        ret = False
+        if iceret == ICE_OK:
+            ret = True
+
+        os.rmdir(dirpath)
+		return ret
 
     def check_ld_lib_path(self):
         ld_values = os.getenv("LD_LIBRARY_PATH", None)

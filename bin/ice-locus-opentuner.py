@@ -21,7 +21,7 @@ argparser = argparse.ArgumentParser(add_help=True,
 
 if __name__ == '__main__':
     args = argparser.parse_args() 
-    iceinit_logging()
+    args.rundirpath = iceinit_logging()
     if args.debug:
         logging.root.setLevel(logging.DEBUG)
         #log.setLevel(logging.DEBUG)

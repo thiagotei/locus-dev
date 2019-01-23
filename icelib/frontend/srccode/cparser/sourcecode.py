@@ -44,16 +44,16 @@ class SourceCode(SourceCodeInterface, Writer):
         self.includes = []
         self.preprocargs = preprocargs
 
-    def readandparse(self):
+    def readandparse(self, includeargs=None):
         # Gen the AST
 #        self.ast = parse_file(self.srcfilename, use_cpp=True,
 #                     cpp_args=r'-I./fake_libc_include')
-        text = self.readandpreprocess()
+        text = self.readandpreprocess(includeargs)
         self.parseandtraverse(text)
 
         return self
 
-    def readandpreprocess(self):
+    def readandpreprocess(self, includeargs=None):
         # save the includes and put a function as a mark.
         basefilename, extfilename = os.path.splitext(self.srcfilename)
         tmpfilename = basefilename + "_ice_Xfha_" + extfilename
@@ -63,10 +63,17 @@ class SourceCode(SourceCodeInterface, Writer):
 
         path = os.path.abspath(__file__)
 
+        extraincs = []
+        if includeargs is not None:
+            for inc in includeargs:
+                extraincs.append(r'-I'+inc)
+            #endfor
+        #endif
+
         dir_path = os.path.dirname(path)
         preprocres = preprocess_file(filetouse,
                 cpp_path='cpp',
-                cpp_args=[r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.'])
+                cpp_args=[r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.']+extraincs)
                 #cpp_args=[r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.',self.preprocargs])
                 #cpp_args=r'-E -std=c99 -I'+dir_path+'/fake_libc_include -I.')
 
