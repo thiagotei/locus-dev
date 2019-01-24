@@ -1,11 +1,10 @@
 '''
-
 @author: thiago
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import argparse
-import re, unittest, sys, logging, itertools, os
+import re, unittest, sys, logging, itertools, os, shutil
 
 from icelib.ice import ICE, argparser as iceargparser, \
 init_logging as iceinit_logging, createWorkingDir
@@ -37,7 +36,7 @@ class Test_opt_roseuiuc(unittest.TestCase):
 		args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
                 #['-t',locuspath,'-f',srccodepath,'--debug'])
-		#iceinit_logging()
+		#dirpath = iceinit_logging()
         dirpath = createWorkingDir()
 		logging.basicConfig(level=logging.CRITICAL)
 		if args.debug:
@@ -53,7 +52,7 @@ class Test_opt_roseuiuc(unittest.TestCase):
         if iceret == ICE_OK:
             ret = True
 
-        os.rmdir(dirpath)
+        shutil.rmtree(dirpath)
 		return ret
 
     def check_ld_lib_path(self):
@@ -73,9 +72,9 @@ class Test_opt_roseuiuc(unittest.TestCase):
         except IOError as err:
             ldfound = self.check_ld_lib_path()
             if not ldfound:
-                raise RuntimeError("ICE did not finish correctly! It may be LD_LIBRARY_PATH that does not have jre path or Rose does not have the Fortran frontend!")
+                raise RuntimeError("Could not find ICE result! It may be LD_LIBRARY_PATH that does not have jre path or Rose does not have the Fortran frontend!")
             else:
-                raise RuntimeError("ICE did not finish correctly! It may be Rose does not have the Fortran frontend! Check the jre path on LD_LIBRARY_PATH.")
+                raise RuntimeError("Could not find ICE result! It may be Rose does not have the Fortran frontend! Check the jre path on LD_LIBRARY_PATH.")
         else:
 		    with f:
 			    codeRes = f.read()
