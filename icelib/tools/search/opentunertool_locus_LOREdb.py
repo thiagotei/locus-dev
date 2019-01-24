@@ -115,11 +115,13 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         medianccmet = OpenTunerToolLoredb.runCCmodesLore(buildcmd,
                 runcmd, self.optool.iceargs.output,
-                self.optool.iceargs.loredb_save,
-                self.ldb_lid, {}, [],
                 self.optool.iceargs.tfunc, self.call_program)
 
         origmetric = medianccmet["avx2_median"]
+
+        if self.optool.iceargs.loredb_save:
+            OpenTunerToolLoredb.saveInLoreDB(medianccmet, self.ldb_lid, {}, [])
+        #endif
 
         ret = OpenTunerTool.search_construct(self, self.optool, origmetric)
 
@@ -203,18 +205,29 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         # Run all the compiler mode for the current variants.
         medianccmet = OpenTunerToolLoredb.runCCmodesLore(searchobj.buildcmd,
                 searchobj.runcmd, self.optool.iceargs.output,
-                self.optool.iceargs.loredb_save,
-                self.ldb_lid,
-                dbmutationdict, dbmutationlist,
                 self.optool.iceargs.tfunc, self.call_program)
 
         metric = medianccmet["avx2_median"]
 
-        ckretcodedict = OpenTunerToolLoredb.checkVariantResult(searchobj.checkcmd, self.call_program) 
+        # Check result before adding to the database.
+        ckretcodedict = OpenTunerToolLoredb.checkVariantResult(searchobj.checkcmd, self.call_program)
         if ckretcodedict and "avx2_median" in ckretcodedict:
             ckretcode = ckretcodedict["avx2_median"]
         else:
             ckretcode = None
+        #endif
+
+        anyerror = False
+        for valret in ckretcodedict.itervalues():
+            if valret != 0:
+                anyerror = True
+                break
+        #endif
+
+        if self.optool.iceargs.loredb_save and not anyerror:
+            OpenTunerToolLoredb.saveInLoreDB(medianccmet, self.ldb_lid, dbmutationdict, dbmutationlist)
+        else:
+            logice.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
         #endif
 
         self.optool.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, 
@@ -226,9 +239,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
     #end def
 
     @staticmethod
-    def runCCmodesLore(buildcmd, runcmd,
-            argoutput, argldb_save, ldb_lid,
-            dbmutationdict, dbmutationlist, tfunc, call_fn):
+    def runCCmodesLore(buildcmd, runcmd, argoutput, tfunc, call_fn):
         ccmetrics = {}
         for ccmode in ["sse","avx","avx2","novec","o3","base"]:
             #revbuildcmd = searchobj.buildcmd.replace('CCMODE',ccmode)
@@ -250,23 +261,23 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         medianccmet = {key+"_median": val for key, val in ccmetrics.iteritems()}
         logice.info("median ccmetrics {}".format(medianccmet))
 
-        #if self.optool.iceargs.loredb_save:
-        if argldb_save:
-            compinfo = ("icc", "17.0.1")
-            machinfo = "E5-1630"
-            logice.info("Saving metrics at the DB... ")
-            if ldb_lid is not None:
-                mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist)
-                loredb.insert_execution(ldb_lid, mid, compinfo, machinfo, medianccmet)
-                loredb.commit()
-                #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
-                logice.info("   DB loopid= {} mutid= {}".format(ldb_lid, mid))
-            else:
-                logice.error("Problem on loop insertion in the database!")
-            #endif
-        #endif
-
         return medianccmet
+    #enddef
+
+    @staticmethod
+    def saveInLoreDB(medianccmet, ldb_lid, dbmutationdict, dbmutationlist):
+        compinfo = ("icc", "17.0.1")
+        machinfo = "E5-1630"
+        logice.info("Saving metrics at the DB... ")
+        if ldb_lid is not None:
+            mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist)
+            loredb.insert_execution(ldb_lid, mid, compinfo, machinfo, medianccmet)
+            loredb.commit()
+            #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
+            logice.info("   DB loopid= {} mutid= {}".format(ldb_lid, mid))
+        else:
+            logice.error("Problem on loop insertion in the database!")
+        #endif
     #enddef
 
     @staticmethod
