@@ -172,7 +172,7 @@ class RoseLoreRef(AbstractOptTool):
         # Extract srcfilename without the extension
         basename = getBasenameFile(srccode.srcfilename)
 
-        RoseUiuc.__file_dir = args.rundirpath
+        RoseLoreRef.__file_dir = args.rundirpath
 
         tmpfilename = RoseUiuc.tmp_file_name+'-'+\
                     args.suffixinfo+'-'+basename+\
@@ -188,10 +188,16 @@ class RoseLoreRef(AbstractOptTool):
 
         # Write the code with the required info added
         #REMOVE RoseLoreRef.printCodeWithAnnot(newsrccode, args, tmpfilename)
-        srccode.writetofile(RoseUiuc.__file_dir+'/'+tmpfilename)
+        srccode.writetofile(RoseLoreRef.__file_dir+'/'+tmpfilename)
+
+        # Look for .dep file 
+        # If it exists use it appended to rose command
+        depcontent = RoseUiuc.readContent(srccode.srcfilename, '.dep')
 
         # Call Rose command
-        str_command = binarypath+' '+RoseLoreRef.__file_dir+'/'+tmpfilename
+        str_command = binarypath+' '+depcontent+' '+RoseLoreRef.__file_dir+'/'+tmpfilename+ \
+                ' -rose:o '+RoseLoreRef.__file_dir+'/rose_'+tmpfilename
+
         log.debug("calling rose: {}".format(str_command))
 
         #std, error = ("std output", "err output")#Commands.callCmd(str_command)

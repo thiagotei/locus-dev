@@ -210,7 +210,6 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         metric = medianccmet["avx2_median"]
 
-        #ckretcode = OpenTunerTool.checkVariantResult(searchobj.checkcmd, self.call_program)
         ckretcodedict = OpenTunerToolLoredb.checkVariantResult(searchobj.checkcmd, self.call_program) 
         if ckretcodedict and "avx2_median" in ckretcodedict:
             ckretcode = ckretcodedict["avx2_median"]
@@ -234,13 +233,15 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         for ccmode in ["sse","avx","avx2","novec","o3","base"]:
             #revbuildcmd = searchobj.buildcmd.replace('CCMODE',ccmode)
             #OpenTunerTool.buildVariant(revbuildcmd, self.optool.iceargs.output, self.call_program)
-            revbuildcmd = buildcmd.replace('CCMODE',ccmode)
+            #expects command to be a locusast.Constant
+            revbuildcmd = buildcmd.value.replace('CCMODE',ccmode)
             OpenTunerTool.buildVariant(revbuildcmd, argoutput, call_fn)
 
             #revruncmd = searchobj.runcmd.replace('CCMODE',ccmode)
             #metric,_ = OpenTunerTool.assessVariant(revruncmd, self.optool.iceargs.output,
             #    self.optool.iceargs.tfunc, self.call_program)
-            revruncmd = runcmd.replace('CCMODE',ccmode)
+            #expects command to be a locusast.Constant
+            revruncmd = runcmd.value.replace('CCMODE',ccmode)
             metric,_ = OpenTunerTool.assessVariant(revruncmd, argoutput,
                 tfunc, call_fn)
             ccmetrics[ccmode] = metric
@@ -273,7 +274,8 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         ckretcodedict = {}
         if checkcmd is not None:
             for ccmode in ["sse","avx","avx2","novec","o3","base"]:
-                revckcmd = checkcmd.replace('CCMODE',ccmode)
+                #expects command to be a locusast.Constant
+                revckcmd = checkcmd.value.replace('CCMODE',ccmode)
                 runck = call_fn(revckcmd)
                 maxl = 1500
                 ckstdout = runck['stdout']
