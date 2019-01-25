@@ -5,7 +5,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging, sys, os
-import argparse, copy
+import argparse, copy, time, math
 #import adddeps
 import opentuner
 from types import NoneType
@@ -41,12 +41,24 @@ logice = logging.getLogger(__name__)
 class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     """ Opentuner driver to search optimization space """
 
+    TIME_CHK = 'checkcmd'
+    TIME_RUN = 'runcmd'
+    TIME_BLD = 'buildcmd'
+    TIME_GEN = 'gencode'
+    TIME_SRCH = 'search'
+
     def __init__(self, iceargs): 
         self.iceargs = iceargs
         self.parsedsrcfiles = None
         self.optuni = None
 
         AbstractSearchTool.__init__(self, "OpenTuner")
+
+        self.timing = {OpenTunerTool.TIME_GEN:[], 
+                        OpenTunerTool.TIME_CHK:[], 
+                        OpenTunerTool.TIME_RUN:[], 
+                        OpenTunerTool.TIME_BLD:[], 
+                        OpenTunerTool.TIME_SRCH:[]}
 
         logice.info("Number of tests: %d",self.iceargs.ntests)
 
@@ -70,6 +82,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.optuni = copy.deepcopy(inpoptuni)
         self.parsedsrcfiles = parsedsrcfiles
         self.orighashes = orighashes
+
+        #TODO Add global scope serach variables to the space.
 
         self.revertsearch = {}
         self.searchnodes = {}
@@ -298,7 +312,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.revertsearch.clear()
 
     def search(self, origmetric=None):
+        srch_start = time.time()
         ret = self.search_construct(self, self, origmetric)
+
+        srch_end = time.time()
+        self.timing[OpenTunerTool.TIME_SRCH].append(srch_end - srch_start)
+
+        OpenTunerTool.printTimingReport(self.timing)
+
+        return ret
     #enddef
 
     @staticmethod
@@ -412,6 +434,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             ###
             # Evaluate the global scope.
+            #TODO before interpreting global scope need to add the global scope
+            # search variables need to be added to global scope.
             # intrepeter.globalscpinterpreter(self.optuni<only the statemets>)
 
             ###
@@ -424,8 +448,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
 
+            gencode_start = time.time()
             undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, 
                     self.optuni, self.iceargs, cfg_id)
+
+            gencode_end = time.time()
+            self.timing[OpenTunerTool.TIME_GEN].append(gencode_end - gencode_start)
 
         except OptimizationError as e:
             return Result(state='ERROR',time=float('inf'))
@@ -443,14 +471,26 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.debug("Returned the optuni to original state.")
         #end try
 
+        bld_start = time.time()
         OpenTunerTool.buildVariant(localbuildcmd, 
                 self.iceargs.output, self.call_program)
 
+        bld_end= time.time()
+        self.timing[OpenTunerTool.TIME_BLD].append(bld_end - bld_start)
+
+        run_start = time.time()
         metric,_ = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 
                                                 self.iceargs.tfunc, self.call_program)
 
+        run_end = time.time()
+        self.timing[OpenTunerTool.TIME_RUN].append(run_end - run_start)
+
+        chk_start = time.time()
         ckretcode = OpenTunerTool.checkVariantResult(localcheckcmd, 
                                                     self.call_program)
+
+        chk_end = time.time()
+        self.timing[OpenTunerTool.TIME_CHK].append(chk_end - chk_start)
 
         self.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, self.iceargs.output, 
                                     metric, self.origmetric, 
@@ -459,6 +499,21 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         return Result(time=metric)
     #end def
+
+    @staticmethod
+    def printTimingReport(timedict):
+        logice.info("Time Report:")
+        for key, val in timedict.iteritems():
+            _sum = sum(val)
+            _max = max(val)
+            _min = min(val)
+            _mean = _sum / len(val)
+            _var = sum((xi - _mean) ** 2 for xi in val) / len(val)
+            _stdev = math.sqrt(_var)
+            logice.info("{} (seconds) = sum: {:.3f} max: {:.3f} min: {:.3f} mean: {:.3f} var: {:.3f} stddev: {:.3f}".format(key,
+                _sum, _max, _min, _mean, _var, _stdev))
+        #endfor
+    #enddef
 
     @staticmethod
     def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode, cfg, cfgsexecuted, prettyprintcfg_fn):

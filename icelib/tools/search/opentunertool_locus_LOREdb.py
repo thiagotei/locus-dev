@@ -5,7 +5,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging, sys, os, copy
-import argparse
+import argparse, time
 import opentuner
 
 from opentuner.measurement import MeasurementInterface
@@ -97,6 +97,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         return self.optool.manipulator()
 
     def search(self, origmetric=None):
+        srch_start = time.time()
 
         searchobj = self.optool.optuni.search
 
@@ -115,7 +116,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
         medianccmet = OpenTunerToolLoredb.runCCmodesLore(buildcmd,
                 runcmd, self.optool.iceargs.output,
-                self.optool.iceargs.tfunc, self.call_program)
+                self.optool.iceargs.tfunc, self.call_program, self.optool.timing)
 
         origmetric = medianccmet["avx2_median"]
 
@@ -130,6 +131,11 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             loredb.disconnect()
             logice.info("Closed the db connection.")
         #endif
+
+        srch_end = time.time()
+        self.optool.timing[OpenTunerTool.TIME_SRCH].append(srch_end - srch_start)
+
+        OpenTunerTool.printTimingReport(self.optool.timing)
 
         return ret
     #enddef
@@ -169,9 +175,14 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
 
+            gencode_start = time.time()
+
             undoList = CodeGen.genCode(self.optool.parsedsrcfiles, 
                     self.optool.orighashes, self.optool.optuni, 
                     self.optool.iceargs, cfg_id)
+
+            gencode_end = time.time()
+            self.optool.timing[OpenTunerTool.TIME_GEN].append(gencode_end - gencode_start)
 
         except OptimizationError as e:
             return Result(state='ERROR',time=float('inf'))
@@ -205,12 +216,18 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         # Run all the compiler mode for the current variants.
         medianccmet = OpenTunerToolLoredb.runCCmodesLore(searchobj.buildcmd,
                 searchobj.runcmd, self.optool.iceargs.output,
-                self.optool.iceargs.tfunc, self.call_program)
+                self.optool.iceargs.tfunc, self.call_program, self.optool.timing)
 
         metric = medianccmet["avx2_median"]
 
+        chccmd_start = time.time()
+
         # Check result before adding to the database.
         ckretcodedict = OpenTunerToolLoredb.checkVariantResult(searchobj.checkcmd, self.call_program)
+
+        chccmd_end = time.time()
+        self.optool.timing[OpenTunerTool.TIME_CHK].append(chccmd_end - chccmd_start)
+
         if ckretcodedict and "avx2_median" in ckretcodedict:
             ckretcode = ckretcodedict["avx2_median"]
         else:
@@ -239,22 +256,43 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
     #end def
 
     @staticmethod
-    def runCCmodesLore(buildcmd, runcmd, argoutput, tfunc, call_fn):
+    def blahprintTimingReport(timedict):
+        logice.info("Time Report:")
+        for key, val in timedict.iteritems():
+            _sum = sum(val)
+            _max = max(val)
+            _min = min(val)
+            _mean = _sum / len(val)
+            _var = sum((xi - _mean) ** 2 for xi in val) / len(val)
+            _stdev = math.sqrt(_var)
+            logice.info("{} (seconds) = sum: {:.3f} max: {:.3f} min: {:.3f} mean: {:.3f} var: {:.3f} stddev: {:.3f}".format(key,
+                _sum, _max, _min, _mean, _var, _stdev))
+        #endfor
+    #enddef
+
+    @staticmethod
+    def runCCmodesLore(buildcmd, runcmd, argoutput, tfunc, call_fn, timedict):
         ccmetrics = {}
         for ccmode in ["sse","avx","avx2","novec","o3","base"]:
-            #revbuildcmd = searchobj.buildcmd.replace('CCMODE',ccmode)
-            #OpenTunerTool.buildVariant(revbuildcmd, self.optool.iceargs.output, self.call_program)
             #expects command to be a locusast.Constant
             revbuildcmd = buildcmd.value.replace('CCMODE',ccmode)
+
+            bldcmd_start = time.time()
             OpenTunerTool.buildVariant(revbuildcmd, argoutput, call_fn)
 
-            #revruncmd = searchobj.runcmd.replace('CCMODE',ccmode)
-            #metric,_ = OpenTunerTool.assessVariant(revruncmd, self.optool.iceargs.output,
-            #    self.optool.iceargs.tfunc, self.call_program)
+            bldcmd_end = time.time()
+            timedict[OpenTunerTool.TIME_BLD].append(bldcmd_end - bldcmd_start)
+
             #expects command to be a locusast.Constant
             revruncmd = runcmd.value.replace('CCMODE',ccmode)
+
+            runcmd_start = time.time()
             metric,_ = OpenTunerTool.assessVariant(revruncmd, argoutput,
                 tfunc, call_fn)
+
+            runcmd_end = time.time()
+            timedict[OpenTunerTool.TIME_RUN].append(runcmd_end - runcmd_start)
+
             ccmetrics[ccmode] = metric
         #endfor
 
