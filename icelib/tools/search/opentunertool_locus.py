@@ -30,6 +30,7 @@ from searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.util.exceptions import OptimizationError
+from icelib.backend.interpreter import topblkinterpreter
 
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
@@ -77,29 +78,32 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # obj in this dict.
         self.otparamdict = {}
 
+    @staticmethod
+    def _buildSearchNodes(ent, searchnodes):
+         for ty in OrBlock, OptionalStmt,\
+                OrStmt, SearchEnum,\
+                SearchPerm, \
+                SearchPowerOfTwo:
+
+            visitor = GenericVisitorWScope(ty)
+            visitor.visit(ent)
+            dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
+            searchnodes.update(dictid)
+        #endfor ty
+    #enddef
+
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
         logice.debug("start")
         self.optuni = copy.deepcopy(inpoptuni)
         self.parsedsrcfiles = parsedsrcfiles
         self.orighashes = orighashes
 
-        #TODO Add global scope serach variables to the space.
-
         self.revertsearch = {}
         self.searchnodes = {}
+        OpenTunerTool._buildSearchNodes(self.optuni.topblk, self.searchnodes)
         for name, ent in self.optuni.iteritems():
             logice.debug("name: %s",name)
-            for ty in OrBlock, OptionalStmt,\
-                    OrStmt, SearchEnum,\
-                    SearchPerm, \
-                    SearchPowerOfTwo:
-
-                visitor = GenericVisitorWScope(ty)
-                visitor.visit(ent)
-                dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
-                self.searchnodes.update(dictid)
-                #searchnodesid.extend([x.id for _,x in visitor.values])
-            #endfor ty
+            OpenTunerTool._buildSearchNodes(ent, self.searchnodes)
         #endfor optuni
 
         #info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
@@ -363,8 +367,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         for han in savedhandlers:
             logging.getLogger().addHandler(han)
-            if optobj.iceargs.debug:
+            if optobj.iceargs.debug and \
+                    han.level <= logging.DEBUG:
                 han.setLevel(logging.DEBUG)
+
+        #han.getLevel() <= logging.DEBUG:
 
         if optobj.iceargs.debug:
             logice.setLevel(logging.DEBUG)
@@ -429,14 +436,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.debug("cfgint:\n{}".format(cfgint))
 
             #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
-
             self.convertDesiredResult(cfgint)
 
             ###
             # Evaluate the global scope.
-            #TODO before interpreting global scope need to add the global scope
+            # before interpreting global scope need to add the global scope
             # search variables need to be added to global scope.
-            # intrepeter.globalscpinterpreter(self.optuni<only the statemets>)
+            topblkinterpreter(self.optuni.topblk)
 
             ###
             # Evaluate the search def block statements that may depend on the
@@ -447,7 +453,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             #endfor
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
-
             gencode_start = time.time()
             undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, 
                     self.optuni, self.iceargs, cfg_id)
@@ -504,14 +509,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def printTimingReport(timedict):
         logice.info("Time Report:")
         for key, val in timedict.iteritems():
-            _sum = sum(val)
-            _max = max(val)
-            _min = min(val)
-            _mean = _sum / len(val)
-            _var = sum((xi - _mean) ** 2 for xi in val) / len(val)
-            _stdev = math.sqrt(_var)
-            logice.info("{} (seconds) = sum: {:.3f} max: {:.3f} min: {:.3f} mean: {:.3f} var: {:.3f} stddev: {:.3f}".format(key,
-                _sum, _max, _min, _mean, _var, _stdev))
+            if val:
+                _sum = sum(val)
+                _max = max(val)
+                _min = min(val)
+                _mean = _sum / len(val)
+                _var = sum((xi - _mean) ** 2 for xi in val) / len(val)
+                _stdev = math.sqrt(_var)
+                logice.info("{} (seconds) = sum: {:.3f} max: {:.3f} min: {:.3f} mean: {:.3f} var: {:.3f} stddev: {:.3f}".format(key,
+                    _sum, _max, _min, _mean, _var, _stdev))
+            else:
+                logice.info("{} (seconds) = no time measurements.".format(key))
+            #endif
         #endfor
     #enddef
 
@@ -582,29 +591,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def buildVariant(buildcmd, outputmode, call_fn):
         #TODO define this properly with compiler selection and different types of flags
         if buildcmd is not None and \
-            outputmode != ICE_OUTPUT_MODE_STDOUT:
-
-# TODO  Needs to find the compiler first. Either allow one single compiler, or do one search for each compiler, or 
-# make opentuner select a compiler.
-#            if searchobj.buildoptions and \
-#                'params' in searchobj.buildoptions:
-#
- #               params_dict = searchobj.buildoptions['params']
- #               for key in params_dict:
- #                   # Check if the param is also part of the cfg.
- #                   if key in cfg:
- #                       paramsbuildcmd += " "+key+str(cfg[key])
-                    #endif
-                #end for
-            #endif
-
-#            if searchobj.compiler and searchobj.buildoptions:
-#                tmpbuildcmd = tmpbuildcmd.format(compiler=searchobj.compiler,params="\""+paramsbuildcmd+"\"")
-#            elif searchobj.compiler:
-#                tmpbuildcmd = tmpbuildcmd.format(compiler=searchobj.compiler)
-#            elif searchobj.buildoptions:
-#                tmpbuildcmd = tmpbuildcmd.format(params=paramsbuildcmd)
-
+                outputmode != ICE_OUTPUT_MODE_STDOUT:
             logice.info("Building... {}".format(buildcmd))
             build_result = call_fn(buildcmd)
             if build_result['returncode']:

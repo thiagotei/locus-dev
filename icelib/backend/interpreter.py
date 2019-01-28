@@ -41,7 +41,7 @@ def topblkinterpreter(topblk):
     Flow-control and search variables can exist on the global scope and used
     on the search def block.
     """
-    log.info("Global scope being interpreted...")
+    log.debug("Global scope being interpreted...")
     topblk.execute(topblk.scope)
     #raise NotImplementedError("global scope Interpreter need to be done. change "
     #"grammar and run on the statements!.")

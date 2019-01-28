@@ -23,7 +23,7 @@ class NoSearchTool(object):
     @staticmethod
     def getSingleSequence(optuni):
         newoptuni = copy.deepcopy(optuni)
-        log.info("Start")
+        log.debug("Start")
 
 #        for name, ent in optuni:
 #            ent.show()
@@ -31,64 +31,54 @@ class NoSearchTool(object):
         # go through codseqs, and optseqs as well
         # go to all enum, powertwo, ...
         for name, ent in newoptuni.iteritems():
-            ##
-            # Call Visitor on these types
-            for ty in OrBlock, OptionalStmt, OrStmt:
-                visitor = GenericVisitor(ty)
-                visitor.visit(ent)
+            NoSearchTool.getSingleSequenceEnt(ent)
 
-                # Choose the 1st one, and replace
-                for p, n in visitor.values:
-                        t = next(iter(n))
-                        p.replace(n, t)
-
-            ##
-            # Call Visitor on these types
-            for ty in SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm:
-                visitor = GenericVisitor(ty)
-                visitor.visit(ent)
-
-                # Choose the 1st one, and replace
-                for p, n in visitor.values:
-                        #n.show()
-                        t = next(iter(n))
-                        if isinstance(t, RangeExpr):
-                            t = next(iter(t))
-                        #print "v",t 
-                        p.replace(n, t)
-
-            #ent.show()
-
-        log.info("End")
+        log.debug("End")
         return newoptuni
+    #enddef
 
     @staticmethod
-    def getSingleSequenceDEPRECATED(optuni):
-
+    def getSingleSequenceTopBlock(optuni):
         newoptuni = copy.deepcopy(optuni)
+        log.debug("Start")
 
-        log.info("New optuni")
-        for space in newoptuni:
-#            space.name = "Teste123"+space.name
-#            log.debug(space)
-            for opt in space.traverse():
-                for p, v in opt.val.params.iteritems():
-#                    log.debug("{}: {} && {}".format(opt.val.name,p,v))
-                    if type(v) == PowerOfTwo:
-                        opt.val.params[p] = v.min
-                    elif type(v) == Integer:
-                        opt.val.params[p] = v.min
-                    elif type(v) == Boolean:
-                        opt.val.params[p] = v.info
-                    elif type(v) == Enum:
-                        opt.val.params[p] = v[0]
-#                log.debug(opt)
+        NoSearchTool.getSingleSequenceEnt(newoptuni.topblk)
 
-
-        log.info("end")
+        log.debug("End")
         return newoptuni
+    #enddef
 
+    @staticmethod
+    def getSingleSequenceEnt(ent):
+        ##
+        # Call Visitor on these types
+        for ty in OrBlock, OptionalStmt, OrStmt:
+            visitor = GenericVisitor(ty)
+            visitor.visit(ent)
 
+            # Choose the 1st one, and replace
+            for p, n in visitor.values:
+                t = next(iter(n))
+                p.replace(n, t)
+            #endfor
+        #endfor
+        ##
+        # Call Visitor on these types
+        for ty in SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm:
+            visitor = GenericVisitor(ty)
+            visitor.visit(ent)
 
-
+            # Choose the 1st one, and replace
+            for p, n in visitor.values:
+                #n.show()
+                t = next(iter(n))
+                if isinstance(t, RangeExpr):
+                    t = next(iter(t))
+                #print "v",t 
+                p.replace(n, t)
+            #endfor
+            #endfor
+        #endfor
+        #ent.show()
+    #enddef
 

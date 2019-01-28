@@ -104,7 +104,8 @@ the_logging_config = {
                                        '%(message)s',
                              'datefmt' : '%Y-%m-%d %H:%M:%S'},
                  'file': {'format': '[%(asctime)-15s] '
-                                    '%(levelname)7s %(name)s %(funcName)s: '
+                                    #'%(levelname)7s %(name)s %(funcName)s: '
+                                    '%(levelname)7s %(funcName)s: '
                                     '%(message)s '
                                     '@%(filename)s:%(lineno)d'}},
   'handlers': {'console': {'class': 'logging.StreamHandler',
@@ -299,14 +300,17 @@ class ICE(object):
             if self.optuni.search.measureorig and \
                 self.args.output != ICE_OUTPUT_MODE_STDOUT:
 
-                searchobj = self.optuni.search
+                # Interpret global block that might used by build and run cmds.
+                # If there is any search variable, a selection is made.
+                tmpoptuni = NoSearchTool.getSingleSequenceTopBlock(self.optuni)
+                topblkinterpreter(tmpoptuni.topblk)
+                searchobj = tmpoptuni.search
                 buildcmdcode = None
 
-                #Interpret global block that might used by build and run cmds.
-                topblkinterpreter(self.optuni.topblk)
-
-                log.debug("topscope: {}".format(self.optuni.topblk.scope))
-                log.debug("searchscope: {}".format(self.optuni.search.scope))
+                log.debug("topscope: {}".format(tmpoptuni.topblk.scope))
+                #log.debug("topscope: {}".format(self.optuni.topblk.scope))
+                log.debug("searchscope: {}".format(tmpoptuni.search.scope))
+                #log.debug("searchscope: {}".format(self.optuni.search.scope))
 
                 if searchobj.buildorig is not None:
                     localbuildorig = searchobj.execute(searchobj.buildorig)

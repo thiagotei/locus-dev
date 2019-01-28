@@ -165,18 +165,32 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             logice.warn(e)
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))
+        #endtry
+
+        searchobj = self.optool.optuni.search
 
         try:
             logice.debug("cfgint:\n{}".format(cfgint))
 
             #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
-
             self.optool.convertDesiredResult(cfgint)
 
+            ###
+            # Evaluate the global scope.
+            # before interpreting global scope need to add the global scope
+            # search variables need to be added to global scope.
+            topblkinterpreter(self.optool.optuni.topblk)
+
+            ###
+            # Evaluate the search def block statements that may depend on the
+            # global scope.
+            localbuildcmd = searchobj.execute(searchobj.buildcmd)
+            localruncmd = searchobj.execute(searchobj.runcmd)
+            localcheckcmd = searchobj.execute(searchobj.checkcmd)
+            #endfor
+
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
-
             gencode_start = time.time()
-
             undoList = CodeGen.genCode(self.optool.parsedsrcfiles, 
                     self.optool.orighashes, self.optool.optuni, 
                     self.optool.iceargs, cfg_id)
@@ -210,8 +224,6 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             self.optool._revert2origsearchnodes()
             logice.debug("Returned the optuni to original state.")
         #end try
-
-        searchobj = self.optool.optuni.search
 
         # Run all the compiler mode for the current variants.
         medianccmet = OpenTunerToolLoredb.runCCmodesLore(searchobj.buildcmd,
