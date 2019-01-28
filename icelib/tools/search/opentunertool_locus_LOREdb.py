@@ -18,6 +18,7 @@ from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorWScope
 from icelib.frontend.optlang.locus.locusast import ID, FuncCall, Constant, Argument
 from icelib.util.exceptions import OptimizationError
+from icelib.backend.interpreter import topblkinterpreter
 import icelib.frontend.optlang.locus.optimizer as optimizer
 import loredb as loredb
 
