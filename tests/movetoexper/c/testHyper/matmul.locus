@@ -1,0 +1,70 @@
+
+#comp="gcc";
+comp=enum("gcc","icc");
+bld="make CC="+comp;
+
+
+Search {
+	prebuildcmd = "";
+	#measureorig = True;
+	measureorig = False;
+	buildcmd = bld+" clean matmul.ice";
+	runcmd = "./matmul.ice 2> output_matmul_10th.txt";
+        buildorig = bld+" orig";
+        runorig = "./orig 2> /dev/null";
+#	checkcmd = "diff -q output_matmul_10th.txt /home/tteixei2/pluto-pet/pluto/examples/matmul/pluto-orig-answer-matmul.txt";
+	#checkcmd = "diff -q output_matmul_10th.txt /home/thiago/Documents/pluto-pet/pluto/examples/matmul/pluto-orig-answer-matmul.txt";
+}
+
+CodeReg matmul {
+#	RoseUiuc.Interchange(order="0,2,1");
+	tileB = integer(5..15); #128
+	{
+		{
+		#tileI = poweroftwo(2..512); #128
+		tileI = integer(2..10); #128
+		} OR {
+		tileK = poweroftwo(2..512); #128
+		} OR {
+		tileJ = poweroftwo(2..512); #256
+		}
+	} OR {
+	tileP = poweroftwo(2..64); #256
+	} OR {
+	tileZ = poweroftwo(2..256); #256
+	}
+#	Pips.Tiling(loop="0", factor=[tileI, tileK, tileJ]);
+#	tileI_2 = poweroftwo(2..tileI);#8
+#	tileK_2 = poweroftwo(2..tileK);#8
+#	tileJ_2 = poweroftwo(2..tileJ);#128
+#	Pips.Tiling(loop="0.0.0.0", factor=[tileI_2, tileK_2, tileJ_2]);
+#	Pips.HorizontalUnrolling(loop="0.0.0.0", factor=4);
+#	unrj = poweroftwo(2..32);
+#	*Pips.Unroll(loop="0.0.0.0.0.0", factor=unrj);
+#	OpenMP.OMPFor(loop="0.0",schedule="static", chunk=1, clauses="private(i,i_t,j,j_t)");
+#	{ 
+#		OpenMP.OMPFor(loop="0", schedule="static", chunk=1, clauses="private(i,i_t,j,j_t)");
+#	} 
+#	OR {
+#		sche = enum("static","dynamic");
+#		chu = integer(1..32);
+#		OpenMP.OMPFor(loop="0", schedule=sche, chunk=chu, clauses="private(i_t, k_t, j_t,i_t_t, k_t_t ,j_t_t, i, k,j)");
+#	}
+}
+
+CodeReg fft {
+	{
+	#tileI = poweroftwo(2..512); #128
+	tileI = integer(2..10); #128
+	} OR {
+	tileK = poweroftwo(2..512); #128
+	} OR {
+	tileJ = poweroftwo(2..512); #256
+	}
+}
+
+CodeReg kripke {
+	tileJ = poweroftwo(2..512); #256
+	tileP = poweroftwo(2..64); #256
+	tileZ = poweroftwo(2..256); #256
+}
