@@ -100,7 +100,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.revertsearch = {}
         self.searchnodes = {}
+
+        # Global scope added to the search space.
         OpenTunerTool._buildSearchNodes(self.optuni.topblk, self.searchnodes)
+
+        # Add each CodeReg to the search space.
         for name, ent in self.optuni.iteritems():
             logice.debug("name: %s",name)
             OpenTunerTool._buildSearchNodes(ent, self.searchnodes)

@@ -18,20 +18,22 @@ Search {
 
 CodeReg matmul {
 #	RoseUiuc.Interchange(order="0,2,1");
-	tileB = integer(5..15); #128
+	mm_tileB = integer(5..15); #128
 	{
 		{
 		#tileI = poweroftwo(2..512); #128
-		tileI = integer(2..10); #128
+		mm_tileI = integer(2..10); #128
 		} OR {
-		tileK = poweroftwo(2..512); #128
+		mm_tileK = poweroftwo(2..512); #128
 		} OR {
-		tileJ = poweroftwo(2..512); #256
+		mm_tileJ = poweroftwo(2..512); #256
 		}
 	} OR {
-	tileP = poweroftwo(2..64); #256
+	mm_tileP = poweroftwo(2..64); #256
 	} OR {
-	tileZ = poweroftwo(2..256); #256
+	mm_tileZ = poweroftwo(2..256); #256
+	} OR {
+	mm_blah = 10;
 	}
 #	Pips.Tiling(loop="0", factor=[tileI, tileK, tileJ]);
 #	tileI_2 = poweroftwo(2..tileI);#8
@@ -55,16 +57,16 @@ CodeReg matmul {
 CodeReg fft {
 	{
 	#tileI = poweroftwo(2..512); #128
-	tileI = integer(2..10); #128
+	fft_tileI = integer(2..10); #128
 	} OR {
-	tileK = poweroftwo(2..512); #128
+	fft_tileK = poweroftwo(2..512); #128
 	} OR {
 	tileJ = poweroftwo(2..512); #256
 	}
 }
 
 CodeReg kripke {
-	tileJ = poweroftwo(2..512); #256
-	tileP = poweroftwo(2..64); #256
-	tileZ = poweroftwo(2..256); #256
+	kr_tileJ = poweroftwo(2..512); #256
+	kr_tileP = poweroftwo(2..64); #256
+	kr_tileZ = poweroftwo(2..256); #256
 }

@@ -32,3 +32,11 @@ class Commands:
             raise
 
         return (output,error_out, p.returncode)
+
+    @staticmethod
+    def callCmdDic(cmd):
+        stdout, stderr, retcode = Commands.callCmd(cmd)
+        return {'stdout': stdout,
+                'stderr': stderr,
+                'retcode': retcode}
+
