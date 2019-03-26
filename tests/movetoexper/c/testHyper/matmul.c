@@ -37,7 +37,7 @@ void init_array()
 {
     int i, j;
 
-#pragma @ICE loop=kripke
+//#pragma @ICE loop=kripke
     for (i=0; i<N; i++) {
         for (j=0; j<N; j++) {
             A[i][j] = (i + j);
@@ -50,7 +50,7 @@ void init_array()
 void print_array()
 {
     int i, j;
-#pragma @ICE loop=fft
+//#pragma @ICE loop=fft
     for (i=0; i<N; i++) {
         for (j=0; j<N; j++) {
             fprintf(stderr, "%lf ", C[i][j]);

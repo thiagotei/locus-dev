@@ -1644,7 +1644,9 @@ class OrBlock(LocusNode):
         epilog="\t"
         prolog=""
         for child in self:
+            ret += "\n"+epilog+"{"
             ret += epilog+str(child)+prolog
+            ret += "\n"+epilog+"} OR "
 #        ret += "\nEnd OrBlock"
         return ret
 
