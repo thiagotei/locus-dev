@@ -44,7 +44,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
         self.spacesizetmp = 1 # ouput, size of hierarquical space
     #enddef
 
-    def update(self, node):
+    def update(self, node, parentscope):
         #print type(node),"  updating..."
         #print "Before",self.hierspace,"hierpointer", id(self.hierpointer)
         newnode = None
@@ -55,15 +55,30 @@ class GenericHierarchicalVisitor(NodeVisitor):
             #print "ids of blks",",".join([str(id(x)) for x in newlst])
             newnode = hp.choice(str(node.id), newlst)
         elif type(node) is SearchInteger:
-            lcmin = node.rangeexpr.min.value
-            lcmax = node.rangeexpr.max.value
+            #lcmin = node.rangeexpr.min.value
+            #lcmax = node.rangeexpr.max.value
+            lcmin = optimizer.calcFuncExprVal(node, nscope, min).value
+            lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
+            if lcmin > lcmax:
+                logice.warn("SearchInteger {} min: {} max: {}"
+                        " Incorrect!".format(node.id, lcmin, lcmax))
+                raise ValueError
+            #endif
             newnode = hp.quniform(str(node.id), lcmin, lcmax, 1)
             dimlen = lcmax - lcmin + 1
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
         elif type(node) is SearchPowerOfTwo:
-            lcmin = node.rangeexpr.min.value
-            lcmax = node.rangeexpr.max.value
+            nscope = parentscope
+            #lcmin = node.rangeexpr.min.value
+            #lcmax = node.rangeexpr.max.value
+            lcmin = optimizer.calcFuncExprVal(node, nscope, min).value
+            lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
+            if lcmin > lcmax:
+                logice.warn("SearchPowerOfTwo {} min: {} max: {}"
+                        " Incorrect!".format(node.id, lcmin, lcmax))
+                raise ValueError
+            #endif
             choicelst = [int(math.pow(2,x)) for x in
                     range(int(math.log(lcmin,2)),int(math.log(lcmax,2))+1)]
             newnode = hp.choice(str(node.id), choicelst)
@@ -143,7 +158,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
         #endif
 
         if isinstance(node, self.astnode):
-            self.update(node)
+            self.update(node, self.parentscope)
         #endif
 
         if type(node) is OrBlock:
@@ -177,7 +192,22 @@ class HyperOptTool(AbstractSearchTool):
     def __init__(self, iceargs):
         self.iceargs = iceargs
         self.space = None
+        # Total variants executed
         self.cfgsexecuted = 0
+        # Total cfgs suggested avoided to be executed again
+        self.cfgsrepeated = 0
+        # Total cfgs suggested that violate the check bounds
+        # on dependent search variables.
+        self.cfgsinvalid = 0
+        # Unique id for each suggested variant
+        self.cfgid = -1
+        # saving cfgint for each variant, indexed by cfgid
+        self.mytrials = {}
+        # saving a hash of the variants already evaluated
+        # to avoid repetition, indexed hash from cfgint
+        self.alreadyexec = {}
+        # metric saved by successful hashes, indexed by cfgid
+        self.trialsloss = {}
 
         self.timing = {searchbase.TIME_GEN:[], 
                         searchbase.TIME_CHK:[], 
@@ -224,18 +254,21 @@ class HyperOptTool(AbstractSearchTool):
 
         # Global scope added to the search space.
         logice.debug("Starting name: {}".format(self.TOP_BLK_STR))
-        self.space[self.TOP_BLK_STR], dictid, spacesize  = self._buildSearchNodes(self.optuni.topblk)
+        self.space[self.TOP_BLK_STR], dictid, topblkspacesize = self._buildSearchNodes(self.optuni.topblk)
         self.searchnodes.update(dictid)
-        logice.info("Done name: {} space size: {}".format(self.TOP_BLK_STR,spacesize))
+        logice.info("Done name: {} space size: {}".format(self.TOP_BLK_STR,
+            topblkspacesize))
 
+        totalspace = 0
         # Add each CodeReg to the search space.
         for name, ent in self.optuni.iteritems():
             logice.debug("Starting name: {}".format(name))
             self.space[name], dictid, spacesize = self._buildSearchNodes(ent)
             self.searchnodes.update(dictid)
-            logice.info("Done name: {} space size: {}".format(name, spacesize))
+            logice.info("Done name: {} space size: {} (incl topblk: "
+                    "{})".format(name, spacesize, spacesize*topblkspacesize))
         #endfor
-        logice.info('Space generated {}'.format(self.space))
+        #logice.info('Space generated {}'.format(self.space))
 
         #print "Complet space", self.space
         #TODO print out the space size.
@@ -264,13 +297,44 @@ class HyperOptTool(AbstractSearchTool):
                 max_evals=self.iceargs.ntests,
                 trials=trials)
 
-        srch_end = time.time()
+        #print type(best),best, 
+        #for t in trials.trials:
+        #    if 'vals' in t['misc']:
+        #        kv = t['misc']['vals']
+        #        newkv = {k: v for k, v in kv.iteritems() if v != []}
+        #        print t['tid'], t['result'], newkv
 
-        self.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
+        #print "best_trial", trials.best_trial
+        #inp = {k: (v[0] if type(v) is list else v) for k, v in trials.best_trial['misc']['vals'].iteritems() if v != []}
+        #print "best inp", inp
+        best_tid = trials.best_trial['tid']
+        cfgint = self.mytrials[best_tid]
+        #print "best cfgint", cfgint
+
+        # Create and prune a temporary search nodes 
+        searchnodes_obj = {j: self.searchnodes[j] for j in cfgint if j in self.searchnodes}
+        #print "best searchnodes_obj", cfgint
+
+        metric = trials.best_trial['result']['loss']
+        logice.info("Final Best Result id: {} metric: {} origmetric: {} speedup: "
+                "{} total cfgs: {} cfgexec: {} cfgsinvalid: {} cfgrepeated: {} config: {}".format(
+                    best_tid, metric,
+                    None if self.origmetric is None else self.origmetric,
+                    None if self.origmetric is None else self.origmetric/metric,
+                    self.cfgid+1, self.cfgsexecuted, 
+                    self.cfgsinvalid, self.cfgsrepeated,
+                    searchbase.prettyprintcfg(searchnodes_obj, cfgint)))
 
         # Converts the final best result into self.optuni to be used later.
         # For instance, on saving the best_<something>.locus file.
-        self.finalresult = None
+        searchbase.convertDesiredResult(searchnodes_obj, cfgint, self.revertsearch)
+        self.finalresult = self.optuni
+
+        srch_end = time.time()
+        self.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
+
+
+        searchbase.printTimingReport(self.timing)
     #enddef
 
     def _createcfgint(self, inp):
@@ -296,9 +360,37 @@ class HyperOptTool(AbstractSearchTool):
     def objective(self, inp):
         logice.info("start")
 
-        print "Objective eita!", inp
+        self.cfgid += 1
+
+        #print "Objective eita!", inp
         cfgint = self._createcfgint(inp)
-        print "cfgint",cfgint
+
+        # Saving the cfgint, but could extract from trials using space_eval and
+        # calling _createcfgint
+        self.mytrials[self.cfgid] = cfgint
+
+        # Hash to track which configurations have been ran
+        hashcfg = "_".join([str(key)+"_"+str(cfgint[key]) for key in sorted(cfgint)])
+
+        # Check if this configuration have already been executed
+        if hashcfg in self.alreadyexec:
+            self.cfgsrepeated += 1
+            idorig = self.alreadyexec[hashcfg]
+
+            cfgmet = float("inf")
+            if idorig in self.trialsloss:
+                cfgmet = self.trialsloss[idorig]
+            #endif
+
+            logice.info("Config already executed by id: {} loss: "
+                    "{} hash: {} .".format(idorig, cfgmet, hashcfg))
+            return {'loss': cfgmet, 'status': STATUS_FAIL}
+        else:
+            logice.info("Config never executed hash: {} .".format(hashcfg))
+            self.alreadyexec[hashcfg] = self.cfgid
+        #endif
+
+        #print "cfgint",cfgint
         #print "searchnodes",len(self.searchnodes), self.searchnodes
 
         # Create and prune a temporary search nodes 
@@ -307,7 +399,7 @@ class HyperOptTool(AbstractSearchTool):
         #print "Current searchnodes",len(searchnodes_obj), searchnodes_obj
 
         # check bounds
-        logice.info("@@@ cfg_id: {} -> {}".format(self.cfgsexecuted,
+        logice.info("@@@ cfg_id: {} -> {}".format(self.cfgid,
             searchbase.prettyprintcfg(searchnodes_obj, cfgint)))
 
         try:
@@ -318,10 +410,12 @@ class HyperOptTool(AbstractSearchTool):
             optimizer.checkBounds(searchnodes_obj, cfgint)
         except Exception as e:
             # Code generation failed, go to next!
+            self.cfgsinvalid += 1
             #logice.exception(e)
             logice.warn(e)
             # Fixed What to return when experiment fail?
-            return {'status': STATUS_FAIL}
+            return {'loss':float("inf"), 'status': STATUS_FAIL}
+            #return {'loss':float("inf"), 'status': STATUS_OK}
         #end except
 
         searchobj = self.optuni.search
@@ -349,13 +443,15 @@ class HyperOptTool(AbstractSearchTool):
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
             gencode_start = time.time()
             undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, 
-                    self.optuni, self.iceargs, self.cfgsexecuted)
+                    self.optuni, self.iceargs, self.cfgid)
             gencode_end = time.time()
 
             self.timing[searchbase.TIME_GEN].append(gencode_end - gencode_start)
 
         except OptimizationError as e:
-            return {'status': STATUS_FAIL}
+            #return {'status': STATUS_FAIL}
+            return {'loss':float("inf"), 'status': STATUS_FAIL}
+            #return {'loss':float("inf"), 'status': STATUS_OK}
 
         except Exception as e:
             # Code generation failed, go to next!
@@ -363,7 +459,9 @@ class HyperOptTool(AbstractSearchTool):
             #logice.error(e)
 
             # Fixed What to return to when experiment fail?
-            return {'status': STATUS_FAIL}
+            #return {'status': STATUS_FAIL}
+            return {'loss':float("inf"), 'status': STATUS_FAIL}
+            #return {'loss':float("inf"), 'status': STATUS_OK}
 
         finally:
             searchbase.revert2origsearchnodes(searchnodes_obj,
@@ -401,10 +499,15 @@ class HyperOptTool(AbstractSearchTool):
         chk_end = time.time()
         self.timing[searchbase.TIME_CHK].append(chk_end - chk_start)
 
-        self.cfgsexecuted = searchbase.variantEpilog(undoList, self.iceargs.output, metric,
-                self.origmetric, 0, ckretcode, searchnodes_obj, cfgint, self.cfgsexecuted,
+        # Number of configurations executed
+        self.cfgsexecuted += 1
+
+        searchbase.variantEpilog(undoList, self.iceargs.output, metric,
+                self.origmetric, self.cfgid, ckretcode,
+                searchnodes_obj, cfgint, self.cfgsexecuted,
                 searchbase.prettyprintcfg)
 
+        self.trialsloss[self.cfgid] = metric
         logice.info("end")
         return {'loss': metric, 'status': STATUS_OK}
     #enddef

@@ -1,5 +1,5 @@
 matshape="128";# rose and cpyparser replaces all the #defines before the variant is generated.
-comp="gcc";
+comp="icc";
 
 
 Search {
@@ -21,10 +21,10 @@ CodeReg matmul {
 	tileJ = poweroftwo(2..512); #256
 	Pips.Tiling(loop="0", factor=[tileI, tileK, tileJ]);
 	{
-	tileI_2 = poweroftwo(2..tileI);#8
-	tileK_2 = poweroftwo(2..tileK);#8
-	tileJ_2 = poweroftwo(2..tileJ);#128
-	Pips.Tiling(loop="0.0.0.0", factor=[tileI_2, tileK_2, tileJ_2]);
+		tileI_2 = poweroftwo(2..tileI);#8
+		tileK_2 = poweroftwo(2..tileK);#8
+		tileJ_2 = poweroftwo(2..tileJ);#128
+		Pips.Tiling(loop="0.0.0.0", factor=[tileI_2, tileK_2, tileJ_2]);
 	} OR {
 		None;
 	}

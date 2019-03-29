@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys, os, time
+import logging, sys, os, time, math
 
 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
@@ -12,6 +12,7 @@ ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall
+from icelib.util.misc import getTimingFunc
 
 log = logging.getLogger(__name__)
 
@@ -146,14 +147,11 @@ def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
          searchnodes, cfg, cfgsexecuted, prettyprintcfg_fn):
     # Undo the if changes are in place for next tests.
     if outputmode == ICE_OUTPUT_MODE_INPLACE:
-        logice.debug("undolist after each run: {}".format(undoList))
+        log.debug("undolist after each run: {}".format(undoList))
         for ud in undoList:
             unwindBackup(ud[1], ud[0])
         #endfor
     #endif
-
-    # Number of configurations executed
-    cfgsexecuted += 1
 
     log.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
         cfgsexecuted, ckretcode,
@@ -204,7 +202,7 @@ def getMetricFromResult(runresult, tfunc):
     metric = None
     timingfunc = getTimingFunc(tfunc)
     if timingfunc:
-        log.debug("Using external function to get kernel timing: {}".format(timingfunc))
+        log.info("Using external function to get kernel timing: {}".format(timingfunc))
         try:
             metric = timingfunc(runresult['stdout'], runresult['stderr'])
         except Exception as e:
@@ -248,4 +246,21 @@ def assessVariant(runcmd, outputmode, tfunc, call_fn):
     return metric, runresult
 #end def
 
+def printTimingReport(timedict):
+    log.info("Time Report:")
+    for key, val in timedict.iteritems():
+        if val:
+            _sum = sum(val)
+            _max = max(val)
+            _min = min(val)
+            _mean = _sum / len(val)
+            _var = sum((xi - _mean) ** 2 for xi in val) / len(val)
+            _stdev = math.sqrt(_var)
+            log.info("{} (seconds) = sum: {:.3f} max: {:.3f} min: {:.3f} mean: {:.3f} var: {:.3f} stddev: {:.3f}".format(key,
+                _sum, _max, _min, _mean, _var, _stdev))
+        else:
+            log.info("{} (seconds) = no time measurements.".format(key))
+        #endif
+    #endfor
+#enddef
 
