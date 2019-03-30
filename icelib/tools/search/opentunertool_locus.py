@@ -72,6 +72,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.finalresult = None
         self.cfgsexecuted = 0
+        self.cfgsinvalid = 0
 
         # OpenTuner was returning weird error messages when passing the 
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
@@ -392,12 +393,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         metric = best_result.time
         cfg    = configuration.data
 
-        logice.info("Final Best Result id: {} metric: {} origmetric: {} speedup: {} cfgexec: {} config: "
+        logice.info("Final Best Result id: {} metric: {} origmetric: {} "
+                "speedup: {} cfgexec: {} cfgsinvalid: {} config: "
                 "{}".format(
                     best_result.configuration_id, metric,
                     None if self.origmetric is None else self.origmetric,
                     None if self.origmetric is None else self.origmetric/metric,
-                    self.cfgsexecuted,
+                    self.cfgsexecuted, self.cfgsinvalid,
                     self._prettyprintcfg(cfg)))
 
         cfgint = {int(key):val for key, val in cfg.iteritems()}
@@ -428,6 +430,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             optimizer.checkBounds(self.searchnodes, cfgint)
         except Exception as e:
             # Code generation failed, go to next!
+            self.cfgsinvalid += 1
             #logice.exception(e)
             logice.warn(e)
             # Fixed What to return to OpenTuner when experiment fail?

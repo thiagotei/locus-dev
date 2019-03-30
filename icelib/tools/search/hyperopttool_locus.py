@@ -6,6 +6,7 @@
 
 import logging, sys, os
 import argparse, copy, time, math
+import itertools
 
 from hyperopt import fmin, tpe, hp, STATUS_OK, STATUS_FAIL, Trials
 import hyperopt.pyll.stochastic
@@ -90,6 +91,15 @@ class GenericHierarchicalVisitor(NodeVisitor):
             newnode = hp.choice(str(node.id), range(dimlen))
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
+        elif type(node) is SearchPerm:
+            currlist = node.set
+            if isinstance(node.set, ID):
+                currlist = optimizer.getListPerm(node, nscope)
+            #print "View 2", currlist.values, type(currlist.values)
+            _li = [it.value for it in currlist.values]
+            choicelst = list(itertools.permutations(_li))
+            newnode = hp.choice(str(node.id), choicelst)
+            self.spacesizetmp = len(choicelst)
         else:
             raise NotImplementedError("Not implemented for this "
                     "type:"+str(type(node)))
