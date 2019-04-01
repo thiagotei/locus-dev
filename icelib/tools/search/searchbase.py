@@ -163,6 +163,7 @@ def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
 
 def checkVariantResult(checkcmd, call_fn):
     ckretcode = None
+    runck = {'elapsed': 0.0}
     if checkcmd is not None:
         runck = call_fn(checkcmd)
         maxl = 15
@@ -174,70 +175,71 @@ def checkVariantResult(checkcmd, call_fn):
             ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
             ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
     #endif
-    return ckretcode
+    return ckretcode, runck['elapsed']
 #end def
 
-def searchCmd(cmd, outputmode, call_fn, name):
+def callCmd(cmd, outputmode, call_fn, name):
     retcode = None
-    timing = None
+    elapsed = 0.0
     if cmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
         log.info("{}... {}".format(name, cmd))
-        t0 = time.time()
         result = call_fn(cmd)
-        t1 = time.time()
         if result['retcode']:
             log.error("\nstdout: {}\nstderr: "
                     "{}".format(result['stdout'],result['stderr']))
             raise RuntimeError("Problems on {}! Ending search...".format(name))
         #endif
 
-        timing = t1-t0
+        elapsed = result['elapsed']
         log.info("{} stdout:\n{}".format(name, result['stdout']))
     #endif
     return {'retcode': retcode,
-            'time'   : float(inf) if timing is None else timing}
+            'elapsed': elapsed}
 #end def
 
-def getMetricFromResult(runresult, tfunc):
+def getMetricFromResult(stdout, stderr, tfunc):
     metric = None
     timingfunc = getTimingFunc(tfunc)
-    if timingfunc:
+    if timingfunc and stdout is not None and stderr is not None:
         log.info("Using external function to get kernel timing: {}".format(timingfunc))
         try:
-            metric = timingfunc(runresult['stdout'], runresult['stderr'])
+            metric = timingfunc(stdout, stderr)
         except Exception as e:
             log.error("Error: {}. Problem parsing result by {}.\nStd\n {} \nErr:\n {}".format(e, tfunc,
-                runresult['stdout'],
-                runresult['stderr']))
+                stdout,
+                stderr))
             raise RuntimeError(e)
         #end try
 
-        log.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
+        log.debug("Output:\n {} \nErr:\n {}".format(stdout, stderr))
     #endif
 
     return metric
 #endif
 
-def assessVariant(runcmd, outputmode, tfunc, call_fn):
-    metric = 0
-    runresult = None
+def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
+    metric = float("inf")
+    runresult = {'sdout': None, 'stderr': None, 'retcode': None, 'elapsed': 0.0}
     if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
         ompth = os.getenv('OMP_NUM_THREADS', None)
         log.info("Running... {} | Omp threads {}".format(runcmd, ompth))
-        t0 = time.time()
-        runresult = call_fn(runcmd)
-        t1 = time.time()
-        if runresult['retcode']:
-            log.error("\nstdout: {}\nstderr: "
-                    "{}".format(runresult['stdout'],runresult['stderr']))
+        runresult = call_fn(runcmd, timeout)
+        stdout = runresult['stdout']
+        stderr = runresult['stderr']
+        elapsed = runresult['elapsed']
+        retcode = runresult['retcode']
+        if retcode is not None and retcode:
+            log.error("assesstime: {}\nstdout: {}\nstderr: "
+                    "{}".format(elapsed, stdout, stderr))
             raise RuntimeError("Problems on runcmd! Ending search...")
 
-        log.info("Running stdout:\n{}".format(runresult['stdout']))
+        log.info("Running assesstime: {}\nstdout:\n{}".format(elapsed, stdout))
 
         # External function parse metric
-        metric = getMetricFromResult(runresult, tfunc)
-        if metric is None:
-            metric = t1 - t0
+        if stdout is not None and stderr is not None:
+            metric = getMetricFromResult(stdout, stderr, tfunc)
+        #if metric is None:
+        #    metric = elapsed
         #endif
     else:
         log.warn("no run cmd!")

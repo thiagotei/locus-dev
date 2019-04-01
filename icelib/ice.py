@@ -74,6 +74,11 @@ argparser.add_argument('--gchash',
                         required=False, default=False, action='store_true',
                        help="Print out hashkey for code regions in the input "
                        "files.")
+argparser.add_argument('--timeout',
+                        required=False, default=False, action='store_true',
+                       help="Limit the execution time of variant during the "
+                       "empirical search. It is limited to 3 times the fastest "
+                       "variant.")
 
 log = logging.getLogger(__name__)
 
@@ -183,6 +188,7 @@ class ICE(object):
                 os.getenv('OMP_NUM_THREADS', None)))
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
                 os.getenv(ICE_TOOL_PATH_CMPOPTS, None)))
+        log.info(self.args)
 
         log.debug("Optuni: %s", self.optuni.show())
 
@@ -316,12 +322,12 @@ class ICE(object):
                     localbuildorig = searchobj.execute(searchobj.buildorig)
                     log.info("Building the original... {}".format(localbuildorig))
                     if localbuildorig is not None:
-                        buildstd, builderr, buildcmdcode = Commands.callCmd(localbuildorig)
+                        buildstd, builderr, buildcmdcode, elapsed = Commands.callCmd(localbuildorig)
                 elif searchobj.buildcmd is not None:
                     localbuildcmd = searchobj.execute(searchobj.buildcmd)
                     log.info("Building the original... {}".format(localbuildcmd))
                     if localbuildcmd is not None:
-                        buildstd, builderr, buildcmdcode = Commands.callCmd(localbuildcmd)
+                        buildstd, builderr, buildcmdcode, elapsed = Commands.callCmd(localbuildcmd)
                 #endif
 
                 if buildcmdcode is not None and buildcmdcode != 0:
@@ -461,7 +467,7 @@ class ICE(object):
 def executeTest(runcmd, tfunc):
     metric = None
     try:
-        std, error, retcode = Commands.callCmd(runcmd)
+        std, error, retcode, elapsed = Commands.callCmd(runcmd)
         if error != '':
             log.warn("running the runcmd:\n{}\nret error:\n{}\nret code: {}\n----".format(runcmd,error,retcode))
         else:

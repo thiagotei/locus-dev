@@ -218,6 +218,12 @@ class HyperOptTool(AbstractSearchTool):
         self.alreadyexec = {}
         # metric saved by successful hashes, indexed by cfgid
         self.trialsloss = {}
+        # Roof limit: number of times of the fastest experiment so far0
+        self.timeoutfactor = 3
+        # Elapsed total time of fastest experiment
+        self.elapsedmin = None
+        # Metric time of the fastest experiment
+        self.metricmin = float("inf")
 
         self.timing = {searchbase.TIME_GEN:[], 
                         searchbase.TIME_CHK:[], 
@@ -293,7 +299,7 @@ class HyperOptTool(AbstractSearchTool):
         # happens before the search starts.
         searchobj = self.optuni.search
         prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
-        bld_res = searchbase.searchCmd(prebuildcmd,
+        bld_res = searchbase.callCmd(prebuildcmd,
                              self.iceargs.output,
                              Commands.callCmdDic,
                              "Pre-Building")
@@ -479,35 +485,40 @@ class HyperOptTool(AbstractSearchTool):
             logice.debug("Returned the optuni to original state.")
         #end try
 
-        #build, compile
-        bld_start = time.time()
-        bld_res = searchbase.searchCmd(localbuildcmd,
+        # build, compile
+        bld_res = searchbase.callCmd(localbuildcmd,
                              self.iceargs.output,
                              Commands.callCmdDic,
                              "Building")
+        self.timing[searchbase.TIME_BLD].append(bld_res['elapsed'])
 
-        bld_end= time.time()
-        self.timing[searchbase.TIME_BLD].append(bld_end - bld_start)
+        # calc timeout value
+        if self.iceargs.timeout and self.elapsedmin is not None:
+            timeout = self.elapsedmin * self.timeoutfactor
+            logice.info("next timeout(sec): {}".format(timeout))
+        else:
+            timeout = None
+        #endif
 
-        #run
-        run_start = time.time()
-        metric = 0
-        metric,_ = searchbase.assessVariant(localruncmd,
+        # run
+        metric, runres = searchbase.assessVariant(localruncmd,
                                             self.iceargs.output,
                                             self.iceargs.tfunc,
-                                            Commands.callCmdDic)
+                                            Commands.callCmdDic,
+                                            timeout)
+        self.timing[searchbase.TIME_RUN].append(runres['elapsed'])
 
-        run_end = time.time()
-        self.timing[searchbase.TIME_RUN].append(run_end - run_start)
+        # calculation to update the max time of a an experiment(timeout)
+        # the elapsedmin is taken from the fastest valid experiment
+        if metric < self.metricmin:
+            self.elapsedmin = runres['elapsed']
+            self.metricmin = metric
+        #endif
 
-        #check result
-        chk_start = time.time()
-        #ckretcode = 0
-        ckretcode = searchbase.checkVariantResult(localcheckcmd,
+        # check result
+        ckretcode, ckelapsed = searchbase.checkVariantResult(localcheckcmd,
                                                   Commands.callCmdDic)
-
-        chk_end = time.time()
-        self.timing[searchbase.TIME_CHK].append(chk_end - chk_start)
+        self.timing[searchbase.TIME_CHK].append(ckelapsed)
 
         # Number of configurations executed
         self.cfgsexecuted += 1
