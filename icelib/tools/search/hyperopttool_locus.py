@@ -113,7 +113,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
 
     # Do it in pos-order
     def generic_visit(self, node):
-        #print "B gen_vis", node.id," : ", type(node), self.spacesize,self.spacesizetmp #" = "#, node
+        #print "B gen_vis", node.id," : ", type(node), self.spacesizetmp #" = "#, node
 
         if hasattr(node, 'scope'):
             self.parentscope = node.scope
@@ -190,7 +190,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
         if type(node) is OrBlock:
             self.orlst = oldorlst
         #endif
-        #print "END B gen_vis", node.id," : ", type(node), self.spacesize,self.spacesizetmp #" = "#, node
+        #print "END B gen_vis", node.id," : ", type(node), self.spacesizetmp #" = "#, node
     #enddef
 #endclass
 
@@ -311,7 +311,8 @@ class HyperOptTool(AbstractSearchTool):
                 self.space,
                 algo=tpe.suggest,
                 max_evals=self.iceargs.ntests,
-                trials=trials)
+                trials=trials,
+                show_progressbar=False)
 
         #print type(best),best, 
         #for t in trials.trials:
