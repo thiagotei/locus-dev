@@ -79,6 +79,10 @@ argparser.add_argument('--timeout',
                        help="Limit the execution time of variant during the "
                        "empirical search. It is limited to 3 times the fastest "
                        "variant.")
+argparser.add_argument('--convonly',
+                        required=False, default=False, action='store_true',
+                       help="Only converts the optimization space to the search tool "
+                       "and do not perform the search.")
 
 log = logging.getLogger(__name__)
 
@@ -354,48 +358,52 @@ class ICE(object):
             #endif run orig
 
             # The search tool convert the optimization universe from ICE to their optimization space.
-            if self.searchtool.convertOptUni(self.optuni, parsedsrcfiles,
-                    coregorighashes):
-                # Performs the search and return results.
-                try:
-                    self.searchtool.search(origmetric)
-                except Exception as e:
-                    if self.args.debug:
-                        log.exception("Search failed\n{}".format(e))
+            convres = self.searchtool.convertOptUni(self.optuni, parsedsrcfiles, coregorighashes)
+
+            # With convonly the search is not carried out. Option to debug and get info about the 
+            # optimization space.
+            if not self.args.convonly:
+                if convres:
+                    # Performs the search and return results.
+                    try:
+                        self.searchtool.search(origmetric)
+                    except Exception as e:
+                        if self.args.debug:
+                            log.exception("Search failed\n{}".format(e))
+                        else:
+                            log.error("Search failed\n{}".format(e))
+                        return ICE_ERROR
+
+                    if self.searchtool.finalresult is not None:
+                        # Remove extensio to optfile name
+                        glocoptfile, glocoptfile_ext = os.path.splitext(self.args.optfile)
+                        # Remove periods and remove slashes.
+                        glocoptfile = glocoptfile.replace(".","").replace("/","_").strip("_")
+                        bestfilename = self.args.rundirpath+"/best_"+self.args.suffixinfo+"_"+glocoptfile+".locus"
+                        if GenLocus.searchmode(self.searchtool.finalresult,
+                                bestfilename):
+                            log.info("Generated Locus with the best variant in "
+                                "{}.".format(bestfilename))
+
+                        if self.args.cache:
+                            log.info("Generating cache with the best variant.")
+                            fillcache = True
+                            try:
+                                CodeGen.genCode(parsedsrcfiles, self.searchtool.finalresult,
+                                    self.args, "best", fillcache)
+                            except Exception as e:
+                                if self.args.debug:
+                                    log.exception("CodeGen failed\n{}".format(e))
+                                else:
+                                    log.error("CodeGen failed\n{}".format(e))
+                        #endif
                     else:
-                        log.error("Search failed\n{}".format(e))
-                    return ICE_ERROR
-
-                if self.searchtool.finalresult is not None:
-                    # Remove extensio to optfile name
-                    glocoptfile, glocoptfile_ext = os.path.splitext(self.args.optfile)
-                    # Remove periods and remove slashes.
-                    glocoptfile = glocoptfile.replace(".","").replace("/","_").strip("_")
-                    bestfilename = self.args.rundirpath+"/best_"+self.args.suffixinfo+"_"+glocoptfile+".locus"
-                    if GenLocus.searchmode(self.searchtool.finalresult,
-                            bestfilename):
-                        log.info("Generated Locus with the best variant in "
-                            "{}.".format(bestfilename))
-
-                    if self.args.cache:
-                        log.info("Generating cache with the best variant.")
-                        fillcache = True
-                        try:
-                            CodeGen.genCode(parsedsrcfiles, self.searchtool.finalresult,
-                                self.args, "best", fillcache)
-                        except Exception as e:
-                            if self.args.debug:
-                                log.exception("CodeGen failed\n{}".format(e))
-                            else:
-                                log.error("CodeGen failed\n{}".format(e))
+                        log.warn("Search tool final result is None!")
                     #endif
                 else:
-                    log.warn("Search tool final result is None!")
+                    self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
                 #endif
-            else:
-                self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
             #endif
-
         else:
             self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
         #endif search
