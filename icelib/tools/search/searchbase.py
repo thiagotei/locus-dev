@@ -223,7 +223,9 @@ def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
     if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
         ompth = os.getenv('OMP_NUM_THREADS', None)
         log.info("Running... {} | Omp threads {}".format(runcmd, ompth))
+        t0 = time.time()
         runresult = call_fn(runcmd, timeout)
+        t1 = time.time()
         stdout = runresult['stdout']
         stderr = runresult['stderr']
         elapsed = runresult['elapsed']
@@ -233,7 +235,8 @@ def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
                     "{}".format(elapsed, stdout, stderr))
             raise RuntimeError("Problems on runcmd! Ending search...")
 
-        log.info("Running assesstime: {}\nstdout:\n{}".format(elapsed, stdout))
+        log.info("Running localtime: {} assesstime: {}\nstdout:\n{}".format(t1 - t0,
+            elapsed, stdout))
 
         # External function parse metric
         if stdout is not None and stderr is not None:

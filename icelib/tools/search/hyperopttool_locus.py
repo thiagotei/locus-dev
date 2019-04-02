@@ -495,9 +495,10 @@ class HyperOptTool(AbstractSearchTool):
         # calc timeout value
         if self.iceargs.timeout and self.elapsedmin is not None:
             timeout = self.elapsedmin * self.timeoutfactor
-            logice.info("next timeout(sec): {}".format(timeout))
+            logice.info("Timeout (sec) on next assessment: {}".format(timeout))
         else:
             timeout = None
+            logice.info("NO timeout on next assessment!")
         #endif
 
         # run
