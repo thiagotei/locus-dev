@@ -861,6 +861,8 @@ class ArgList(LocusNode):
             nodelist.append(("args[{}]".format(i), child))
         return tuple(nodelist)
 
+    attr_names = ()
+
 class FuncCall(LocusNode):
 
     def __init__(self, name=None, arglist=None):
@@ -1431,7 +1433,7 @@ class IfStmt(LocusNode):
 
     def children(self):
         nodelist = []
-        for i, cond, blk in enumerate(self.ifblks):
+        for i, (cond, blk) in enumerate(self.ifblks):
             nodelist.append(("cond[{}]".format(i), cond))
             nodelist.append(("ifblk[{}]".format(i), blk))
         if self.elseblk is not None:
@@ -1490,9 +1492,11 @@ class IfStmt(LocusNode):
 
         if theblk is not None:
             #print "execuint theblk"
-            theblk.execute(scope)
+            ret = theblk.execute(scope)
         elif self.elseblk is not None:
-            self.elseblk.execute(scope)
+            ret = self.elseblk.execute(scope)
+
+        return ret
 
     attr_names = ()
 
@@ -1640,10 +1644,10 @@ class Block(LocusNode):
             ret = inst.execute(self.scope)
             # When a block find a return or receive a return 
             # it need to pass it up and stop executing.
-            if isinstance(inst, Return) or \
-                    type(ret) is tuple and isinstance(ret[0], Return):
-                #print "Return going back"
+            if isinstance(inst, Return):
                 ret = (Return, ret)
+                break
+            elif type(ret) is tuple and ret[0] == Return:
                 break
             #endif
         #log.debug("Block End")
