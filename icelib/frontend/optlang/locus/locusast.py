@@ -832,6 +832,7 @@ class Return(LocusNode):
                 expret = _lookupID(expret, scope)
             ret.append(expret)
         #log.debug("End Return: %s", ", ".join([str(x) for x in ret]))
+        #print "End Return"
         return tuple(ret) if len(ret) > 1 else ret[0]
 
     attr_names = ()
@@ -999,6 +1000,15 @@ class FuncCall(LocusNode):
                 #endfor actargs
 
                 ret = func.execute(scope)
+                # when finding a return in block, it sends up back a tuple.
+                # so it stop the execution the whole call.
+                # the first value is metadata and should be discarded at this point.
+                #print "Func call", ret, type(ret), type(ret) is tuple
+                #if type(ret) is tuple:
+                #    print "found a tuple"
+                #    ret = ret[1]
+                #endif
+                    
             #endif func is None
         else:
             raise RuntimeError("FuncCall has no name!")
@@ -1628,6 +1638,14 @@ class Block(LocusNode):
         ret = None
         for inst in self:
             ret = inst.execute(self.scope)
+            # When a block find a return or receive a return 
+            # it need to pass it up and stop executing.
+            if isinstance(inst, Return) or \
+                    type(ret) is tuple and isinstance(ret[0], Return):
+                #print "Return going back"
+                ret = (Return, ret)
+                break
+            #endif
         #log.debug("Block End")
         return ret
 
@@ -1735,8 +1753,15 @@ class OptSeqDef(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
+        ret = None
         if self.body is not None:
             ret = self.body.execute(self.scope)
+            # When a block find a return or receive a return 
+            # it need to pass it up and stop executing.
+            if type(ret) is tuple:
+                ret = ret[1]
+            #endif
+        #print "OptSeq ended", self.id, ret, type(ret)
         #log.debug("OptSeq %s ended. ret:  %s",self.id, ret)
         return ret
 

@@ -12,6 +12,7 @@ ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope 
 from icelib.util.misc import getTimingFunc
 
 log = logging.getLogger(__name__)
@@ -266,3 +267,70 @@ def printTimingReport(timedict):
     #endfor
 #enddef
 
+# Replace the calls on all CodeRegs of a optseq that is recursive.
+# The tree generated is the replacement on all call places.
+# It needs the values that limits the recursion, but these values are suposed to be known up to this point.
+# The replacements is done before the search. 
+def replaceRecursion():
+    log.info("Start")
+    log.info("End")
+
+#input: optimization universe, list with recursive optseqs 
+#output: recursion tree for each optsew  
+#Caveats: this does not treat indirect recursion
+def createRecursionTree(optuni, recoptseqs):
+    log.info("Start")
+    
+    funccalls = []
+    # find all func calls
+    for ent in optuni.entities():
+        senodes = FuncCall 
+        visitor = GenericVisitorWScope(senodes)
+        visitor.visit(ent)
+        # Remove the recursion calls
+        nonselfcalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
+                if ent.id.name != fcnode.name.name]
+        #print nonselfcalls, visitor.values
+        funccalls.extend(nonselfcalls)
+    #endfor
+
+    optuni.topblk.execute(optuni.topblk.scope)
+    rectress = []
+    for ts in recoptseqs:
+        optseqname = ts.id.name
+        # Find the funccall for the recursive OptSeq
+        for fcpar, fcnode, fcscop in funccalls:
+            if fcnode.name.name == optseqname:
+                log.info("executing {} args: {}".format(optseqname, fcnode.arglist))
+                fcnode.execute(fcscop)
+            #endif
+        #endfor
+
+    #endfor
+         
+    log.info("End")
+#enddef
+
+#input: list of OptSeqs
+#output: list of OptSeqs with recursion
+def findRecursions(optseqs):
+    recursions = []
+    for ts in optseqs:
+        optseqname = ts.id.name
+        log.info("optseq _ {} _ has recursion?".format(optseqname))
+        senodes = FuncCall 
+        visitor = GenericVisitorWScope(senodes)
+        visitor.visit(ts)
+        print "len",len(visitor.values)
+        for par, call, scop in visitor.values:
+            log.info("call {}?".format(call.name))
+            if call.name.name == optseqname:
+                recursions.append(ts)
+                log.info("YES!")
+                break
+            #endif
+        #endfor
+    #endfor
+
+    return recursions
+#enddef

@@ -20,14 +20,9 @@ class GenericVisitor(NodeVisitor):
 
     def generic_visit(self, node):
 #        print "generic_visit", type(node)
-        if isinstance(self.astnode, list):
-            for atype in self.astnode:
-                if isinstance(node, atype):
-                    self.values.append((self.parent, node))
-        else:
-            if isinstance(node, self.astnode):
-#               print type(self.parent), type(node)
-                self.values.append((self.parent, node))
+        if isinstance(node, self.astnode):
+#           print type(self.parent), type(node)
+            self.values.append((self.parent, node))
 
         oldparent = self.parent
         self.parent = node
@@ -46,15 +41,10 @@ class GenericVisitorCond(NodeVisitor):
 
     def generic_visit(self, node):
 #        print "GVC/generic_visit", type(node)
-        if isinstance(self.astnode, list):
-            for atype in self.astnode:
-                if isinstance(node, atype) and self.cond(node):
-                    self.values.append((self.parent, node))
-        else:
-            if isinstance(node, self.astnode) and self.cond(node):
-#               print type(self.parent), type(node)
-#                print "gen",node.lvalue.name
-                self.values.append((self.parent, node))
+        if isinstance(node, self.astnode) and self.cond(node):
+#           print type(self.parent), type(node)
+#           print "gen",node.lvalue.name
+            self.values.append((self.parent, node))
 
         oldparent = self.parent
         self.parent = node
@@ -76,14 +66,9 @@ class GenericVisitorWScope(NodeVisitor):
         if hasattr(node, 'scope'):
             self.parentscope = node.scope
 
-        if isinstance(self.astnode, list):
-            for atype in self.astnode:
-                if isinstance(node, atype):
-                    self.values.append((self.parent, node, self.parentscope))
-        else:
-            if isinstance(node, self.astnode):
-#               print type(self.parent), type(node)
-                self.values.append((self.parent, node, self.parentscope))
+        if isinstance(node, self.astnode):
+#           print type(self.parent), type(node)
+            self.values.append((self.parent, node, self.parentscope))
 
 #        if node == self.tgtnode:
 #            self.values = (self.parent, node, self.parentscope)

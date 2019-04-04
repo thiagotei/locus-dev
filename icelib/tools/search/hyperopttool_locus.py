@@ -16,7 +16,7 @@ from icelib.util.exceptions import OptimizationError
 from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
-    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block
+    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block, OptSeqDef
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
@@ -256,6 +256,15 @@ class HyperOptTool(AbstractSearchTool):
         self.optuni = copy.deepcopy(inpoptuni)
         self.parsedsrcfiles = parsedsrcfiles
         self.orighashes = orighashes
+
+        # Find, generate the tree representing recursion and replace
+        # them in optuni. Recursion can only happen on OptSeqs.
+        optseqslist = [os for os in self.optuni.entities() if isinstance(os, OptSeqDef)]
+        recursions = searchbase.findRecursions(optseqslist)
+        if recursions: 
+            logice.info("recursion eita".format())
+            searchbase.createRecursionTree(self.optuni, recursions)
+        #endif
 
         # Hierarchical representation of the sapce. traverse the space
         # conditionally.
