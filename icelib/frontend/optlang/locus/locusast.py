@@ -4,7 +4,7 @@ This module is based on the pycparser by Eli Bendersky.
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
-import itertools, logging, sys
+import itertools, logging, sys, copy
 
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.util.misc import getOptClass, getToolClass
@@ -954,6 +954,10 @@ class FuncCall(LocusNode):
                 #endif
 
             else:
+                # Create a new scope for the call, so recusivity can work.
+                newscope = copy.deepcopy(func.scope)
+                oldscope = func.scope
+
                 # Go through actual arguments and initialized the formal
                 # arguments.
                 for i, actarg in enumerate(self.arglist):
@@ -968,7 +972,7 @@ class FuncCall(LocusNode):
                             if isinstance(evalexp, ID):
                                 evalexp = _lookupID(evalexp, scope)
 
-                            func.scope[actargid.name] = evalexp
+                            newscope[actargid.name] = evalexp
                         else:
                             raise RuntimeError("Formal arg {} not "
                                     "found!".format(actargid))
@@ -992,7 +996,7 @@ class FuncCall(LocusNode):
                                 evalarg = _lookupID(evalarg, scope)
                             #endif
 
-                            func.scope[farg.id.name] = evalarg
+                            newscope[farg.id.name] = evalarg 
                         else:
                             raise RuntimeError("Number of arguments "
                                     "inconsistent. func %s has %s formal args"
@@ -1001,16 +1005,8 @@ class FuncCall(LocusNode):
                     #endif is not None 
                 #endfor actargs
 
-                ret = func.execute(scope)
-                # when finding a return in block, it sends up back a tuple.
-                # so it stop the execution the whole call.
-                # the first value is metadata and should be discarded at this point.
-                #print "Func call", ret, type(ret), type(ret) is tuple
-                #if type(ret) is tuple:
-                #    print "found a tuple"
-                #    ret = ret[1]
-                #endif
-                    
+                ret = func.execute(newscope)
+
             #endif func is None
         else:
             raise RuntimeError("FuncCall has no name!")
@@ -1641,7 +1637,7 @@ class Block(LocusNode):
         #log.debug("Block Start")
         ret = None
         for inst in self:
-            ret = inst.execute(self.scope)
+            ret = inst.execute(scope)
             # When a block find a return or receive a return 
             # it need to pass it up and stop executing.
             if isinstance(inst, Return):
@@ -1759,7 +1755,7 @@ class OptSeqDef(LocusNode):
     def execute(self, scope):
         ret = None
         if self.body is not None:
-            ret = self.body.execute(self.scope)
+            ret = self.body.execute(scope)
             # When a block find a return or receive a return 
             # it need to pass it up and stop executing.
             if type(ret) is tuple:
