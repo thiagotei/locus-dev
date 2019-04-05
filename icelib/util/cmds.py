@@ -5,9 +5,12 @@
 
 #import subprocess
 import subprocess32 as subprocess
-import logging, sys, time
+import logging, sys, time, os
 
 log = logging.getLogger("Commands")
+
+STDOUT_FILE_NAME = './.tmp_ice_comp_stdout.txt'
+STDERR_FILE_NAME = './.tmp_ice_comp_stderr.txt'
 
 class Commands:
 
@@ -26,14 +29,16 @@ class Commands:
             #p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
             #output, error_out  = p.communicate()
 
-            t0 = time.time()
-            cplproc = subprocess.run(cmd, shell=True, stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                    timeout=timeout)
-            t1 = time.time()
-            output = cplproc.stdout
-            error_out = cplproc.stderr
-            retcode = cplproc.returncode
+            with open(STDOUT_FILE_NAME, 'w') as fstdout, \
+                    open(STDERR_FILE_NAME, 'w') as fstderr:
+                t0 = time.time()
+                cplproc = subprocess.run(cmd, shell=True,
+                        #stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                        stdout=fstdout,
+                        stderr=fstderr,
+                        timeout=timeout)
+                t1 = time.time()
+            #endwith
 
         except subprocess.TimeoutExpired as e:
             #t1 = time.time()
@@ -44,7 +49,16 @@ class Commands:
             #log.error("{}".format(e))
             raise
         else:
+            with open(STDOUT_FILE_NAME, 'r') as f:
+                output = f.read()
+            with open(STDERR_FILE_NAME, 'r') as f:
+                error_out = f.read()
+            #error_out = cplproc.stderr
+            retcode = cplproc.returncode
             elapsed = t1 - t0
+        finally:
+            os.remove(STDOUT_FILE_NAME)
+            os.remove(STDERR_FILE_NAME)
         #endtry
 
         return (output, error_out, retcode, elapsed)

@@ -73,6 +73,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.finalresult = None
         self.cfgsexecuted = 0
         self.cfgsinvalid = 0
+        self.cfgid = -1
+        # id map between OpenTuner conf id and this class id
+        self.idsmap = {}
 
         # OpenTuner was returning weird error messages when passing the 
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
@@ -392,11 +395,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         best_result = self._trm.search_driver.best_result
         metric = best_result.time
         cfg    = configuration.data
+        cfgotid = best_result.configuration_id
 
-        logice.info("Final Best Result id: {} metric: {} origmetric: {} "
+        logice.info("Final Best Result id: {} otid: {} metric: {} origmetric: {} "
                 "speedup: {} cfgexec: {} cfgsinvalid: {} config: "
                 "{}".format(
-                    best_result.configuration_id, metric,
+                    self.idsmap[cfgotid], cfgotid, metric,
                     None if self.origmetric is None else self.origmetric,
                     None if self.origmetric is None else self.origmetric/metric,
                     self.cfgsexecuted, self.cfgsinvalid,
@@ -415,13 +419,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         logice.debug("start")
 
         cfg = desired_result.configuration.data
-        cfg_id = desired_result.configuration_id
+        self.cfgid += 1
+        cfg_idot = desired_result.configuration_id
+        self.idsmap[cfg_idot] = self.cfgid
 
         # change back the key of the cfg to integer
         cfgint = {int(key):val for key, val in cfg.iteritems()}
 
         #print "input ", input
-        logice.info("@@@ cfg_id: {} -> {}".format(cfg_id, self._prettyprintcfg(cfg)))
+        logice.info("@@@ cfg_id: {} ot_id: {} -> {}".format(self.cfgid, cfg_idot, self._prettyprintcfg(cfg)))
         try:
             # Check searchable variable found is between the range.
             # It is important if searchable variables depends on another
@@ -461,8 +467,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
             gencode_start = time.time()
-            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, 
-                    self.optuni, self.iceargs, cfg_id)
+            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes,
+                    self.optuni, self.iceargs, self.cfgid)
 
             gencode_end = time.time()
             self.timing[OpenTunerTool.TIME_GEN].append(gencode_end - gencode_start)
@@ -504,9 +510,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         chk_end = time.time()
         self.timing[OpenTunerTool.TIME_CHK].append(chk_end - chk_start)
 
-        self.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, self.iceargs.output, 
-                                    metric, self.origmetric, 
-                                    cfg_id, ckretcode, cfg, 
+        self.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, self.iceargs.output,
+                                    metric, self.origmetric,
+                                    self.cfgid, ckretcode, cfg,
                                     self.cfgsexecuted, self._prettyprintcfg)
 
         return Result(time=metric)
