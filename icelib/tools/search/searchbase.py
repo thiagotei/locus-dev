@@ -90,6 +90,36 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
     #endfor p, n
 #enddef
 
+def convertOnlyORDesiredResult(searchnodes, cfgint, revertsearch):
+    log.info("start")
+    orlist = {}
+    for key, val in searchnodes.iteritems():
+        p, n, scope = val
+        if n.id in cfgint:
+            # The OrBlock, OrStmt, SearchEnum replace by position given
+            if type(n) is OrBlock:
+                orlist[n.id] = cfgint[n.id]
+                iternode = iter(n)
+                t = next(iternode)
+                for i in xrange(cfgint[n.id]):
+                    t = next(iternode)
+                revertsearch[n.id] = t
+                #print "@@@ ***",t
+                #print "@@@ ---"
+                #print "$$$ ***",p
+                #print "$$$ ---"
+                p.replace(n, t)
+        else:
+            # In hierarquical spaces, only selected variables are on the final
+            # space expressed by the cfgint.
+            log.info("Node {} not in cfgint.".format(n.id))
+            #raise RuntimeError("Could not find in the cfg node id "
+            #    "{}.".format(n.id))
+        #endif n.id
+    #endfor p, n
+    return orlist
+#enddef
+
 def revert2origsearchnodes(searchnodes, revertsearch):
     log.debug("Reverting optspace to the original state.")
     #self.convertdebug.write("=== Reverting \n".format())
@@ -118,6 +148,7 @@ def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
     #print only the space
     for _id in sorted(searchnodes):
         p,n,s = searchnodes[_id]
+        #log.info("{}".format(n.id))
         foundval = None
         if _id in localcfg:
             rescfg = localcfg[_id]

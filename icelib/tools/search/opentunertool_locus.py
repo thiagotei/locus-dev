@@ -34,6 +34,9 @@ import icelib.tools.search.searchbase as searchbase
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
 argparser = argparse.ArgumentParser(add_help=False)
+argparser.add_argument('--otprune',
+                        required=False, default=False, action='store_true',
+                        help="OpenTuner: Prune the configuration of the OR blocks before checking bounds.")
 
 #logice = logging.getLogger("OpenTunerToolLocus")
 logice = logging.getLogger(__name__)
@@ -287,6 +290,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         metric = best_result.time
         cfg    = configuration.data
         cfgotid = best_result.configuration_id
+        cfgint = {int(key):val for key, val in cfg.iteritems()}
 
         logice.info("Final Best Result id: {} otid: {} metric: {} origmetric: {} "
                 "speedup: {} cfgexec: {} cfgsinvalid: {} config: "
@@ -295,9 +299,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     None if self.origmetric is None else self.origmetric,
                     None if self.origmetric is None else self.origmetric/metric,
                     self.cfgsexecuted, self.cfgsinvalid,
-                    searchbase.prettyprintcfg(self.searchnodes, cfg)))
+                    searchbase.prettyprintcfg(self.searchnodes, cfgint)))
 
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
         logice.info(cfgint)
 
         # Converts the final best result into self.optuni to be used later.
@@ -317,31 +320,57 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # change back the key of the cfg to integer
         cfgint = {int(key):val for key, val in cfg.iteritems()}
 
-        #print "input ", input
-        logice.info("@@@ cfg_id: {} ot_id: {} -> {}".format(self.cfgid, cfg_idot, searchbase.prettyprintcfg(self.searchnodes, cfg)))
-        try:
-            # Check searchable variable found is between the range.
-            # It is important if searchable variables depends on another
-            # searchable variables the values will only be known at this time,
-            # at "runtime".
-            optimizer.checkBounds(self.searchnodes, cfgint)
-        except Exception as e:
-            # Code generation failed, go to next!
-            self.cfgsinvalid += 1
-            #logice.exception(e)
-            logice.warn(e)
-            # Fixed What to return to OpenTuner when experiment fail?
-            return Result(state='ERROR',time=float('inf'))
-        #end except
-
         searchobj = self.optuni.search
 
         try:
-            logice.debug("cfgint:\n{}".format(cfgint))
+            logice.info("cfgint:\n{}".format(cfgint))
 
-            #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
-            #self.convertDesiredResult(cfgint)
-            searchbase.convertDesiredResult(self.searchnodes, cfgint, self.revertsearch)
+            #for ent in self.optuni.entities():
+            #    ent.show()
+            #sys.stdout.flush()
+
+            if self.iceargs.otprune:
+                # Convert the ORs only, get a new searchnodes to be used at checkbounds.
+                orlist = searchbase.convertOnlyORDesiredResult(self.searchnodes, cfgint, self.revertsearch)
+
+                logice.info("~~~ cfg_id: {} OR nodes -> {}".format(self.cfgid, orlist))
+
+                searchnodes_aux = {}
+
+                # Global scope added to the search space.
+                OpenTunerTool._buildSearchNodes(self.optuni.topblk, searchnodes_aux)
+
+                # Add each CodeReg to the search space.
+                for name, ent in self.optuni.iteritems():
+                    logice.debug("name: %s",name)
+                    OpenTunerTool._buildSearchNodes(ent, searchnodes_aux)
+                    #ent.show()
+                #endfor optuni
+            else:
+                searchnodes_aux = self.searchnodes
+            #endif
+
+            logice.info("@@@ cfg_id: {} ot_id: {} -> {}".format(self.cfgid, cfg_idot,
+                searchbase.prettyprintcfg(searchnodes_aux, cfgint)))
+                #searchbase.prettyprintcfg(self.searchnodes, cfgint)))
+
+            try:
+                # Check searchable variable found is between the range.
+                # It is important if searchable variables depends on another
+                # searchable variables the values will only be known at this time,
+                # at "runtime".
+                #optimizer.checkBounds(self.searchnodes, cfgint)
+                optimizer.checkBounds(searchnodes_aux, cfgint)
+            except Exception as e:
+                # Code generation failed, go to next!
+                self.cfgsinvalid += 1
+                #logice.exception(e)
+                logice.warn(e)
+                # Fixed What to return to OpenTuner when experiment fail?
+                return Result(state='ERROR',time=float('inf'))
+            #end except
+
+            searchbase.convertDesiredResult(searchnodes_aux, cfgint, self.revertsearch)
 
             ###
             # Evaluate the global scope.
@@ -377,7 +406,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             return Result(state='ERROR',time=float('inf'))
 
         finally:
-            #self._revert2origsearchnodes()
             searchbase.revert2origsearchnodes(self.searchnodes, self.revertsearch)
             logice.debug("Returned the optuni to original state.")
         #end try
