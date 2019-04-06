@@ -24,8 +24,6 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
-from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
-unwindBackup, getTimingFunc
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
@@ -215,121 +213,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def manipulator(self):
         return self.__manipulator
-
-    def DEPRconvertDesiredResult(self, cfgint):
-        logice.info("start")
-        for key, val in self.searchnodes.iteritems():
-            p, n, scope = val
-            if n.id in cfgint:
-
-                #self.convertdebug.write("### About to replace {} {}.\n".format(n.id,type(n)))
-                #for ent in self.optuni.entities():
-                    #ent.show(buf=self.convertdebug)
-
-                # The OrBlock, OrStmt, SearchEnum replace by position given
-                if type(n) is OrBlock or\
-                    type(n) is OrStmt or\
-                    type(n) is SearchEnum:
-                    iternode = iter(n)
-                    t = next(iternode)
-                    for i in xrange(cfgint[n.id]):
-                        t = next(iternode)
-                    self.revertsearch[n.id] = t
-                    #print "@@@ ***",t
-                    #print "@@@ ---"
-                    #print "$$$ ***",p
-                    #print "$$$ ---"
-                    p.replace(n, t)
-
-                elif type(n) is OptionalStmt:
-                    if cfgint[n.id]:
-                        #get the stmt child of OptionalStmt
-                        t = next(iter(n))
-                        p.replace(n, t)
-                    else:
-                        t = Constant(NoneType, None)
-                        p.replace(n, t)
-                    self.revertsearch[n.id] = t
-
-                elif isinstance(n, SearchPowerOfTwo):
-                    t = Constant(int, cfgint[n.id])
-                    p.replace(n, t)
-                    self.revertsearch[n.id] = t
-
-                elif isinstance(n, SearchPerm):
-                    # Create a listmaker a convert the items to whatever type it is.
-                    #print "convertDesiredResult", len(cfgint[n.id]), cfgint[n.id]
-                    newlist = []
-                    for el in cfgint[n.id]:
-                        newlist.append(Constant(type(el),el))
-                    t = ListMaker(newlist)
-                    p.replace(n, t)
-                    self.revertsearch[n.id] = t
-
-                else:
-                    raise RuntimeError("Type {} not identified.".format(repr(n)))
-                #endif type
-
-                #self.convertdebug.write("&&& Replaced {}\n".format(n.id))
-                #for ent in self.optuni.entities():
-                    #ent.show(buf=self.convertdebug)
-
-            else:
-                raise RuntimeError("Could not find in the cfg node id "
-                    "{}.".format(n.id))
-            #endif n.id
-        #endfor p, n
-
-    def _DEPRprettyprintcfg(self, cfg=None, sep=", "):
-        ret = []
-        localcfg = cfg or {}
-        #print only the space
-        for _id in sorted(self.searchnodes):
-            p,n,s = self.searchnodes[_id]
-            foundval = None
-            if str(_id) in localcfg:
-                rescfg = localcfg[str(_id)]
-                foundval = str(rescfg)
-                if isinstance(n, SearchEnum):
-                    foundval = str(n.values[rescfg])
-
-            if isinstance(p, AssignStmt):
-                val = p.lvalue.name
-            elif isinstance(n, OrStmt):
-                val = "OrStmt"
-            elif isinstance(n,OptionalStmt):
-                val = "OptionalStmt"
-            elif isinstance(n, OrBlock):
-                val = "OrBlock"
-            else:
-                val = str(n)
-
-            if foundval is not None:
-                ret.append(str(_id)+": "+val+" = "+foundval)
-            else:
-                ret.append(str(_id)+": "+val)
-        return sep.join(ret)
-
-    def _DEPRrevert2origsearchnodes(self):
-        logice.debug("Reverting optspace to the original state.")
-        #self.convertdebug.write("=== Reverting \n".format())
-        for _id in self.revertsearch:
-            if _id in self.searchnodes:
-                p, n, scope = self.searchnodes[_id]
-                t = self.revertsearch[_id]
-                #self.convertdebug.write("@@ {} -> {}\n".format(t.id,_id))
-                #t.show(buf=self.convertdebug)
-                p.replace(t, n)
-            else:
-                raise RuntimeError("{} id no find in original "
-                        "searchnodes.".format(_id))
-            #endif
-
-        #for ent in self.optuni.entities():
-        #    ent.show(buf=self.convertdebug)
-        #self.convertdebug.write("=== End REVERTING \n".format())
-
-        self.revertsearch.clear()
 
     def search(self, origmetric=None):
         srch_start = time.time()
@@ -557,60 +440,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     #end def
 
     @staticmethod
-    def DEPRprintTimingReport(timedict):
-        logice.info("Time Report:")
-        for key, val in timedict.iteritems():
-            if val:
-                _sum = sum(val)
-                _max = max(val)
-                _min = min(val)
-                _mean = _sum / len(val)
-                _var = sum((xi - _mean) ** 2 for xi in val) / len(val)
-                _stdev = math.sqrt(_var)
-                logice.info("{} (seconds) = sum: {:.3f} max: {:.3f} min: {:.3f} mean: {:.3f} var: {:.3f} stddev: {:.3f}".format(key,
-                    _sum, _max, _min, _mean, _var, _stdev))
-            else:
-                logice.info("{} (seconds) = no time measurements.".format(key))
-            #endif
-        #endfor
-    #enddef
-
-    @staticmethod
-    def DEPRvariantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode, cfg, cfgsexecuted, prettyprintcfg_fn):
-        # Undo the if changes are in place for next tests.
-        if outputmode == ICE_OUTPUT_MODE_INPLACE:
-            logice.debug("undolist after each run: {}".format(undoList))
-            for ud in undoList:
-                unwindBackup(ud[1], ud[0])
-            #endfor
-        #endif
-
-        logice.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
-            cfgsexecuted, ckretcode,
-            metric, None if origmetric is None else origmetric/metric,
-            "X", prettyprintcfg_fn(cfg)))
-
-        return cfgsexecuted
-    #end def
-
-    @staticmethod
-    def DEPRcheckVariantResult(checkcmd, call_fn):
-        ckretcode = None
-        if checkcmd is not None:
-            runck = call_fn(checkcmd)
-            maxl = 15
-            ckstdout = runck['stdout']
-            ckstderr = runck['stderr']
-            ckretcode = runck['returncode']
-            logice.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
-                ckretcode, checkcmd,
-                ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
-                ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
-        #endif
-        return ckretcode
-    #end def
-
-    @staticmethod
     def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
         metric = float('inf')
         #runresult = {'sdout': None, 'stderr': None, 'retcode': None, 'elapsed': 0.0}
@@ -663,56 +492,3 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.info("Building stdout:\n{}".format(build_result['stdout']))
         #endif
     #end def
-
-    @staticmethod
-    def DEPgetMetricFromResult(runresult, tfunc):
-        metric = None
-        timingfunc = getTimingFunc(tfunc)
-        if timingfunc:
-            logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
-            try:
-                metric = timingfunc(runresult['stdout'], runresult['stderr'])
-            except Exception as e:
-                logice.error("Error: {}. Problem parsing result by {}.\nStd\n {} \nErr:\n {}".format(e, tfunc,
-                    runresult['stdout'],
-                    runresult['stderr']))
-                raise RuntimeError(e)
-            #end try
-
-            logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
-        else:
-            metric = runresult['time']
-        #endif
-        return metric
-    #endif
-
-    @staticmethod
-    def getMinMax(node_params):
-        try:
-            _min = node_params['min']
-            _max = node_params['max']
-        except KeyError as e:
-            logice.error("The frontend should have put {} as optimization parameter.".format(e))
-            raise
-        except Exception as e:
-            raise
-        #endtry
-        return (_min, _max)
-
-    @staticmethod
-    def getParamTup(node_params, paramspec):
-        try:
-            paramtup = ()
-            # get the non-search params ordered in a tuple as
-            # info to carry out transformations.
-            for p in sorted(paramspec.iterkeys()):
-                if p in node_params:
-                    paramtup = paramtup + (node_params[p],)
-        except KeyError as e:
-            logice.error("The {} should be one of the parameter on the optimization.".format(e))
-            raise
-        except Exception as e:
-            raise
-        #endtry
-        return paramtup
-
