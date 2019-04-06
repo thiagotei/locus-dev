@@ -163,19 +163,19 @@ def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
 
 def checkVariantResult(checkcmd, call_fn):
     ckretcode = None
-    runck = {'elapsed': 0.0}
+    runck = {'time': 0.0}
     if checkcmd is not None:
         runck = call_fn(checkcmd)
         maxl = 15
         ckstdout = runck['stdout']
         ckstderr = runck['stderr']
-        ckretcode = runck['retcode']
+        ckretcode = runck['returncode']
         log.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
             ckretcode, checkcmd,
             ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
             ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
     #endif
-    return ckretcode, runck['elapsed']
+    return ckretcode, runck['time']
 #end def
 
 def callCmd(cmd, outputmode, call_fn, name):
@@ -184,17 +184,17 @@ def callCmd(cmd, outputmode, call_fn, name):
     if cmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
         log.info("{}... {}".format(name, cmd))
         result = call_fn(cmd)
-        if result['retcode']:
+        if result['returncode']:
             log.error("\nstdout: {}\nstderr: "
                     "{}".format(result['stdout'],result['stderr']))
             raise RuntimeError("Problems on {}! Ending search...".format(name))
         #endif
 
-        elapsed = result['elapsed']
+        elapsed = result['time']
         log.info("{} stdout:\n{}".format(name, result['stdout']))
     #endif
-    return {'retcode': retcode,
-            'elapsed': elapsed}
+    return {'returncode': retcode,
+            'time': elapsed}
 #end def
 
 def getMetricFromResult(stdout, stderr, tfunc):
@@ -219,7 +219,7 @@ def getMetricFromResult(stdout, stderr, tfunc):
 
 def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
     metric = float("inf")
-    runresult = {'sdout': None, 'stderr': None, 'retcode': None, 'elapsed': 0.0}
+    runresult = {'sdout': None, 'stderr': None, 'returncode': None, 'time': 0.0}
     if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
         ompth = os.getenv('OMP_NUM_THREADS', None)
         log.info("Running... {} | Omp threads {}".format(runcmd, ompth))
@@ -228,8 +228,8 @@ def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
         t1 = time.time()
         stdout = runresult['stdout']
         stderr = runresult['stderr']
-        elapsed = runresult['elapsed']
-        retcode = runresult['retcode']
+        elapsed = runresult['time']
+        retcode = runresult['returncode']
         if retcode is not None and retcode:
             log.error("assesstime: {}\nstdout: {}\nstderr: "
                     "{}".format(elapsed, stdout, stderr))

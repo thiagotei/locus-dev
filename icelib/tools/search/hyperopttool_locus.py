@@ -401,9 +401,9 @@ class HyperOptTool(AbstractSearchTool):
 
             logice.info("Config already executed by id: {} loss: "
                     "{} hash: {} .".format(idorig, cfgmet, hashcfg))
-            #return {'loss': cfgmet, 'status': STATUS_FAIL}
+            return {'loss': cfgmet, 'status': STATUS_FAIL}
             #return {'loss': cfgmet, 'status': STATUS_OK}
-            return {'loss': cfgmet}
+            #return {'loss': cfgmet}
         else:
             logice.info("Config not executed yet. hash: {} .".format(hashcfg))
             self.alreadyexec[hashcfg] = self.cfgid
@@ -493,7 +493,7 @@ class HyperOptTool(AbstractSearchTool):
                              self.iceargs.output,
                              Commands.callCmdDic,
                              "Building")
-        self.timing[searchbase.TIME_BLD].append(bld_res['elapsed'])
+        self.timing[searchbase.TIME_BLD].append(bld_res['time'])
 
         # calc timeout value
         if self.iceargs.timeout and self.elapsedmin is not None:
@@ -510,19 +510,19 @@ class HyperOptTool(AbstractSearchTool):
                                             self.iceargs.tfunc,
                                             Commands.callCmdDic,
                                             timeout)
-        self.timing[searchbase.TIME_RUN].append(runres['elapsed'])
+        self.timing[searchbase.TIME_RUN].append(runres['time'])
 
         # calculation to update the max time of a an experiment(timeout)
         # the elapsedmin is taken from the fastest valid experiment
         if metric < self.metricmin:
-            self.elapsedmin = runres['elapsed']
+            self.elapsedmin = runres['time']
             self.metricmin = metric
         #endif
 
         # check result
         ckelapsed = 0.0
         # only check if retcode is returned (e.g., no timeout)
-        if runres['retcode'] is not None:
+        if runres['returncode'] is not None:
             ckretcode, ckelapsed = searchbase.checkVariantResult(localcheckcmd,
                                                   Commands.callCmdDic)
         #endif

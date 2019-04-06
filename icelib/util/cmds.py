@@ -68,6 +68,6 @@ class Commands:
         stdout, stderr, retcode, elapsed = Commands.callCmd(cmd, timeout)
         return {'stdout': stdout,
                 'stderr': stderr,
-                'retcode': retcode,
-                'elapsed': elapsed}
+                'returncode': retcode,
+                'time': elapsed}
 
