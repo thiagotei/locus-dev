@@ -401,9 +401,11 @@ class HyperOptTool(AbstractSearchTool):
 
             logice.info("Config already executed by id: {} loss: "
                     "{} hash: {} .".format(idorig, cfgmet, hashcfg))
-            return {'loss': cfgmet, 'status': STATUS_FAIL}
+            #return {'loss': cfgmet, 'status': STATUS_FAIL}
+            #return {'loss': cfgmet, 'status': STATUS_OK}
+            return {'loss': cfgmet}
         else:
-            logice.info("Config never executed hash: {} .".format(hashcfg))
+            logice.info("Config not executed yet. hash: {} .".format(hashcfg))
             self.alreadyexec[hashcfg] = self.cfgid
         #endif
 
@@ -518,8 +520,12 @@ class HyperOptTool(AbstractSearchTool):
         #endif
 
         # check result
-        ckretcode, ckelapsed = searchbase.checkVariantResult(localcheckcmd,
+        ckelapsed = 0.0
+        # only check if retcode is returned (e.g., no timeout)
+        if runres['retcode'] is not None:
+            ckretcode, ckelapsed = searchbase.checkVariantResult(localcheckcmd,
                                                   Commands.callCmdDic)
+        #endif
         self.timing[searchbase.TIME_CHK].append(ckelapsed)
 
         # Number of configurations executed
