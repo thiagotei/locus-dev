@@ -70,6 +70,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         MeasurementInterface.__init__(self, self.otargs)
 
+        # Roof limit: number of times of the fastest experiment so far0
+        self.timeoutfactor = 3
+        # Elapsed total time of fastest experiment
+        self.elapsedmin = None
+        # Metric time of the fastest experiment
+        self.metricmin = float("inf")
+
         self.finalresult = None
         self.cfgsexecuted = 0
         self.cfgsinvalid = 0
@@ -496,17 +503,36 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         bld_end= time.time()
         self.timing[OpenTunerTool.TIME_BLD].append(bld_end - bld_start)
 
-        run_start = time.time()
-        metric,_ = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 
-                                                self.iceargs.tfunc, self.call_program)
+        # calc timeout value
+        if self.iceargs.timeout and self.elapsedmin is not None:
+            timeout = self.elapsedmin * self.timeoutfactor
+            logice.info("Timeout (sec) on next assessment: {}".format(timeout))
+        else:
+            timeout = None
+            logice.info("NO Timeout on next assessment!")
+        #endif
 
-        run_end = time.time()
-        self.timing[OpenTunerTool.TIME_RUN].append(run_end - run_start)
+        run_start = time.time()
+        metric, runres = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 
+                                                self.iceargs.tfunc, self.call_program, 
+                                                timeout)
+
+        run_time = time.time() - run_start
+        self.timing[OpenTunerTool.TIME_RUN].append(run_time)
+
+        # calculation to update the max time of a an experiment(timeout)
+        # the elapsedmin is taken from the fastest valid experiment
+        if metric < self.metricmin:
+            self.elapsedmin = run_time
+            self.metricmin = metric
+        #endif
 
         chk_start = time.time()
-        ckretcode = OpenTunerTool.checkVariantResult(localcheckcmd, 
+        ckretcode = None
+        if not runres['timeout']:
+            ckretcode = OpenTunerTool.checkVariantResult(localcheckcmd,
                                                     self.call_program)
-
+        #endif
         chk_end = time.time()
         self.timing[OpenTunerTool.TIME_CHK].append(chk_end - chk_start)
 
@@ -515,7 +541,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                     self.cfgid, ckretcode, cfg,
                                     self.cfgsexecuted, self._prettyprintcfg)
 
-        return Result(time=metric)
+        if runres['timeout']:
+            resobj = Result(time=float('inf'), state='TIMEOUT')
+        else:
+            resobj = Result(time=metric)
+        #endif
+
+        return resobj
     #end def
 
     @staticmethod
@@ -576,23 +608,32 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     #end def
 
     @staticmethod
-    def assessVariant(runcmd, outputmode, tfunc, call_fn):
-        metric = 0
+    def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
+        metric = float('inf')
         runresult = None
         if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
             ompth = os.getenv('OMP_NUM_THREADS', None)
             logice.info("Running... {} | Omp threads {}".format(runcmd, ompth))
-            runresult = call_fn(runcmd)
-            if runresult['returncode']:
+            t0 = time.time()
+            runresult = call_fn(runcmd, limit=timeout)
+            t1 = time.time()
+            # if not killed (passed the timeout) and return code not 0, 
+            # there was a problem.
+            if not runresult['timeout'] and runresult['returncode']:
                 logice.error("\nstdout: {}\nstderr: "
                         "{}".format(runresult['stdout'],runresult['stderr']))
                 raise RuntimeError("Problems on runcmd! Ending search...")
 
-            logice.info("Running stdout:\n{}".format(runresult['stdout']))
+            if runresult['timeout']:
+                logice.warn("Process ran for too long.".format())
+            else:
+                # External function parse metric
+                metric = OpenTunerTool.getMetricFromResult(runresult, tfunc)
+            #endif
 
-            # External function parse metric
-            metric = OpenTunerTool.getMetricFromResult(runresult, tfunc)
-
+            #logice.info("Running stdout:\n{}".format(runresult['stdout']))
+            logice.info("Running localtime: {} assesstime: {}\nstdout:\n{}".format(t1 - t0,
+                       runresult['time'], runresult['stdout']))
         else:
             logice.warn("no run cmd!")
         #endif
