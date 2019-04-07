@@ -83,7 +83,7 @@ argparser.add_argument('--timeout',
                        "empirical search. It is limited to <timeoutfactor> times the fastest "
                        "variant found.")
 argparser.add_argument('--timeoutfactor',
-                        required=False, type=int, default=3,
+                        required=False, type=int, default=2,
                        help="Factor used to timeout the variants being evaluated during the search. Requires the use of --timeout.")
 argparser.add_argument('--convonly',
                         required=False, default=False, action='store_true',
