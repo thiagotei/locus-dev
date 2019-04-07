@@ -7,12 +7,13 @@
 import logging, sys, os
 import argparse, copy, time, math
 import itertools
+from datetime import datetime
 
 from hyperopt import fmin, tpe, hp, STATUS_OK, STATUS_FAIL, Trials
 import hyperopt.pyll.stochastic
 
 from searchtoolinterface import AbstractSearchTool
-from icelib.util.exceptions import OptimizationError
+from icelib.util.exceptions import OptimizationError, StopAfterInterruption
 from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
@@ -225,6 +226,7 @@ class HyperOptTool(AbstractSearchTool):
         # Metric time of the fastest experiment
         self.metricmin = float("inf")
 
+
         self.timing = {searchbase.TIME_GEN:[], 
                         searchbase.TIME_CHK:[], 
                         searchbase.TIME_RUN:[], 
@@ -292,8 +294,8 @@ class HyperOptTool(AbstractSearchTool):
     #enddef
 
     def search(self, origmetric=None):
-        #return None
         self.origmetric = origmetric
+        self.searchstarttime = datetime.now()
 
         # prebuild. ATTENTION: No search variables allowed on prebuild, since it
         # happens before the search starts.
@@ -307,12 +309,17 @@ class HyperOptTool(AbstractSearchTool):
         srch_start = time.time()
 
         trials = Trials()
-        best = fmin(self.objective,
-                self.space,
-                algo=tpe.suggest,
-                max_evals=self.iceargs.ntests,
-                trials=trials,
-                show_progressbar=False)
+        try:
+            best = fmin(self.objective,
+                    self.space,
+                    algo=tpe.suggest,
+                    max_evals=self.iceargs.ntests,
+                    trials=trials,
+                    show_progressbar=False)
+        except StopAfterInterruption as e:
+            logice.info("Search interrupted using stop-after value!")
+        #endtry
+
 
         #print type(best),best, 
         #for t in trials.trials:
@@ -376,6 +383,12 @@ class HyperOptTool(AbstractSearchTool):
 
     def objective(self, inp):
         logice.info("start")
+
+        if self.iceargs.stop_after and \
+            searchbase.convergenceCriteria(self.searchstarttime,
+                    self.iceargs.stop_after):
+            raise StopAfterInterruption()
+        #endif
 
         self.cfgid += 1
 
@@ -534,7 +547,7 @@ class HyperOptTool(AbstractSearchTool):
         searchbase.variantEpilog(undoList, self.iceargs.output, metric,
                 self.origmetric, self.cfgid, ckretcode,
                 searchnodes_obj, cfgint, self.cfgsexecuted,
-                searchbase.prettyprintcfg)
+                searchbase.prettyprintcfg, self.searchstarttime)
 
         self.trialsloss[self.cfgid] = metric
         logice.info("end")

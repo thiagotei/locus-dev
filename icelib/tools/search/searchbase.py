@@ -5,6 +5,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging, sys, os, time, math
+from datetime import datetime
 
 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
@@ -120,6 +121,14 @@ def convertOnlyORDesiredResult(searchnodes, cfgint, revertsearch):
     return orlist
 #enddef
 
+def convergenceCriteria(starttime, stopafter):
+    elapsed = (datetime.now() - starttime).total_seconds()
+    if elapsed >= (stopafter * 60):
+        return True
+
+    return False
+#enddef
+
 def revert2origsearchnodes(searchnodes, revertsearch):
     log.debug("Reverting optspace to the original state.")
     #self.convertdebug.write("=== Reverting \n".format())
@@ -175,7 +184,7 @@ def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
 #enddef
 
 def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
-         searchnodes, cfg, cfgsexecuted, prettyprintcfg_fn):
+         searchnodes, cfg, cfgsexecuted, prettyprintcfg_fn, starttime):
     # Undo the if changes are in place for next tests.
     if outputmode == ICE_OUTPUT_MODE_INPLACE:
         log.debug("undolist after each run: {}".format(undoList))
@@ -184,7 +193,10 @@ def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
         #endfor
     #endif
 
-    log.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
+    elapsed = (datetime.now() - starttime).total_seconds()
+
+    # Time is seconds passed relatively to the search process start.
+    log.info("ElapsedSearch: {} (sec) Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(elapsed, cfg_id,
         cfgsexecuted, ckretcode,
         metric, None if origmetric is None else origmetric/metric,
         "X", prettyprintcfg_fn(searchnodes, cfg)))

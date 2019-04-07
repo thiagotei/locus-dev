@@ -36,4 +36,6 @@ class NotLegalOptimizationError(OptimizationError):
     """This is call when an optimization could not be executed"""
     pass
 
-
+class StopAfterInterruption(RuntimeError):
+    """Raised when the search should be stop after some time"""
+    pass

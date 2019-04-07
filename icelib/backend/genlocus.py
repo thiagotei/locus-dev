@@ -31,7 +31,7 @@ class GenLocus(object):
 
     @staticmethod
     def searchmode(optuni, filename):
-        log.info("start")
+        log.debug("start")
 
         def _printA(prol, symname, symobj):
             buf = prol

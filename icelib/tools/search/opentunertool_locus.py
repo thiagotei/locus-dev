@@ -9,6 +9,7 @@ import argparse, copy, time, math
 #import adddeps
 import opentuner
 from types import NoneType
+from datetime import datetime
 
 from opentuner.measurement import MeasurementInterface
 from opentuner.search.manipulator import ConfigurationManipulator,\
@@ -50,7 +51,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     TIME_GEN = 'gencode'
     TIME_SRCH = 'search'
 
-    def __init__(self, iceargs): 
+    def __init__(self, iceargs):
         self.iceargs = iceargs
         self.parsedsrcfiles = None
         self.optuni = None
@@ -68,7 +69,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         logice.info("Max number of tests: {}".format(self.iceargs.ntests))
         if self.iceargs.stop_after:
-            logice.info("Stop search after {} minutes.".format(self.iceargs.ntests))
+            logice.info("Stop search after {} minutes.".format(self.iceargs.stop_after))
             otlistargs.append('--stop-after')
             otlistargs.append(str(self.iceargs.stop_after * 60))
         else:
@@ -226,7 +227,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         return self.__manipulator
 
     def search(self, origmetric=None):
+        self.searchstarttime = datetime.now()
         srch_start = time.time()
+
         ret = self.search_construct(self, self, origmetric)
 
         srch_end = time.time()
@@ -464,7 +467,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         searchbase.variantEpilog(undoList, self.iceargs.output,
                                     metric, self.origmetric,
                                     self.cfgid, ckretcode, self.searchnodes, cfgint,
-                                    self.cfgsexecuted, searchbase.prettyprintcfg)
+                                    self.cfgsexecuted, searchbase.prettyprintcfg,
+                                    self.searchstarttime)
 
         if runres['timeout']:
             resobj = Result(time=float('inf'), state='TIMEOUT')
