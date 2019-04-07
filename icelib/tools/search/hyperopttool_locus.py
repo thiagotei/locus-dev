@@ -219,7 +219,7 @@ class HyperOptTool(AbstractSearchTool):
         # metric saved by successful hashes, indexed by cfgid
         self.trialsloss = {}
         # Roof limit: number of times of the fastest experiment so far0
-        self.timeoutfactor = 3
+        self.timeoutfactor = self.iceargs.timeoutfactor
         # Elapsed total time of fastest experiment
         self.elapsedmin = None
         # Metric time of the fastest experiment

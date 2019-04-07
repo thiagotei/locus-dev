@@ -63,17 +63,25 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                         OpenTunerTool.TIME_BLD:[], 
                         OpenTunerTool.TIME_SRCH:[]}
 
-        logice.info("Number of tests: %d",self.iceargs.ntests)
+        otlistargs = ['--no-dups','--test-limit',str(self.iceargs.ntests),'--parallelism','1']
+#                '--results-log-details','./opentuner-log-details-'+self.iceargs.suffixinfo])
+
+        logice.info("Max number of tests: {}".format(self.iceargs.ntests))
+        if self.iceargs.stop_after:
+            logice.info("Stop search after {} minutes.".format(self.iceargs.ntests))
+            otlistargs.append('--stop-after')
+            otlistargs.append(str(self.iceargs.stop_after * 60))
+        else:
+            logice.info("No time limit for the search.".format())
+        #endif
 
         argparser_opentu = opentuner.default_argparser()
-        self.otargs = argparser_opentu.parse_args(
-                ['--no-dups','--test-limit',str(self.iceargs.ntests),'--parallelism','1'])
-#                '--results-log-details','./opentuner-log-details-'+self.iceargs.suffixinfo])
+        self.otargs = argparser_opentu.parse_args(otlistargs)
 
         MeasurementInterface.__init__(self, self.otargs)
 
         # Roof limit: number of times of the fastest experiment so far0
-        self.timeoutfactor = 3
+        self.timeoutfactor = self.iceargs.timeoutfactor
         # Elapsed total time of fastest experiment
         self.elapsedmin = None
         # Metric time of the fastest experiment
