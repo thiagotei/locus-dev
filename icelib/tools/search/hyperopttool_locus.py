@@ -534,6 +534,7 @@ class HyperOptTool(AbstractSearchTool):
 
         # check result
         ckelapsed = 0.0
+        ckretcode = None
         # only check if retcode is returned (e.g., no timeout)
         if runres['returncode'] is not None:
             ckretcode, ckelapsed = searchbase.checkVariantResult(localcheckcmd,
