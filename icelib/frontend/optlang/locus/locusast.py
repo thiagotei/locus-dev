@@ -238,6 +238,7 @@ class LocusNode(object):
     optid = 0
     srccode = None
     orighashes = None
+    saverecurs = False
     ####
     __id = 0
 
@@ -958,11 +959,13 @@ class FuncCall(LocusNode):
                 newscope = copy.deepcopy(func.scope)
                 oldscope = func.scope
 
+
                 # Go through actual arguments and initialized the formal
                 # arguments.
                 for i, actarg in enumerate(self.arglist):
                     actargid = actarg.id
                     actargexp = actarg.expr
+                    #print "FuncCall args:", actargid, actargexp
 
                     # This is for call with args of type <id>=<expr>
                     if actargid is not None and actargexp is not None:
@@ -997,6 +1000,7 @@ class FuncCall(LocusNode):
                             #endif
 
                             newscope[farg.id.name] = evalarg 
+                            #print "adding to scope",farg.id.name," = ",newscope[farg.id.name]
                         else:
                             raise RuntimeError("Number of arguments "
                                     "inconsistent. func %s has %s formal args"
@@ -1637,6 +1641,7 @@ class Block(LocusNode):
         #log.debug("Block Start")
         ret = None
         for inst in self:
+            #print "Block", id(scope), scope, "inst",type(inst)
             ret = inst.execute(scope)
             # When a block find a return or receive a return 
             # it need to pass it up and stop executing.
@@ -1755,6 +1760,7 @@ class OptSeqDef(LocusNode):
     def execute(self, scope):
         ret = None
         if self.body is not None:
+            #print "OptSeq", id(scope), scope
             ret = self.body.execute(scope)
             # When a block find a return or receive a return 
             # it need to pass it up and stop executing.

@@ -281,7 +281,8 @@ def replaceRecursion():
 def createRecursionTree(optuni, recoptseqs):
     log.info("Start")
     
-    funccalls = []
+    funccalls = [] # all funccalls excepts the ones that represent recursion.
+    selfcalls = [] # recursive calls inside the function definition
     # find all func calls
     for ent in optuni.entities():
         senodes = FuncCall 
@@ -290,17 +291,33 @@ def createRecursionTree(optuni, recoptseqs):
         # Remove the recursion calls
         nonselfcalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
                 if ent.id.name != fcnode.name.name]
+        secalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
+                if ent.id.name == fcnode.name.name]
         #print nonselfcalls, visitor.values
         funccalls.extend(nonselfcalls)
+        selfcalls.extend(secalls)
     #endfor
 
     optuni.topblk.execute(optuni.topblk.scope)
     rectress = []
     for ts in recoptseqs:
+        print ts.args
         optseqname = ts.id.name
-        # Find the funccall for the recursive OptSeq
+
+        # Algo to create recursion tree:
+        # 1. Get the starting argument values of the call
+        # 2. Get the formula that these recursive calls apply to
+        # the arguments and all the places these parameters are
+        # used to know when to stop.
+        # Find the return expression used to finish execution.
+        # 3. Extrapole the expression and create the tree
+
+        # The funccall for the recursive OptSeq
+        # is where to place for tree.
         for fcpar, fcnode, fcscop in funccalls:
+            # Is this fuction on the recursion list?
             if fcnode.name.name == optseqname:
+                ts.show()
                 log.info("executing {} args: {}".format(optseqname, fcnode.arglist))
                 fcnode.execute(fcscop)
             #endif
@@ -321,7 +338,6 @@ def findRecursions(optseqs):
         senodes = FuncCall 
         visitor = GenericVisitorWScope(senodes)
         visitor.visit(ts)
-        print "len",len(visitor.values)
         for par, call, scop in visitor.values:
             log.info("call {}?".format(call.name))
             if call.name.name == optseqname:
