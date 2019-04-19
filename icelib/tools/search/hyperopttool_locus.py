@@ -55,6 +55,11 @@ class GenericHierarchicalVisitor(NodeVisitor):
             newlst = self.orlst #[{} for i in range(nblks)]
             #print "ids of blks",",".join([str(id(x)) for x in newlst])
             newnode = hp.choice(str(node.id), newlst)
+        elif type(node) is OrStmt:
+            nblks = len(node.stmts)
+            newlst = range(nblks)
+            newnode = hp.choice(str(node.id), newlst)
+            self.spacesizetmp = len(newlst) 
         elif type(node) is SearchInteger:
             #lcmin = node.rangeexpr.min.value
             #lcmax = node.rangeexpr.max.value
@@ -266,7 +271,7 @@ class HyperOptTool(AbstractSearchTool):
             searchbase.createRecursionTree(self.optuni, recursions)
         #endif
 
-        # Hierarchical representation of the sapce. traverse the space
+        # Hierarchical representation of the space. traverse the space
         # conditionally.
         self.space = {}
 

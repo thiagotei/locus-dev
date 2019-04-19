@@ -4,15 +4,17 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys, os, time, math
+import logging, sys, os, time, math, copy
 
 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
-from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
+from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
-    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall
+    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, processCallArgList,\
+    Scope
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope 
+from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
 
 log = logging.getLogger(__name__)
@@ -282,7 +284,7 @@ def createRecursionTree(optuni, recoptseqs):
     log.info("Start")
     
     funccalls = [] # all funccalls excepts the ones that represent recursion.
-    selfcalls = [] # recursive calls inside the function definition
+    selfcalls = {} # recursive calls inside the function definition
     # find all func calls
     for ent in optuni.entities():
         senodes = FuncCall 
@@ -295,7 +297,15 @@ def createRecursionTree(optuni, recoptseqs):
                 if ent.id.name == fcnode.name.name]
         #print nonselfcalls, visitor.values
         funccalls.extend(nonselfcalls)
-        selfcalls.extend(secalls)
+        selfcalls[ent] = secalls
+        
+        #for par, no, scp  in secalls:
+        #    print "secall:"
+        #    no.show()
+        #    print "Parent secall:"
+        #    par.show()
+        #    print "==============="
+        #endfor
     #endfor
 
     optuni.topblk.execute(optuni.topblk.scope)
@@ -315,11 +325,84 @@ def createRecursionTree(optuni, recoptseqs):
         # The funccall for the recursive OptSeq
         # is where to place for tree.
         for fcpar, fcnode, fcscop in funccalls:
+            fcallname = fcnode.name.name
             # Is this fuction on the recursion list?
-            if fcnode.name.name == optseqname:
-                ts.show()
+            if fcallname == optseqname:
+                # Find the return to use the expression as terminator of the recursion 
+                senodes = IfStmt #Return 
+                visitor = GenericVisitorWScope(senodes)
+                visitor.visit(ts)
+                retexpr = visitor.values[0][1].ifblks[0][0] # 1st item of the list, 2nd item of the tuple, and 2snd of the ifblks.
+                #print type(retexpr), retexpr.show()
+
+                #ts.show()
                 log.info("executing {} args: {}".format(optseqname, fcnode.arglist))
-                fcnode.execute(fcscop)
+                #fcnode.execute(fcscop)
+                #arguments = fcnode 
+                #print the arguments of the funccall 
+                print "Func call arguments", fcnode.arglist
+                #print the argument of the recursive calls
+                #for recalls in selfcalls[ts]:
+                #    print "RecCall",recalls[1].name,recalls[1].arglist
+                #    recalls[1].arglist.show()
+                scope = Scope()
+                processCallArgList(fcnode.arglist, fcscop, ts.scope, scope, ts.args.args)
+                print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
+
+                def recCheck(retexpr, reccalls, scope):
+                    stop = retexpr.execute(scope)
+                    #print "EITA", type(stop), stop.value, stop 
+                    if not stop:
+                        nodestomove = []
+                        for rcpar, rcnode, rcscop in reccalls:
+                            newscope = copy.deepcopy(scope)
+                            # add the func block to the tree
+                            processCallArgList(rcnode.arglist, scope, ts.scope, newscope, ts.args.args)
+                            print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
+                            child = recCheck(retexpr, reccalls, newscope)
+                            #print "rcpar", type(rcpar),rcpar.show()
+                            print "secall:"
+                            rcnode.show()
+                            print "Parent secall:"
+                            rcpar.show()
+                            print "End",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
+                            print "==============="
+                            #rcpar.replace(rcnode, child)
+                            nodestomove.append((rcpar,child,rcnode))
+                        #endfor
+                        # After getting the children, gen replace
+                        # on the block
+                        for par, chi, no in nodestomove:
+                            par.replace(no, child)
+                        #endfor
+                            
+                        # copied the original block
+                        newblock = copy.deepcopy(ts.body)
+
+                        # return the blokc to the original state
+                        for par, chi, no in nodestomove:
+                            par.replace(chi, no)     
+                        #endfor
+                        return newblock
+                    else:
+                       return copy.deepcopy(ts.body)  
+                    #endif
+                #enddef
+                
+                node = recCheck(retexpr, selfcalls[ts], scope)
+                node.show()
+                for rcpar, rcnode, rcscop in selfcalls[ts]:
+                    rcpar.replace(rcnode, node)
+                    break
+                GenLocus.searchmode(optuni, './cruzeiro.locus')
+                #with open('./showcode.locus','w') as loc:
+                #    optuni.topblk.showBlkStmts(buf=loc)
+                #    print type(optuni.topblk)
+                #    optuni.topblk.show()
+                #    for ent in optuni.entities():
+                #        ent.showCode(buf=loc)
+                #    #endfor
+                #endfor
             #endif
         #endfor
 

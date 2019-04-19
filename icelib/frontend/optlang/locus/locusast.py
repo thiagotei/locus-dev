@@ -314,6 +314,11 @@ class LocusNode(object):
                 nodenames=nodenames,
                 showcoord=showcoord,
                 _my_node_name=child_name)
+    #enddef
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
 #endclass 
 
@@ -411,6 +416,13 @@ class Constant(LocusNode):
     def __invert__(self):
         return Constant(self.type, ~ self.value)
 
+    def __nonzero__(self):# Python3 change to __bool__
+        return self.value  
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
+
     def execute(self, scope):
 #        return self.type(self.value)
         return self
@@ -436,6 +448,10 @@ class StrCall(LocusNode):
         ret = "str("+str(self.inp)+")"
         return ret
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
+
     def execute(self, scope):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
@@ -449,6 +465,10 @@ class LenCall(StrCall):
     def __str__(self):
         ret = "len("+str(self.inp)+")"
         return ret
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self) + ';\n')
 
     def execute(self, scope):
         ret = self.inp.execute(scope)
@@ -489,6 +509,10 @@ class SeqCall(LocusNode):
             ret += str(self.step)
         ret +=")"
         return ret
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     def execute(self, scope):
         #log.debug("SeqCall")
@@ -544,6 +568,10 @@ class GetItem(LocusNode):
         ret = str(self.id)+"[]"
         return ret
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
+
     def execute(self, scope):
         retind = self.index.execute(scope)
         if isinstance(retind, ID):
@@ -578,6 +606,10 @@ class PrintStmt(LocusNode):
         ret = "print "+str(self.inp)
         return ret
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
+
     def execute(self, scope):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
@@ -609,6 +641,10 @@ class SearchPowerOfTwo(LocusNode):
     def __str__(self):
         ret = "poweroftwo("+str(self.rangeexpr)+")"
         return ret
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     def execute(self, scope):
         ret = self.rangeexpr.execute(scope)
@@ -644,6 +680,10 @@ class SearchPerm(LocusNode):
         ret = "permutation("+str(self.set)+")"
         return ret
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
+
     def execute(self, scope):
         ret = self.set.execute(scope)
         if isinstance(ret, ID):
@@ -671,6 +711,10 @@ class SearchEnum(LocusNode):
     def __str__(self):
         ret = "enum("+str(self.children())+")"
         return ret
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     def execute(self, scope):
         ret = None
@@ -702,6 +746,11 @@ class OptionalStmt(LocusNode):
         if self.stmt is not None: nodelist.append(("stmt", self.stmt))
         return tuple(nodelist)
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + '* ')
+        self.stmt.showCode(buf)
+
     def execute(self, scope):
         raise RuntimeError("OptionalStmt cannot be executed!")
 
@@ -731,6 +780,10 @@ class ID(LocusNode):
 
     def __ne__(self, other):
         return not self == other
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     def execute(self, scope):
 #        val = _lookupID(self, scope)
@@ -765,6 +818,10 @@ class RangeExpr(LocusNode):
         if self.step is not None: nodelist.append(("step", self.step))
         return tuple(nodelist)
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
+
     def execute(self, scope):
         # The default value of RangeExpr is its minimum value. So when executed it
         # should execute and return the min value.
@@ -796,6 +853,10 @@ class Argument(LocusNode):
     def replace(self, old, new):
         self.expr = new
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
+
     def children(self):
         nodelist = []
         if self.id is not None: nodelist.append(("id", self.id))
@@ -824,6 +885,16 @@ class Return(LocusNode):
         for i, child in enumerate(self.exprs):
             nodelist.append(("exprs[{}]".format(i), child))
         return tuple(nodelist)
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + 'return ') 
+        if self.exprs:
+            self.exprs[0].showCode(buf)
+
+            for exp in self.exprs[1:] or []:
+                buf.write(', ')
+                exp.showCode(buf) 
 
     def execute(self, scope):
         ret = []
@@ -856,11 +927,18 @@ class ArgList(LocusNode):
         for child in self.args:
             yield child
 
+    def __getitem__(self, idx):
+        return self.args[idx]
+
     def children(self):
         nodelist = []
         for i, child in enumerate(self.args):
             nodelist.append(("args[{}]".format(i), child))
         return tuple(nodelist)
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     attr_names = ()
 
@@ -891,6 +969,20 @@ class FuncCall(LocusNode):
         for i, child in enumerate(self.arglist):
             nodelist.append(("arglist[{}]".format(i), child))
         return tuple(nodelist)
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        self.name.showCode(buf, offset=offset);
+        buf.write(' (');
+        if self.arglist:
+            self.arglist[0].showCode(buf)
+
+            for exp in self.arglist[1:] or []:
+                buf.write(', ')
+                exp.showCode(buf)
+
+        buf.write(')');
+
 
     def execute(self, scope):
         ret = None
@@ -958,56 +1050,8 @@ class FuncCall(LocusNode):
                 # Create a new scope for the call, so recusivity can work.
                 newscope = copy.deepcopy(func.scope)
                 oldscope = func.scope
-
-
-                # Go through actual arguments and initialized the formal
-                # arguments.
-                for i, actarg in enumerate(self.arglist):
-                    actargid = actarg.id
-                    actargexp = actarg.expr
-                    #print "FuncCall args:", actargid, actargexp
-
-                    # This is for call with args of type <id>=<expr>
-                    if actargid is not None and actargexp is not None:
-                        # look only in the scope of the 
-                        if actargid.name in func.scope:
-                            evalexp = actargexp.execute(scope)
-                            if isinstance(evalexp, ID):
-                                evalexp = _lookupID(evalexp, scope)
-
-                            newscope[actargid.name] = evalexp
-                        else:
-                            raise RuntimeError("Formal arg {} not "
-                                    "found!".format(actargid))
-                    else:
-                        # Solving positioning arguments. Look at locusparser
-                        # argument rule before changing this.
-                        if i < len(func.args.args):
-                            farg = func.args.args[i]
-
-                            log.debug("actual arg (pos: %s, type: %s, expr: %s) "
-                                    "formal arg (name: %s)",
-                                    i, str(type(actargexp))[-15:-2], actargexp, farg.id.name)
-
-                            if actargexp is None:
-                                evalarg = actargid.execute(scope)
-                            else:
-                                evalarg = actargexp.execute(scope)
-                            #endif
-
-                            if isinstance(evalarg, ID):
-                                evalarg = _lookupID(evalarg, scope)
-                            #endif
-
-                            newscope[farg.id.name] = evalarg 
-                            #print "adding to scope",farg.id.name," = ",newscope[farg.id.name]
-                        else:
-                            raise RuntimeError("Number of arguments "
-                                    "inconsistent. func %s has %s formal args"
-                                    " and tried pos %s. ", func.id.name,
-                                    len(func.args.args), i)
-                    #endif is not None 
-                #endfor actargs
+    
+                processCallArgList(self.arglist, scope, func.scope, newscope, func.args.args)
 
                 ret = func.execute(newscope)
 
@@ -1019,6 +1063,62 @@ class FuncCall(LocusNode):
     #enddef execute
 
     attr_names = ()
+
+
+# input: arglist from funccall, funcscope is the function scope, callscope is the
+# scope where the func call ocurred.
+# returns: newscope a dictionary with values
+def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
+
+    # Go through actual arguments and initialized the formal
+    # arguments.
+    for i, actarg in enumerate(arglist):
+        actargid = actarg.id
+        actargexp = actarg.expr
+        #print "FuncCall args:", actargid, actargexp
+
+        # This is for call with args of type <id>=<expr>
+        if actargid is not None and actargexp is not None:
+            # look only in the scope of the 
+            if actargid.name in funcscope:
+                evalexp = actargexp.execute(callscope)
+                if isinstance(evalexp, ID):
+                    evalexp = _lookupID(evalexp, callscope)
+
+                newscope[actargid.name] = evalexp
+            else:
+                raise RuntimeError("Formal arg {} not "
+                        "found!".format(actargid))
+        else:
+            # Solving positioning arguments. Look at locusparser
+            # argument rule before changing this.
+            if i < len(funcargsargs):
+                farg = funcargsargs[i]
+
+                log.debug("actual arg (pos: %s, type: %s, expr: %s) "
+                        "formal arg (name: %s)",
+                        i, str(type(actargexp))[-15:-2], actargexp, farg.id.name)
+
+                if actargexp is None:
+                    evalarg = actargid.execute(callscope)
+                else:
+                    evalarg = actargexp.execute(callscope)
+                #endif
+
+                if isinstance(evalarg, ID):
+                    evalarg = _lookupID(evalarg, callscope)
+                #endif
+
+                newscope[farg.id.name] = evalarg 
+                #print "adding to scope",farg.id.name," = ",newscope[farg.id.name]
+            else:
+                raise RuntimeError("Number of arguments "
+                        "inconsistent. func %s has %s formal args"
+                        " and tried pos %s. ", func.id.name,
+                        len(func.args.args), i)
+        #endif is not None 
+    #endfor actargs
+#enddef
 
 class UnaryOp(LocusNode):
     NEG = "-"
@@ -1046,6 +1146,10 @@ class UnaryOp(LocusNode):
         nodelist = []
         if self.right is not None: nodelist.append(("right", self.right))
         return tuple(nodelist)
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     def execute(self, scope):
         #self.show()
@@ -1120,6 +1224,10 @@ class BinaryOp(LocusNode):
             self.right = new
         else:
             raise RuntimeError("Replace gone wronge!")
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     def execute(self, scope):
         #self.show()
@@ -1222,6 +1330,10 @@ class ListMaker(LocusNode):
         oldindex = _myindexmethod(old, self.values)
         self.values[oldindex] = new
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
+
     def execute(self, scope):
         ret = []
         for v in self.values:
@@ -1244,6 +1356,10 @@ class TupleMaker(ListMaker):
 
     def __str__(self):
         return "("+", ".join(map(str,self.values))+")"
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     def execute(self, scope):
         return tuple(ListMaker.execute(self, scope))
@@ -1286,6 +1402,24 @@ class AssignStmt(LocusNode):
         if self.lvalue is not None: nodelist.append(("lvalue", self.lvalue))
         if self.rvalue is not None: nodelist.append(("rvalue", self.rvalue))
         return tuple(nodelist)
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        if isinstance(self.lvalue, list):
+            self.lvalue[0].showCode(buf, offset=offset)
+            for lv in self.lvalue[1:]:
+                buf.write(', ')
+                lv.showCode(buf, offset=0)
+        else:
+            self.lvalue.showCode(buf, offset=offset)
+        buf.write(' ' + self.op + ' ')
+        if isinstance(self.rvalue, list):
+            self.rvalue[0].showCode(buf, offset=0)
+            for rv in self.rvalue[1:]:
+                buf.write(', ')
+                rv.showCode(buf)
+        else:
+            self.rvalue.showCode(buf)
 
     def execute(self, scope):
         #log.debug("AssignStmt Start")
@@ -1388,6 +1522,21 @@ class ForStmt(LocusNode):
         if self.body is not None:
             yield self.body
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + 'for (')
+        if self.init is not None:
+            self.init.showCode(buf)
+        buf.write('; ')
+        if self.cond is not None:
+            self.cond.showCode(buf)
+        buf.write(';')
+        if self.next is not None:
+            self.next.showCode(buf)
+        buf.write(')\n')
+        if self.body is not None:
+            self.body.showCode(buf, offset)
+
     def execute(self, scope):
         retinit = self.init.execute(scope)
         retcond = self.cond.execute(scope)
@@ -1422,7 +1571,8 @@ class ForStmt(LocusNode):
 #            print "retcond", retcond, type(retcond)
             #log.debug("cond = {}".format(retcond))
         #endif
-    #endif
+    #enddef
+    attr_names = ()
 
 class IfStmt(LocusNode):
     def __init__(self, ifblks=None, elseblk=None):
@@ -1437,7 +1587,7 @@ class IfStmt(LocusNode):
             nodelist.append(("cond[{}]".format(i), cond))
             nodelist.append(("ifblk[{}]".format(i), blk))
         if self.elseblk is not None:
-            nodelist.append("elseblk",self.elseblk)
+            nodelist.append(("elseblk", self.elseblk))
         return tuple(nodelist)
 
     def __str__(self):
@@ -1460,6 +1610,25 @@ class IfStmt(LocusNode):
             yield blk
         if self.elseblk is not None:
             yield self.elseblk
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        cond,blk = self.ifblks[0]
+        buf.write(lead + 'if (')
+        cond.showCode(buf)
+        buf.write(')\n')
+        blk.showCode(buf, offset=offset)
+        for cond,blk in self.ifblks[1:]:
+            buf.write(lead + 'elif (')
+            cond.showCode(buf)
+            buf.write(')\n')
+            blk.showCode(buf, offset=offset)
+        #endfor
+        if self.elseblk is not None:
+            buf.write(lead + 'else\n')
+            self.elseblk.showCode(buf, offset=offset)
+        #endif
+    #enddef
 
     def execute(self, scope):
         theblk = None
@@ -1500,67 +1669,6 @@ class IfStmt(LocusNode):
 
     attr_names = ()
 
-class IfStmtOLD(LocusNode):
-
-    def __init__(self, cond=None, true=None, false=None):
-        super(IfStmt, self).__init__()
-        self.cond = cond
-        self.trueblock = true
-        self.falseblock = false
-
-    def children(self):
-        nodelist = []
-        if self.cond is not None: nodelist.append(("cond", self.cond))
-        if self.trueblock is not None: nodelist.append(("trueblock", self.trueblock))
-        if self.falseblock is not None: nodelist.append(("falseblock", self.falseblock))
-        return tuple(nodelist)
-
-    def __str__(self):
-        ret = "if"
-        epilog="\n\t{"
-        prolog="\n\t}"
-        if self.cond is not None:
-            ret += " ("+str(self.cond)+")"
-        if self.trueblock is not None:
-            ret += epilog+str(self.trueblock)+prolog
-        if self.falseblock is not None:
-            ret += " else "
-            ret += epilog+str(self.falseblock)+prolog
-        return ret
-
-    def __iter__(self):
-        if self.cond is not None:
-            yield self.cond
-        if self.trueblock is not None:
-            yield self.trueblock
-        if self.falseblock is not None:
-            yield self.falseblock
-
-    def execute(self, scope):
-        ret = self.cond.execute(scope)
-        if isinstance(ret, ID):
-            retid = _lookupID(ret, scope)
-
-            # True means integer > 0 or True
-            if retid is not None and retid == Constant(bool, True):
-                ret = True
-            else:
-                ret = False
-        elif isinstance(ret, Constant):
-            if ret is not None and ret == Constant(bool, True):
-                ret = True
-            else:
-                ret = False
-        #endif isinstance ID
-
-        #log.debug("IfStmt ret = %s", ret)
-        if ret:
-            self.trueblock.execute(scope)
-        elif self.falseblock is not None:
-            self.falseblock.execute(scope)
-
-    attr_names = ()
-
 class OrStmt(LocusNode):
 
     def __init__(self, stmts=None):
@@ -1594,8 +1702,17 @@ class OrStmt(LocusNode):
             nodelist.append(("stmts[{}]".format(i), child))
         return tuple(nodelist)
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        if self.stmts is not None:
+            self.stmts[0].showCode(buf)
+            for stm in self.stmts[1:]:
+                buf.write(' OR ');
+                stm.showCode(buf)
+
     def execute(self, scope):
-        raise RuntimeError("OrStmts cannot be executed!")
+        #raise RuntimeError("OrStmts cannot be executed!")
+        pass
 
     attr_names = ()
 
@@ -1636,6 +1753,23 @@ class Block(LocusNode):
         for i, child in enumerate(self.stmts):
             nodelist.append(("stmts[{}]".format(i), child))
         return tuple(nodelist)
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        #buf.write(lead + '{ '+str(self.id)+'\n' )
+        buf.write(lead + '{\n' )
+        self.showBlkStmts(buf, offset=offset + 2)
+        buf.write(lead + '}\n')
+
+    def showBlkStmts(self, buf=sys.stdout, offset=0):
+        for st in self.stmts:
+            st.showCode(buf, offset=offset)
+            if not isinstance(st, Block) and \
+                not isinstance(st, OrBlock) and\
+                not isinstance(st, ForStmt) and\
+                not isinstance(st, IfStmt):
+                buf.write(';\n')
+            #endif
 
     def execute(self, scope):
         #log.debug("Block Start")
@@ -1689,6 +1823,14 @@ class OrBlock(LocusNode):
             nodelist.append(("blocks[{}]".format(i), child))
         return tuple(nodelist)
 
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        self.blocks[0].showCode(buf, offset=offset)
+        for midblk in self.blocks[1:]:
+            buf.write(lead + 'OR\n')
+            midblk.showCode(buf, offset=offset)
+        #endfor
+
     def execute(self, scope):
         raise RuntimeError("OrBlocks cannot be executed!")
 
@@ -1720,6 +1862,13 @@ class CodeRegDef(LocusNode):
 
     def execute(self, scope):
         self.body.execute(scope)
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + 'CodeReg ')
+        self.id.showCode(buf)
+        buf.write(lead + '\n')
+        self.body.showCode(buf, offset=offset)
 
     @property
     def name(self):
@@ -1756,6 +1905,16 @@ class OptSeqDef(LocusNode):
         if self.args is not None: nodelist.append(("args", self.args))
         if self.body is not None: nodelist.append(("body", self.body))
         return tuple(nodelist)
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + 'OptSeq ')
+        self.id.showCode(buf)
+        buf.write(' (')
+        if self.args is not None:
+            self.args.showCode(buf)
+        buf.write(')\n')
+        self.body.showCode(buf, offset=offset)
 
     def execute(self, scope):
         ret = None
@@ -1842,6 +2001,10 @@ class SearchDef(LocusNode):
         if self.checkcmd is not None:
             ret += "checkcmd: " + str(self.checkcmd) + epilog
         return ret
+
+    def showCode(self, buf=sys.stdout, offset=0):
+        lead = ' ' * offset
+        buf.write(lead + str(self))
 
     def execute(self, cmd):
         """After the execution it must return a string."""
