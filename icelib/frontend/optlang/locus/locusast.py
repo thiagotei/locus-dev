@@ -838,8 +838,11 @@ class Argument(LocusNode):
         self.expr = expr
 
     def __str__(self):
-        if self.id:
+        if self.id and (self.expr or 
+            self.expr == Constant(int, 0)):
             ret = str(self.id)+"="+str(self.expr)
+        elif self.id:
+            ret = str(self.id)
         else:
             ret = str(self.expr)
         return ret
@@ -1744,6 +1747,9 @@ class Block(LocusNode):
         for child in self.stmts:
             yield child
 
+    def remove(self, elem):
+        self.stmts.remove(elem)
+
     def replace(self, old, new):
         oldindex = _myindexmethod(old, self.stmts)
         self.stmts[oldindex] = new
@@ -1816,6 +1822,9 @@ class OrBlock(LocusNode):
 
     def __getitem__(self, index):
         return self.blocks[index]
+
+    def remove(self, elem):
+        self.blocks.remove(elem)
 
     def children(self):
         nodelist = []
