@@ -11,8 +11,8 @@ from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
-    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, processCallArgList,\
-    Scope
+    Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
+    Scope, Argument
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope 
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
@@ -408,7 +408,7 @@ def createRecursionTree(optuni, recoptseqs):
                 processCallArgList(fcnode.arglist, fcscop, ts.scope, scope, ts.args.args)
                 print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
 
-                def recCheck(retexpr, reccalls, scope, interiorbody, leavebody):
+                def recCheck(retexpr, reccalls, scope, interiorbody, leafbody):
                     stop = retexpr.execute(scope)
                     #print "EITA", type(stop), stop.value, stop 
                     if not stop:
@@ -418,7 +418,7 @@ def createRecursionTree(optuni, recoptseqs):
                             # add the func block to the tree
                             processCallArgList(rcnode.arglist, scope, ts.scope, newscope, ts.args.args)
                             print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
-                            child = recCheck(retexpr, reccalls, newscope, interiorbody, leavebody)
+                            child = recCheck(retexpr, reccalls, newscope, interiorbody, leafbody)
                             #print "rcpar", type(rcpar),rcpar.show()
                             #print "secall:"
                             #rcnode.show()
@@ -440,18 +440,13 @@ def createRecursionTree(optuni, recoptseqs):
                             
                         # Copied the original block
                         newblock = copy.deepcopy(interiorbody)
-                        print "interior:"
-                        newblock.show()
 
                         # Replace the variables by their values in the scope.
-                        # Before replacing with children, otherwise will replace ones already replaced. 
+                        # Replace only the ones not set yet. 
                         for k, v in scope.iteritems():
-                            log.info("[Interior] Replace scope:  {} <= {} ".format(k, v))
+                            #log.info("[Interior] Replace scope:  {} <= {} ".format(k, v))
                             replaceVars(newblock, k, v)
                         #endfor
-
-                        print "@@@ After interior:"
-                        newblock.show()
 
                         # Return the block to the original state
                         for par, chi, no in nodestomove:
@@ -460,11 +455,11 @@ def createRecursionTree(optuni, recoptseqs):
 
                         return newblock
                     else:
-                        tmpbody = copy.deepcopy(leavebody) 
+                        tmpbody = copy.deepcopy(leafbody) 
 
                         # Replace the variables by a their values in the scope.
                         for k, v in scope.iteritems():
-                            log.info("[Leaf] Replace scope:  {} <= {} ".format(k, v))
+                            #log.info("[Leaf] Replace scope:  {} <= {} ".format(k, v))
                             replaceVars(tmpbody, k, v)
                         #endfor
 
@@ -492,13 +487,16 @@ def createRecursionTree(optuni, recoptseqs):
                 #endif 
             
                 # Replace the whole body with the node created.
-                delstmts = [x for x in ts.body]
-                if delstmts:
-                    ts.body.replace(delstmts[0], node)
-                    for ds in delstmts[1:]:
-                        ts.body.remove(ds)
+                #delstmts = [x for x in ts.body]
+                #if delstmts:
+                #    ts.body.replace(delstmts[0], node)
+                #    for ds in delstmts[1:]:
+                #        ts.body.remove(ds)
                     #endfor
                 #endif
+
+                # Replace the function call.
+                fcpar.replace(fcnode, node)
 
                 GenLocus.searchmode(optuni, './cruzeiro.locus')
             #endif
@@ -513,11 +511,18 @@ def replaceVars(node, var, new):
     visitor = GenericVisitorWScope(senodes)
     visitor.visit(node)
     for par, _id, scop  in visitor.values:
-        log.info("ID {} ({}) == {} ({}) ?".format(_id, type(_id), var, type(var)))
+        #log.info("ID {} ({}) == {} ({}) ?".format(_id, type(_id), var, type(var)))
         if _id.name == var:
-            log.info("---- Yes. par {} par id {} - this {} by {} ({})".format(type(par),id(par), _id, new, type(new)))
+            #log.info("---- Yes. par {} par id {} - this {} by {} ({})".format(type(par),id(par), _id, new, type(new)))
             tmpnew = copy.deepcopy(new)
-            par.replace(_id, tmpnew)
+            # Only replace arguments if expr is None.
+            if isinstance(par, Argument):
+                if par.expr is None:
+                    par.replace(_id, tmpnew)
+            else:
+                #par.replace(_id, tmpnew)
+                raise RuntimeError("Expecting only dealing with Arguments.")
+            #endif
     #endfor
 #enddef
 
