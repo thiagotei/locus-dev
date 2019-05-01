@@ -88,7 +88,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             visitor = GenericVisitorWScope(ty)
             visitor.visit(ent)
-            dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
+            dictid = {n.unqid:(p,n,s) for p,n,s in visitor.values}
             searchnodes.update(dictid)
         #endfor ty
     #enddef
@@ -122,7 +122,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         for key, value in self.searchnodes.iteritems():
             p, node, nscope = value
-            paramkey = str(node.id)
+            paramkey = str(node.unqid)
             if type(node) is OrBlock:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.blocks))))
@@ -209,7 +209,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         logice.info("start")
         for key, val in self.searchnodes.iteritems():
             p, n, scope = val
-            if n.id in cfgint:
+            if n.unqid in cfgint:
 
                 #self.convertdebug.write("### About to replace {} {}.\n".format(n.id,type(n)))
                 #for ent in self.optuni.entities():
@@ -221,9 +221,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     type(n) is SearchEnum:
                     iternode = iter(n)
                     t = next(iternode)
-                    for i in xrange(cfgint[n.id]):
+                    for i in xrange(cfgint[n.unqid]):
                         t = next(iternode)
-                    self.revertsearch[n.id] = t
+                    self.revertsearch[n.unqid] = t
                     #print "@@@ ***",t
                     #print "@@@ ---"
                     #print "$$$ ***",p
@@ -231,41 +231,41 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     p.replace(n, t)
 
                 elif type(n) is OptionalStmt:
-                    if cfgint[n.id]:
+                    if cfgint[n.unqid]:
                         #get the stmt child of OptionalStmt
                         t = next(iter(n))
                         p.replace(n, t)
                     else:
                         t = Constant(NoneType, None)
                         p.replace(n, t)
-                    self.revertsearch[n.id] = t
+                    self.revertsearch[n.unqid] = t
 
                 elif isinstance(n, SearchPowerOfTwo):
-                    t = Constant(int, cfgint[n.id])
+                    t = Constant(int, cfgint[n.unqid])
                     p.replace(n, t)
-                    self.revertsearch[n.id] = t
+                    self.revertsearch[n.unqid] = t
 
                 elif isinstance(n, SearchPerm):
                     # Create a listmaker a convert the items to whatever type it is.
-                    #print "convertDesiredResult", len(cfgint[n.id]), cfgint[n.id]
+                    #print "convertDesiredResult", len(cfgint[n.unqid]), cfgint[n.unqid]
                     newlist = []
-                    for el in cfgint[n.id]:
+                    for el in cfgint[n.unqid]:
                         newlist.append(Constant(type(el),el))
                     t = ListMaker(newlist)
                     p.replace(n, t)
-                    self.revertsearch[n.id] = t
+                    self.revertsearch[n.unqid] = t
 
                 else:
                     raise RuntimeError("Type {} not identified.".format(repr(n)))
                 #endif type
 
-                #self.convertdebug.write("&&& Replaced {}\n".format(n.id))
+                #self.convertdebug.write("&&& Replaced {}\n".format(n.unqid))
                 #for ent in self.optuni.entities():
                     #ent.show(buf=self.convertdebug)
 
             else:
-                raise RuntimeError("Could not find in the cfg node id "
-                    "{}.".format(n.id))
+                raise RuntimeError("Could not find in the cfg node.unqid "
+                    "{}.".format(n.unqid))
             #endif n.id
         #endfor p, n
 
@@ -306,7 +306,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             if _id in self.searchnodes:
                 p, n, scope = self.searchnodes[_id]
                 t = self.revertsearch[_id]
-                #self.convertdebug.write("@@ {} -> {}\n".format(t.id,_id))
+                #self.convertdebug.write("@@ {} -> {}\n".format(t.unqid,_id))
                 #t.show(buf=self.convertdebug)
                 p.replace(t, n)
             else:

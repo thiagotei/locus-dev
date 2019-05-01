@@ -80,6 +80,24 @@ class GenericVisitorWScope(NodeVisitor):
             self.visit(c)
         self.parent = oldparent
         self.parentscope = oldparentscope
+
+# Update id of the nodes according to the   
+# LocusNode.__id current value
+class GenericVisitorUpdateId(NodeVisitor):
+
+    def __init__(self):
+        pass    
+    #enddef
+
+    def generic_visit(self, node):
+        for c in node:
+            self.visit(c)
+
+        node.unqid = node.idcounter
+        node.incidcounter()
+    #enddef
+#endclass
+
 #
 # Receives a dict with nodes id and which option to take.
 #class ReplaceSearchVisitor(NodeVisitor):

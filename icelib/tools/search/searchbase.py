@@ -13,7 +13,7 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
     Scope, Argument
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope 
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, GenericVisitorUpdateId
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
 
@@ -319,6 +319,9 @@ def createRecursionTree(optuni, recoptseqs):
         # Find the return expression used to finish execution.
         # 3. Extrapole the expression and create the tree
 
+        #print "ts.body"
+        #ts.body.show()
+
         ######
         # Create block for interior nodes of the recursion, 
         # with no ifs. 
@@ -398,7 +401,7 @@ def createRecursionTree(optuni, recoptseqs):
                 log.info("executing {} args: {}".format(optseqname, fcnode.arglist))
 
                 #print the arguments of the funccall 
-                print "Func call arguments", fcnode.arglist
+                #print "Func call arguments", fcnode.arglist
                 #print the argument of the recursive calls
                 #for recalls in selfcalls[ts]:
                 #    print "RecCall",recalls[1].name,recalls[1].arglist
@@ -469,7 +472,12 @@ def createRecursionTree(optuni, recoptseqs):
                 
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
                 node = recCheck(retexpr, selfcas, scope, orblk, orblkleaf)
-                #node.show()
+                print "-- Before:"
+                node.show()
+                visitor = GenericVisitorUpdateId()
+                visitor.visit(node)
+                print "-- after:"
+                node.show()
 
                 # Replace the recursive calls by the tree generated at the CodeReg point.
                 #if ts in selfcalls:
@@ -494,11 +502,12 @@ def createRecursionTree(optuni, recoptseqs):
                 #        ts.body.remove(ds)
                     #endfor
                 #endif
-
+                #print "%%%% Eita:"
+                #node.show()
                 # Replace the function call.
                 fcpar.replace(fcnode, node)
 
-                GenLocus.searchmode(optuni, './cruzeiro.locus')
+                #GenLocus.searchmode(optuni, './cruzeiro.locus')
             #endif
         #endfor
     #endfor
@@ -506,11 +515,12 @@ def createRecursionTree(optuni, recoptseqs):
     log.info("End")
 #enddef
 
+# Replace all the Function arguments (ID) that are None to the new value. 
 def replaceVars(node, var, new):
     senodes = ID   
     visitor = GenericVisitorWScope(senodes)
     visitor.visit(node)
-    for par, _id, scop  in visitor.values:
+    for par, _id, scop in visitor.values:
         #log.info("ID {} ({}) == {} ({}) ?".format(_id, type(_id), var, type(var)))
         if _id.name == var:
             #log.info("---- Yes. par {} par id {} - this {} by {} ({})".format(type(par),id(par), _id, new, type(new)))

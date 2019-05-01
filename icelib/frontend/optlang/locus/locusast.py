@@ -228,7 +228,6 @@ def _lookupFunc(_id, functable):
     raise KeyError("Could not find the var {}".format(_id))
 #end lookupID
 
-
 class LocusNode(object):
 
     # These are to be used during runtime
@@ -240,16 +239,31 @@ class LocusNode(object):
     orighashes = None
     saverecurs = False
     ####
-    __id = 0
+    __idcounter = 0
 
     def __init__(self):
-        self.id = LocusNode.__id
-        LocusNode.__id += 1
+        self._unqid = LocusNode.__idcounter
+        LocusNode.__idcounter += 1
 
     def children(self):
         """ A sequence of all children that are Nodes
         """
         pass
+
+    @property
+    def idcounter(self):
+        return LocusNode.__idcounter
+
+    def incidcounter(self):    
+        LocusNode.__idcounter += 1
+
+    @property
+    def unqid(self):
+        return self._unqid
+
+    @unqid.setter
+    def unqid(self, v):
+        self._unqid = v
 
     # Compare the two nodes fields.
 #    def __eq__(self, other):
@@ -289,9 +303,9 @@ class LocusNode(object):
         """
         lead = ' ' * offset
         if nodenames and _my_node_name is not None:
-            buf.write(lead + str(self.id) + ' ' + self.__class__.__name__+ ' <' + _my_node_name + '>: ')
+            buf.write(lead + str(self.unqid) + ' ' + self.__class__.__name__+ ' <' + _my_node_name + '>: ')
         else:
-            buf.write(lead + str(self.id) + ' ' + self.__class__.__name__+ ': ')
+            buf.write(lead + str(self.unqid) + ' ' + self.__class__.__name__+ ': ')
 
         if self.attr_names:
             if attrnames:
@@ -2045,7 +2059,7 @@ class SearchDef(LocusNode):
 def _myindexmethod(old, inplist):
     oldindex = None
     for ind, node in enumerate(inplist):
-        if old.id == node.id:
+        if old.unqid == node.unqid:
             oldindex = ind
             break
     #endfor
