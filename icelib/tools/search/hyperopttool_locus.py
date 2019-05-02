@@ -271,9 +271,14 @@ class HyperOptTool(AbstractSearchTool):
             optseqslist = [os for os in self.optuni.entities() if isinstance(os, OptSeqDef)]
             recursions = searchbase.findRecursions(optseqslist)
             if recursions: 
-                logice.info("recursion eita".format())
+                logice.info("recursions len {}".format(len(recursions)))
                 searchbase.createRecursionTree(self.optuni, recursions)
-                #TODO remove the optseq from the optuni 
+                # remove the optseq from the optuni 
+                logice.info("Removing recursive Optseq from the opt space...")
+                for rec in recursions:
+                    name = rec.id.name
+                    del self.optuni[name]
+                    logice.info("... {} removed".format(name))
             #endif
         #endif
 

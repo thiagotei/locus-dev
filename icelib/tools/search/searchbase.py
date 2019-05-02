@@ -308,7 +308,7 @@ def createRecursionTree(optuni, recoptseqs):
     optuni.topblk.execute(optuni.topblk.scope)
     rectress = []
     for ts in recoptseqs:
-        print ts.args
+        #print ts.args
         optseqname = ts.id.name
 
         # Algo to create recursion tree:
@@ -409,7 +409,7 @@ def createRecursionTree(optuni, recoptseqs):
 
                 scope = Scope()
                 processCallArgList(fcnode.arglist, fcscop, ts.scope, scope, ts.args.args)
-                print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
+                #print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
 
                 def recCheck(retexpr, reccalls, scope, interiorbody, leafbody):
                     stop = retexpr.execute(scope)
@@ -420,18 +420,8 @@ def createRecursionTree(optuni, recoptseqs):
                             newscope = copy.deepcopy(scope)
                             # add the func block to the tree
                             processCallArgList(rcnode.arglist, scope, ts.scope, newscope, ts.args.args)
-                            print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
+                            #print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
                             child = recCheck(retexpr, reccalls, newscope, interiorbody, leafbody)
-                            #print "rcpar", type(rcpar),rcpar.show()
-                            #print "secall:"
-                            #rcnode.show()
-                            #print "Parent secall:"
-                            #rcpar.show()
-                            #print "Children:"
-                            #child.show()
-                            #print "End",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
-                            #print "==============="
-                            #rcpar.replace(rcnode, child)
                             nodestomove.append((rcpar,child,rcnode))
                         #endfor
 
@@ -472,12 +462,8 @@ def createRecursionTree(optuni, recoptseqs):
                 
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
                 node = recCheck(retexpr, selfcas, scope, orblk, orblkleaf)
-                print "-- Before:"
-                node.show()
                 visitor = GenericVisitorUpdateId()
                 visitor.visit(node)
-                print "-- after:"
-                node.show()
 
                 # Replace the recursive calls by the tree generated at the CodeReg point.
                 #if ts in selfcalls:
@@ -542,15 +528,15 @@ def findRecursions(optseqs):
     recursions = []
     for ts in optseqs:
         optseqname = ts.id.name
-        log.info("optseq _ {} _ has recursion?".format(optseqname))
+        log.debug("optseq _ {} _ has recursion?".format(optseqname))
         senodes = FuncCall 
         visitor = GenericVisitorWScope(senodes)
         visitor.visit(ts)
         for par, call, scop in visitor.values:
-            log.info("call {}?".format(call.name))
+            log.debug("call {}?".format(call.name))
             if call.name.name == optseqname:
                 recursions.append(ts)
-                log.info("YES!")
+                log.debug("YES!")
                 break
             #endif
         #endfor
