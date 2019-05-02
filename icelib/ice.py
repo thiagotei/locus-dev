@@ -389,7 +389,7 @@ class ICE(object):
                             log.info("Generating cache with the best variant.")
                             fillcache = True
                             try:
-                                CodeGen.genCode(parsedsrcfiles, self.searchtool.finalresult,
+                                CodeGen.genCode(parsedsrcfiles, coregorighashes, self.searchtool.finalresult,
                                     self.args, "best", fillcache)
                             except Exception as e:
                                 if self.args.debug:
