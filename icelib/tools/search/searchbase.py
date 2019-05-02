@@ -29,9 +29,9 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
     log.info("start")
     for key, val in searchnodes.iteritems():
         p, n, scope = val
-        if n.id in cfgint:
+        if n.unqid in cfgint:
 
-            #self.convertdebug.write("### About to replace {} {}.\n".format(n.id,type(n)))
+            #self.convertdebug.write("### About to replace {} {}.\n".format(n.unqid,type(n)))
             #for ent in self.optuni.entities():
                 #ent.show(buf=self.convertdebug)
 
@@ -41,9 +41,9 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
                 type(n) is SearchEnum:
                 iternode = iter(n)
                 t = next(iternode)
-                for i in xrange(cfgint[n.id]):
+                for i in xrange(cfgint[n.unqid]):
                     t = next(iternode)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
                 #print "@@@ ***",t
                 #print "@@@ ---"
                 #print "$$$ ***",p
@@ -51,45 +51,45 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
                 p.replace(n, t)
 
             elif type(n) is OptionalStmt:
-                if cfgint[n.id]:
+                if cfgint[n.unqid]:
                     #get the stmt child of OptionalStmt
                     t = next(iter(n))
                     p.replace(n, t)
                 else:
                     t = Constant(NoneType, None)
                     p.replace(n, t)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
 
             elif isinstance(n, SearchPowerOfTwo):
-                t = Constant(int, cfgint[n.id])
+                t = Constant(int, cfgint[n.unqid])
                 p.replace(n, t)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
 
             elif isinstance(n, SearchPerm):
                 # Create a listmaker a convert the items to whatever type it is.
-                #print "convertDesiredResult", len(cfgint[n.id]), cfgint[n.id]
+                #print "convertDesiredResult", len(cfgint[n.unqid]), cfgint[n.unqid]
                 newlist = []
-                for el in cfgint[n.id]:
+                for el in cfgint[n.unqid]:
                     newlist.append(Constant(type(el),el))
                 t = ListMaker(newlist)
                 p.replace(n, t)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
 
             else:
                 raise RuntimeError("Type {} not identified.".format(repr(n)))
             #endif type
 
-            #self.convertdebug.write("&&& Replaced {}\n".format(n.id))
+            #self.convertdebug.write("&&& Replaced {}\n".format(n.unqid))
             #for ent in self.optuni.entities():
                 #ent.show(buf=self.convertdebug)
 
         else:
             # In hierarquical spaces, only selected variables are on the final
             # space expressed by the cfgint.
-            log.info("Node {} not in cfgint.".format(n.id))
+            log.info("Node {} not in cfgint.".format(n.unqid))
             #raise RuntimeError("Could not find in the cfg node id "
-            #    "{}.".format(n.id))
-        #endif n.id
+            #    "{}.".format(n.unqid))
+        #endif n.unqid
     #endfor p, n
 #enddef
 

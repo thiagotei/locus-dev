@@ -1042,7 +1042,8 @@ class FuncCall(LocusNode):
 
                         actualparams[actargid.name] = evalexp
                     else:
-                        raise NotImplementedError("For now these actual arguments need to be named.")
+                        raise NotImplementedError("For now these actual arguments need to be named."
+                                " Calling {} and argument {}.".format(self.name, i))
                 #endfor
 
                 optobj = optclass()

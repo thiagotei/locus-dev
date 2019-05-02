@@ -44,10 +44,11 @@ def getToolClass(path, classname):
                 getDynClass(path+classname.lower(),\
                 classname)
     except AttributeError as e:
-        attrs = [attr for attr in dir(toolmodule) if not \
-                attr.startswith('_') ]
-        log.error("Attr Error %s. Attrs found are %s.",\
-                e, attrs)
+        #attrs = [attr for attr in dir(toolclass) if not \
+        #        attr.startswith('_') ]
+        #log.error("Attr Error %s. Attrs found are %s.",\
+        #        e, attrs)
+        log.error("Attr Error %s.".format(e))
         #return False
         raise
     except Exception as e:

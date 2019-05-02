@@ -25,6 +25,22 @@ class GenCache(object):
         pass
 
     @staticmethod
+    def creathashsyntax(hex_dig, lang):
+        synt = ""
+        if lang == ICE_CODEFILE_C or\
+            lang == ICE_CODEFILE_CXX:
+            synt = GenCache._hashprologue_C+hex_dig+GenCache._hashepilogue_C
+
+        elif lang == ICE_CODEFILE_F:
+            synt= GenCache._hashepilogue_F+hex_dig+GenCache._hashepilogue_F
+
+        else:
+            raise ValueError("Does not recgonize this filetype"
+                            " %s.", newsrccode.filetype)
+        return synt
+    #enddef
+
+    @staticmethod
     def fillcache(origsrccode, newsrccode, args):
         """ Fill the cache with the generated code. """
 
@@ -68,17 +84,10 @@ class GenCache(object):
                 hex_dig = dicthash[coreg.label]
 
                 # Print hash
-                if newsrccode.filetype == ICE_CODEFILE_C or\
-                    newsrccode.filetype == ICE_CODEFILE_CXX:
-                    f.write(GenCache._hashprologue_C+hex_dig+GenCache._hashepilogue_C)
+                hashstr = GenCache.creathashsyntax(hex_dig, newsrccode.filetype)
+                f.write(hashstr)
 
-                elif newsrccode.filetype == ICE_CODEFILE_F:
-                    f.write(GenCache._hashepilogue_F+hex_dig+GenCache._hashepilogue_F)
-
-                else:
-                    raise ValueError("Does not recgonize this filetype"
-                                    " %s.", newsrccode.filetype)
-
+                # Print code
                 f.write(buf)
         #endfor
 

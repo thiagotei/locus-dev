@@ -50,6 +50,7 @@ class Builtins(AbstractOptTool):
 
             newbuffer = readBuffer(params['source'])
 
+            print "Type",type(srccode) 
             # Find the hash
             stripebuf, file_hashkey = GenCache.striphashkey(newbuffer, srccode.filetype)
 
