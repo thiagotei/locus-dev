@@ -431,7 +431,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # Calc timeout
         timeout = searchbase.calctimeout(self.iceargs.timeout, 
                 self.elapsedmin,
-                self.iceargs.upperlimit)
+                self.iceargs.upper_limit,
+                self.timeoutfactor)
 
         run_start = time.time()
         metric, runres = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 

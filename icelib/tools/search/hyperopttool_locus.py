@@ -536,7 +536,8 @@ class HyperOptTool(AbstractSearchTool):
         # Calc timeout
         timeout = searchbase.calctimeout(self.iceargs.timeout, 
                 self.elapsedmin,
-                self.iceargs.upperlimit)
+                self.iceargs.upper_limit,
+                self.timeoutfactor)
 
         # run
         metric, runres = searchbase.assessVariant(localruncmd,
