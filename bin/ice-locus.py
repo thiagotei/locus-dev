@@ -12,6 +12,7 @@ from icelib.frontend.optlang.optlanginterface import argparser as optlangargpars
 log = logging.getLogger('Ice-Locus')
 
 argparser = argparse.ArgumentParser(add_help=True,
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
         parents=[iceargparser,
         optlangargparser])
 

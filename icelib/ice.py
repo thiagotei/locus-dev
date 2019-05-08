@@ -26,27 +26,26 @@ from icelib.backend.gencache import GenCache
 from icelib.backend.genlocus import GenLocus
 from icelib.backend.interpreter import topblkinterpreter
 
-argparser = argparse.ArgumentParser(add_help=False)
+argparser = argparse.ArgumentParser(add_help=False,
+                        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 argparser.add_argument('--version', '-v', action='version', version="%(prog)s "+__version__)
 argparser.add_argument('--srcfiles','-f',
                        required=False, nargs='*',
-                       help="Only enable when no srcfiles are provided. Dir with source files, default is ./ .")
+                       help="Only enable when no srcfiles are provided. Dir with source files.")
 argparser.add_argument('--srcdir','-s',
                         required=False, default='./',
-                       help="Only enable when no srcfiles are provided. Dir with source files, default is ./ .")
+                       help="Only enable when no srcfiles are provided. Dir with source files.")
 argparser.add_argument('--output','-o', default=ICE_OUTPUT_MODE_STDOUT,
                             choices=[ICE_OUTPUT_MODE_STDOUT,
                                     ICE_OUTPUT_MODE_INPLACE,
                                     ICE_OUTPUT_MODE_SUFFIX],
                             help="Resulting optimized files be printed to "
-                            "stdout, inplace or to a new file with a suffix. "
-                            "Default: "+ICE_OUTPUT_MODE_STDOUT+".")
+                            "stdout, inplace or to a new file with a suffix.")
 argparser.add_argument('--suffix','-u', default="_ice", type=str,
                         help="Results are output in file with the same name"
                         " plus a suffix given."
                         " The suffix are put before the last dot of the"
-                        " name. Useful when transforming multiple files. "
-                        "Default: _ice.")
+                        " name. Useful when transforming multiple files.")
 argparser.add_argument('--search',
                         required=False, default=False, action='store_true',
                        help="Performs a search on the optimization space.")

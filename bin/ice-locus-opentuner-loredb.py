@@ -14,6 +14,7 @@ from icelib.tools.search.opentunertool_locus_LOREdb import OpenTunerToolLoredb, 
 log = logging.getLogger(__name__)
 
 argparser = argparse.ArgumentParser(add_help=True,
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
         parents=[iceargparser,
         optlangargparser,
         tunerargparser])
