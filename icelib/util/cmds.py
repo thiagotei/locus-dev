@@ -30,21 +30,23 @@ class Commands:
             cplproc = subprocess.run(cmd, shell=True, stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                     timeout=timeout)
+            t1 = time.time()
             output = cplproc.stdout
             error_out = cplproc.stderr
             retcode = cplproc.returncode
 
         except subprocess.TimeoutExpired as e:
+            #t1 = time.time()
+            elapsed = e.timeout
             log.warn("Process ran for too long. {}".format(e.timeout))
 
         except Exception as e:
             #log.error("{}".format(e))
             raise
+        else:
+            elapsed = t1 - t0
+        #endtry
 
-        finally:
-            t1 = time.time()
-
-        elapsed = t1 - t0
         return (output, error_out, retcode, elapsed)
 
     @staticmethod
