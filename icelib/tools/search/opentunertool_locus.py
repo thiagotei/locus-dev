@@ -9,6 +9,7 @@ import argparse, copy, time, math
 #import adddeps
 import opentuner
 from types import NoneType
+from datetime import datetime
 
 from opentuner.measurement import MeasurementInterface
 from opentuner.search.manipulator import ConfigurationManipulator,\
@@ -24,17 +25,19 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
-from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
-unwindBackup, getTimingFunc
 from searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.util.exceptions import OptimizationError
 from icelib.backend.interpreter import topblkinterpreter
 
+import icelib.tools.search.searchbase as searchbase
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
 argparser = argparse.ArgumentParser(add_help=False)
+argparser.add_argument('--otprune',
+                        required=False, default=False, action='store_true',
+                        help="OpenTuner: Prune the configuration of the OR blocks before checking bounds.")
 
 #logice = logging.getLogger("OpenTunerToolLocus")
 logice = logging.getLogger(__name__)
@@ -48,7 +51,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     TIME_GEN = 'gencode'
     TIME_SRCH = 'search'
 
-    def __init__(self, iceargs): 
+    def __init__(self, iceargs):
         self.iceargs = iceargs
         self.parsedsrcfiles = None
         self.optuni = None
@@ -61,18 +64,36 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                         OpenTunerTool.TIME_BLD:[], 
                         OpenTunerTool.TIME_SRCH:[]}
 
-        logice.info("Number of tests: %d",self.iceargs.ntests)
-
-        argparser_opentu = opentuner.default_argparser()
-        self.otargs = argparser_opentu.parse_args(
-                ['--no-dups','--test-limit',str(self.iceargs.ntests),'--parallelism','1'])
+        otlistargs = ['--no-dups','--test-limit',str(self.iceargs.ntests),'--parallelism','1']
 #                '--results-log-details','./opentuner-log-details-'+self.iceargs.suffixinfo])
 
+        logice.info("Max number of tests: {}".format(self.iceargs.ntests))
+        if self.iceargs.stop_after:
+            logice.info("Stop search after {} minutes.".format(self.iceargs.stop_after))
+            otlistargs.append('--stop-after')
+            otlistargs.append(str(self.iceargs.stop_after * 60))
+        else:
+            logice.info("No time limit for the search.".format())
+        #endif
+
+        argparser_opentu = opentuner.default_argparser()
+        self.otargs = argparser_opentu.parse_args(otlistargs)
+
         MeasurementInterface.__init__(self, self.otargs)
+
+        # Roof limit: number of times of the fastest experiment so far0
+        self.timeoutfactor = self.iceargs.timeoutfactor
+        # Elapsed total time of fastest experiment
+        self.elapsedmin = None
+        # Metric time of the fastest experiment
+        self.metricmin = float("inf")
 
         self.finalresult = None
         self.cfgsexecuted = 0
         self.cfgsinvalid = 0
+        self.cfgid = -1
+        # id map between OpenTuner conf id and this class id
+        self.idsmap = {}
 
         # OpenTuner was returning weird error messages when passing the 
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
@@ -113,7 +134,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         #info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
          #   self.searchnodes.iteritems()])
-        logice.info("end. Searchable nodes:\n%s", self._prettyprintcfg())
+        logice.info("end. Searchable nodes:\n%s", searchbase.prettyprintcfg(self.searchnodes))
 
         self.__manipulator = ConfigurationManipulator()
 
@@ -205,129 +226,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def manipulator(self):
         return self.__manipulator
 
-    def convertDesiredResult(self, cfgint):
-        logice.info("start")
-        for key, val in self.searchnodes.iteritems():
-            p, n, scope = val
-            if n.unqid in cfgint:
-
-                #self.convertdebug.write("### About to replace {} {}.\n".format(n.id,type(n)))
-                #for ent in self.optuni.entities():
-                    #ent.show(buf=self.convertdebug)
-
-                # The OrBlock, OrStmt, SearchEnum replace by position given
-                if type(n) is OrBlock or\
-                    type(n) is OrStmt or\
-                    type(n) is SearchEnum:
-                    iternode = iter(n)
-                    t = next(iternode)
-                    for i in xrange(cfgint[n.unqid]):
-                        t = next(iternode)
-                    self.revertsearch[n.unqid] = t
-                    #print "@@@ ***",t
-                    #print "@@@ ---"
-                    #print "$$$ ***",p
-                    #print "$$$ ---"
-                    p.replace(n, t)
-
-                elif type(n) is OptionalStmt:
-                    if cfgint[n.unqid]:
-                        #get the stmt child of OptionalStmt
-                        t = next(iter(n))
-                        p.replace(n, t)
-                    else:
-                        t = Constant(NoneType, None)
-                        p.replace(n, t)
-                    self.revertsearch[n.unqid] = t
-
-                elif isinstance(n, SearchPowerOfTwo):
-                    t = Constant(int, cfgint[n.unqid])
-                    p.replace(n, t)
-                    self.revertsearch[n.unqid] = t
-
-                elif isinstance(n, SearchPerm):
-                    # Create a listmaker a convert the items to whatever type it is.
-                    #print "convertDesiredResult", len(cfgint[n.unqid]), cfgint[n.unqid]
-                    newlist = []
-                    for el in cfgint[n.unqid]:
-                        newlist.append(Constant(type(el),el))
-                    t = ListMaker(newlist)
-                    p.replace(n, t)
-                    self.revertsearch[n.unqid] = t
-
-                else:
-                    raise RuntimeError("Type {} not identified.".format(repr(n)))
-                #endif type
-
-                #self.convertdebug.write("&&& Replaced {}\n".format(n.unqid))
-                #for ent in self.optuni.entities():
-                    #ent.show(buf=self.convertdebug)
-
-            else:
-                raise RuntimeError("Could not find in the cfg node.unqid "
-                    "{}.".format(n.unqid))
-            #endif n.id
-        #endfor p, n
-
-    def _prettyprintcfg(self, cfg=None, sep=", "):
-        ret = []
-        localcfg = cfg or {}
-        #print only the space
-        for _id in sorted(self.searchnodes):
-            p,n,s = self.searchnodes[_id]
-            foundval = None
-            if str(_id) in localcfg:
-                rescfg = localcfg[str(_id)]
-                foundval = str(rescfg)
-                if isinstance(n, SearchEnum):
-                    foundval = str(n.values[rescfg])
-
-            if isinstance(p, AssignStmt):
-                val = p.lvalue.name
-            elif isinstance(n, OrStmt):
-                val = "OrStmt"
-            elif isinstance(n,OptionalStmt):
-                val = "OptionalStmt"
-            elif isinstance(n, OrBlock):
-                val = "OrBlock"
-            else:
-                val = str(n)
-
-            if foundval is not None:
-                ret.append(str(_id)+": "+val+" = "+foundval)
-            else:
-                ret.append(str(_id)+": "+val)
-        return sep.join(ret)
-
-    def _revert2origsearchnodes(self):
-        logice.debug("Reverting optspace to the original state.")
-        #self.convertdebug.write("=== Reverting \n".format())
-        for _id in self.revertsearch:
-            if _id in self.searchnodes:
-                p, n, scope = self.searchnodes[_id]
-                t = self.revertsearch[_id]
-                #self.convertdebug.write("@@ {} -> {}\n".format(t.unqid,_id))
-                #t.show(buf=self.convertdebug)
-                p.replace(t, n)
-            else:
-                raise RuntimeError("{} id no find in original "
-                        "searchnodes.".format(_id))
-            #endif
-
-        #for ent in self.optuni.entities():
-        #    ent.show(buf=self.convertdebug)
-        #self.convertdebug.write("=== End REVERTING \n".format())
-
-        self.revertsearch.clear()
-
     def search(self, origmetric=None):
+        self.searchstarttime = datetime.now()
         srch_start = time.time()
+
         ret = self.search_construct(self, self, origmetric)
 
         srch_end = time.time()
         self.timing[OpenTunerTool.TIME_SRCH].append(srch_end - srch_start)
 
-        OpenTunerTool.printTimingReport(self.timing)
+        searchbase.printTimingReport(self.timing)
 
         return ret
     #enddef
@@ -392,22 +300,23 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         best_result = self._trm.search_driver.best_result
         metric = best_result.time
         cfg    = configuration.data
+        cfgotid = best_result.configuration_id
+        cfgint = {int(key):val for key, val in cfg.iteritems()}
 
-        logice.info("Final Best Result id: {} metric: {} origmetric: {} "
+        logice.info("Final Best Result id: {} otid: {} metric: {} origmetric: {} "
                 "speedup: {} cfgexec: {} cfgsinvalid: {} config: "
                 "{}".format(
-                    best_result.configuration_id, metric,
+                    self.idsmap[cfgotid], cfgotid, metric,
                     None if self.origmetric is None else self.origmetric,
                     None if self.origmetric is None else self.origmetric/metric,
                     self.cfgsexecuted, self.cfgsinvalid,
-                    self._prettyprintcfg(cfg)))
+                    searchbase.prettyprintcfg(self.searchnodes, cfgint)))
 
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
         logice.info(cfgint)
 
         # Converts the final best result into self.optuni to be used later.
         # For instance, on saving the best_<something>.locus file.
-        self.convertDesiredResult(cfgint)
+        searchbase.convertDesiredResult(self.searchnodes, cfgint, self.revertsearch)
         self.finalresult = self.optuni
     #enddef
 
@@ -415,35 +324,64 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         logice.debug("start")
 
         cfg = desired_result.configuration.data
-        cfg_id = desired_result.configuration_id
+        self.cfgid += 1
+        cfg_idot = desired_result.configuration_id
+        self.idsmap[cfg_idot] = self.cfgid
 
         # change back the key of the cfg to integer
         cfgint = {int(key):val for key, val in cfg.iteritems()}
 
-        #print "input ", input
-        logice.info("@@@ cfg_id: {} -> {}".format(cfg_id, self._prettyprintcfg(cfg)))
-        try:
-            # Check searchable variable found is between the range.
-            # It is important if searchable variables depends on another
-            # searchable variables the values will only be known at this time,
-            # at "runtime".
-            optimizer.checkBounds(self.searchnodes, cfgint)
-        except Exception as e:
-            # Code generation failed, go to next!
-            self.cfgsinvalid += 1
-            #logice.exception(e)
-            logice.warn(e)
-            # Fixed What to return to OpenTuner when experiment fail?
-            return Result(state='ERROR',time=float('inf'))
-        #end except
-
         searchobj = self.optuni.search
 
         try:
-            logice.debug("cfgint:\n{}".format(cfgint))
+            logice.info("cfgint:\n{}".format(cfgint))
 
-            #self.convertdebug.write("### Cfg {}.\n".format(cfg_id))
-            self.convertDesiredResult(cfgint)
+            #for ent in self.optuni.entities():
+            #    ent.show()
+            #sys.stdout.flush()
+
+            if self.iceargs.otprune:
+                # Convert the ORs only, get a new searchnodes to be used at checkbounds.
+                orlist = searchbase.convertOnlyORDesiredResult(self.searchnodes, cfgint, self.revertsearch)
+
+                logice.info("~~~ cfg_id: {} OR nodes -> {}".format(self.cfgid, orlist))
+
+                searchnodes_aux = {}
+
+                # Global scope added to the search space.
+                OpenTunerTool._buildSearchNodes(self.optuni.topblk, searchnodes_aux)
+
+                # Add each CodeReg to the search space.
+                for name, ent in self.optuni.iteritems():
+                    logice.debug("name: %s",name)
+                    OpenTunerTool._buildSearchNodes(ent, searchnodes_aux)
+                    #ent.show()
+                #endfor optuni
+            else:
+                searchnodes_aux = self.searchnodes
+            #endif
+
+            logice.info("@@@ cfg_id: {} ot_id: {} -> {}".format(self.cfgid, cfg_idot,
+                searchbase.prettyprintcfg(searchnodes_aux, cfgint)))
+                #searchbase.prettyprintcfg(self.searchnodes, cfgint)))
+
+            try:
+                # Check searchable variable found is between the range.
+                # It is important if searchable variables depends on another
+                # searchable variables the values will only be known at this time,
+                # at "runtime".
+                #optimizer.checkBounds(self.searchnodes, cfgint)
+                optimizer.checkBounds(searchnodes_aux, cfgint)
+            except Exception as e:
+                # Code generation failed, go to next!
+                self.cfgsinvalid += 1
+                #logice.exception(e)
+                logice.warn(e)
+                # Fixed What to return to OpenTuner when experiment fail?
+                return Result(state='ERROR',time=float('inf'))
+            #end except
+
+            searchbase.convertDesiredResult(searchnodes_aux, cfgint, self.revertsearch)
 
             ###
             # Evaluate the global scope.
@@ -461,8 +399,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
             gencode_start = time.time()
-            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes, 
-                    self.optuni, self.iceargs, cfg_id)
+            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes,
+                    self.optuni, self.iceargs, self.cfgid)
 
             gencode_end = time.time()
             self.timing[OpenTunerTool.TIME_GEN].append(gencode_end - gencode_start)
@@ -479,7 +417,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             return Result(state='ERROR',time=float('inf'))
 
         finally:
-            self._revert2origsearchnodes()
+            searchbase.revert2origsearchnodes(self.searchnodes, self.revertsearch)
             logice.debug("Returned the optuni to original state.")
         #end try
 
@@ -490,103 +428,88 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         bld_end= time.time()
         self.timing[OpenTunerTool.TIME_BLD].append(bld_end - bld_start)
 
-        run_start = time.time()
-        metric,_ = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 
-                                                self.iceargs.tfunc, self.call_program)
+        # calc timeout value
+        if self.iceargs.timeout and self.elapsedmin is not None:
+            timeout = self.elapsedmin * self.timeoutfactor
+            logice.info("Timeout (sec) on next assessment: {}".format(timeout))
+        else:
+            timeout = None
+            logice.info("NO Timeout on next assessment!")
+        #endif
 
-        run_end = time.time()
-        self.timing[OpenTunerTool.TIME_RUN].append(run_end - run_start)
+        run_start = time.time()
+        metric, runres = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 
+                                                self.iceargs.tfunc, self.call_program, 
+                                                timeout)
+
+        run_time = time.time() - run_start
+        self.timing[OpenTunerTool.TIME_RUN].append(run_time)
+
+        # calculation to update the max time of a an experiment(timeout)
+        # the elapsedmin is taken from the fastest valid experiment
+        if metric < self.metricmin:
+            self.elapsedmin = run_time
+            self.metricmin = metric
+        #endif
 
         chk_start = time.time()
-        ckretcode = OpenTunerTool.checkVariantResult(localcheckcmd, 
+        ckretcode = None
+        if not runres['timeout']:
+            ckretcode,_ = searchbase.checkVariantResult(localcheckcmd,
                                                     self.call_program)
-
+        #endif
         chk_end = time.time()
         self.timing[OpenTunerTool.TIME_CHK].append(chk_end - chk_start)
 
-        self.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, self.iceargs.output, 
-                                    metric, self.origmetric, 
-                                    cfg_id, ckretcode, cfg, 
-                                    self.cfgsexecuted, self._prettyprintcfg)
-
-        return Result(time=metric)
-    #end def
-
-    @staticmethod
-    def printTimingReport(timedict):
-        logice.info("Time Report:")
-        for key, val in timedict.iteritems():
-            if val:
-                _sum = sum(val)
-                _max = max(val)
-                _min = min(val)
-                _mean = _sum / len(val)
-                _var = sum((xi - _mean) ** 2 for xi in val) / len(val)
-                _stdev = math.sqrt(_var)
-                logice.info("{} (seconds) = sum: {:.3f} max: {:.3f} min: {:.3f} mean: {:.3f} var: {:.3f} stddev: {:.3f}".format(key,
-                    _sum, _max, _min, _mean, _var, _stdev))
-            else:
-                logice.info("{} (seconds) = no time measurements.".format(key))
-            #endif
-        #endfor
-    #enddef
-
-    @staticmethod
-    def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode, cfg, cfgsexecuted, prettyprintcfg_fn):
-        # Undo the if changes are in place for next tests.
-        if outputmode == ICE_OUTPUT_MODE_INPLACE:
-            logice.debug("undolist after each run: {}".format(undoList))
-            for ud in undoList:
-                unwindBackup(ud[1], ud[0])
-            #endfor
-        #endif
-
         # Number of configurations executed
-        cfgsexecuted += 1
+        self.cfgsexecuted += 1
 
-        logice.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
-            cfgsexecuted, ckretcode,
-            metric, None if origmetric is None else origmetric/metric,
-            "X", prettyprintcfg_fn(cfg)))
+        searchbase.variantEpilog(undoList, self.iceargs.output,
+                                    metric, self.origmetric,
+                                    self.cfgid, ckretcode, self.searchnodes, cfgint,
+                                    self.cfgsexecuted, searchbase.prettyprintcfg,
+                                    self.searchstarttime)
 
-        return cfgsexecuted
-    #end def
-
-    @staticmethod
-    def checkVariantResult(checkcmd, call_fn):
-        ckretcode = None
-        if checkcmd is not None:
-            runck = call_fn(checkcmd)
-            maxl = 15
-            ckstdout = runck['stdout']
-            ckstderr = runck['stderr']
-            ckretcode = runck['returncode']
-            logice.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
-                ckretcode, checkcmd,
-                ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
-                ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
+        if runres['timeout']:
+            resobj = Result(time=float('inf'), state='TIMEOUT')
+        else:
+            resobj = Result(time=metric)
         #endif
-        return ckretcode
+
+        return resobj
     #end def
 
     @staticmethod
-    def assessVariant(runcmd, outputmode, tfunc, call_fn):
-        metric = 0
-        runresult = None
+    def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
+        metric = float('inf')
+        #runresult = {'sdout': None, 'stderr': None, 'retcode': None, 'elapsed': 0.0}
         if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
             ompth = os.getenv('OMP_NUM_THREADS', None)
             logice.info("Running... {} | Omp threads {}".format(runcmd, ompth))
-            runresult = call_fn(runcmd)
-            if runresult['returncode']:
+            t0 = time.time()
+            runresult = call_fn(runcmd, limit=timeout)
+            t1 = time.time()
+            stdout = runresult['stdout']
+            stderr = runresult['stderr']
+            elapsed = runresult['time']
+            retcode = runresult['returncode']
+            # if not killed (passed the timeout) and return code not 0, 
+            # there was a problem.
+            if not runresult['timeout'] and retcode:
                 logice.error("\nstdout: {}\nstderr: "
-                        "{}".format(runresult['stdout'],runresult['stderr']))
+                        "{}".format(stdout,stderr))
                 raise RuntimeError("Problems on runcmd! Ending search...")
 
-            logice.info("Running stdout:\n{}".format(runresult['stdout']))
+            if runresult['timeout']:
+                logice.warn("Process ran for too long.".format())
+            elif stdout is not None and stderr is not None:
+                # External function parse metric
+                metric = searchbase.getMetricFromResult(stdout, stderr, tfunc)
+            #endif
 
-            # External function parse metric
-            metric = OpenTunerTool.getMetricFromResult(runresult, tfunc)
-
+            #logice.info("Running stdout:\n{}".format(runresult['stdout']))
+            logice.info("Running localtime: {} assesstime: {}\nstdout:\n{}".format(t1 - t0,
+                       elapsed, stdout))
         else:
             logice.warn("no run cmd!")
         #endif
@@ -609,56 +532,3 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.info("Building stdout:\n{}".format(build_result['stdout']))
         #endif
     #end def
-
-    @staticmethod
-    def getMetricFromResult(runresult, tfunc):
-        metric = None
-        timingfunc = getTimingFunc(tfunc)
-        if timingfunc:
-            logice.debug("Using external function to get kernel timing: {}".format(timingfunc))
-            try:
-                metric = timingfunc(runresult['stdout'], runresult['stderr'])
-            except Exception as e:
-                logice.error("Error: {}. Problem parsing result by {}.\nStd\n {} \nErr:\n {}".format(e, tfunc,
-                    runresult['stdout'],
-                    runresult['stderr']))
-                raise RuntimeError(e)
-            #end try
-
-            logice.debug("Output:\n {} \nErr:\n {}".format(runresult['stdout'], runresult['stderr']))
-        else:
-            metric = runresult['time']
-        #endif
-        return metric
-    #endif
-
-    @staticmethod
-    def getMinMax(node_params):
-        try:
-            _min = node_params['min']
-            _max = node_params['max']
-        except KeyError as e:
-            logice.error("The frontend should have put {} as optimization parameter.".format(e))
-            raise
-        except Exception as e:
-            raise
-        #endtry
-        return (_min, _max)
-
-    @staticmethod
-    def getParamTup(node_params, paramspec):
-        try:
-            paramtup = ()
-            # get the non-search params ordered in a tuple as
-            # info to carry out transformations.
-            for p in sorted(paramspec.iterkeys()):
-                if p in node_params:
-                    paramtup = paramtup + (node_params[p],)
-        except KeyError as e:
-            logice.error("The {} should be one of the parameter on the optimization.".format(e))
-            raise
-        except Exception as e:
-            raise
-        #endtry
-        return paramtup
-

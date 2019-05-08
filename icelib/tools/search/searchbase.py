@@ -5,7 +5,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging, sys, os, time, math, copy
-
+from datetime import datetime
 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
@@ -93,6 +93,44 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
     #endfor p, n
 #enddef
 
+def convertOnlyORDesiredResult(searchnodes, cfgint, revertsearch):
+    log.info("start")
+    orlist = {}
+    for key, val in searchnodes.iteritems():
+        p, n, scope = val
+        if n.id in cfgint:
+            # The OrBlock, OrStmt, SearchEnum replace by position given
+            if type(n) is OrBlock:
+                orlist[n.id] = cfgint[n.id]
+                iternode = iter(n)
+                t = next(iternode)
+                for i in xrange(cfgint[n.id]):
+                    t = next(iternode)
+                revertsearch[n.id] = t
+                #print "@@@ ***",t
+                #print "@@@ ---"
+                #print "$$$ ***",p
+                #print "$$$ ---"
+                p.replace(n, t)
+        else:
+            # In hierarquical spaces, only selected variables are on the final
+            # space expressed by the cfgint.
+            log.info("Node {} not in cfgint.".format(n.id))
+            #raise RuntimeError("Could not find in the cfg node id "
+            #    "{}.".format(n.id))
+        #endif n.id
+    #endfor p, n
+    return orlist
+#enddef
+
+def convergenceCriteria(starttime, stopafter):
+    elapsed = (datetime.now() - starttime).total_seconds()
+    if elapsed >= (stopafter * 60):
+        return True
+
+    return False
+#enddef
+
 def revert2origsearchnodes(searchnodes, revertsearch):
     log.debug("Reverting optspace to the original state.")
     #self.convertdebug.write("=== Reverting \n".format())
@@ -121,6 +159,7 @@ def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
     #print only the space
     for _id in sorted(searchnodes):
         p,n,s = searchnodes[_id]
+        #log.info("{}".format(n.id))
         foundval = None
         if _id in localcfg:
             rescfg = localcfg[_id]
@@ -147,7 +186,7 @@ def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
 #enddef
 
 def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
-         searchnodes, cfg, cfgsexecuted, prettyprintcfg_fn):
+         searchnodes, cfg, cfgsexecuted, prettyprintcfg_fn, starttime):
     # Undo the if changes are in place for next tests.
     if outputmode == ICE_OUTPUT_MODE_INPLACE:
         log.debug("undolist after each run: {}".format(undoList))
@@ -156,7 +195,10 @@ def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
         #endfor
     #endif
 
-    log.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
+    elapsed = (datetime.now() - starttime).total_seconds()
+
+    # Time is seconds passed relatively to the search process start.
+    log.info("ElapsedSearch: {} (sec) Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(elapsed, cfg_id,
         cfgsexecuted, ckretcode,
         metric, None if origmetric is None else origmetric/metric,
         "X", prettyprintcfg_fn(searchnodes, cfg)))
@@ -166,19 +208,19 @@ def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
 
 def checkVariantResult(checkcmd, call_fn):
     ckretcode = None
-    runck = {'elapsed': 0.0}
+    runck = {'time': 0.0}
     if checkcmd is not None:
         runck = call_fn(checkcmd)
         maxl = 15
         ckstdout = runck['stdout']
         ckstderr = runck['stderr']
-        ckretcode = runck['retcode']
+        ckretcode = runck['returncode']
         log.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
             ckretcode, checkcmd,
             ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
             ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
     #endif
-    return ckretcode, runck['elapsed']
+    return ckretcode, runck['time']
 #end def
 
 def callCmd(cmd, outputmode, call_fn, name):
@@ -187,17 +229,17 @@ def callCmd(cmd, outputmode, call_fn, name):
     if cmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
         log.info("{}... {}".format(name, cmd))
         result = call_fn(cmd)
-        if result['retcode']:
+        if result['returncode']:
             log.error("\nstdout: {}\nstderr: "
                     "{}".format(result['stdout'],result['stderr']))
             raise RuntimeError("Problems on {}! Ending search...".format(name))
         #endif
 
-        elapsed = result['elapsed']
+        elapsed = result['time']
         log.info("{} stdout:\n{}".format(name, result['stdout']))
     #endif
-    return {'retcode': retcode,
-            'elapsed': elapsed}
+    return {'returncode': retcode,
+            'time': elapsed}
 #end def
 
 def getMetricFromResult(stdout, stderr, tfunc):
@@ -222,7 +264,7 @@ def getMetricFromResult(stdout, stderr, tfunc):
 
 def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
     metric = float("inf")
-    runresult = {'sdout': None, 'stderr': None, 'retcode': None, 'elapsed': 0.0}
+    runresult = {'sdout': None, 'stderr': None, 'returncode': None, 'time': 0.0}
     if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
         ompth = os.getenv('OMP_NUM_THREADS', None)
         log.info("Running... {} | Omp threads {}".format(runcmd, ompth))
@@ -231,8 +273,8 @@ def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
         t1 = time.time()
         stdout = runresult['stdout']
         stderr = runresult['stderr']
-        elapsed = runresult['elapsed']
-        retcode = runresult['retcode']
+        elapsed = runresult['time']
+        retcode = runresult['returncode']
         if retcode is not None and retcode:
             log.error("assesstime: {}\nstdout: {}\nstderr: "
                     "{}".format(elapsed, stdout, stderr))
@@ -285,7 +327,7 @@ def replaceRecursion():
 #Caveats: this does not treat indirect recursion
 def createRecursionTree(optuni, recoptseqs):
     log.info("Start")
-    
+
     funccalls = [] # all funccalls excepts the ones that represent recursion.
     selfcalls = {} # recursive calls inside the function definition
     ifstmts = {}
@@ -365,9 +407,9 @@ def createRecursionTree(optuni, recoptseqs):
                 if blk == scpar:
                     blksidtodel.add(blkidx)
         #endfor
-            
+
         leafbody = copy.deepcopy(interbody) 
-    
+
         senodes = OrBlock
         visitor = GenericVisitorWScope(senodes)
         visitor.visit(leafbody)
@@ -433,7 +475,7 @@ def createRecursionTree(optuni, recoptseqs):
                         for par, chi, no in nodestomove:
                             par.replace(no, chi)
                         #endfor
-                            
+
                         # Copied the original block
                         newblock = copy.deepcopy(interiorbody)
 
@@ -462,7 +504,7 @@ def createRecursionTree(optuni, recoptseqs):
                         return tmpbody 
                     #endif
                 #enddef
-                
+
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
                 node = recCheck(retexpr, selfcas, scope, orblk, orblkleaf)
                 visitor = GenericVisitorUpdateId()
@@ -482,7 +524,7 @@ def createRecursionTree(optuni, recoptseqs):
                 #    for rcpar, rcnode, rcscop in ifstmts[ts]:
                 #        rcpar.remove(rcnode)
                 #endif 
-            
+
                 # Replace the whole body with the node created.
                 #delstmts = [x for x in ts.body]
                 #if delstmts:
@@ -500,7 +542,7 @@ def createRecursionTree(optuni, recoptseqs):
             #endif
         #endfor
     #endfor
-         
+
     log.info("End")
 #enddef
 

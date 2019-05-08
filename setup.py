@@ -41,9 +41,11 @@ setup(
     },
     install_requires=[
         "pyyaml==3.12",
-        "opentuner==0.8.0",
+        "opentuner==0.8.1",
         "pycparser==2.18",
-        "lark-parser==0.5.5"
+        "hyperopt==0.1.2",
+        "lark-parser==0.5.5",
+        "subprocess32==3.5.3"
         #"mysqlclient==1.3.13" # Only used by Lore experiments.
     ],
     dependency_links=[

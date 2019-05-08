@@ -7,12 +7,13 @@
 import logging, sys, os
 import argparse, copy, time, math
 import itertools
+from datetime import datetime
 
 from hyperopt import fmin, tpe, hp, STATUS_OK, STATUS_FAIL, Trials
 import hyperopt.pyll.stochastic
 
 from searchtoolinterface import AbstractSearchTool
-from icelib.util.exceptions import OptimizationError
+from icelib.util.exceptions import OptimizationError, StopAfterInterruption
 from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
@@ -227,11 +228,12 @@ class HyperOptTool(AbstractSearchTool):
         # metric saved by successful hashes, indexed by cfgid
         self.trialsloss = {}
         # Roof limit: number of times of the fastest experiment so far0
-        self.timeoutfactor = 3
+        self.timeoutfactor = self.iceargs.timeoutfactor
         # Elapsed total time of fastest experiment
         self.elapsedmin = None
         # Metric time of the fastest experiment
         self.metricmin = float("inf")
+
 
         self.timing = {searchbase.TIME_GEN:[], 
                         searchbase.TIME_CHK:[], 
@@ -317,8 +319,8 @@ class HyperOptTool(AbstractSearchTool):
     #enddef
 
     def search(self, origmetric=None):
-        #return None
         self.origmetric = origmetric
+        self.searchstarttime = datetime.now()
 
         # prebuild. ATTENTION: No search variables allowed on prebuild, since it
         # happens before the search starts.
@@ -332,12 +334,17 @@ class HyperOptTool(AbstractSearchTool):
         srch_start = time.time()
 
         trials = Trials()
-        best = fmin(self.objective,
-                self.space,
-                algo=tpe.suggest,
-                max_evals=self.iceargs.ntests,
-                trials=trials,
-                show_progressbar=False)
+        try:
+            best = fmin(self.objective,
+                    self.space,
+                    algo=tpe.suggest,
+                    max_evals=self.iceargs.ntests,
+                    trials=trials,
+                    show_progressbar=False)
+        except StopAfterInterruption as e:
+            logice.info("Search interrupted using stop-after value!")
+        #endtry
+
 
         #print type(best),best, 
         #for t in trials.trials:
@@ -402,6 +409,12 @@ class HyperOptTool(AbstractSearchTool):
     def objective(self, inp):
         logice.info("start")
 
+        if self.iceargs.stop_after and \
+            searchbase.convergenceCriteria(self.searchstarttime,
+                    self.iceargs.stop_after):
+            raise StopAfterInterruption()
+        #endif
+
         self.cfgid += 1
 
         #print "Objective eita!", inp
@@ -427,8 +440,10 @@ class HyperOptTool(AbstractSearchTool):
             logice.info("Config already executed by id: {} loss: "
                     "{} hash: {} .".format(idorig, cfgmet, hashcfg))
             return {'loss': cfgmet, 'status': STATUS_FAIL}
+            #return {'loss': cfgmet, 'status': STATUS_OK}
+            #return {'loss': cfgmet}
         else:
-            logice.info("Config never executed hash: {} .".format(hashcfg))
+            logice.info("Config not executed yet. hash: {} .".format(hashcfg))
             self.alreadyexec[hashcfg] = self.cfgid
         #endif
 
@@ -516,7 +531,7 @@ class HyperOptTool(AbstractSearchTool):
                              self.iceargs.output,
                              Commands.callCmdDic,
                              "Building")
-        self.timing[searchbase.TIME_BLD].append(bld_res['elapsed'])
+        self.timing[searchbase.TIME_BLD].append(bld_res['time'])
 
         # calc timeout value
         if self.iceargs.timeout and self.elapsedmin is not None:
@@ -533,18 +548,23 @@ class HyperOptTool(AbstractSearchTool):
                                             self.iceargs.tfunc,
                                             Commands.callCmdDic,
                                             timeout)
-        self.timing[searchbase.TIME_RUN].append(runres['elapsed'])
+        self.timing[searchbase.TIME_RUN].append(runres['time'])
 
         # calculation to update the max time of a an experiment(timeout)
         # the elapsedmin is taken from the fastest valid experiment
         if metric < self.metricmin:
-            self.elapsedmin = runres['elapsed']
+            self.elapsedmin = runres['time']
             self.metricmin = metric
         #endif
 
         # check result
-        ckretcode, ckelapsed = searchbase.checkVariantResult(localcheckcmd,
+        ckelapsed = 0.0
+        ckretcode = None
+        # only check if retcode is returned (e.g., no timeout)
+        if runres['returncode'] is not None:
+            ckretcode, ckelapsed = searchbase.checkVariantResult(localcheckcmd,
                                                   Commands.callCmdDic)
+        #endif
         self.timing[searchbase.TIME_CHK].append(ckelapsed)
 
         # Number of configurations executed
@@ -553,7 +573,7 @@ class HyperOptTool(AbstractSearchTool):
         searchbase.variantEpilog(undoList, self.iceargs.output, metric,
                 self.origmetric, self.cfgid, ckretcode,
                 searchnodes_obj, cfgint, self.cfgsexecuted,
-                searchbase.prettyprintcfg)
+                searchbase.prettyprintcfg, self.searchstarttime)
 
         self.trialsloss[self.cfgid] = metric
         logice.info("end")

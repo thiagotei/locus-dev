@@ -31,7 +31,7 @@ class GenLocus(object):
 
     @staticmethod
     def searchmode(optuni, filename):
-        log.info("start")
+        log.debug("start")
 
         if optuni is None:
             log.warn("Gen Locus not successful! Optuni is None.")
