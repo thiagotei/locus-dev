@@ -262,6 +262,27 @@ def getMetricFromResult(stdout, stderr, tfunc):
     return metric
 #endif
 
+# calc timeout value
+def calctimeout(timeout, elapsedmin, upperlimit):
+    # Assuming that elapsedmin starts as None and if upper-limit is provided it
+    # will be used first.
+    if timeout and upperlimit is not None:
+        if elapsedmin is None:
+            timeout = upperlimit
+        else:
+            timeout = min(upperlimit, elapsedmin * timeoutfactor)
+        logice.info("Timeout (sec) on next assessment: {}".format(timeout))
+    elif timeout and elapsedmin is not None:
+        timeout = elapsedmin * timeoutfactor
+        logice.info("Timeout (sec) on next assessment: {}".format(timeout))
+    else:
+        timeout = None
+        logice.info("NO timeout on next assessment!")
+    #endif
+
+    return timeout
+#enddef
+
 def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
     metric = float("inf")
     runresult = {'sdout': None, 'stderr': None, 'returncode': None, 'time': 0.0}

@@ -428,14 +428,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         bld_end= time.time()
         self.timing[OpenTunerTool.TIME_BLD].append(bld_end - bld_start)
 
-        # calc timeout value
-        if self.iceargs.timeout and self.elapsedmin is not None:
-            timeout = self.elapsedmin * self.timeoutfactor
-            logice.info("Timeout (sec) on next assessment: {}".format(timeout))
-        else:
-            timeout = None
-            logice.info("NO Timeout on next assessment!")
-        #endif
+        # Calc timeout
+        timeout = searchbase.calctimeout(self.iceargs.timeout, 
+                self.elapsedmin,
+                self.iceargs.upperlimit)
 
         run_start = time.time()
         metric, runres = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 
@@ -519,7 +515,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     @staticmethod
     def buildVariant(buildcmd, outputmode, call_fn):
-        #TODO define this properly with compiler selection and different types of flags
         if buildcmd is not None and \
                 outputmode != ICE_OUTPUT_MODE_STDOUT:
             logice.info("Building... {}".format(buildcmd))

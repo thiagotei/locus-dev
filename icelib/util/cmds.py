@@ -36,7 +36,7 @@ class Commands:
                         #stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                         stdout=fstdout,
                         stderr=fstderr,
-                        timeout=timeout)
+                        timeout=timeout)# timeout in seconds.
                 t1 = time.time()
             #endwith
 

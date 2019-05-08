@@ -533,14 +533,10 @@ class HyperOptTool(AbstractSearchTool):
                              "Building")
         self.timing[searchbase.TIME_BLD].append(bld_res['time'])
 
-        # calc timeout value
-        if self.iceargs.timeout and self.elapsedmin is not None:
-            timeout = self.elapsedmin * self.timeoutfactor
-            logice.info("Timeout (sec) on next assessment: {}".format(timeout))
-        else:
-            timeout = None
-            logice.info("NO timeout on next assessment!")
-        #endif
+        # Calc timeout
+        timeout = searchbase.calctimeout(self.iceargs.timeout, 
+                self.elapsedmin,
+                self.iceargs.upperlimit)
 
         # run
         metric, runres = searchbase.assessVariant(localruncmd,
