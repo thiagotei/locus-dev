@@ -1,0 +1,118 @@
+'''
+@author: thiago
+'''
+# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
+
+import logging, sys, copy
+
+from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from icelib.backend.gencache import GenCache 
+#from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
+#Permutation, Boolean, Enum
+#from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
+#from icelib.util.misc import readBuffer
+#from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
+
+log = logging.getLogger("callmethod")
+
+class CallMethod(AbstractOptTool):
+
+    def __init__(self):
+        pass
+
+    class BaseSorting(AbstractOptToolOpt):
+        @staticmethod
+        def getParams():
+            return {'begin': str, 'end' : str, 'buffer': str }
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def getToolName(cls):
+            return "CallMethod"
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                beginv = params.get('begin')
+                endv = params.get('end')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                line = cls._CALLSTR + "(" + str(beginv) + "," + str(endv) + "- 1, &inp[0]);\n"
+                buf.write(line)
+
+            return srccode
+        #enddef
+ 
+    class SelectionSort(BaseSorting):
+        _CALLSTR = "selectionsort"
+
+    class QuickSort(BaseSorting):
+        _CALLSTR = "quicksort"
+
+    class BubbleSort(BaseSorting):
+        _CALLSTR = "bubblesort"
+
+    class Merge(BaseSorting):
+        _CALLSTR = "merge"
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                beginv = params.get('begin')
+                endv = params.get('end')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                line = cls._CALLSTR + "(" + str(beginv) + "," + str(endv) + "-1, " + str((endv-beginv)/2) + ", &inp[0]);\n"
+                buf.write(line)
+
+            return srccode
+        #enddef
+
+    class CreateFile(AbstractOptToolOpt):
+        @staticmethod
+        def getParams():
+            return {'buffer': str}
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def getToolName(cls):
+            return "CallMethod"
+
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+            
+            with open(buffername, 'w') as buf:
+                for c, hex_v in orighashes:
+                    if regiongoalname == c:
+                        break
+                    #endif
+                #endfor
+                hashline = GenCache.creathashsyntax(hex_v, srccode.filetype)
+                buf.write(hashline)
+            #endwith
+
+            return srccode
+        #enddef

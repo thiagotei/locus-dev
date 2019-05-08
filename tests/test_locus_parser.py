@@ -151,8 +151,8 @@ class Test_locus_parser(unittest.TestCase):
         func = modlocusast.FuncCall(modlocusast.ID("Pips.Tiling"),None)
         blockA.replace(noneNode2, func)
 
-        blockA_ids_check = [noneNode1.id, assA.id, func.id]
-        blockA_ids = [n.id for n in blockA]
+        blockA_ids_check = [noneNode1.unqid, assA.unqid, func.unqid]
+        blockA_ids = [n.unqid for n in blockA]
         self.assertEqual(blockA_ids_check, blockA_ids)
 
 #        block1 = modlocusast.Block([noneNode1])
@@ -169,15 +169,15 @@ class Test_locus_parser(unittest.TestCase):
         funcB = modlocusast.FuncCall(modlocusast.ID("Rose.Interchange"),None)
         orstmtA = modlocusast.OrStmt([noneNode1, func, noneNode2])
         orstmtA.replace(noneNode2, funcB)
-        orstmtA_ids_check = [noneNode1.id, func.id, funcB.id]
-        orstmtA_ids = [n.id for n in orstmtA]
+        orstmtA_ids_check = [noneNode1.unqid, func.unqid, funcB.unqid]
+        orstmtA_ids = [n.unqid for n in orstmtA]
         self.assertEqual(orstmtA_ids_check, orstmtA_ids)
 
         # Testing replace on ListMaker
         lmakerA = modlocusast.ListMaker([noneNode1, func, noneNode2])
         lmakerA.replace(noneNode2, funcB)
-        lmakerA_ids_check = [noneNode1.id, func.id, funcB.id]
-        lmakerA_ids = [n.id for n in lmakerA]
+        lmakerA_ids_check = [noneNode1.unqid, func.unqid, funcB.unqid]
+        lmakerA_ids = [n.unqid for n in lmakerA]
         self.assertEqual(lmakerA_ids_check, lmakerA_ids)
 
     def test_searchable_types(self):
@@ -318,7 +318,7 @@ class Test_locus_parser(unittest.TestCase):
             for ty in modlocusast.SearchPowerOfTwo,modlocusast.SearchEnum:
                 visitor = GenericVisitorWScope(ty)
                 visitor.visit(ent)
-                dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
+                dictid = {n.unqid:(p,n,s) for p,n,s in visitor.values}
                 self.searchnodes.update(dictid)
             #endfor ty
         #endfor optuni
@@ -327,7 +327,7 @@ class Test_locus_parser(unittest.TestCase):
         for ty in modlocusast.SearchPowerOfTwo,modlocusast.SearchEnum:
             visitor = GenericVisitorWScope(ty)
             visitor.visit(locustree.topblk)
-            dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
+            dictid = {n.unqid:(p,n,s) for p,n,s in visitor.values}
             self.searchnodes.update(dictid)
         #endfor ty
 
@@ -358,7 +358,7 @@ class Test_locus_parser(unittest.TestCase):
         for key, value in self.searchnodes.iteritems():
             _, node, nscope = value
 #            print "=== start key:", key, node
-            paramkey = str(node.id)
+            paramkey = str(node.unqid)
             if isinstance(node, modlocusast.SearchPowerOfTwo):
 #                print "* poftwo min"
                 _min = optimizer.calcFuncExprVal(node, nscope, min)

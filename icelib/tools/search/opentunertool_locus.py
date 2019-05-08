@@ -109,7 +109,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             visitor = GenericVisitorWScope(ty)
             visitor.visit(ent)
-            dictid = {n.id:(p,n,s) for p,n,s in visitor.values}
+            dictid = {n.unqid:(p,n,s) for p,n,s in visitor.values}
             searchnodes.update(dictid)
         #endfor ty
     #enddef
@@ -143,7 +143,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         for key, value in self.searchnodes.iteritems():
             p, node, nscope = value
-            paramkey = str(node.id)
+            paramkey = str(node.unqid)
             if type(node) is OrBlock:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.blocks))))

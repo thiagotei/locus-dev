@@ -17,7 +17,7 @@ from icelib.util.exceptions import OptimizationError, StopAfterInterruption
 from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
-    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block
+    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block, OptSeqDef
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
@@ -27,6 +27,9 @@ import icelib.tools.search.searchbase as searchbase
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
 argparser = argparse.ArgumentParser(add_help=False)
+argparser.add_argument('--hyrec',
+                        required=False, default=False, action='store_true',
+                        help='[Experimental] Expand the recursion on the Locus Language.')
 
 logice = logging.getLogger(__name__)
 
@@ -55,7 +58,12 @@ class GenericHierarchicalVisitor(NodeVisitor):
             nblks = len(node.blocks)
             newlst = self.orlst #[{} for i in range(nblks)]
             #print "ids of blks",",".join([str(id(x)) for x in newlst])
-            newnode = hp.choice(str(node.id), newlst)
+            newnode = hp.choice(str(node.unqid), newlst)
+        elif type(node) is OrStmt:
+            nblks = len(node.stmts)
+            newlst = range(nblks)
+            newnode = hp.choice(str(node.unqid), newlst)
+            self.spacesizetmp = len(newlst) 
         elif type(node) is SearchInteger:
             #lcmin = node.rangeexpr.min.value
             #lcmax = node.rangeexpr.max.value
@@ -63,10 +71,10 @@ class GenericHierarchicalVisitor(NodeVisitor):
             lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
             if lcmin > lcmax:
                 logice.warn("SearchInteger {} min: {} max: {}"
-                        " Incorrect!".format(node.id, lcmin, lcmax))
+                        " Incorrect!".format(node.unqid, lcmin, lcmax))
                 raise ValueError
             #endif
-            newnode = hp.quniform(str(node.id), lcmin, lcmax, 1)
+            newnode = hp.quniform(str(node.unqid), lcmin, lcmax, 1)
             dimlen = lcmax - lcmin + 1
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
@@ -78,18 +86,18 @@ class GenericHierarchicalVisitor(NodeVisitor):
             lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
             if lcmin > lcmax:
                 logice.warn("SearchPowerOfTwo {} min: {} max: {}"
-                        " Incorrect!".format(node.id, lcmin, lcmax))
+                        " Incorrect!".format(node.unqid, lcmin, lcmax))
                 raise ValueError
             #endif
             choicelst = [int(math.pow(2,x)) for x in
                     range(int(math.log(lcmin,2)),int(math.log(lcmax,2))+1)]
-            newnode = hp.choice(str(node.id), choicelst)
+            newnode = hp.choice(str(node.unqid), choicelst)
             dimlen = len(choicelst)
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
         elif type(node) is SearchEnum:
             dimlen = len(node.values)
-            newnode = hp.choice(str(node.id), range(dimlen))
+            newnode = hp.choice(str(node.unqid), range(dimlen))
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
         elif type(node) is SearchPerm:
@@ -99,13 +107,13 @@ class GenericHierarchicalVisitor(NodeVisitor):
             #print "View 2", currlist.values, type(currlist.values)
             _li = [it.value for it in currlist.values]
             choicelst = list(itertools.permutations(_li))
-            newnode = hp.choice(str(node.id), choicelst)
+            newnode = hp.choice(str(node.unqid), choicelst)
             self.spacesizetmp = len(choicelst)
         else:
             raise NotImplementedError("Not implemented for this "
                     "type:"+str(type(node)))
         #endif
-        self.hierpointer[node.id] = newnode
+        self.hierpointer[node.unqid] = newnode
         #print "hierpointer", id(self.hierpointer)
         #for k,v in self.hierpointer.iteritems():
         #    print k,")",v
@@ -114,7 +122,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
 
     # Do it in pos-order
     def generic_visit(self, node):
-        #print "B gen_vis", node.id," : ", type(node), self.spacesizetmp #" = "#, node
+        #print "B gen_vis", node.unqid," : ", type(node), self.spacesizetmp #" = "#, node
 
         if hasattr(node, 'scope'):
             self.parentscope = node.scope
@@ -191,7 +199,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
         if type(node) is OrBlock:
             self.orlst = oldorlst
         #endif
-        #print "END B gen_vis", node.id," : ", type(node), self.spacesizetmp #" = "#, node
+        #print "END B gen_vis", node.unqid," : ", type(node), self.spacesizetmp #" = "#, node
     #enddef
 #endclass
 
@@ -244,7 +252,7 @@ class HyperOptTool(AbstractSearchTool):
 
         spacesize = visitor.spacesizetmp
         #print "Final space size", spacesize
-        dictid = {n.id:(p,n,s) for p,n,s in visitor.searchnodes}
+        dictid = {n.unqid:(p,n,s) for p,n,s in visitor.searchnodes}
         #print visitor.hierpointer
         #for k,v in visitor.hierpointer.iteritems():
         #    print str(k)+": ",v.pprint(sys.stdout)
@@ -259,7 +267,24 @@ class HyperOptTool(AbstractSearchTool):
         self.parsedsrcfiles = parsedsrcfiles
         self.orighashes = orighashes
 
-        # Hierarchical representation of the sapce. traverse the space
+        if self.iceargs.hyrec:
+            # Find, generate the tree representing recursion and replace
+            # them in optuni. Recursion can only happen on OptSeqs.
+            optseqslist = [os for os in self.optuni.entities() if isinstance(os, OptSeqDef)]
+            recursions = searchbase.findRecursions(optseqslist)
+            if recursions: 
+                logice.info("recursions len {}".format(len(recursions)))
+                searchbase.createRecursionTree(self.optuni, recursions)
+                # remove the optseq from the optuni 
+                logice.info("Removing recursive Optseq from the opt space...")
+                for rec in recursions:
+                    name = rec.id.name
+                    del self.optuni[name]
+                    logice.info("... {} removed".format(name))
+            #endif
+        #endif
+
+        # Hierarchical representation of the space. traverse the space
         # conditionally.
         self.space = {}
 

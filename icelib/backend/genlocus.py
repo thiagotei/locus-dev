@@ -33,32 +33,16 @@ class GenLocus(object):
     def searchmode(optuni, filename):
         log.debug("start")
 
-        def _printA(prol, symname, symobj):
-            buf = prol
-            buf += symname + " {"
-            buf += str(symobj.body)
-            buf += "\n"
-            buf += "}\n\n"
-            return buf
-
         if optuni is None:
             log.warn("Gen Locus not successful! Optuni is None.")
             return False
 
         with open(filename, 'w') as fout:
-            for symname, symobj in optuni.iteritems():
-                #symobj.show()
-                if isinstance(symobj, CodeRegDef):
-                    buf = _printA("CodeReg ", symname, symobj)
-                elif isinstance(symobj, OptSeqDef):
-                    val = symname + "()"
-                    if symobj.args is not None:
-                        val = symname + str(symobj.args)
-                    buf = _printA("OptSeq ", val, symobj)
-                else:
-                    buf = str(symname)+" = "+str(symobj)+";\n"
-
-                fout.write(buf)
+            optuni.topblk.showBlkStmts(buf=fout)
+            for ent in optuni.entities():
+                ent.showCode(buf=fout)
+            #endfor
+        #endwith
 
         log.debug("end")
         return True

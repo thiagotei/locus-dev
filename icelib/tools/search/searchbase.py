@@ -4,15 +4,17 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, sys, os, time, math
+import logging, sys, os, time, math, copy
 from datetime import datetime
-
 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
-from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
+from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
-    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall
+    Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
+    Scope, Argument
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, GenericVisitorUpdateId
+from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
 
 log = logging.getLogger(__name__)
@@ -27,9 +29,9 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
     log.info("start")
     for key, val in searchnodes.iteritems():
         p, n, scope = val
-        if n.id in cfgint:
+        if n.unqid in cfgint:
 
-            #self.convertdebug.write("### About to replace {} {}.\n".format(n.id,type(n)))
+            #self.convertdebug.write("### About to replace {} {}.\n".format(n.unqid,type(n)))
             #for ent in self.optuni.entities():
                 #ent.show(buf=self.convertdebug)
 
@@ -39,9 +41,9 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
                 type(n) is SearchEnum:
                 iternode = iter(n)
                 t = next(iternode)
-                for i in xrange(cfgint[n.id]):
+                for i in xrange(cfgint[n.unqid]):
                     t = next(iternode)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
                 #print "@@@ ***",t
                 #print "@@@ ---"
                 #print "$$$ ***",p
@@ -49,45 +51,45 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
                 p.replace(n, t)
 
             elif type(n) is OptionalStmt:
-                if cfgint[n.id]:
+                if cfgint[n.unqid]:
                     #get the stmt child of OptionalStmt
                     t = next(iter(n))
                     p.replace(n, t)
                 else:
                     t = Constant(NoneType, None)
                     p.replace(n, t)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
 
             elif isinstance(n, SearchPowerOfTwo):
-                t = Constant(int, cfgint[n.id])
+                t = Constant(int, cfgint[n.unqid])
                 p.replace(n, t)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
 
             elif isinstance(n, SearchPerm):
                 # Create a listmaker a convert the items to whatever type it is.
-                #print "convertDesiredResult", len(cfgint[n.id]), cfgint[n.id]
+                #print "convertDesiredResult", len(cfgint[n.unqid]), cfgint[n.unqid]
                 newlist = []
-                for el in cfgint[n.id]:
+                for el in cfgint[n.unqid]:
                     newlist.append(Constant(type(el),el))
                 t = ListMaker(newlist)
                 p.replace(n, t)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
 
             else:
                 raise RuntimeError("Type {} not identified.".format(repr(n)))
             #endif type
 
-            #self.convertdebug.write("&&& Replaced {}\n".format(n.id))
+            #self.convertdebug.write("&&& Replaced {}\n".format(n.unqid))
             #for ent in self.optuni.entities():
                 #ent.show(buf=self.convertdebug)
 
         else:
             # In hierarquical spaces, only selected variables are on the final
             # space expressed by the cfgint.
-            log.info("Node {} not in cfgint.".format(n.id))
+            log.info("Node {} not in cfgint.".format(n.unqid))
             #raise RuntimeError("Could not find in the cfg node id "
-            #    "{}.".format(n.id))
-        #endif n.id
+            #    "{}.".format(n.unqid))
+        #endif n.unqid
     #endfor p, n
 #enddef
 
@@ -312,3 +314,278 @@ def printTimingReport(timedict):
     #endfor
 #enddef
 
+# Replace the calls on all CodeRegs of a optseq that is recursive.
+# The tree generated is the replacement on all call places.
+# It needs the values that limits the recursion, but these values are suposed to be known up to this point.
+# The replacements is done before the search. 
+def replaceRecursion():
+    log.info("Start")
+    log.info("End")
+
+#input: optimization universe, list with recursive optseqs 
+#output: recursion tree for each optsew  
+#Caveats: this does not treat indirect recursion
+def createRecursionTree(optuni, recoptseqs):
+    log.info("Start")
+
+    funccalls = [] # all funccalls excepts the ones that represent recursion.
+    selfcalls = {} # recursive calls inside the function definition
+    ifstmts = {}
+
+    # find all func calls
+    for ent in optuni.entities():
+        senodes = IfStmt, FuncCall 
+        visitor = GenericVisitorWScope(senodes)
+        visitor.visit(ent)
+        # Remove the recursion calls
+        nonselfcalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
+                if isinstance(fcnode, FuncCall) and ent.id.name != fcnode.name.name]
+        secalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
+                if isinstance(fcnode, FuncCall) and ent.id.name == fcnode.name.name]
+        ifnodes = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
+                if isinstance(stmt, IfStmt)]
+        #print nonselfcalls, visitor.values
+        funccalls.extend(nonselfcalls)
+        selfcalls[ent] = secalls
+        ifstmts[ent] = ifnodes
+    #endfor
+
+    optuni.topblk.execute(optuni.topblk.scope)
+    rectress = []
+    for ts in recoptseqs:
+        #print ts.args
+        optseqname = ts.id.name
+
+        # Algo to create recursion tree:
+        # 1. Get the starting argument values of the call
+        # 2. Get the formula that these recursive calls apply to
+        # the arguments and all the places these parameters are
+        # used to know when to stop.
+        # Find the return expression used to finish execution.
+        # 3. Extrapole the expression and create the tree
+
+        #print "ts.body"
+        #ts.body.show()
+
+        ######
+        # Create block for interior nodes of the recursion, 
+        # with no ifs. 
+        interbody = copy.deepcopy(ts.body) 
+ 
+        senodes = IfStmt, FuncCall, OrBlock #Return 
+        visitor = GenericVisitorWScope(senodes)
+        visitor.visit(interbody)
+        ifnodes = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
+                if isinstance(stmt, IfStmt)]
+        selfcas = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
+                if isinstance(stmt, FuncCall) and ts.id.name == stmt.name.name]
+        ornodes = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
+                if isinstance(stmt, OrBlock)]
+
+        if ifnodes:
+            ifpar, ifstmt, _ = ifnodes[0] # 1st item of the list, 2nd item of the tuple, and 1st field of the ifblks.
+            retexpr = ifstmt.ifblks[0][0]
+            ifpar.remove(ifstmt)
+        else:
+            raise RuntimeError("Could not find a If stmt!")
+        #endif
+
+        if ornodes:
+            orblkpar, orblk, _ = ornodes[0]
+        else:
+            raise RuntimeError("Could not find OrBlock!")
+        #endif
+
+        ######
+        # Create block for leaves of the recursion, no if and no
+        # recurive calls.
+        blksidtodel = set()
+
+        # get index of block in the OrBlock that contains recursive calls.
+        for blkidx, blk in enumerate(orblk):
+            for scpar, scstmt, scscop in selfcas:
+                if blk == scpar:
+                    blksidtodel.add(blkidx)
+        #endfor
+
+        leafbody = copy.deepcopy(interbody) 
+
+        senodes = OrBlock
+        visitor = GenericVisitorWScope(senodes)
+        visitor.visit(leafbody)
+        orndleaf = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
+                if isinstance(stmt, OrBlock)]
+
+        if orndleaf:
+            _, orblkleaf, _ = orndleaf[0]
+
+            blktodel = set()
+            # Based on the index get the blocks of the OrBlock that 
+            # has recursive calls and we want to remove.
+            for blkid in blksidtodel:
+                blktodel.add(orblkleaf[blkid])
+            #endfor
+
+            # Remove the blocks on the OrBlock.
+            for blk in blktodel:
+                orblkleaf.remove(blk) 
+            #endfor
+        else:
+            raise RuntimeError("Expected a OrBlock node.")
+        #endif
+
+        ######
+
+        # The funccall in CodeReg for the recursive OptSeq
+        # is where to place for tree.
+        for fcpar, fcnode, fcscop in funccalls:
+            fcallname = fcnode.name.name
+            # Is this fuction on the recursion list?
+            if fcallname == optseqname:
+                #ts.show()
+                log.info("executing {} args: {}".format(optseqname, fcnode.arglist))
+
+                #print the arguments of the funccall 
+                #print "Func call arguments", fcnode.arglist
+                #print the argument of the recursive calls
+                #for recalls in selfcalls[ts]:
+                #    print "RecCall",recalls[1].name,recalls[1].arglist
+                #    recalls[1].arglist.show()
+
+                scope = Scope()
+                processCallArgList(fcnode.arglist, fcscop, ts.scope, scope, ts.args.args)
+                #print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
+
+                def recCheck(retexpr, reccalls, scope, interiorbody, leafbody):
+                    stop = retexpr.execute(scope)
+                    #print "EITA", type(stop), stop.value, stop 
+                    if not stop:
+                        nodestomove = []
+                        for rcpar, rcnode, rcscop in reccalls:
+                            newscope = copy.deepcopy(scope)
+                            # add the func block to the tree
+                            processCallArgList(rcnode.arglist, scope, ts.scope, newscope, ts.args.args)
+                            #print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
+                            child = recCheck(retexpr, reccalls, newscope, interiorbody, leafbody)
+                            nodestomove.append((rcpar,child,rcnode))
+                        #endfor
+
+                        # After getting the children, gen replace
+                        # on the block
+                        for par, chi, no in nodestomove:
+                            par.replace(no, chi)
+                        #endfor
+
+                        # Copied the original block
+                        newblock = copy.deepcopy(interiorbody)
+
+                        # Replace the variables by their values in the scope.
+                        # Replace only the ones not set yet. 
+                        for k, v in scope.iteritems():
+                            #log.info("[Interior] Replace scope:  {} <= {} ".format(k, v))
+                            replaceVars(newblock, k, v)
+                        #endfor
+
+                        # Return the block to the original state
+                        for par, chi, no in nodestomove:
+                            par.replace(chi, no)     
+                        #endfor
+
+                        return newblock
+                    else:
+                        tmpbody = copy.deepcopy(leafbody) 
+
+                        # Replace the variables by a their values in the scope.
+                        for k, v in scope.iteritems():
+                            #log.info("[Leaf] Replace scope:  {} <= {} ".format(k, v))
+                            replaceVars(tmpbody, k, v)
+                        #endfor
+
+                        return tmpbody 
+                    #endif
+                #enddef
+
+                # Evaluate and expand recursive tree base on the OptSeq structure code.
+                node = recCheck(retexpr, selfcas, scope, orblk, orblkleaf)
+                visitor = GenericVisitorUpdateId()
+                visitor.visit(node)
+
+                # Replace the recursive calls by the tree generated at the CodeReg point.
+                #if ts in selfcalls:
+                #    rcpar, rcnode, rcscop = selfcalls[ts][0]
+                #    rcpar.replace(rcnode, node)
+                #    for rcpar, rcnode, rcscop in selfcalls[ts][1:]:
+                #        rcpar.remove(rcnode)
+                #    #endfor
+                ##endif
+
+                # Remove all the Ifs.
+                #if ts in ifstmts:
+                #    for rcpar, rcnode, rcscop in ifstmts[ts]:
+                #        rcpar.remove(rcnode)
+                #endif 
+
+                # Replace the whole body with the node created.
+                #delstmts = [x for x in ts.body]
+                #if delstmts:
+                #    ts.body.replace(delstmts[0], node)
+                #    for ds in delstmts[1:]:
+                #        ts.body.remove(ds)
+                    #endfor
+                #endif
+                #print "%%%% Eita:"
+                #node.show()
+                # Replace the function call.
+                fcpar.replace(fcnode, node)
+
+                #GenLocus.searchmode(optuni, './cruzeiro.locus')
+            #endif
+        #endfor
+    #endfor
+
+    log.info("End")
+#enddef
+
+# Replace all the Function arguments (ID) that are None to the new value. 
+def replaceVars(node, var, new):
+    senodes = ID   
+    visitor = GenericVisitorWScope(senodes)
+    visitor.visit(node)
+    for par, _id, scop in visitor.values:
+        #log.info("ID {} ({}) == {} ({}) ?".format(_id, type(_id), var, type(var)))
+        if _id.name == var:
+            #log.info("---- Yes. par {} par id {} - this {} by {} ({})".format(type(par),id(par), _id, new, type(new)))
+            tmpnew = copy.deepcopy(new)
+            # Only replace arguments if expr is None.
+            if isinstance(par, Argument):
+                if par.expr is None:
+                    par.replace(_id, tmpnew)
+            else:
+                #par.replace(_id, tmpnew)
+                raise RuntimeError("Expecting only dealing with Arguments.")
+            #endif
+    #endfor
+#enddef
+
+#input: list of OptSeqs
+#output: list of OptSeqs with recursion
+def findRecursions(optseqs):
+    recursions = []
+    for ts in optseqs:
+        optseqname = ts.id.name
+        log.debug("optseq _ {} _ has recursion?".format(optseqname))
+        senodes = FuncCall 
+        visitor = GenericVisitorWScope(senodes)
+        visitor.visit(ts)
+        for par, call, scop in visitor.values:
+            log.debug("call {}?".format(call.name))
+            if call.name.name == optseqname:
+                recursions.append(ts)
+                log.debug("YES!")
+                break
+            #endif
+        #endfor
+    #endfor
+
+    return recursions
+#enddef
