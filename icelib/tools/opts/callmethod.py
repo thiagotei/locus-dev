@@ -75,7 +75,8 @@ class CallMethod(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                line = cls._CALLSTR + "(" + str(beginv) + "," + str(endv) + "-1, " + str((endv-beginv)/2) + ", &inp[0]);\n"
+                line = cls._CALLSTR + "(" + str(beginv) + "," + str(endv) + "-1, " +\
+                        str(((endv-beginv)/2)+beginv) + ", &inp[0]);\n"
                 buf.write(line)
 
             return srccode
@@ -103,7 +104,7 @@ class CallMethod(AbstractOptTool):
                 buffername = params.get('buffer')
             except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
-            
+
             with open(buffername, 'w') as buf:
                 for c, hex_v in orighashes:
                     if regiongoalname == c:
