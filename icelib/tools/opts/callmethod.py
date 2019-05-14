@@ -56,6 +56,9 @@ class CallMethod(AbstractOptTool):
     class SelectionSort(BaseSorting):
         _CALLSTR = "selectionsort"
 
+    class InsertionSort(BaseSorting):
+        _CALLSTR = "insertionsort"
+
     class QuickSort(BaseSorting):
         _CALLSTR = "quicksort"
 
