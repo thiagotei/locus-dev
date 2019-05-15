@@ -30,6 +30,8 @@ from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.util.exceptions import OptimizationError
 from icelib.backend.interpreter import topblkinterpreter
+from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
+        BuildHandler, EvalHandler, CheckHandler, ResultHandler
 
 import icelib.tools.search.searchbase as searchbase
 import icelib.frontend.optlang.locus.optimizer as optimizer
@@ -39,22 +41,27 @@ argparser.add_argument('--otprune',
                         required=False, default=False, action='store_true',
                         help="OpenTuner: Prune the configuration of the OR blocks before checking bounds.")
 
-#logice = logging.getLogger("OpenTunerToolLocus")
+
 logice = logging.getLogger(__name__)
 
 class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     """ Opentuner driver to search optimization space """
 
-    TIME_CHK = 'checkcmd'
-    TIME_RUN = 'runcmd'
-    TIME_BLD = 'buildcmd'
-    TIME_GEN = 'gencode'
-    TIME_SRCH = 'search'
-
-    def __init__(self, iceargs):
+    def __init__(self, 
+            iceargs,
+            prebuildhandler=PrebuildHandler,
+            buildhandler=BuildHandler,
+            evalhandler=EvalHandler,
+            checkhandler=CheckHandler,
+            resulthandler=ResultHandler):
         self.iceargs = iceargs
         self.parsedsrcfiles = None
         self.optuni = None
+        self.prebuildhandler = prebuildhandler
+        self.buildhandler = buildhandler
+        self.evalhandler = evalhandler
+        self.checkhandler = checkhandler
+        self.resulthandler = resulthandler
 
         AbstractSearchTool.__init__(self, "OpenTuner")
 
@@ -230,7 +237,20 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.searchstarttime = datetime.now()
         srch_start = time.time()
 
-        ret = self.search_construct(self, self, origmetric)
+        from opentuner.tuningrunmain import TuningRunMain
+
+        optobj.origmetric = origmetric
+        logice.info("Orig metric {}.".format(optobj.origmetric))
+
+        #ret = self.search_construct(self, self, origmetric)
+
+        # prebuild handler
+        searchobj = optobj.optuni.search
+        prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
+        if prebuildcmd is not None and\
+            optobj.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            self.prebuildhandler.run(prebuildcmd)
+        #endif
 
         srch_end = time.time()
         self.timing[OpenTunerTool.TIME_SRCH].append(srch_end - srch_start)
@@ -240,291 +260,3 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         return ret
     #enddef
 
-    @staticmethod
-    def search_construct(miobj, optobj, origmetric):
-        """miobj: is the MeasurementInterface object that will conduct the search.
-           optobj: is the OpentTunerTool object responsible to convert and get results.
-        """
-        from opentuner.tuningrunmain import TuningRunMain
-        optobj.origmetric = origmetric
-        logice.info("Orig metric {}.".format(optobj.origmetric))
-
-        searchobj = optobj.optuni.search
-        prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
-        if prebuildcmd is not None and\
-            optobj.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            logice.info("Pre-Building... {}".format(prebuildcmd))
-            prebuildres = optobj.call_program(prebuildcmd)
-            if prebuildres['returncode']:
-                logice.error("\nstdout: {}\nstderr: "
-                        "{}".format(prebuildres['stdout'],prebuildres['stderr']))
-                raise RuntimeError("Problems on Pre-buildcmd! Ending search...")
-            #endif
-        #endif
-
-        # Opentuner adds their own handlers, which is not nice.
-        # So, I save and add my handlers back.
-        myhandlers = logging.getLogger().handlers
-        savedhandlers = []
-        for han in myhandlers:
-            savedhandlers.append(han)
-
-        optobj._trm = TuningRunMain(miobj, optobj.otargs)
-
-        otunerhandlers = logging.getLogger().handlers
-        for han in otunerhandlers:
-            han.setLevel(logging.CRITICAL)
-
-        #root = logging.getLogger()
-        #root.setLevel(logging.DEBUG)
-
-        for han in savedhandlers:
-            logging.getLogger().addHandler(han)
-            if optobj.iceargs.debug and \
-                    han.level <= logging.DEBUG:
-                han.setLevel(logging.DEBUG)
-
-        #han.getLevel() <= logging.DEBUG:
-
-        if optobj.iceargs.debug:
-            logice.setLevel(logging.DEBUG)
-        #print "logice level", logice.getEffectiveLevel()
-
-        # Go for search!
-        oh = optobj._trm.main()
-
-        return optobj._trm
-    #endif
-
-    def save_final_config(self, configuration):
-        best_result = self._trm.search_driver.best_result
-        metric = best_result.time
-        cfg    = configuration.data
-        cfgotid = best_result.configuration_id
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
-
-        logice.info("Final Best Result id: {} otid: {} metric: {} origmetric: {} "
-                "speedup: {} cfgexec: {} cfgsinvalid: {} config: "
-                "{}".format(
-                    self.idsmap[cfgotid], cfgotid, metric,
-                    None if self.origmetric is None else self.origmetric,
-                    None if self.origmetric is None else self.origmetric/metric,
-                    self.cfgsexecuted, self.cfgsinvalid,
-                    searchbase.prettyprintcfg(self.searchnodes, cfgint)))
-
-        logice.info(cfgint)
-
-        # Converts the final best result into self.optuni to be used later.
-        # For instance, on saving the best_<something>.locus file.
-        searchbase.convertDesiredResult(self.searchnodes, cfgint, self.revertsearch)
-        self.finalresult = self.optuni
-    #enddef
-
-    def compile_and_run(self, desired_result, input, limit):
-        logice.debug("start")
-
-        cfg = desired_result.configuration.data
-        self.cfgid += 1
-        cfg_idot = desired_result.configuration_id
-        self.idsmap[cfg_idot] = self.cfgid
-
-        # change back the key of the cfg to integer
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
-
-        searchobj = self.optuni.search
-
-        try:
-            logice.info("cfgint:\n{}".format(cfgint))
-
-            #for ent in self.optuni.entities():
-            #    ent.show()
-            #sys.stdout.flush()
-
-            if self.iceargs.otprune:
-                # Convert the ORs only, get a new searchnodes to be used at checkbounds.
-                orlist = searchbase.convertOnlyORDesiredResult(self.searchnodes, cfgint, self.revertsearch)
-
-                logice.info("~~~ cfg_id: {} OR nodes -> {}".format(self.cfgid, orlist))
-
-                searchnodes_aux = {}
-
-                # Global scope added to the search space.
-                OpenTunerTool._buildSearchNodes(self.optuni.topblk, searchnodes_aux)
-
-                # Add each CodeReg to the search space.
-                for name, ent in self.optuni.iteritems():
-                    logice.debug("name: %s",name)
-                    OpenTunerTool._buildSearchNodes(ent, searchnodes_aux)
-                    #ent.show()
-                #endfor optuni
-            else:
-                searchnodes_aux = self.searchnodes
-            #endif
-
-            logice.info("@@@ cfg_id: {} ot_id: {} -> {}".format(self.cfgid, cfg_idot,
-                searchbase.prettyprintcfg(searchnodes_aux, cfgint)))
-                #searchbase.prettyprintcfg(self.searchnodes, cfgint)))
-
-            try:
-                # Check searchable variable found is between the range.
-                # It is important if searchable variables depends on another
-                # searchable variables the values will only be known at this time,
-                # at "runtime".
-                #optimizer.checkBounds(self.searchnodes, cfgint)
-                optimizer.checkBounds(searchnodes_aux, cfgint)
-            except Exception as e:
-                # Code generation failed, go to next!
-                self.cfgsinvalid += 1
-                #logice.exception(e)
-                logice.warn(e)
-                # Fixed What to return to OpenTuner when experiment fail?
-                return Result(state='ERROR',time=float('inf'))
-            #end except
-
-            searchbase.convertDesiredResult(searchnodes_aux, cfgint, self.revertsearch)
-
-            ###
-            # Evaluate the global scope.
-            # before interpreting global scope need to add the global scope
-            # search variables need to be added to global scope.
-            topblkinterpreter(self.optuni.topblk)
-
-            ###
-            # Evaluate the search def block statements that may depend on the
-            # global scope.
-            localbuildcmd = searchobj.execute(searchobj.buildcmd)
-            localruncmd = searchobj.execute(searchobj.runcmd)
-            localcheckcmd = searchobj.execute(searchobj.checkcmd)
-            #endfor
-
-            #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
-            gencode_start = time.time()
-            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes,
-                    self.optuni, self.iceargs, self.cfgid)
-
-            gencode_end = time.time()
-            self.timing[OpenTunerTool.TIME_GEN].append(gencode_end - gencode_start)
-
-        except OptimizationError as e:
-            return Result(state='ERROR',time=float('inf'))
-
-        except Exception as e:
-            # Code generation failed, go to next!
-            logice.exception(e)
-            #logice.error(e)
-
-            # Fixed What to return to OpenTuner when experiment fail?
-            return Result(state='ERROR',time=float('inf'))
-
-        finally:
-            searchbase.revert2origsearchnodes(self.searchnodes, self.revertsearch)
-            logice.debug("Returned the optuni to original state.")
-        #end try
-
-        bld_start = time.time()
-        OpenTunerTool.buildVariant(localbuildcmd, 
-                self.iceargs.output, self.call_program)
-
-        bld_end= time.time()
-        self.timing[OpenTunerTool.TIME_BLD].append(bld_end - bld_start)
-
-        # Calc timeout
-        timeout = searchbase.calctimeout(self.iceargs.timeout, 
-                self.elapsedmin,
-                self.iceargs.upper_limit,
-                self.timeoutfactor)
-
-        run_start = time.time()
-        metric, runres = OpenTunerTool.assessVariant(localruncmd, self.iceargs.output, 
-                                                self.iceargs.tfunc, self.call_program, 
-                                                timeout)
-
-        run_time = time.time() - run_start
-        self.timing[OpenTunerTool.TIME_RUN].append(run_time)
-
-        # calculation to update the max time of a an experiment(timeout)
-        # the elapsedmin is taken from the fastest valid experiment
-        if metric < self.metricmin:
-            self.elapsedmin = run_time
-            self.metricmin = metric
-        #endif
-
-        chk_start = time.time()
-        ckretcode = None
-        if not runres['timeout']:
-            ckretcode,_ = searchbase.checkVariantResult(localcheckcmd,
-                                                    self.call_program)
-        #endif
-        chk_end = time.time()
-        self.timing[OpenTunerTool.TIME_CHK].append(chk_end - chk_start)
-
-        # Number of configurations executed
-        self.cfgsexecuted += 1
-
-        searchbase.variantEpilog(undoList, self.iceargs.output,
-                                    metric, self.origmetric,
-                                    self.cfgid, ckretcode, self.searchnodes, cfgint,
-                                    self.cfgsexecuted, searchbase.prettyprintcfg,
-                                    self.searchstarttime)
-
-        if runres['timeout']:
-            resobj = Result(time=float('inf'), state='TIMEOUT')
-        else:
-            resobj = Result(time=metric)
-        #endif
-
-        return resobj
-    #end def
-
-    @staticmethod
-    def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
-        metric = float('inf')
-        #runresult = {'sdout': None, 'stderr': None, 'retcode': None, 'elapsed': 0.0}
-        if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
-            ompth = os.getenv('OMP_NUM_THREADS', None)
-            logice.info("Running... {} | Omp threads {}".format(runcmd, ompth))
-            t0 = time.time()
-            runresult = call_fn(runcmd, limit=timeout)
-            t1 = time.time()
-            stdout = runresult['stdout']
-            stderr = runresult['stderr']
-            elapsed = runresult['time']
-            retcode = runresult['returncode']
-            # if not killed (passed the timeout) and return code not 0, 
-            # there was a problem.
-            if not runresult['timeout'] and retcode:
-                logice.error("\nstdout: {}\nstderr: "
-                        "{}".format(stdout,stderr))
-                raise RuntimeError("Problems on runcmd! Ending search...")
-
-            if runresult['timeout']:
-                logice.warn("Process ran for too long.".format())
-            elif stdout is not None and stderr is not None:
-                # External function parse metric
-                metric = searchbase.getMetricFromResult(stdout, stderr, tfunc)
-            #endif
-
-            #logice.info("Running stdout:\n{}".format(runresult['stdout']))
-            logice.info("Running localtime: {} assesstime: {}\nstdout:\n{}".format(t1 - t0,
-                       elapsed, stdout))
-        else:
-            logice.warn("no run cmd!")
-        #endif
-
-        return metric, runresult
-    #end def
-
-    @staticmethod
-    def buildVariant(buildcmd, outputmode, call_fn):
-        if buildcmd is not None and \
-                outputmode != ICE_OUTPUT_MODE_STDOUT:
-            logice.info("Building... {}".format(buildcmd))
-            build_result = call_fn(buildcmd)
-            if build_result['returncode']:
-                logice.error("\nstdout: {}\nstderr: "
-                        "{}".format(build_result['stdout'],build_result['stderr']))
-                raise RuntimeError("Problems on buildcmd! Ending search...")
-
-            logice.info("Building stdout:\n{}".format(build_result['stdout']))
-        #endif
-    #end def

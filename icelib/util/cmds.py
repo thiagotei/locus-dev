@@ -22,6 +22,12 @@ class Commands:
         output = None
         error_out = None
         retcode = None
+        elapsed = 0.0
+
+        if cmd is None:
+            return (output, error_out, retcode, elapsed)
+        #endif
+
         try:
             log.debug("invoked: {} timeout: {}".format(cmd, timeout))
 

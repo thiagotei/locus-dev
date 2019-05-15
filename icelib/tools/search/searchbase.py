@@ -223,6 +223,40 @@ def checkVariantResult(checkcmd, call_fn):
     return ckretcode, runck['time']
 #end def
 
+def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
+    metric = float("inf")
+    runresult = {'sdout': None, 'stderr': None, 'returncode': None, 'time': 0.0}
+    if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
+        ompth = os.getenv('OMP_NUM_THREADS', None)
+        log.info("Running... {} | Omp threads {}".format(runcmd, ompth))
+        t0 = time.time()
+        runresult = call_fn(runcmd, timeout)
+        t1 = time.time()
+        stdout = runresult['stdout']
+        stderr = runresult['stderr']
+        elapsed = runresult['time']
+        retcode = runresult['returncode']
+        if retcode is not None and retcode:
+            log.error("assesstime: {}\nstdout: {}\nstderr: "
+                    "{}".format(elapsed, stdout, stderr))
+            raise RuntimeError("Problems on runcmd! Ending search...")
+
+        log.info("Running localtime: {} assesstime: {}\nstdout:\n{}".format(t1 - t0,
+            elapsed, stdout))
+
+        # External function parse metric
+        if stdout is not None and stderr is not None:
+            metric = getMetricFromResult(stdout, stderr, tfunc)
+        #if metric is None:
+        #    metric = elapsed
+        #endif
+    else:
+        log.warn("no run cmd!")
+    #endif
+
+    return metric, runresult
+#end def
+
 def callCmd(cmd, outputmode, call_fn, name):
     retcode = None
     elapsed = 0.0
@@ -283,40 +317,6 @@ def calctimeout(timeout, elapsedmin, upperlimit, timeoutfactor):
     return timeout
 #enddef
 
-def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
-    metric = float("inf")
-    runresult = {'sdout': None, 'stderr': None, 'returncode': None, 'time': 0.0}
-    if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
-        ompth = os.getenv('OMP_NUM_THREADS', None)
-        log.info("Running... {} | Omp threads {}".format(runcmd, ompth))
-        t0 = time.time()
-        runresult = call_fn(runcmd, timeout)
-        t1 = time.time()
-        stdout = runresult['stdout']
-        stderr = runresult['stderr']
-        elapsed = runresult['time']
-        retcode = runresult['returncode']
-        if retcode is not None and retcode:
-            log.error("assesstime: {}\nstdout: {}\nstderr: "
-                    "{}".format(elapsed, stdout, stderr))
-            raise RuntimeError("Problems on runcmd! Ending search...")
-
-        log.info("Running localtime: {} assesstime: {}\nstdout:\n{}".format(t1 - t0,
-            elapsed, stdout))
-
-        # External function parse metric
-        if stdout is not None and stderr is not None:
-            metric = getMetricFromResult(stdout, stderr, tfunc)
-        #if metric is None:
-        #    metric = elapsed
-        #endif
-    else:
-        log.warn("no run cmd!")
-    #endif
-
-    return metric, runresult
-#end def
-
 def printTimingReport(timedict):
     log.info("Time Report:")
     for key, val in timedict.iteritems():
@@ -335,13 +335,19 @@ def printTimingReport(timedict):
     #endfor
 #enddef
 
+def empiricalEvaluation(bldhand,
+                        bldcmd):
+
+    pass
+
+
 # Replace the calls on all CodeRegs of a optseq that is recursive.
 # The tree generated is the replacement on all call places.
 # It needs the values that limits the recursion, but these values are suposed to be known up to this point.
 # The replacements is done before the search. 
-def replaceRecursion():
-    log.info("Start")
-    log.info("End")
+#def replaceRecursion():
+#    log.info("Start")
+#    log.info("End")
 
 #input: optimization universe, list with recursive optseqs 
 #output: recursion tree for each optsew  
