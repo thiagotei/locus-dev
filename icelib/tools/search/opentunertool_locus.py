@@ -425,7 +425,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                        self.reshanobj, self.iceargs.timeout,
                                        self.elapsedmin, self.iceargs.upper_limit,  
                                        self.timeoutfactor, self.metricmin,
-                                       self.iceargs.tfunc)
+                                       self.iceargs.tfunc, self.cfgid, self.cfgsexecuted,
+                                       self.searchnodes, self.optuni)
         #endif
 
         # Number of configurations executed

@@ -80,13 +80,15 @@ class ResultHandler():
     def __exit__(self):
         pass
 
-    def run(self, cfg_id, cfgsexecuted, ckretcode, metric
-            origmetric):
-        log.info    
+    def run(self, cfgid, cfgsexecuted, cfg, 
+            bldres, evalres, chkres, searchnodes, 
+            metric, origmetric, optuni, prettyprintcfg_fn):
         # Time is seconds passed relatively to the search process start.
-        log.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
+        log.info("Run cfgid: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfgid,
             cfgsexecuted, ckretcode,
             metric, None if origmetric is None else origmetric/metric,
-            "X", prettyprintcfg(searchnodes, cfg)))
+            "X", prettyprintcfg_fn(searchnodes, cfg)))
+    #enddef
+#endclass
 
 

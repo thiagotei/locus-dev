@@ -349,9 +349,11 @@ def empiricalEvaluation(timing, # timing array
                         bldhand, bldcmd, # compiling cmd
                         evalhand, evalcmd, # running cmd
                         chkhand, chkcmd, # checking output cmd
-                        resulthand,
+                        reshandobj, # result handler object
                         timeout, elapsedmin, upper_limit, timeoutfactor,
-                        metricmin, tfunc):
+                        metricmin, tfunc,
+                        cfgid, cfgsexecuted, cfg,
+                        searchnodes, optuni):
 
     # build, compile
     bldres = bldhand.run(bldcmd)
@@ -359,9 +361,9 @@ def empiricalEvaluation(timing, # timing array
 
     # Calc timeout
     timeout = searchbase.calctimeout(timeout, 
-            elapsedmin,
-            upper_limit,
-            timeoutfactor)
+                                     elapsedmin,
+                                     upper_limit,
+                                     timeoutfactor)
 
     # run
     evalres = evalhand.run(evalcmd, timeout)
@@ -382,12 +384,16 @@ def empiricalEvaluation(timing, # timing array
     #endif
 
     evalretcode = evalres['returncode']
+    chkres = None
     if evalretcode is not None and evalretcode == 0:
         chkres = chkcmd.run(chkcmd)
         self.timing[searchbase.TIME_CHK].append(chkres['time'])
     #endif
 
-    #TODO result handler, put the printing here
+    resulthand.run(cfgid, cfgsexecuted, cfg, 
+                   bldres, evalres, chkres, 
+                   searchnodes, metric, origmetric,
+                   optuni, searchbase.prettyprintcfg)
 
     return metric, metricmin, elapsedmin
 #enddef
