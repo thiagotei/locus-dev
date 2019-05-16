@@ -69,5 +69,24 @@ class EvalHandler(DefaultHandlerRaise):
 class CheckHandler(DefaultHandler):
     pass
 
-class ResultHandler(DefaultHandler):
-    pass
+class ResultHandler():
+
+    def __init__(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self):
+        pass
+
+    def run(self, cfg_id, cfgsexecuted, ckretcode, metric
+            origmetric):
+        log.info    
+        # Time is seconds passed relatively to the search process start.
+        log.info("Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfg_id,
+            cfgsexecuted, ckretcode,
+            metric, None if origmetric is None else origmetric/metric,
+            "X", prettyprintcfg(searchnodes, cfg)))
+
+

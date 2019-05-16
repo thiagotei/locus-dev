@@ -185,7 +185,17 @@ def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
     return sep.join(ret)
 #enddef
 
-def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
+def variantEpilog(undoList, outputmode):
+    # Undo the if changes are in place for next tests.
+    if outputmode == ICE_OUTPUT_MODE_INPLACE:
+        log.debug("undolist after each run: {}".format(undoList))
+        for ud in undoList:
+            unwindBackup(ud[1], ud[0])
+        #endfor
+    #endif
+#enddef
+
+def variantEpilogDEPR(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
          searchnodes, cfg, cfgsexecuted, prettyprintcfg_fn, starttime):
     # Undo the if changes are in place for next tests.
     if outputmode == ICE_OUTPUT_MODE_INPLACE:
@@ -206,7 +216,7 @@ def variantEpilog(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
     return cfgsexecuted
 #end def
 
-def checkVariantResult(checkcmd, call_fn):
+def checkVariantResultDEPR(checkcmd, call_fn):
     ckretcode = None
     runck = {'time': 0.0}
     if checkcmd is not None:
@@ -223,7 +233,7 @@ def checkVariantResult(checkcmd, call_fn):
     return ckretcode, runck['time']
 #end def
 
-def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
+def assessVariantDEPR(runcmd, outputmode, tfunc, call_fn, timeout=None):
     metric = float("inf")
     runresult = {'sdout': None, 'stderr': None, 'returncode': None, 'time': 0.0}
     if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
@@ -257,7 +267,7 @@ def assessVariant(runcmd, outputmode, tfunc, call_fn, timeout=None):
     return metric, runresult
 #end def
 
-def callCmd(cmd, outputmode, call_fn, name):
+def callCmdDEPR(cmd, outputmode, call_fn, name):
     retcode = None
     elapsed = 0.0
     if cmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
@@ -335,11 +345,52 @@ def printTimingReport(timedict):
     #endfor
 #enddef
 
-def empiricalEvaluation(bldhand,
-                        bldcmd):
+def empiricalEvaluation(timing, # timing array
+                        bldhand, bldcmd, # compiling cmd
+                        evalhand, evalcmd, # running cmd
+                        chkhand, chkcmd, # checking output cmd
+                        resulthand,
+                        timeout, elapsedmin, upper_limit, timeoutfactor,
+                        metricmin, tfunc):
 
-    pass
+    # build, compile
+    bldres = bldhand.run(bldcmd)
+    timing[searchbase.TIME_BLD].append(bldres['time'])
 
+    # Calc timeout
+    timeout = searchbase.calctimeout(timeout, 
+            elapsedmin,
+            upper_limit,
+            timeoutfactor)
+
+    # run
+    evalres = evalhand.run(evalcmd, timeout)
+    timing[searchbase.TIME_RUN].append(evalres['time'])
+
+    # get metric
+    metric = float("inf")
+    if evalres['stdout'] is not None and\
+       evalres['stderr'] is not None:
+        metric = getMetricFromResult(stdout, stderr, tfunc)
+    #endif
+
+    # calculation to update the max time of a an experiment(timeout)
+    # the elapsedmin is taken from the fastest valid experiment
+    if metric < metricmin:
+        elapsedmin = runres['time']
+        metricmin = metric
+    #endif
+
+    evalretcode = evalres['returncode']
+    if evalretcode is not None and evalretcode == 0:
+        chkres = chkcmd.run(chkcmd)
+        self.timing[searchbase.TIME_CHK].append(chkres['time'])
+    #endif
+
+    #TODO result handler, put the printing here
+
+    return metric, metricmin, elapsedmin
+#enddef
 
 # Replace the calls on all CodeRegs of a optseq that is recursive.
 # The tree generated is the replacement on all call places.

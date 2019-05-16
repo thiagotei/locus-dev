@@ -382,7 +382,6 @@ class HyperOptTool(AbstractSearchTool):
         srch_end = time.time()
         self.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
 
-
         searchbase.printTimingReport(self.timing)
     #enddef
 
@@ -407,7 +406,8 @@ class HyperOptTool(AbstractSearchTool):
     #enddef
 
     def objective(self, inp):
-        logice.info("start")
+        logice.info("start (search time {} (sec))".format(
+            datetime.now() - self.searchstarttime).total_seconds())
 
         if self.iceargs.stop_after and \
             searchbase.convergenceCriteria(self.searchstarttime,
@@ -527,7 +527,7 @@ class HyperOptTool(AbstractSearchTool):
         #end try
 
         # build, compile
-        bld_res = searchbase.callCmd(localbuildcmd,
+        bld_res = searchbase.callCmdDEPR(localbuildcmd,
                              self.iceargs.output,
                              Commands.callCmdDic,
                              "Building")
@@ -540,7 +540,7 @@ class HyperOptTool(AbstractSearchTool):
                 self.timeoutfactor)
 
         # run
-        metric, runres = searchbase.assessVariant(localruncmd,
+        metric, runres = searchbase.assessVariantDEPR(localruncmd,
                                             self.iceargs.output,
                                             self.iceargs.tfunc,
                                             Commands.callCmdDic,
@@ -559,7 +559,7 @@ class HyperOptTool(AbstractSearchTool):
         ckretcode = None
         # only check if retcode is returned (e.g., no timeout)
         if runres['returncode'] is not None:
-            ckretcode, ckelapsed = searchbase.checkVariantResult(localcheckcmd,
+            ckretcode, ckelapsed = searchbase.checkVariantResultDEPR(localcheckcmd,
                                                   Commands.callCmdDic)
         #endif
         self.timing[searchbase.TIME_CHK].append(ckelapsed)
@@ -567,7 +567,7 @@ class HyperOptTool(AbstractSearchTool):
         # Number of configurations executed
         self.cfgsexecuted += 1
 
-        searchbase.variantEpilog(undoList, self.iceargs.output, metric,
+        searchbase.variantEpilogDEPR(undoList, self.iceargs.output, metric,
                 self.origmetric, self.cfgid, ckretcode,
                 searchnodes_obj, cfgint, self.cfgsexecuted,
                 searchbase.prettyprintcfg, self.searchstarttime)
