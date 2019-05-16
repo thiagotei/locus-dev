@@ -431,7 +431,15 @@ class Constant(LocusNode):
         return Constant(self.type, ~ self.value)
 
     def __nonzero__(self):# Python3 change to __bool__
-        return self.value  
+        try:
+            v = self.value.__nonzero__()
+        except AttributeError as e:
+            try:
+                v = len(self.value)
+            except AttributeError as e:
+                v = True
+
+        return v
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset

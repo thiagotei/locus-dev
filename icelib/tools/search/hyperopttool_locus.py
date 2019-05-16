@@ -407,7 +407,7 @@ class HyperOptTool(AbstractSearchTool):
 
     def objective(self, inp):
         logice.info("start (search time {} (sec))".format(
-            datetime.now() - self.searchstarttime).total_seconds())
+            (datetime.now() - self.searchstarttime).total_seconds()))
 
         if self.iceargs.stop_after and \
             searchbase.convergenceCriteria(self.searchstarttime,

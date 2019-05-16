@@ -25,6 +25,10 @@ TIME_BLD = 'buildcmd'
 TIME_GEN = 'gencode'
 TIME_SRCH = 'search'
 
+EVAL_OK      = 0
+EVAL_TIMEOUT = 1
+EVAL_ERROR   = 2
+
 def convertDesiredResult(searchnodes, cfgint, revertsearch):
     log.info("start")
     for key, val in searchnodes.iteritems():
@@ -351,51 +355,60 @@ def empiricalEvaluation(timing, # timing array
                         chkhand, chkcmd, # checking output cmd
                         reshandobj, # result handler object
                         timeout, elapsedmin, upper_limit, timeoutfactor,
-                        metricmin, tfunc,
+                        metricmin, origmetric, tfunc,
                         cfgid, cfgsexecuted, cfg,
                         searchnodes, optuni):
 
     # build, compile
     bldres = bldhand.run(bldcmd)
-    timing[searchbase.TIME_BLD].append(bldres['time'])
+    timing[TIME_BLD].append(bldres['time'])
 
     # Calc timeout
-    timeout = searchbase.calctimeout(timeout, 
-                                     elapsedmin,
-                                     upper_limit,
-                                     timeoutfactor)
+    timeout = calctimeout(timeout, 
+                          elapsedmin,
+                          upper_limit,
+                          timeoutfactor)
 
     # run
     evalres = evalhand.run(evalcmd, timeout)
-    timing[searchbase.TIME_RUN].append(evalres['time'])
+    timing[TIME_RUN].append(evalres['time'])
 
     # get metric
     metric = float("inf")
     if evalres['stdout'] is not None and\
        evalres['stderr'] is not None:
-        metric = getMetricFromResult(stdout, stderr, tfunc)
+        metric = getMetricFromResult(evalres['stdout'], evalres['stderr'], tfunc)
     #endif
 
     # calculation to update the max time of a an experiment(timeout)
     # the elapsedmin is taken from the fastest valid experiment
     if metric < metricmin:
-        elapsedmin = runres['time']
+        elapsedmin = evalres['time']
         metricmin = metric
     #endif
-
+    
     evalretcode = evalres['returncode']
     chkres = None
-    if evalretcode is not None and evalretcode == 0:
-        chkres = chkcmd.run(chkcmd)
-        self.timing[searchbase.TIME_CHK].append(chkres['time'])
+    if chkcmd is not None and \
+       evalretcode is not None and \
+       evalretcode == 0:
+        chkres = chkhand.run(chkcmd)
+        timing[TIME_CHK].append(chkres['time'])
+        retstatus = EVAL_OK
+
+    elif evalretcode is not None and evalretcode != 0:
+        retstatus = EVAL_ERROR
+
+    else:
+        retstatus = EVAL_TIMEOUT
     #endif
 
-    resulthand.run(cfgid, cfgsexecuted, cfg, 
+    reshandobj.run(cfgid, cfgsexecuted, cfg, 
                    bldres, evalres, chkres, 
                    searchnodes, metric, origmetric,
-                   optuni, searchbase.prettyprintcfg)
+                   optuni, prettyprintcfg)
 
-    return metric, metricmin, elapsedmin
+    return metric, metricmin, elapsedmin, retstatus 
 #enddef
 
 # Replace the calls on all CodeRegs of a optseq that is recursive.

@@ -116,16 +116,22 @@ the_logging_config = {
   'version': 1,
   'disable_existing_loggers': False,
   'formatters': {'console': {'format': 
-                                        #'[%(relativeCreated)6.0fs] '
-                                        '[%(asctime)-15s] '
-                                       '%(levelname)7s %(name)s %(funcName)s: '
-                                       '%(message)s',
+                                        '[%(relativeCreated)6.0fs '
+                                        '%(asctime)-15s] '
+                                       #'%(levelname)7s %(name)s %(funcName)s: '
+                                       '%(levelname)7s %(funcName)s: '
+                                       '%(message)s ',
+                                       #'@%(filename)s:%(lineno)d',
                              'datefmt' : '%Y-%m-%d %H:%M:%S'},
-                 'file': {'format': '[%(asctime)-15s] '
+                 'file': {'format': 
+                                    '[%(relativeCreated)6.0fs '
+                                    '%(asctime)-15s] '
                                     #'%(levelname)7s %(name)s %(funcName)s: '
                                     '%(levelname)7s %(funcName)s: '
                                     '%(message)s '
-                                    '@%(filename)s:%(lineno)d'}},
+                                    '@%(filename)s:%(lineno)d',
+                          'datefmt' : '%Y-%m-%d %H:%M:%S'},
+                },
   'handlers': {'console': {'class': 'logging.StreamHandler',
                            'formatter': 'console',
                            'level': 'INFO'},

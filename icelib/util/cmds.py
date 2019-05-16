@@ -13,7 +13,7 @@ STDOUT_FILE_NAME = './.tmp_ice_comp_stdout.txt'
 STDERR_FILE_NAME = './.tmp_ice_comp_stderr.txt'
 
 class Commands:
-
+    
     def __init__(self):
         pass
 
@@ -23,9 +23,10 @@ class Commands:
         error_out = None
         retcode = None
         elapsed = 0.0
+        hadtimeout = False
 
         if cmd is None:
-            return (output, error_out, retcode, elapsed)
+            return (output, error_out, retcode, elapsed, hadtimeout)
         #endif
 
         try:
@@ -49,6 +50,7 @@ class Commands:
         except subprocess.TimeoutExpired as e:
             #t1 = time.time()
             elapsed = e.timeout
+            hadtimeout = True
             log.warn("Process ran for too long. {}".format(e.timeout))
 
         except Exception as e:
@@ -67,13 +69,14 @@ class Commands:
             os.remove(STDERR_FILE_NAME)
         #endtry
 
-        return (output, error_out, retcode, elapsed)
+        return (output, error_out, retcode, elapsed, hadtimeout)
 
     @staticmethod
     def callCmdDic(cmd, timeout=None):
-        stdout, stderr, retcode, elapsed = Commands.callCmd(cmd, timeout)
+        stdout, stderr, retcode, elapsed, hadtimeout = Commands.callCmd(cmd, timeout)
         return {'stdout': stdout,
                 'stderr': stderr,
                 'returncode': retcode,
-                'time': elapsed}
+                'time': elapsed,
+                'timeout': hadtimeout}
 

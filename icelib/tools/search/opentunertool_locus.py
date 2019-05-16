@@ -65,11 +65,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         AbstractSearchTool.__init__(self, "OpenTuner")
 
-        self.timing = {OpenTunerTool.TIME_GEN:[], 
-                        OpenTunerTool.TIME_CHK:[], 
-                        OpenTunerTool.TIME_RUN:[], 
-                        OpenTunerTool.TIME_BLD:[], 
-                        OpenTunerTool.TIME_SRCH:[]}
+        self.timing = {searchbase.TIME_GEN:[], 
+                        searchbase.TIME_CHK:[], 
+                        searchbase.TIME_RUN:[], 
+                        searchbase.TIME_BLD:[], 
+                        searchbase.TIME_SRCH:[]}
 
         otlistargs = ['--no-dups','--test-limit',str(self.iceargs.ntests),'--parallelism','1']
 #                '--results-log-details','./opentuner-log-details-'+self.iceargs.suffixinfo])
@@ -239,14 +239,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         from opentuner.tuningrunmain import TuningRunMain
 
-        optobj.origmetric = origmetric
-        logice.info("Orig metric {}.".format(optobj.origmetric))
+        self.origmetric = origmetric
+        logice.info("Orig metric {}.".format(self.origmetric))
 
         # prebuild handler
-        searchobj = optobj.optuni.search
+        searchobj = self.optuni.search
         prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
         if prebuildcmd is not None and\
-            optobj.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             self.prebuildhandler.run(prebuildcmd)
         #endif
 
@@ -257,7 +257,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         for han in myhandlers:
             savedhandlers.append(han)
 
-        optobj._trm = TuningRunMain(miobj, optobj.otargs)
+        self._trm = TuningRunMain(self, self.otargs)
 
         otunerhandlers = logging.getLogger().handlers
         for han in otunerhandlers:
@@ -268,27 +268,27 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         for han in savedhandlers:
             logging.getLogger().addHandler(han)
-            if optobj.iceargs.debug and \
+            if self.iceargs.debug and \
                     han.level <= logging.DEBUG:
                 han.setLevel(logging.DEBUG)
 
         #han.getLevel() <= logging.DEBUG:
 
-        if optobj.iceargs.debug:
+        if self.iceargs.debug:
             logice.setLevel(logging.DEBUG)
         #print "logice level", logice.getEffectiveLevel()
 
         # Go for search!
         with self.resulthandler() as rh:
             self.reshanobj = rh
-            oh = optobj._trm.main()
+            oh = self._trm.main()
 
         srch_end = time.time()
-        self.timing[OpenTunerTool.TIME_SRCH].append(srch_end - srch_start)
+        self.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
 
         searchbase.printTimingReport(self.timing)
 
-        return optobj._trm
+        return self._trm
     #enddef
 
     def save_final_config(self, configuration):
@@ -317,7 +317,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def compile_and_run(self, desired_result, input, limit):
         logice.info("start (search time {} (sec))".format(
-            datetime.now() - self.searchstarttime).total_seconds())
+            (datetime.now() - self.searchstarttime).total_seconds()))
 
         cfg = desired_result.configuration.data
         self.cfgid += 1
@@ -399,7 +399,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     self.optuni, self.iceargs, self.cfgid)
 
             gencode_end = time.time()
-            self.timing[OpenTunerTool.TIME_GEN].append(gencode_end - gencode_start)
+            self.timing[searchbase.TIME_GEN].append(gencode_end - gencode_start)
 
         except OptimizationError as e:
             return Result(state='ERROR',time=float('inf'))
@@ -418,15 +418,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #end try
     
         if self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            metric, self.metricmin, self.elapsedmin = searchbase.empiricalEvaluation(self.timing,
+            metric, self.metricmin, self.elapsedmin, evalstat = searchbase.empiricalEvaluation(self.timing,
                                        self.buildhandler, localbuildcmd,
                                        self.evalhandler, localruncmd,
                                        self.checkhandler, localcheckcmd,
                                        self.reshanobj, self.iceargs.timeout,
                                        self.elapsedmin, self.iceargs.upper_limit,  
-                                       self.timeoutfactor, self.metricmin,
+                                       self.timeoutfactor, self.metricmin, self.origmetric,
                                        self.iceargs.tfunc, self.cfgid, self.cfgsexecuted,
-                                       self.searchnodes, self.optuni)
+                                       cfgint, self.searchnodes, self.optuni)
         #endif
 
         # Number of configurations executed
@@ -434,7 +434,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         searchbase.variantEpilog(undoList, self.iceargs.output)
 
-        if runres['timeout']:
+        if evalstat == searchbase.EVAL_TIMEOUT:
             resobj = Result(time=float('inf'), state='TIMEOUT')
         else:
             resobj = Result(time=metric)
