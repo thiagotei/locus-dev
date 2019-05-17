@@ -392,7 +392,7 @@ def empiricalEvaluation(timing, # timing array
     if chkcmd is not None and \
        evalretcode is not None and \
        evalretcode == 0:
-        chkres = chkhand.run(chkcmd)
+        chkres = chkhand.run(chkcmd, _raise_=False)
         timing[TIME_CHK].append(chkres['time'])
         retstatus = EVAL_OK
 

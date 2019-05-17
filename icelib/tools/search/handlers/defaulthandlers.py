@@ -16,7 +16,7 @@ class DefaultHandler():
         pass
 
     @classmethod
-    def run(cls, cmd, timeout=None, limstd=600, limerr=600, _raise=False):
+    def run(cls, cmd, timeout=None, limstd=600, limerr=600, _raise_=True):
         log.info("Command... {} timeout: {}". format(cmd, timeout))
 
         retdic = Commands.callCmdDic(cmd, timeout)
@@ -25,39 +25,26 @@ class DefaultHandler():
         stderr = "N/A" if retdic['stderr'] is None else retdic['stderr']
         elapsed = retdic['time']
 
-        if _raise and retcode is not None and retcode:
+        if _raise_ and retcode is not None and retcode:
             log.error("{} retcode: {}\nstdout:\n{}\nstderr:\n{}".format(
                 cls.INFO, retcode, stdout[-limstd:], stderr[-limerr:]))
             raise RuntimeError("Problem running {} cmd!".format(cls.INFO))
 
         else:
             log.info("{} Command outcome elapsed: {} retcode: {}\n\tstdout:\n{}\n\tstderr:\n{}".format(
-                cls.__name__, elapsed, retcode, stdout[-limstd:], stderr[-limerr:]))
+                cls.INFO, elapsed, retcode, stdout[-limstd:], stderr[-limerr:]))
 
         return retdic
     #endif
 #endclass
 
-class DefaultHandlerRaise():
-    INFO = ""
-
-    def __init__(self):
-        pass
-
-    @classmethod
-    def run(cls, cmd, timeout=None, limstd=600, limerr=600):
-        ret = DefaultHandler.run(cmd, timeout, limstd, limerr, True)
-        return ret
-    #enddef
-#endclass
-
-class PrebuildHandler(DefaultHandlerRaise):
+class PrebuildHandler(DefaultHandler):
     INFO = "Prebuild"
 
-class BuildHandler(DefaultHandlerRaise):
+class BuildHandler(DefaultHandler):
     INFO = "Build"
 
-class EvalHandler(DefaultHandlerRaise):
+class EvalHandler(DefaultHandler):
     INFO = "Eval"
 
 class CheckHandler(DefaultHandler):
