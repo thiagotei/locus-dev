@@ -32,6 +32,7 @@ from icelib.util.exceptions import OptimizationError
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
         BuildHandler, EvalHandler, CheckHandler, ResultHandler
+from icelib.tools.search.context.searchctxot import SearchCtxOT 
 
 import icelib.tools.search.searchbase as searchbase
 import icelib.frontend.optlang.locus.optimizer as optimizer
@@ -49,36 +50,37 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def __init__(self, 
             iceargs,
+            searchctx=SearchCtxOT,
             prebuildhandler=PrebuildHandler,
             buildhandler=BuildHandler,
             evalhandler=EvalHandler,
             checkhandler=CheckHandler,
             resulthandler=ResultHandler):
-        self.iceargs = iceargs
-        self.parsedsrcfiles = None
-        self.optuni = None
-        self.prebuildhandler = prebuildhandler
-        self.buildhandler = buildhandler
-        self.evalhandler = evalhandler
-        self.checkhandler = checkhandler
-        self.resulthandler = resulthandler
+
+        self.ctx = searchctx(iceargs,
+                               None,
+                               None,
+                               prebuildhandler,
+                               buildhandler,
+                               evalhandler,
+                               checkhandler,
+                               resulthandler) 
 
         AbstractSearchTool.__init__(self, "OpenTuner")
 
-        self.timing = {searchbase.TIME_GEN:[], 
-                        searchbase.TIME_CHK:[], 
-                        searchbase.TIME_RUN:[], 
-                        searchbase.TIME_BLD:[], 
-                        searchbase.TIME_SRCH:[]}
+        otlistargs = ['--no-dups','--parallelism','1']
+#                '--results-log-details','./opentuner-log-details-'+self.ctx.iceargs.suffixinfo])
 
-        otlistargs = ['--no-dups','--test-limit',str(self.iceargs.ntests),'--parallelism','1']
-#                '--results-log-details','./opentuner-log-details-'+self.iceargs.suffixinfo])
+        if self.ctx.iceargs.ntests:
+            logice.info("Max number of tests: {}".format(self.ctx.iceargs.ntests))
+            otlistargs.append('--test-limit')
+            otlistargs.append(str(self.ctx.iceargs.ntests))
+        #endif
 
-        logice.info("Max number of tests: {}".format(self.iceargs.ntests))
-        if self.iceargs.stop_after:
-            logice.info("Stop search after {} minutes.".format(self.iceargs.stop_after))
+        if self.ctx.iceargs.stop_after:
+            logice.info("Stop search after {} minutes.".format(self.ctx.iceargs.stop_after))
             otlistargs.append('--stop-after')
-            otlistargs.append(str(self.iceargs.stop_after * 60))
+            otlistargs.append(str(self.ctx.iceargs.stop_after * 60))
         else:
             logice.info("No time limit for the search.".format())
         #endif
@@ -88,17 +90,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         MeasurementInterface.__init__(self, self.otargs)
 
-        # Roof limit: number of times of the fastest experiment so far0
-        self.timeoutfactor = self.iceargs.timeoutfactor
-        # Elapsed total time of fastest experiment
-        self.elapsedmin = None
-        # Metric time of the fastest experiment
-        self.metricmin = float("inf")
-
-        self.finalresult = None
-        self.cfgsexecuted = 0
-        self.cfgsinvalid = 0
-        self.cfgid = -1
         # id map between OpenTuner conf id and this class id
         self.idsmap = {}
 
@@ -123,32 +114,32 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
         logice.debug("start")
-        self.optuni = copy.deepcopy(inpoptuni)
-        self.parsedsrcfiles = parsedsrcfiles
-        self.orighashes = orighashes
+        self.ctx.optuni = copy.deepcopy(inpoptuni)
+        self.ctx.parsedsrcfiles = parsedsrcfiles
+        self.ctx.orighashes = orighashes
 
-        self.revertsearch = {}
-        self.searchnodes = {}
+        self.ctx.revertsearch = {}
+        self.ctx.searchnodes = {}
 
         # Global scope added to the search space.
-        OpenTunerTool._buildSearchNodes(self.optuni.topblk, self.searchnodes)
+        OpenTunerTool._buildSearchNodes(self.ctx.optuni.topblk, self.ctx.searchnodes)
 
         # Add each CodeReg to the search space.
-        for name, ent in self.optuni.iteritems():
+        for name, ent in self.ctx.optuni.iteritems():
             logice.debug("name: %s",name)
-            OpenTunerTool._buildSearchNodes(ent, self.searchnodes)
+            OpenTunerTool._buildSearchNodes(ent, self.ctx.searchnodes)
         #endfor optuni
 
         #info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
-         #   self.searchnodes.iteritems()])
-        logice.info("end. Searchable nodes:\n%s", searchbase.prettyprintcfg(self.searchnodes))
+         #   self.ctx.searchnodes.iteritems()])
+        logice.info("end. Searchable nodes:\n%s", searchbase.prettyprintcfg(self.ctx.searchnodes))
 
         self.__manipulator = ConfigurationManipulator()
 
         # nodes that do not have a range valid will be removed from the search dict.
         self.__removenodes = []
 
-        for key, value in self.searchnodes.iteritems():
+        for key, value in self.ctx.searchnodes.iteritems():
             p, node, nscope = value
             paramkey = str(node.unqid)
             if type(node) is OrBlock:
@@ -215,8 +206,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         if self.__removenodes:
             for n_id in self.__removenodes:
-                if n_id in self.searchnodes:
-                    del self.searchnodes[n_id]
+                if n_id in self.ctx.searchnodes:
+                    del self.ctx.searchnodes[n_id]
                 else:
                     raise RuntimeError("The node {} should be in searchnodes! Weird!".format(n_id))
                 ##
@@ -234,19 +225,19 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         return self.__manipulator
 
     def search(self, origmetric=None):
-        self.searchstarttime = datetime.now()
+        self.ctx.searchstarttime = datetime.now()
         srch_start = time.time()
 
         from opentuner.tuningrunmain import TuningRunMain
 
-        self.origmetric = origmetric
-        logice.info("Orig metric {}.".format(self.origmetric))
+        self.ctx.origmetric = origmetric
+        logice.info("Orig metric {}.".format(self.ctx.origmetric))
 
         # prebuild handler
-        searchobj = self.optuni.search
+        searchobj = self.ctx.optuni.search
         prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
         if prebuildcmd is not None and\
-            self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             self.prebuildhandler.run(prebuildcmd)
         #endif
 
@@ -268,25 +259,25 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         for han in savedhandlers:
             logging.getLogger().addHandler(han)
-            if self.iceargs.debug and \
+            if self.ctx.iceargs.debug and \
                     han.level <= logging.DEBUG:
                 han.setLevel(logging.DEBUG)
 
         #han.getLevel() <= logging.DEBUG:
 
-        if self.iceargs.debug:
+        if self.ctx.iceargs.debug:
             logice.setLevel(logging.DEBUG)
         #print "logice level", logice.getEffectiveLevel()
 
         # Go for search!
-        with self.resulthandler() as rh:
-            self.reshanobj = rh
+        with self.ctx.resulthandler() as rh:
+            self.ctx.reshandobj = rh
             oh = self._trm.main()
 
         srch_end = time.time()
-        self.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
+        self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
 
-        searchbase.printTimingReport(self.timing)
+        searchbase.printTimingReport(self.ctx.timing)
 
         return self._trm
     #enddef
@@ -302,32 +293,33 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 "speedup: {} cfgexec: {} cfgsinvalid: {} config: "
                 "{}".format(
                     self.idsmap[cfgotid], cfgotid, metric,
-                    None if self.origmetric is None else self.origmetric,
-                    None if self.origmetric is None else self.origmetric/metric,
-                    self.cfgsexecuted, self.cfgsinvalid,
-                    searchbase.prettyprintcfg(self.searchnodes, cfgint)))
+                    None if self.ctx.origmetric is None else self.ctx.origmetric,
+                    None if self.ctx.origmetric is None else self.ctx.origmetric/metric,
+                    self.ctx.cfgsexecuted, self.ctx.cfgsinvalid,
+                    searchbase.prettyprintcfg(self.ctx.searchnodes, cfgint)))
 
         logice.info(cfgint)
 
         # Converts the final best result into self.optuni to be used later.
         # For instance, on saving the best_<something>.locus file.
-        searchbase.convertDesiredResult(self.searchnodes, cfgint, self.revertsearch)
-        self.finalresult = self.optuni
+        searchbase.convertDesiredResult(self.ctx.searchnodes, cfgint, self.ctx.revertsearch)
+        self.finalresult = self.ctx.optuni
     #enddef
 
     def compile_and_run(self, desired_result, input, limit):
         logice.info("start (search time {} (sec))".format(
-            (datetime.now() - self.searchstarttime).total_seconds()))
+            (datetime.now() - self.ctx.searchstarttime).total_seconds()))
 
         cfg = desired_result.configuration.data
-        self.cfgid += 1
+        self.ctx.lastcfgid += 1
+        varcfgid = self.ctx.lastcfgid
         cfg_idot = desired_result.configuration_id
-        self.idsmap[cfg_idot] = self.cfgid
+        self.idsmap[cfg_idot] = varcfgid
 
         # change back the key of the cfg to integer
         cfgint = {int(key):val for key, val in cfg.iteritems()}
 
-        searchobj = self.optuni.search
+        searchobj = self.ctx.optuni.search
 
         try:
             logice.info("cfgint:\n{}".format(cfgint))
@@ -336,54 +328,54 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             #    ent.show()
             #sys.stdout.flush()
 
-            if self.iceargs.otprune:
+            if self.ctx.iceargs.otprune:
                 # Convert the ORs only, get a new searchnodes to be used at checkbounds.
-                orlist = searchbase.convertOnlyORDesiredResult(self.searchnodes, cfgint, self.revertsearch)
+                orlist = searchbase.convertOnlyORDesiredResult(self.ctx.searchnodes, cfgint, self.ctx.revertsearch)
 
-                logice.info("~~~ cfg_id: {} OR nodes -> {}".format(self.cfgid, orlist))
+                logice.info("~~~ cfg_id: {} OR nodes -> {}".format(varcfgid, orlist))
 
                 searchnodes_aux = {}
 
                 # Global scope added to the search space.
-                OpenTunerTool._buildSearchNodes(self.optuni.topblk, searchnodes_aux)
+                OpenTunerTool._buildSearchNodes(self.ctx.optuni.topblk, searchnodes_aux)
 
                 # Add each CodeReg to the search space.
-                for name, ent in self.optuni.iteritems():
+                for name, ent in self.ctx.optuni.iteritems():
                     logice.debug("name: %s",name)
                     OpenTunerTool._buildSearchNodes(ent, searchnodes_aux)
                     #ent.show()
                 #endfor optuni
             else:
-                searchnodes_aux = self.searchnodes
+                searchnodes_aux = self.ctx.searchnodes
             #endif
 
-            logice.info("@@@ cfg_id: {} ot_id: {} -> {}".format(self.cfgid, cfg_idot,
+            logice.info("@@@ cfg_id: {} ot_id: {} -> {}".format(varcfgid, cfg_idot,
                 searchbase.prettyprintcfg(searchnodes_aux, cfgint)))
-                #searchbase.prettyprintcfg(self.searchnodes, cfgint)))
+                #searchbase.prettyprintcfg(self.ctx.searchnodes, cfgint)))
 
             try:
                 # Check searchable variable found is between the range.
                 # It is important if searchable variables depends on another
                 # searchable variables the values will only be known at this time,
                 # at "runtime".
-                #optimizer.checkBounds(self.searchnodes, cfgint)
+                #optimizer.checkBounds(self.ctx.searchnodes, cfgint)
                 optimizer.checkBounds(searchnodes_aux, cfgint)
             except Exception as e:
                 # Code generation failed, go to next!
-                self.cfgsinvalid += 1
+                self.ctx.incCfgsInv()
                 #logice.exception(e)
                 logice.warn(e)
                 # Fixed What to return to OpenTuner when experiment fail?
                 return Result(state='ERROR',time=float('inf'))
             #end except
 
-            searchbase.convertDesiredResult(searchnodes_aux, cfgint, self.revertsearch)
+            searchbase.convertDesiredResult(searchnodes_aux, cfgint, self.ctx.revertsearch)
 
             ###
             # Evaluate the global scope.
             # before interpreting global scope need to add the global scope
             # search variables need to be added to global scope.
-            topblkinterpreter(self.optuni.topblk)
+            topblkinterpreter(self.ctx.optuni.topblk)
 
             ###
             # Evaluate the search def block statements that may depend on the
@@ -395,11 +387,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
             gencode_start = time.time()
-            undoList = CodeGen.genCode(self.parsedsrcfiles, self.orighashes,
-                    self.optuni, self.iceargs, self.cfgid)
+            undoList = CodeGen.genCode(self.ctx.parsedsrcfiles, self.ctx.orighashes,
+                    self.ctx.optuni, self.ctx.iceargs, varcfgid)
 
             gencode_end = time.time()
-            self.timing[searchbase.TIME_GEN].append(gencode_end - gencode_start)
+            self.ctx.timing[searchbase.TIME_GEN].append(gencode_end - gencode_start)
 
         except OptimizationError as e:
             return Result(state='ERROR',time=float('inf'))
@@ -413,26 +405,29 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             return Result(state='ERROR',time=float('inf'))
 
         finally:
-            searchbase.revert2origsearchnodes(self.searchnodes, self.revertsearch)
+            searchbase.revert2origsearchnodes(self.ctx.searchnodes, self.ctx.revertsearch)
             logice.debug("Returned the optuni to original state.")
         #end try
     
-        if self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            metric, self.metricmin, self.elapsedmin, evalstat = searchbase.empiricalEvaluation(self.timing,
-                                       self.buildhandler, localbuildcmd,
-                                       self.evalhandler, localruncmd,
-                                       self.checkhandler, localcheckcmd,
-                                       self.reshanobj, self.iceargs.timeout,
-                                       self.elapsedmin, self.iceargs.upper_limit,  
-                                       self.timeoutfactor, self.metricmin, self.origmetric,
-                                       self.iceargs.tfunc, self.cfgid, self.cfgsexecuted,
-                                       cfgint, self.searchnodes, self.optuni)
+        if self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            #metric, self.metricmin, self.elapsedmin, evalstat = searchbase.empiricalEvaluation(self.timing,
+            #                           self.buildhandler, localbuildcmd,
+            #                           self.evalhandler, localruncmd,
+            #                           self.checkhandler, localcheckcmd,
+            #                           self.reshanobj, self.iceargs.timeout,
+            #                           self.elapsedmin, self.iceargs.upper_limit,  
+            #                           self.timeoutfactor, self.metricmin, self.origmetric,
+            #                           self.iceargs.tfunc, self.cfgid, self.cfgsexecuted,
+            #                           cfgint, self.searchnodes, self.optuni)
+            metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
+                                                              localbuildcmd, localruncmd,
+                                                              localcheckcmd, cfgint)
         #endif
 
         # Number of configurations executed
-        self.cfgsexecuted += 1
+        self.ctx.incCfgsExec()
 
-        searchbase.variantEpilog(undoList, self.iceargs.output)
+        searchbase.variantEpilog(undoList, self.ctx.iceargs.output)
 
         if evalstat == searchbase.EVAL_TIMEOUT:
             resobj = Result(time=float('inf'), state='TIMEOUT')

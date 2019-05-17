@@ -52,7 +52,7 @@ argparser.add_argument('--search',
 argparser.add_argument('--debug',
                         required=False, default=False, action='store_true',
                        help="print out debug information.")
-argparser.add_argument('--ntests','-n', type=int, default=10,
+argparser.add_argument('--ntests','-n', type=int, default=0,
                         required=False,
                        help="specifies the limit of tests for the search tool.")
 argparser.add_argument('--stop-after', type=int, default=0,

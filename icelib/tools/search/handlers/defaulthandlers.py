@@ -9,7 +9,7 @@ from icelib.util.cmds import Commands
 
 log = logging.getLogger(__name__) 
 
-class DefaultHandler():
+class DefaultHandler(object):
     INFO = ""
 
     def __init__(self):
@@ -50,7 +50,7 @@ class EvalHandler(DefaultHandler):
 class CheckHandler(DefaultHandler):
     INFO = "Check" 
 
-class ResultHandler():
+class ResultHandler(object):
 
     def __init__(self):
         pass
@@ -61,15 +61,15 @@ class ResultHandler():
     def __exit__(self, type, value, traceback):
         pass
 
-    def run(self, cfgid, cfgsexecuted, cfg, 
-            bldres, evalres, chkres, searchnodes, 
-            metric, origmetric, optuni, prettyprintcfg_fn):
+    def run(self, ctx, cfg,
+            bldres, evalres, chkres, 
+            metric, prettyprintcfg_fn):
         # Time is seconds passed relatively to the search process start.
-        log.info("Variant result cfgid: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(cfgid,
-            cfgsexecuted, 
+        log.info("Variant result cfgid: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(ctx.lastcfgid,
+            ctx.cfgsexecuted, 
             None if chkres is None else chkres['returncode'],
-            metric, None if origmetric is None else origmetric/metric,
-            "X", prettyprintcfg_fn(searchnodes, cfg)))
+            metric, None if ctx.origmetric is None else ctx.origmetric/metric,
+            "X", prettyprintcfg_fn(ctx.searchnodes, cfg)))
     #enddef
 #endclass
 

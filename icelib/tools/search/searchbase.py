@@ -316,19 +316,19 @@ def calctimeout(timeout, elapsedmin, upperlimit, timeoutfactor):
     # will be used first.
     if timeout and upperlimit is not None:
         if elapsedmin is None:
-            timeout = upperlimit
+            rettimeout = upperlimit
         else:
-            timeout = min(upperlimit, elapsedmin * timeoutfactor)
+            rettimeout = min(upperlimit, elapsedmin * timeoutfactor)
         log.info("Timeout (sec) on next assessment: {}".format(timeout))
     elif timeout and elapsedmin is not None:
-        timeout = elapsedmin * timeoutfactor
+        rettimeout = elapsedmin * timeoutfactor
         log.info("Timeout (sec) on next assessment: {}".format(timeout))
     else:
-        timeout = None
+        rettimeout = None
         log.info("NO timeout on next assessment!")
     #endif
 
-    return timeout
+    return rettimeout
 #enddef
 
 def printTimingReport(timedict):
@@ -349,42 +349,46 @@ def printTimingReport(timedict):
     #endfor
 #enddef
 
-def empiricalEvaluation(timing, # timing array
-                        bldhand, bldcmd, # compiling cmd
-                        evalhand, evalcmd, # running cmd
-                        chkhand, chkcmd, # checking output cmd
-                        reshandobj, # result handler object
-                        timeout, elapsedmin, upper_limit, timeoutfactor,
-                        metricmin, origmetric, tfunc,
-                        cfgid, cfgsexecuted, cfg,
-                        searchnodes, optuni):
+#def empiricalEvaluation(timing, # timing array
+#                        bldhand, bldcmd, # compiling cmd
+#                        evalhand, evalcmd, # running cmd
+#                        chkhand, chkcmd, # checking output cmd
+#                        reshandobj, # result handler object
+#                        timeout, elapsedmin, upper_limit, timeoutfactor,
+#                        metricmin, origmetric, tfunc,
+#                        cfgid, cfgsexecuted, cfg,
+#                        searchnodes, optuni):
+
+def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
 
     # build, compile
-    bldres = bldhand.run(bldcmd)
-    timing[TIME_BLD].append(bldres['time'])
+    bldres = ctx.bldhand.run(bldcmd)
+    ctx.timing[TIME_BLD].append(bldres['time'])
 
     # Calc timeout
-    timeout = calctimeout(timeout, 
-                          elapsedmin,
-                          upper_limit,
-                          timeoutfactor)
+    timeout = calctimeout(ctx.iceargs.timeout, 
+                          ctx.elapsedmin,
+                          ctx.iceargs.upper_limit,
+                          ctx.iceargs.timeoutfactor)
 
     # run
-    evalres = evalhand.run(evalcmd, timeout)
-    timing[TIME_RUN].append(evalres['time'])
+    evalres = ctx.evalhand.run(evalcmd, timeout)
+    ctx.timing[TIME_RUN].append(evalres['time'])
 
     # get metric
     metric = float("inf")
     if evalres['stdout'] is not None and\
        evalres['stderr'] is not None:
-        metric = getMetricFromResult(evalres['stdout'], evalres['stderr'], tfunc)
+        metric = getMetricFromResult(evalres['stdout'], 
+                                     evalres['stderr'], 
+                                     ctx.iceargs.tfunc)
     #endif
 
     # calculation to update the max time of a an experiment(timeout)
     # the elapsedmin is taken from the fastest valid experiment
-    if metric < metricmin:
-        elapsedmin = evalres['time']
-        metricmin = metric
+    if metric < ctx.metricmin:
+        ctx.elapsedmin = evalres['time']
+        ctx.metricmin = metric
     #endif
     
     evalretcode = evalres['returncode']
@@ -392,8 +396,8 @@ def empiricalEvaluation(timing, # timing array
     if chkcmd is not None and \
        evalretcode is not None and \
        evalretcode == 0:
-        chkres = chkhand.run(chkcmd, _raise_=False)
-        timing[TIME_CHK].append(chkres['time'])
+        chkres = ctx.chkhand.run(chkcmd, _raise_=False)
+        ctx.timing[TIME_CHK].append(chkres['time'])
         retstatus = EVAL_OK
 
     elif evalretcode is not None and evalretcode != 0:
@@ -403,12 +407,10 @@ def empiricalEvaluation(timing, # timing array
         retstatus = EVAL_TIMEOUT
     #endif
 
-    reshandobj.run(cfgid, cfgsexecuted, cfg, 
-                   bldres, evalres, chkres, 
-                   searchnodes, metric, origmetric,
-                   optuni, prettyprintcfg)
+    ctx.reshandobj.run(ctx, cfg, bldres, evalres, chkres, 
+                       metric, prettyprintcfg)
 
-    return metric, metricmin, elapsedmin, retstatus 
+    return metric, retstatus 
 #enddef
 
 # Replace the calls on all CodeRegs of a optseq that is recursive.
