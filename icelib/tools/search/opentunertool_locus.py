@@ -237,8 +237,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         searchobj = self.ctx.optuni.search
         prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
         if prebuildcmd is not None and\
-            self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            self.prebuildhandler.run(prebuildcmd)
+           self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            self.ctx.prebuildhandler.run(prebuildcmd)
         #endif
 
         # Opentuner adds their own handlers, which is not nice.
@@ -410,15 +410,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #end try
     
         if self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            #metric, self.metricmin, self.elapsedmin, evalstat = searchbase.empiricalEvaluation(self.timing,
-            #                           self.buildhandler, localbuildcmd,
-            #                           self.evalhandler, localruncmd,
-            #                           self.checkhandler, localcheckcmd,
-            #                           self.reshanobj, self.iceargs.timeout,
-            #                           self.elapsedmin, self.iceargs.upper_limit,  
-            #                           self.timeoutfactor, self.metricmin, self.origmetric,
-            #                           self.iceargs.tfunc, self.cfgid, self.cfgsexecuted,
-            #                           cfgint, self.searchnodes, self.optuni)
             metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
                                                               localbuildcmd, localruncmd,
                                                               localcheckcmd, cfgint)

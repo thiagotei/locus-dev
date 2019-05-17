@@ -48,7 +48,11 @@ class SearchCTX(object):
 
         #self.finalresult  = None
         self.cfgsexecuted = 0
+
+        # Total cfgs suggested that violate the check bounds
+        # on dependent search variables.
         self.cfgsinvalid  = 0
+        # Unique id for each suggested variant
         self.lastcfgid    = -1
     #enddef
 
