@@ -141,7 +141,7 @@ class HyperOptTool(AbstractSearchTool):
                     "{})".format(name, spacesize, spacesize*topblkspacesize))
             totalspace *= spacesize
         #endforww
-        logice.info("Total space")
+        logice.info("Total space size: {}".format(totalspace))
 
         if self.ctx.ntests > totalspace:
             self.ctx.ntests = max(totalspace, 1)

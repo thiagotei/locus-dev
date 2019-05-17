@@ -28,6 +28,7 @@ if __name__ == '__main__':
 #    print "Main running"
     log.debug("Main running!")
     lp = LocusParser(args.optfile, args.debug)
-    optuner = OpenTunerToolLoredb(args)
+    #optuner = OpenTunerToolLoredb(args)
+    optuner = OpenTunerTool(args)
     ice_inst = ICE(lp, optuner, args)
     ice_inst.run()
