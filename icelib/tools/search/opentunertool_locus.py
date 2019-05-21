@@ -124,7 +124,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         if self.ctx.iceargs.equery:
             loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
-            log.info("Queries information collected and replaced.")
+            logice.info("Queries information collected and replaced.")
         #endif
 
         if self.ctx.iceargs.exprec:
@@ -234,13 +234,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     def manipulator(self):
         return self.__manipulator
 
-    def search(self, origmetric=None):
+    def search(self, origmetric=None, origres=None):
         self.ctx.searchstarttime = datetime.now()
         srch_start = time.time()
 
         from opentuner.tuningrunmain import TuningRunMain
 
         self.ctx.origmetric = origmetric
+        self.ctx.origres = origres
         logice.info("Orig metric {}.".format(self.ctx.origmetric))
 
         # prebuild handler
@@ -248,7 +249,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
         if prebuildcmd is not None and\
            self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            self.ctx.prebuildhandler.run(prebuildcmd)
+            self.ctx.prebldhand.run(prebuildcmd)
         #endif
 
         # Opentuner adds their own handlers, which is not nice.
@@ -280,7 +281,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #print "logice level", logice.getEffectiveLevel()
 
         # Go for search!
-        with self.ctx.resulthandler() as rh:
+        with self.ctx.resulthandler(self.ctx) as rh:
             self.ctx.reshandobj = rh
             oh = self._trm.main()
 

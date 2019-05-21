@@ -4,6 +4,15 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
+import logging
+
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
+from icelib.frontend.optlang.locus.locusast import ID, FuncCall, Constant, Argument
+
+import icelib.frontend.optlang.locus.optimizer as optimizer
+
+log = logging.getLogger(__name__)
+
 __INTERCHANGE_NAME = "RoseLore.Interchange"
 __DIST_NAME = "RoseLoreRef.Distribute"
 __TILING_NAME = "RoseLore.Tiling"
@@ -57,12 +66,12 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
     ## never gets executed because it depends in variable of the code? It should not be in the search.
     ## A simple dead code elimination does the job here.
     for ent in optuni.entities():
-        logice.info("DeadCodeElimination Starting on {} ...".format(ent.id.name))
+        log.info("DeadCodeElimination Starting on {} ...".format(ent.id.name))
         #ent.show()
         dead = optimizer.DeadCodeElimination(ent)
         dead.execute()
         #ent.show()
-        logice.info("DeadCodeElimination Ended on {} ...".format(ent.id.name))
+        log.info("DeadCodeElimination Ended on {} ...".format(ent.id.name))
     #endif
 #endif
 
@@ -76,10 +85,10 @@ def getTransfInfo(optuni):
         visID.visit(ent)
 
         for pa_func, func, funcscope in visID.values:
-            logice.info("Ent: {} Func name: {}".format(ent.id, func.name))
+            log.info("Ent: {} Func name: {}".format(ent.id, func.name))
 
             for arg in func.arglist:
-                logice.debug("    Args: {} type: {}".format(arg, type(arg)))
+                log.debug("    Args: {} type: {}".format(arg, type(arg)))
 
             func_name_str = str(func.name)
 
@@ -123,7 +132,7 @@ def getTransfInfo(optuni):
                     optname = 'unrolljam'
                 #endif
 
-                #logice.info("level|indexUAJ={} size|T1fac={}".format(level, factor))
+                #log.info("level|indexUAJ={} size|T1fac={}".format(level, factor))
                 dbmutationlist.append(optname)
                 dbmutationdict[optname] = "level="+str(level)+",size="+str(factor)
 
@@ -138,7 +147,7 @@ def getTransfInfo(optuni):
                     #endif
                 #endfor
 
-                #logice.info("size|UNfac={}".format(factor))
+                #log.info("size|UNfac={}".format(factor))
                 optname = 'unrolling'
                 dbmutationlist.append(optname)
                 dbmutationdict[optname] = str(factor)
@@ -150,10 +159,10 @@ def getTransfInfo(optuni):
                 optname = "distribution"
                 dbmutationlist.append(optname)
                 dbmutationdict[optname] = "allow_dep="+str_allow_dep
-                #logice.info("depAvail={}".format(allow_dep))
+                #log.info("depAvail={}".format(allow_dep))
 
             elif "Query." in str(func_name_str):
-                logice.debug("Query function {} ignored!".format(func_name_str))
+                log.debug("Query function {} ignored!".format(func_name_str))
 
             else:
                 raise RuntimeError("Found an FuncCall {} not recognized.".format(func_name_str))

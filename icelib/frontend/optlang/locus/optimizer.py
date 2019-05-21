@@ -425,7 +425,7 @@ class DeadCodeElimination(object):
             for ind in sorted(delifblks,reverse=True):
                 # Eliminate the if statment
                 del n_if.ifblks[ind]
-                log.info("Dead code on if block: {} ind: {}.".format(n_if.id, ind))
+                log.info("Dead code on if block: {} ind: {}.".format(n_if.unqid, ind))
 
             # needs to fix the code in case all if blocks were removed and there is an else
             if len(n_if.ifblks) == 0:      

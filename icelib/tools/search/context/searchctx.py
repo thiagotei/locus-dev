@@ -32,6 +32,7 @@ class SearchCTX(object):
         self.searchnodes     = None
         self.searchstarttime = None
         self.origmetric      = None
+        self.origres         = None
 
         self.timing = {searchbase.TIME_GEN:[], 
                        searchbase.TIME_CHK:[], 

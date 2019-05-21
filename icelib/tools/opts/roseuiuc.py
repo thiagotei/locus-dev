@@ -266,7 +266,7 @@ class RoseUiuc(AbstractOptTool):
         log.debug("calling rose: {}".format(str_command))
 
         try:
-            std, error, retcode, elapsed = Commands.callCmd(str_command)
+            std, error, retcode, elapsed, ht = Commands.callCmd(str_command)
 
             if retcode == 2:
                 raise NotLegalOptimizationError("Optimization not legal {} .".format(str_command),std,error,retcode)

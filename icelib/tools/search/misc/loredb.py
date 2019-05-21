@@ -124,20 +124,20 @@ def insert_loop(benchmark, version, application, file, function, line, transform
     cursor.execute(query, (transformations, benchmark, version, application, file, function, line))
     return select_loop_id(benchmark, version, application, file, function, line)
 
-def insert_mutation(lid, transformations, order):
+def insert_mutation(lid, transformations, order, valid=True):
     query    = "SELECT MAX(mutation_number) FROM mutations WHERE id = %s"
     _,(mid,) = cursor.execute(query, (lid,)), cursor.fetchone()
     mid    = 0 if mid is None else (mid + 1)
     args   = ", ".join([("%s_order, %s_arg" % (t, t)) for t in transformations])
     values = ", ".join([("%d, \"%s\"" % (order.index(t), transformations[t])) for t in transformations])
     if args and values:
-        query  = """INSERT INTO mutations(id, mutation_number, %s)
-                    VALUES (%%s, %%s, %s)""" % (args, values)
+        query  = """INSERT INTO mutations(id, mutation_number, valid, %s)
+                    VALUES (%%s, %%s, %%s, %s)""" % (args, values)
     else:
-        query  = """INSERT INTO mutations(id, mutation_number)
-                    VALUES (%s, %s)"""
+        query  = """INSERT INTO mutations(id, mutation_number, valid)
+                    VALUES (%s, %s, %s)"""
 
-    cursor.execute(query, (lid, mid))
+    cursor.execute(query, (lid, mid, int(valid)))
     return mid
 
 def insert_execution(lid, mid, compiler, cpu, times, vect_tweak = "", pluto = False):

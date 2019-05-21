@@ -143,10 +143,11 @@ class HyperOptTool(AbstractSearchTool):
         return True
     #enddef
 
-    def search(self, origmetric=None):
+    def search(self, origmetric=None, origres=None):
         self.ctx.searchstarttime = datetime.now()
 
         self.ctx.origmetric = origmetric
+        self.ctx.origres = origres
         logice.info("Orig metric {}.".format(self.ctx.origmetric))
 
         # prebuild handler
@@ -164,7 +165,7 @@ class HyperOptTool(AbstractSearchTool):
         trials = Trials()
         try:
 
-            with self.ctx.resulthandler() as rh:
+            with self.ctx.resulthandler(self.ctx) as rh:
                 self.ctx.reshandobj = rh
                 best = fmin(self.objective,
                             self.space,

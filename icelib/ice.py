@@ -329,6 +329,7 @@ class ICE(object):
             log.debug(self.optuni.search)
 
             origmetric = None
+            origres    = None
 
             # Run the original
             if self.optuni.search.measureorig and \
@@ -381,12 +382,12 @@ class ICE(object):
                     localrunorig = searchobj.execute(searchobj.runorig)
                     log.info("Running the original... {} | Omp threads {}".format(localrunorig, ompth))
                     if localrunorig is not None:
-                        origmetric = executeHandler(localrunorig, self.args.tfunc, self.evalhandler)
+                        origmetric, origres = executeHandler(localrunorig, self.args.tfunc, self.evalhandler)
                 elif searchobj.runcmd is not None:
                     localruncmd = searchobj.execute(searchobj.runcmd)
                     log.info("Running the original... {} | Omp threads {}".format(localruncmd, ompth))
                     if localruncmd is not None:
-                        origmetric = executeHandler(localruncmd, self.args.tfunc, self.evalhandler)
+                        origmetric, origres = executeHandler(localruncmd, self.args.tfunc, self.evalhandler)
                 #endif
 
                 log.info("Result metric for original {} .".format(origmetric if
@@ -402,7 +403,7 @@ class ICE(object):
                 if convres:
                     # Performs the search and return results.
                     try:
-                        self.searchtool.search(origmetric)
+                        self.searchtool.search(origmetric, origres)
                     except Exception as e:
                         if self.args.debug:
                             log.exception("Search failed\n{}".format(e))
@@ -521,7 +522,7 @@ def executeHandler(runcmd, tfunc, handler):
                                      tfunc)
     #endif
 
-    return metric
+    return metric, evalres
 #enddef
 
 def executeTest(runcmd, tfunc):

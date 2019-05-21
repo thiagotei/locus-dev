@@ -42,9 +42,11 @@ argparser.add_argument('--loredb_mach', required=False, default='E5-1630',
 
 log = logging.getLogger(__name__)
 
+cclist  = ["sse", "avx", "avx2", "novec", "o3", "base"]
+ccstats = ['min', 'max', 'mean', 'median', 'sd']
+
 class LoredbHandler(DefaultHandler):
     INFO = ""
-    cclist = ["sse","avx","avx2","novec","o3","base"]
 
     def __init__(self):
         pass
@@ -52,7 +54,7 @@ class LoredbHandler(DefaultHandler):
     @classmethod
     def run(cls, cmd, timeout=None, limstd=600, limerr=600, _raise_=True):
         ccret = {}
-        for ccmode in cls.cclist:
+        for ccmode in cclist:
             revcmd = cmd.replace('CCMODE',ccmode)
             ccret[ccmode] = super(LoredbHandler, self).run(revcmd, timeout, limstd, limerr, _raise_)
         return ccret
@@ -105,6 +107,12 @@ class LoredbResultHandler(object):
             self.ldb_lid = loredb.insert_loop(*ldb_bench_list)
             loredb.commit()
             log.info("Saved loopid= {}".format(self.ldb_lid))
+
+            if self.ctx.origres is not None:
+                ccmet = LoredbResultHandler.parseStd(self.ctx.origres)
+                LoredbResultHandler.saveInLoreDB(ccmet, self.ldb_lid, {}, [])
+                log.info("Final outcome orig loop id: {} mutid: {} ccmet: {}".format(self.ldb_lid, mid, ccmet))
+            #endif
         #endif
         return self
     #enddef
@@ -130,23 +138,34 @@ class LoredbResultHandler(object):
         #endif
 
         # Process the results of the eval and check
-        
-        if self.loredb_save and not anyerror:
-            LoredbResultHandler.saveInLoreDB(medianccmet, self.ldb_lid, dbmutationdict, dbmutationlist)
-        else:
-            log.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
+        ccmet = LoredbResultHandler.parseStd(evalres)
+
+        # Check res to fill the field of invalid mutation
+        valid = True
+        for valret in chkres:
+            if valret['returncode'] != 0:
+                valid = False
+                break
+        #   #
+
+        mid = None
+        if self.loredb_save:
+            mid = LoredbResultHandler.saveInLoreDB(medianccmet, self.ldb_lid, dbmutationdict, dbmutationlist, valid)
+        #else:
+        #    log.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
         #endif
+        log.info("Final outcome loop id: {} mutid: {} ccmet: {}".format(self.ldb_lid, mid, ccmet))
     #enddef
 
     @staticmethod
-    def saveInLoreDB(medianccmet, ldb_lid, dbmutationdict, dbmutationlist):
+    def saveInLoreDB(medianccmet, ldb_lid, dbmutationdict, dbmutationlist, valid=True):
         #compinfo = ("icc", "17.0.1")
         #machinfo = "E5-1630"
         compinfo  = (self.loredb_cc, self.loredb_ccvs)
         machinfo  = self.loredb_mach
         log.info("Saving metrics at the DB... ")
         if ldb_lid is not None:
-            mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist)
+            mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist, valid)
             loredb.insert_execution(ldb_lid, mid, compinfo, machinfo, medianccmet)
             loredb.commit()
             #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
@@ -154,6 +173,43 @@ class LoredbResultHandler(object):
         else:
             log.error("Problem on loop insertion in the database!")
         #endif
+        return mid
+    #enddef
+
+    @staticmethod
+    def parseStd(stddic):
+        pattern = re.compile(r"^ min\s+max.*")
+        ccmet = {}
+        for cc in cclist:
+            std = stddic[cc]
+            lines_iter = iter(std.splitlines())
+            for l in lines_iter:
+                mat = pattern.match(l)
+                if mat:
+                    r = lines_iter.next()
+                    break
+                #
+            #
+            #result = float('inf')
+            if r:
+                m = re.split('\s*', r)
+                if m and len(m) == 5:
+                    for val, typ in zip(m,ccstats):
+                        if val:
+                            ccmet[cc+"_"+typ] = float(val)
+                        else:
+                            ccmet[cc+"_"+typ] = float('inf')
+                        #
+                    #
+                else:
+                    for typ in ccstats:
+                        ccmet[cc+"_"+typ] = float('inf')
+                    #
+                #
+            #
+        #endfor
+
+        return ccmet
     #enddef
 #endclass
 
