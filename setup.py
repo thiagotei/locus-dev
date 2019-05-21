@@ -26,7 +26,6 @@ else:
 
 setup(
     name='ice',
-    #version='1.1.4',
     version=verstr,
     url='https://bitbucket.org/xpacc-dev/ice/wiki/Home',
     license='',

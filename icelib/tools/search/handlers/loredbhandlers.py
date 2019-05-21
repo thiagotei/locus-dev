@@ -3,11 +3,12 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging
+import logging, argparse
 
 from icelib.util.cmds import Commands
+from .defaulthandlers import DefaultHandler
 import icelib.tools.search.misc.loreprj as loreprj
-import loredb as loredb
+import icelib.tools.search.misc.loredb as loredb
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--loredb_save',
@@ -29,6 +30,15 @@ argparser.add_argument('--loredb_pass',
 argparser.add_argument('--loredb_bench',
                         required=False, default=None, 
                        help="Info about the benchmark to saved on DB's machine (6 infos separated by colon).")
+
+argparser.add_argument('--loredb_cc', required=False, default='icc',
+                       help="Which compiled is being used to save on the db.")
+
+argparser.add_argument('--loredb_ccvs', required=False, default='17.0.1',
+                       help="Which compiled is being used to save on the db.")
+
+argparser.add_argument('--loredb_mach', required=False, default='E5-1630',
+                       help="Which machine is being used to save on the db.")
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +79,10 @@ class LoredbResultHandler(object):
        self.loredb_ip    = self.ctx.iceargs.loredb_ip
        self.loredb_user  = self.ctx.iceargs.loredb_user
        self.loredb_pass  = self.ctx.iceargs.loredb_pass
-       self.loredb_bench = self.ctx.loredb_bench
+       self.loredb_bench = self.ctx.iceargs.loredb_bench
+       self.loredb_cc    = self.ctx.iceargs.loredb_cc
+       self.loredb_ccvs  = self.ctx.iceargs.loredb_ccvs
+       self.loredb_mach  = self.ctx.iceargs.loredb_mach
        self.ldb_lid      = None
 
     def __enter__(self):
@@ -127,8 +140,10 @@ class LoredbResultHandler(object):
 
     @staticmethod
     def saveInLoreDB(medianccmet, ldb_lid, dbmutationdict, dbmutationlist):
-        compinfo = ("icc", "17.0.1")
-        machinfo = "E5-1630"
+        #compinfo = ("icc", "17.0.1")
+        #machinfo = "E5-1630"
+        compinfo  = (self.loredb_cc, self.loredb_ccvs)
+        machinfo  = self.loredb_mach
         log.info("Saving metrics at the DB... ")
         if ldb_lid is not None:
             mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist)
