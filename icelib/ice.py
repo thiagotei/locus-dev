@@ -25,6 +25,9 @@ from icelib.util.misc import getTimingFunc
 from icelib.backend.gencache import GenCache
 from icelib.backend.genlocus import GenLocus
 from icelib.backend.interpreter import topblkinterpreter
+from icelib.tools.search.handlers.defaulthandlers import BuildHandler, EvalHandler
+
+import icelib.tools.search.searchbase as searchbase
 
 argparser = argparse.ArgumentParser(add_help=False,
                         formatter_class=argparse.ArgumentDefaultsHelpFormatter)
@@ -174,11 +177,17 @@ def createWorkingDir():
 class ICE(object):
     '''The whole system is around this class '''
 
-    def  __init__(self, optfrontend=AbstractOptLang, searchtool=AbstractSearchTool,  args=None):
-        self.optuni = None
-        self.optfrontend = optfrontend
-        self.searchtool = searchtool
-        self.args = args
+    def  __init__(self, optfrontend=AbstractOptLang, 
+                        searchtool=AbstractSearchTool,  
+                        args=None,
+                        buildhandler=BuildHandler, 
+                        evalhandler=EvalHandler):
+        self.optuni       = None
+        self.optfrontend  = optfrontend
+        self.searchtool   = searchtool
+        self.args         = args
+        self.buildhandler = buildhandler
+        self.evalhandler  = evalhandler
         log.debug(self.args)
 
     class SrcFileInfo: 
@@ -341,12 +350,24 @@ class ICE(object):
                     localbuildorig = searchobj.execute(searchobj.buildorig)
                     log.info("Building the original... {}".format(localbuildorig))
                     if localbuildorig is not None:
-                        buildstd, builderr, buildcmdcode, elapsed = Commands.callCmd(localbuildorig)
+                        #buildstd, builderr, buildcmdcode, elapsed = Commands.callCmd(localbuildorig)
+                        buildretdic = self.buildhandler(localbuildorig)
+                        buildstd = buildretdic['stdout']
+                        builderr = buildretdic['stderr']
+                        buildcmdcode = buildretdic['returncode'] 
+                        elapsed = buildretdic['time'] 
+                    #endif
                 elif searchobj.buildcmd is not None:
                     localbuildcmd = searchobj.execute(searchobj.buildcmd)
                     log.info("Building the original... {}".format(localbuildcmd))
                     if localbuildcmd is not None:
-                        buildstd, builderr, buildcmdcode, elapsed = Commands.callCmd(localbuildcmd)
+                        #buildstd, builderr, buildcmdcode, elapsed = Commands.callCmd(localbuildcmd)
+                        buildretdic = self.buildhandler(localbuildcmd)
+                        buildstd = buildretdic['stdout']
+                        builderr = buildretdic['stderr']
+                        buildcmdcode = buildretdic['returncode'] 
+                        elapsed = buildretdic['time'] 
+                    #endif
                 #endif
 
                 if buildcmdcode is not None and buildcmdcode != 0:
@@ -360,12 +381,12 @@ class ICE(object):
                     localrunorig = searchobj.execute(searchobj.runorig)
                     log.info("Running the original... {} | Omp threads {}".format(localrunorig, ompth))
                     if localrunorig is not None:
-                        origmetric = executeTest(localrunorig, self.args.tfunc)
+                        origmetric = executeHandler(localrunorig, self.args.tfunc, self.evalhandler)
                 elif searchobj.runcmd is not None:
                     localruncmd = searchobj.execute(searchobj.runcmd)
                     log.info("Running the original... {} | Omp threads {}".format(localruncmd, ompth))
                     if localruncmd is not None:
-                        origmetric = executeTest(localruncmd, self.args.tfunc)
+                        origmetric = executeHandler(localruncmd, self.args.tfunc, self.evalhandler)
                 #endif
 
                 log.info("Result metric for original {} .".format(origmetric if
@@ -486,6 +507,22 @@ class ICE(object):
             log.info("### Terminating ICE ### ")
         log.debug("srcfilenames %s ", [str(i.name)+" "+stringCodeType(i.srctype) for i in srcfilenames])
         return srcfilenames
+
+def executeHandler(runcmd, tfunc, handler):
+    # run
+    evalres = handler.run(runcmd)
+
+    # get metric
+    metric = float("inf")
+    if evalres['stdout'] is not None and\
+       evalres['stderr'] is not None:
+        metric = searchbase.getMetricFromResult(evalres['stdout'], 
+                                     evalres['stderr'], 
+                                     tfunc)
+    #endif
+
+    return metric
+#enddef
 
 def executeTest(runcmd, tfunc):
     metric = None

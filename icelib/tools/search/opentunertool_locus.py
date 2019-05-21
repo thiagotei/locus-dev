@@ -25,7 +25,7 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
-from searchtoolinterface import AbstractSearchTool
+from searchtoolinterface import AbstractSearchTool, argparser as absstparser 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.util.exceptions import OptimizationError
@@ -35,13 +35,14 @@ from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
 from icelib.tools.search.context.searchctxot import SearchCtxOT 
 
 import icelib.tools.search.searchbase as searchbase
+import icelib.tools.search.misc.loreprj as loreprj
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
-argparser = argparse.ArgumentParser(add_help=False)
+argparser = argparse.ArgumentParser(add_help=False,
+                                    parents=[absstparser])
 argparser.add_argument('--otprune',
                         required=False, default=False, action='store_true',
                         help="OpenTuner: Prune the configuration of the OR blocks before checking bounds.")
-
 
 logice = logging.getLogger(__name__)
 
@@ -120,6 +121,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.ctx.revertsearch = {}
         self.ctx.searchnodes = {}
+
+        if self.ctx.iceargs.equery:
+            loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
+            log.info("Queries information collected and replaced.")
+        #endif
+
+        if self.ctx.iceargs.exprec:
+            searchbase.expandRecursion(self.ctx.optuni)
+        #endif
 
         # Global scope added to the search space.
         OpenTunerTool._buildSearchNodes(self.ctx.optuni.topblk, self.ctx.searchnodes)

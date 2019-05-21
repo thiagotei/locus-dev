@@ -8,8 +8,11 @@ import logging
 from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.tools.search.opentunertool_locus_LOREdb import OpenTunerToolLoredb, \
+from icelib.tools.search.opentunertool_locus import OpenTunerTool, \
                     argparser as tunerargparser
+from icelib.tools.search.handlers.loredbhandlers import LoredbPrebuildHandler, \
+     LoredbBuildHandler, LoredbEvalHandler, LoredbCheckHandler, LoredbResultHandler, \
+     argparser as loreargparser
 
 log = logging.getLogger(__name__)
 
@@ -17,7 +20,8 @@ argparser = argparse.ArgumentParser(add_help=True,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
         parents=[iceargparser,
         optlangargparser,
-        tunerargparser])
+        tunerargparser,
+        loreargparser])
 
 if __name__ == '__main__':
     args = argparser.parse_args() 
@@ -28,7 +32,10 @@ if __name__ == '__main__':
 #    print "Main running"
     log.debug("Main running!")
     lp = LocusParser(args.optfile, args.debug)
-    #optuner = OpenTunerToolLoredb(args)
-    optuner = OpenTunerTool(args)
+    optuner = OpenTunerTool(args, prebuildhandler=LoredbPrebuildHandler,
+                                  buildhandler=LoredbBuildHandler,
+                                  evalhandler=LoredbEvalHandler,
+                                  checkhandler=LoredbCheckHandler,
+                                  resulthandler=LoredbResultHandler)
     ice_inst = ICE(lp, optuner, args)
     ice_inst.run()

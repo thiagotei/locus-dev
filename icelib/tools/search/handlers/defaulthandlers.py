@@ -51,8 +51,8 @@ class CheckHandler(DefaultHandler):
 
 class ResultHandler(object):
 
-    def __init__(self):
-        pass
+    def __init__(self, ctx=None):
+        self.ctx = ctx
 
     def __enter__(self):
         return self

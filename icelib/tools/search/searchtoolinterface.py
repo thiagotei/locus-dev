@@ -4,10 +4,19 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging
+import logging, argparse
 from abc import ABCMeta, abstractmethod
 
 from ..toolinterface import AbstractTool
+
+argparser = argparse.ArgumentParser(add_help=False)
+argparser.add_argument('--equery',
+                        required=False, default=False, action='store_true',
+                        help="[Experimental] Replace the queries information before the search starts.")
+
+argparser.add_argument('--exprec',
+                        required=False, default=False, action='store_true',
+                        help='[Experimental] Expand the recursion on the Locus Language.')
 
 log = logging.getLogger("AbstractSearchTool")
 

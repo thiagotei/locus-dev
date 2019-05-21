@@ -12,7 +12,7 @@ ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
-    Scope, Argument
+    Scope, Argument, OptSeqDef
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, GenericVisitorUpdateId
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
@@ -349,16 +349,6 @@ def printTimingReport(timedict):
     #endfor
 #enddef
 
-#def empiricalEvaluation(timing, # timing array
-#                        bldhand, bldcmd, # compiling cmd
-#                        evalhand, evalcmd, # running cmd
-#                        chkhand, chkcmd, # checking output cmd
-#                        reshandobj, # result handler object
-#                        timeout, elapsedmin, upper_limit, timeoutfactor,
-#                        metricmin, origmetric, tfunc,
-#                        cfgid, cfgsexecuted, cfg,
-#                        searchnodes, optuni):
-
 def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
 
     # build, compile
@@ -688,3 +678,22 @@ def findRecursions(optseqs):
 
     return recursions
 #enddef
+
+def expandRecursion(optuni): 
+    # Find, generate the tree representing recursion and replace
+    # them in optuni. Recursion can only happen on OptSeqs.
+    optseqslist = [os for os in optuni.entities() if isinstance(os, OptSeqDef)]
+    recursions = findRecursions(optseqslist)
+    if recursions: 
+        logice.info("recursions len {}".format(len(recursions)))
+        createRecursionTree(optuni, recursions)
+        # remove the optseq from the optuni 
+        logice.info("Removing recursive Optseq from the opt space...")
+        for rec in recursions:
+            name = rec.id.name
+            del optuni[name]
+            logice.info("... {} removed".format(name))
+        #endfor
+    #endif
+#endif
+

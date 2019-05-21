@@ -6,6 +6,7 @@
 import logging
 
 from icelib.util.cmds import Commands
+import icelib.tools.search.misc.loreprj as loreprj
 import loredb as loredb
 
 argparser = argparse.ArgumentParser(add_help=False)
@@ -62,38 +63,44 @@ class LoredbCheckHandler(LoredbHandler):
 
 class LoredbResultHandler(object):
 
-    def __init__(self):
-        pass
+    def __init__(self, ctx=None):
+       self.ctx          = ctx
+       self.loredb_save  = self.ctx.iceargs.loredb_save
+       self.loredb_ip    = self.ctx.iceargs.loredb_ip
+       self.loredb_user  = self.ctx.iceargs.loredb_user
+       self.loredb_pass  = self.ctx.iceargs.loredb_pass
+       self.loredb_bench = self.ctx.loredb_bench
+       self.ldb_lid      = None
 
     def __enter__(self):
-        if iceargsobj.loredb_save:
-            if iceargsobj.loredb_bench is None:
+        if self.loredb_save:
+            if self.loredb_bench is None:
                 raise ValueError("loredb_bench is missing!")
             else:
-                ldb_bench_list = iceargsobj.loredb_bench.split(':')
+                ldb_bench_list = self.loredb_bench.split(':')
                 if len(ldb_bench_list) != 6:
-                    raise ValueError("Expecting 6 values separated by colon. Received {} .".format(iceargsobj.loredb_bench))
+                    raise ValueError("Expecting 6 values separated by colon. Received {} .".format(self.loredb_bench))
                 #endif
            #endif
-            args = (iceargsobj.loredb_ip, iceargsobj.loredb_user, \
-                    iceargsobj.loredb_pass, "locus") 
-            logice.info("Creating the connection... {} {}".format(args, iceargsobj.loredb_bench))
+            args = (self.loredb_ip, self.loredb_user, \
+                    self.loredb_pass, "locus") 
+            log.info("Creating the connection... {} {}".format(args, self.loredb_bench))
             loredb.connect(args)
 
             #Save loop infor in the DB.
             #ldb_bench_list[5] = int(ldb_bench_list[5])
             self.ldb_lid = loredb.insert_loop(*ldb_bench_list)
             loredb.commit()
-            logice.info("Saved loopid= {}".format(self.ldb_lid))
+            log.info("Saved loopid= {}".format(self.ldb_lid))
         #endif
         return self
     #enddef
 
     def __exit__(self, type, value, traceback):
         # Closing connection to the db
-        if self.optool.iceargs.loredb_save:
+        if self.loredb_save:
             loredb.disconnect()
-            logice.info("Closed the db connection.")
+            log.info("Closed the db connection.")
         #endif
     #enddef
 
@@ -102,14 +109,16 @@ class LoredbResultHandler(object):
             metric, prettyprintcfg_fn):
         dbmutationdict = {}
         dbmutationlist = []
-        if self.optool.iceargs.loredb_save:
+        if self.loredb_save:
             # Info about the transformations to be save on the Database.
-            dbmutationdict, dbmutationlist = OpenTunerToolLoredb.getTransfInfo(self.optool.optuni)
+            dbmutationdict, dbmutationlist = loreprj.getTransfInfo(self.ctx.optuni)
             log.info("dbmutationdict: {}".format(dbmutationdict))
             log.info("dbmutationlist: {}".format(dbmutationlist))
         #endif
 
-        if self.optool.iceargs.loredb_save and not anyerror:
+        # Process the results of the eval and check
+        
+        if self.loredb_save and not anyerror:
             LoredbResultHandler.saveInLoreDB(medianccmet, self.ldb_lid, dbmutationdict, dbmutationlist)
         else:
             log.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
@@ -120,7 +129,7 @@ class LoredbResultHandler(object):
     def saveInLoreDB(medianccmet, ldb_lid, dbmutationdict, dbmutationlist):
         compinfo = ("icc", "17.0.1")
         machinfo = "E5-1630"
-        logice.info("Saving metrics at the DB... ")
+        log.info("Saving metrics at the DB... ")
         if ldb_lid is not None:
             mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist)
             loredb.insert_execution(ldb_lid, mid, compinfo, machinfo, medianccmet)

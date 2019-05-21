@@ -10,7 +10,6 @@ __TILING_NAME = "RoseLore.Tiling"
 __UNAJ_NAME = "RoseLore.UnrollAndJam"
 __UNROLL_NAME = "RoseLoreRef.Unroll"
 
-
 def queryOpt(optuni, parsedsrcfiles, iceargs):
     ## Get all the query information before going to define the space.
     ## this has not been implemented to be use with multiple code regios using the same label.

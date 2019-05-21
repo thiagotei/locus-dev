@@ -12,7 +12,7 @@ from datetime import datetime
 from hyperopt import fmin, tpe, hp, STATUS_OK, STATUS_FAIL, Trials
 import hyperopt.pyll.stochastic
 
-from searchtoolinterface import AbstractSearchTool
+from searchtoolinterface import AbstractSearchTool, argparser as absstparser
 from icelib.util.exceptions import OptimizationError, StopAfterInterruption
 from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
@@ -27,12 +27,11 @@ from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
 from icelib.tools.search.context.searchctxhy import SearchCtxHY
 
 import icelib.tools.search.searchbase as searchbase
+import icelib.tools.search.misc.loreprj as loreprj
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
-argparser = argparse.ArgumentParser(add_help=False)
-argparser.add_argument('--hyrec',
-                        required=False, default=False, action='store_true',
-                        help='[Experimental] Expand the recursion on the Locus Language.')
+argparser = argparse.ArgumentParser(add_help=False,
+                                    parents=[absstparser])
 
 logice = logging.getLogger(__name__)
 
@@ -94,21 +93,13 @@ class HyperOptTool(AbstractSearchTool):
         self.ctx.parsedsrcfiles = parsedsrcfiles
         self.ctx.orighashes = orighashes
 
-        if self.ctx.iceargs.hyrec:
-            # Find, generate the tree representing recursion and replace
-            # them in optuni. Recursion can only happen on OptSeqs.
-            optseqslist = [os for os in self.ctx.optuni.entities() if isinstance(os, OptSeqDef)]
-            recursions = searchbase.findRecursions(optseqslist)
-            if recursions: 
-                logice.info("recursions len {}".format(len(recursions)))
-                searchbase.createRecursionTree(self.ctx.optuni, recursions)
-                # remove the optseq from the optuni 
-                logice.info("Removing recursive Optseq from the opt space...")
-                for rec in recursions:
-                    name = rec.id.name
-                    del self.ctx.optuni[name]
-                    logice.info("... {} removed".format(name))
-            #endif
+        if self.ctx.iceargs.equery:
+            loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
+            log.info("Queries information collected and replaced.")
+        #endif
+
+        if self.ctx.iceargs.exprec:
+            searchbase.expandRecursion(self.ctx.optuni)
         #endif
 
         # Hierarchical representation of the space. traverse the space
@@ -121,7 +112,6 @@ class HyperOptTool(AbstractSearchTool):
         # Revert search dict saves how to revert the search nodes to the
         # original state.
         self.ctx.revertsearch = {}
-
 
         # Global scope added to the search space.
         logice.debug("Starting name: {}".format(self.TOP_BLK_STR))
