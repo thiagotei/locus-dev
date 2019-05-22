@@ -92,7 +92,7 @@ def getTransfInfo(optuni):
 
             func_name_str = str(func.name)
 
-            if func_name_str == OpenTunerToolLoredb.__INTERCHANGE_NAME:
+            if func_name_str == __INTERCHANGE_NAME:
                 arg = next(iter(func.arglist)) # Assuming 1 arg
                 depth_value="None"
                 depth_value = optimizer.findScopeIdPerm(ID("depth"), funcscope)
@@ -103,12 +103,12 @@ def getTransfInfo(optuni):
                 #endif
 
                 #Calc the lexicographic order
-                lexorder = OpenTunerToolLoredb.getLexicoRank(order)
+                lexorder = getLexicoRank(order)
                 dbmutationlist.append("interchange")
                 dbmutationdict['interchange'] = "depth="+str(depth_value)+",order="+str(lexorder)
 
-            elif func_name_str == OpenTunerToolLoredb.__TILING_NAME or\
-                    func_name_str == OpenTunerToolLoredb.__UNAJ_NAME:
+            elif func_name_str == __TILING_NAME or\
+                    func_name_str == __UNAJ_NAME:
                 iter_arg = iter(func.arglist)
                 arg = next(iter_arg) # Assuming 1 arg
                 level="None"
@@ -126,9 +126,9 @@ def getTransfInfo(optuni):
                     factor = optimizer.findScopeIdPerm(arg.expr, funcscope)
                 #endif
 
-                if func_name_str == OpenTunerToolLoredb.__TILING_NAME:
+                if func_name_str == __TILING_NAME:
                     optname = 'tiling'
-                elif func_name_str == OpenTunerToolLoredb.__UNAJ_NAME:
+                elif func_name_str == __UNAJ_NAME:
                     optname = 'unrolljam'
                 #endif
 
@@ -136,7 +136,7 @@ def getTransfInfo(optuni):
                 dbmutationlist.append(optname)
                 dbmutationdict[optname] = "level="+str(level)+",size="+str(factor)
 
-            elif func_name_str == OpenTunerToolLoredb.__UNROLL_NAME:
+            elif func_name_str == __UNROLL_NAME:
                 factor="None"
                 for arg in func.arglist:
                     if arg.id is not None and\
@@ -152,7 +152,7 @@ def getTransfInfo(optuni):
                 dbmutationlist.append(optname)
                 dbmutationdict[optname] = str(factor)
 
-            elif func_name_str == OpenTunerToolLoredb.__DIST_NAME:
+            elif func_name_str == __DIST_NAME:
                 #get depAvail  var
                 allow_dep = optimizer.findScopeIdPerm(ID("depAvail"), funcscope)
                 str_allow_dep = "1" if allow_dep else "0"
@@ -185,7 +185,7 @@ def getLexicoRank(vecorder):
     final_pos = 0
     for val_int in vecorderval:
         minv = pos-1 if pos-1 < val_int else val_int
-        final_pos += minv * OpenTunerToolLoredb.myfactorial(pos-1)
+        final_pos += minv * myfactorial(pos-1)
         pos -= 1
     #endfor
     return final_pos

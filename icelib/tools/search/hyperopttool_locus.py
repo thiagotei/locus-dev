@@ -354,17 +354,18 @@ class HyperOptTool(AbstractSearchTool):
             return {'loss':float("inf"), 'status': STATUS_FAIL}
             #return {'loss':float("inf"), 'status': STATUS_OK}
 
+        else:
+            if self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+                metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
+                                                                  localbuildcmd, localruncmd,
+                                                                  localcheckcmd, cfgint)
+            #endif
+
         finally:
             searchbase.revert2origsearchnodes(self.ctx.searchnodesPr,
                     self.ctx.revertsearch)
             logice.debug("Returned the optuni to original state.")
         #end try
-
-        if self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
-                                                              localbuildcmd, localruncmd,
-                                                              localcheckcmd, cfgint)
-        #endif
 
         # Number of configurations executed
         self.ctx.incCfgsExec()

@@ -374,8 +374,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             except Exception as e:
                 # Code generation failed, go to next!
                 self.ctx.incCfgsInv()
-                #logice.exception(e)
-                logice.warn(e)
+                logice.exception(e)
+                #logice.warn(e)
                 # Fixed What to return to OpenTuner when experiment fail?
                 return Result(state='ERROR',time=float('inf'))
             #end except
@@ -415,16 +415,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))
 
+        else:
+            if self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+                metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
+                                                              localbuildcmd, localruncmd,
+                                                              localcheckcmd, cfgint)
+            #endif
+
         finally:
             searchbase.revert2origsearchnodes(self.ctx.searchnodes, self.ctx.revertsearch)
             logice.debug("Returned the optuni to original state.")
         #end try
-    
-        if self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
-                                                              localbuildcmd, localruncmd,
-                                                              localcheckcmd, cfgint)
-        #endif
 
         # Number of configurations executed
         self.ctx.incCfgsExec()

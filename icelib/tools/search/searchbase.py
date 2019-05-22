@@ -102,15 +102,15 @@ def convertOnlyORDesiredResult(searchnodes, cfgint, revertsearch):
     orlist = {}
     for key, val in searchnodes.iteritems():
         p, n, scope = val
-        if n.id in cfgint:
+        if n.unqid in cfgint:
             # The OrBlock, OrStmt, SearchEnum replace by position given
             if type(n) is OrBlock:
-                orlist[n.id] = cfgint[n.id]
+                orlist[n.unqid] = cfgint[n.unqid]
                 iternode = iter(n)
                 t = next(iternode)
-                for i in xrange(cfgint[n.id]):
+                for i in xrange(cfgint[n.unqid]):
                     t = next(iternode)
-                revertsearch[n.id] = t
+                revertsearch[n.unqid] = t
                 #print "@@@ ***",t
                 #print "@@@ ---"
                 #print "$$$ ***",p
@@ -119,7 +119,7 @@ def convertOnlyORDesiredResult(searchnodes, cfgint, revertsearch):
         else:
             # In hierarquical spaces, only selected variables are on the final
             # space expressed by the cfgint.
-            log.info("Node {} not in cfgint.".format(n.id))
+            log.info("Node {} not in cfgint.".format(n.unqid))
             #raise RuntimeError("Could not find in the cfg node id "
             #    "{}.".format(n.id))
         #endif n.id
@@ -380,7 +380,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
         ctx.elapsedmin = evalres['time']
         ctx.metricmin = metric
     #endif
-    
+
     evalretcode = evalres['returncode']
     chkres = None
     if chkcmd is not None and \
@@ -400,7 +400,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     ctx.reshandobj.run(ctx, cfg, bldres, evalres, chkres, 
                        metric, prettyprintcfg)
 
-    return metric, retstatus 
+    return metric, retstatus
 #enddef
 
 # Replace the calls on all CodeRegs of a optseq that is recursive.

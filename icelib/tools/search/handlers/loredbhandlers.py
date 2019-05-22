@@ -3,7 +3,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, argparse
+import logging, argparse, re
 
 from icelib.util.cmds import Commands
 from .defaulthandlers import DefaultHandler
@@ -53,10 +53,18 @@ class LoredbHandler(DefaultHandler):
 
     @classmethod
     def run(cls, cmd, timeout=None, limstd=600, limerr=600, _raise_=True):
-        ccret = {}
+        ccret = {'misc': {}, 'time': 0.0}
+
         for ccmode in cclist:
             revcmd = cmd.replace('CCMODE',ccmode)
-            ccret[ccmode] = super(LoredbHandler, self).run(revcmd, timeout, limstd, limerr, _raise_)
+            ccret['misc'][ccmode] = super(LoredbHandler, cls).run(revcmd, timeout, limstd, limerr, _raise_)
+            ccret['time'] += ccret['misc'][ccmode]['time']
+        #endfor
+
+        ccret['stderr'] = ccret['misc']['avx2']['stderr']
+        ccret['stdout'] = ccret['misc']['avx2']['stdout']
+        ccret['returncode'] = 0 # assuming that the checkcmd will always be called.
+
         return ccret
     #enddef
 #endclass
@@ -109,8 +117,9 @@ class LoredbResultHandler(object):
             log.info("Saved loopid= {}".format(self.ldb_lid))
 
             if self.ctx.origres is not None:
-                ccmet = LoredbResultHandler.parseStd(self.ctx.origres)
-                LoredbResultHandler.saveInLoreDB(ccmet, self.ldb_lid, {}, [])
+                ccmet = LoredbResultHandler.parseStd(self.ctx.origres['misc'])
+                LoredbResultHandler.saveInLoreDB(ccmet, self.ldb_lid, {}, [],
+                                                 self.loredb_cc, self.loredb_ccvs, self.loredb_mach)
                 log.info("Final outcome orig loop id: {} mutid: {} ccmet: {}".format(self.ldb_lid, mid, ccmet))
             #endif
         #endif
@@ -138,11 +147,12 @@ class LoredbResultHandler(object):
         #endif
 
         # Process the results of the eval and check
-        ccmet = LoredbResultHandler.parseStd(evalres)
+        ccmet = LoredbResultHandler.parseStd(evalres['misc'])
 
         # Check res to fill the field of invalid mutation
         valid = True
-        for valret in chkres:
+        for valkey, valret in chkres['misc'].iteritems():
+            log.info("valid? {} = {}".format(valkey, valret))
             if valret['returncode'] != 0:
                 valid = False
                 break
@@ -150,7 +160,9 @@ class LoredbResultHandler(object):
 
         mid = None
         if self.loredb_save:
-            mid = LoredbResultHandler.saveInLoreDB(medianccmet, self.ldb_lid, dbmutationdict, dbmutationlist, valid)
+            mid = LoredbResultHandler.saveInLoreDB(ccmet, self.ldb_lid, dbmutationdict, dbmutationlist,
+                                                   self.loredb_cc, self.loredb_ccvs, self.loredb_mach,
+                                                   valid)
         #else:
         #    log.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
         #endif
@@ -158,11 +170,11 @@ class LoredbResultHandler(object):
     #enddef
 
     @staticmethod
-    def saveInLoreDB(medianccmet, ldb_lid, dbmutationdict, dbmutationlist, valid=True):
+    def saveInLoreDB(medianccmet, ldb_lid, dbmutationdict, dbmutationlist, loredb_cc, loredb_ccvs, loredb_mach, valid=True):
         #compinfo = ("icc", "17.0.1")
         #machinfo = "E5-1630"
-        compinfo  = (self.loredb_cc, self.loredb_ccvs)
-        machinfo  = self.loredb_mach
+        compinfo  = (loredb_cc, loredb_ccvs)
+        machinfo  = loredb_mach
         log.info("Saving metrics at the DB... ")
         if ldb_lid is not None:
             mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist, valid)
@@ -181,8 +193,9 @@ class LoredbResultHandler(object):
         pattern = re.compile(r"^ min\s+max.*")
         ccmet = {}
         for cc in cclist:
-            std = stddic[cc]
+            std = stddic[cc]['stdout']
             lines_iter = iter(std.splitlines())
+            r = None
             for l in lines_iter:
                 mat = pattern.match(l)
                 if mat:

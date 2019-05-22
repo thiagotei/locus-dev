@@ -178,16 +178,16 @@ def resolveSearchValsCheckBounds(termo, exprscope, func, cfg):
 #        print "  resolveSearchVals term ID", term_old
 
     if isinstance(term_old, SearchPowerOfTwo):
-        if term_old.id in cfg:
-            term_new = Constant(int, cfg[term_old.id])
+        if term_old.unqid in cfg:
+            term_new = Constant(int, cfg[term_old.unqid])
         else:
             raise RuntimeError("optmizer/resolveSearchValsCheckBounds SPO2 not found node.")
 
 #        print "  resolveSearchVals SearchPO2 ->", term_new
 
     elif isinstance(term_old, SearchEnum):
-        if term_old.id in cfg:
-            term_new = Constant(int, cfg[term_old.id])
+        if term_old.unqid in cfg:
+            term_new = Constant(int, cfg[term_old.unqid])
         else:
             raise RuntimeError("optmizer/resolveSearchValsCheckBounds SEN not found node.")
 
@@ -264,12 +264,12 @@ def checkBounds(searchnodes, cfg):
                 _min = _min.value
             #print "_max",_max,"min",_min, "cfg", cfg[mynode.id] 
 
-            if cfg[mynode.id] < _min or cfg[mynode.id] > _max:
-                raise RuntimeError("optmizer/checkBounds search node "+str(node.id)+
-                        " = "+str(cfg[node.id])+" NOT in the range min "+str(_min)+
+            if cfg[mynode.unqid] < _min or cfg[mynode.unqid] > _max:
+                raise RuntimeError("optmizer/checkBounds search node "+str(node.unqid)+
+                        " = "+str(cfg[node.unqid])+" NOT in the range min "+str(_min)+
                         " max "+str(_max)+" .")
             else:
-                log.info("Cfg node "+str(node.id)+" = "+str(cfg[mynode.id])+" VALID in "
+                log.info("Cfg node "+str(node.unqid)+" = "+str(cfg[mynode.unqid])+" VALID in "
                         "range: "+str(_min)+" .. "+str(_max)+" .")
 
 

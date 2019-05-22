@@ -37,5 +37,6 @@ if __name__ == '__main__':
                                   evalhandler=LoredbEvalHandler,
                                   checkhandler=LoredbCheckHandler,
                                   resulthandler=LoredbResultHandler)
-    ice_inst = ICE(lp, optuner, args)
+    ice_inst = ICE(lp, optuner, args, buildhandler=LoredbBuildHandler, 
+                                      evalhandler=LoredbEvalHandler)
     ice_inst.run()

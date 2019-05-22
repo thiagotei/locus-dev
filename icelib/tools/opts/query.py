@@ -138,7 +138,7 @@ class Query(AbstractOptTool):
 
         @staticmethod
         def transform(srccode, praginfo, regiongoalname, combind, optid, optname,  binarypath, args):
-            file_dir = "."
+            file_dir = args.rundirpath #"."
 
             # Add the loop annot required by the RoseUiuc tool
             srccode.replaceCoregWithPragma(regiongoalname, praginfo)
@@ -155,14 +155,16 @@ class Query(AbstractOptTool):
                 tmpfilename = tmpfilename +'.'+ RoseUiuc.tmp_file_extension_f
 
             # Write the code with the required info added
-            srccode.writetofile(tmpfilename)
+            srccode.writetofile(file_dir+'/'+tmpfilename)
 
             # Look for .dep file 
             # If it exists use it appended to rose command
             depcontent = RoseUiuc.readContent(srccode.srcfilename, '.dep')
 
             # Call Rose command
-            str_command = binarypath+' '+depcontent+' '+file_dir+'/'+tmpfilename
+            #str_command = binarypath+' '+depcontent+' '+file_dir+'/'+tmpfilename
+            str_command = binarypath+' '+depcontent+' '+file_dir+'/'+tmpfilename+ \
+                    ' -rose:o '+file_dir+'/rose_'+tmpfilename
             log.debug("calling rose: {}".format(str_command))
 
             ret = None

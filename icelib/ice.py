@@ -352,7 +352,7 @@ class ICE(object):
                     log.info("Building the original... {}".format(localbuildorig))
                     if localbuildorig is not None:
                         #buildstd, builderr, buildcmdcode, elapsed = Commands.callCmd(localbuildorig)
-                        buildretdic = self.buildhandler(localbuildorig)
+                        buildretdic = self.buildhandler.run(localbuildorig)
                         buildstd = buildretdic['stdout']
                         builderr = buildretdic['stderr']
                         buildcmdcode = buildretdic['returncode'] 
@@ -363,7 +363,7 @@ class ICE(object):
                     log.info("Building the original... {}".format(localbuildcmd))
                     if localbuildcmd is not None:
                         #buildstd, builderr, buildcmdcode, elapsed = Commands.callCmd(localbuildcmd)
-                        buildretdic = self.buildhandler(localbuildcmd)
+                        buildretdic = self.buildhandler.run(localbuildcmd)
                         buildstd = buildretdic['stdout']
                         builderr = buildretdic['stderr']
                         buildcmdcode = buildretdic['returncode'] 
