@@ -247,7 +247,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # prebuild handler
         searchobj = self.ctx.optuni.search
         prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
-        if prebuildcmd is not None and\
+        if prebuildcmd is not None and \
+           prebuildcmd and \
            self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             self.ctx.prebldhand.run(prebuildcmd)
         #endif
@@ -318,7 +319,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     #enddef
 
     def compile_and_run(self, desired_result, input, limit):
-        logice.info("start (search time {} (sec))".format(
+        logice.info("### start (search time {} (sec))".format(
             (datetime.now() - self.ctx.searchstarttime).total_seconds()))
 
         cfg = desired_result.configuration.data

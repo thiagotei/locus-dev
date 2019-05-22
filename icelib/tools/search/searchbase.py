@@ -16,6 +16,7 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, GenericVisitorUpdateId
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
+from types import NoneType
 
 log = logging.getLogger(__name__)
 
@@ -397,7 +398,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
         retstatus = EVAL_TIMEOUT
     #endif
 
-    ctx.reshandobj.run(ctx, cfg, bldres, evalres, chkres, 
+    ctx.reshandobj.run(cfg, bldres, evalres, chkres, 
                        metric, prettyprintcfg)
 
     return metric, retstatus

@@ -63,7 +63,7 @@ class LoredbHandler(DefaultHandler):
 
         ccret['stderr'] = ccret['misc']['avx2']['stderr']
         ccret['stdout'] = ccret['misc']['avx2']['stdout']
-        ccret['returncode'] = 0 # assuming that the checkcmd will always be called.
+        ccret['returncode'] = ccret['misc']['avx2']['returncode']
 
         return ccret
     #enddef
@@ -118,7 +118,8 @@ class LoredbResultHandler(object):
 
             if self.ctx.origres is not None:
                 ccmet = LoredbResultHandler.parseStd(self.ctx.origres['misc'])
-                LoredbResultHandler.saveInLoreDB(ccmet, self.ldb_lid, {}, [],
+                log.info("ccmet: {}".format(ccmet))
+                mid = LoredbResultHandler.saveInLoreDB(ccmet, self.ldb_lid, {}, [],
                                                  self.loredb_cc, self.loredb_ccvs, self.loredb_mach)
                 log.info("Final outcome orig loop id: {} mutid: {} ccmet: {}".format(self.ldb_lid, mid, ccmet))
             #endif
@@ -134,7 +135,7 @@ class LoredbResultHandler(object):
         #endif
     #enddef
 
-    def run(self, ctx, cfg,
+    def run(self, cfg,
             bldres, evalres, chkres, 
             metric, prettyprintcfg_fn):
         dbmutationdict = {}
@@ -149,10 +150,12 @@ class LoredbResultHandler(object):
         # Process the results of the eval and check
         ccmet = LoredbResultHandler.parseStd(evalres['misc'])
 
+        log.debug("ccmet {}".format(ccmet))
+
         # Check res to fill the field of invalid mutation
         valid = True
         for valkey, valret in chkres['misc'].iteritems():
-            log.info("valid? {} = {}".format(valkey, valret))
+            #log.info("valid? {} = {}".format(valkey, valret))
             if valret['returncode'] != 0:
                 valid = False
                 break
@@ -166,11 +169,14 @@ class LoredbResultHandler(object):
         #else:
         #    log.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
         #endif
-        log.info("Final outcome loop id: {} mutid: {} ccmet: {}".format(self.ldb_lid, mid, ccmet))
+        log.info("Final outcome cfgid: {} cfgexec: {} loop id: {} mutid: {} ccmet: {} cfg: {}".format(self.ctx.lastcfgid,
+                self.ctx.cfgsexecuted,
+                self.ldb_lid, mid, ccmet,
+                prettyprintcfg_fn(self.ctx.searchnodes, cfg)))
     #enddef
 
     @staticmethod
-    def saveInLoreDB(medianccmet, ldb_lid, dbmutationdict, dbmutationlist, loredb_cc, loredb_ccvs, loredb_mach, valid=True):
+    def saveInLoreDB(ccmet, ldb_lid, dbmutationdict, dbmutationlist, loredb_cc, loredb_ccvs, loredb_mach, valid=True):
         #compinfo = ("icc", "17.0.1")
         #machinfo = "E5-1630"
         compinfo  = (loredb_cc, loredb_ccvs)
@@ -178,7 +184,7 @@ class LoredbResultHandler(object):
         log.info("Saving metrics at the DB... ")
         if ldb_lid is not None:
             mid = loredb.insert_mutation(ldb_lid, dbmutationdict, dbmutationlist, valid)
-            loredb.insert_execution(ldb_lid, mid, compinfo, machinfo, medianccmet)
+            loredb.insert_execution(ldb_lid, mid, compinfo, machinfo, ccmet)
             loredb.commit()
             #####loredb.insert_execution(lid, mid,  ("icc", "17.0.1"), "E5-1630", {'vec_median' : metric } )
             log.info("   DB loopid= {} mutid= {}".format(ldb_lid, mid))
@@ -204,9 +210,11 @@ class LoredbResultHandler(object):
                 #
             #
             #result = float('inf')
+            log.debug("{} std: {}".format(cc, std))
             if r:
                 m = re.split('\s*', r)
-                if m and len(m) == 5:
+                log.debug("m: {}".format(m))
+                if m and len(m) >= 5:
                     for val, typ in zip(m,ccstats):
                         if val:
                             ccmet[cc+"_"+typ] = float(val)

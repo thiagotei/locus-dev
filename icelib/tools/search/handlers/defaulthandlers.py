@@ -30,8 +30,11 @@ class DefaultHandler(object):
             raise RuntimeError("Problem running {} cmd!".format(cls.INFO))
 
         else:
-            log.info("{} Command outcome elapsed: {} retcode: {}\n\tstdout:\n{}\n\tstderr:\n{}".format(
-                cls.INFO, elapsed, retcode, stdout[-limstd:], stderr[-limerr:]))
+            log.info("{} command outcome elapsed: {} retcode: {}\nstdout:\n{}{}stderr:{}{}".format(
+                cls.INFO, elapsed, retcode, stdout[-limstd:], 
+                '\n' if len(stdout) > 0 and stdout[-1] != '\n' else '',
+                '\n' if len(stderr) > 0 else '',
+                stderr[-limerr:]))
 
         return retdic
     #endif
@@ -60,15 +63,15 @@ class ResultHandler(object):
     def __exit__(self, type, value, traceback):
         pass
 
-    def run(self, ctx, cfg,
+    def run(self, cfg,
             bldres, evalres, chkres, 
             metric, prettyprintcfg_fn):
         # Time is seconds passed relatively to the search process start.
-        log.info("Variant result cfgid: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(ctx.lastcfgid,
-            ctx.cfgsexecuted, 
+        log.info("Variant result cfgid: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(self.ctx.lastcfgid,
+            self.ctx.cfgsexecuted, 
             None if chkres is None else chkres['returncode'],
-            metric, None if ctx.origmetric is None else ctx.origmetric/metric,
-            "X", prettyprintcfg_fn(ctx.searchnodes, cfg)))
+            metric, None if self.ctx.origmetric is None else self.ctx.origmetric/metric,
+            "X", prettyprintcfg_fn(self.ctx.searchnodes, cfg)))
     #enddef
 #endclass
 

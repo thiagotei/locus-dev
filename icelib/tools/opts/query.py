@@ -16,6 +16,7 @@ from icelib.tools.opts.roseuiuc import RoseUiuc
 from icelib.tools.opts.roselore import RoseLore
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from icelib.util.cmds import Commands
+from icelib.util.misc import getBasenameFile
 
 log = logging.getLogger("Query")
 
@@ -143,8 +144,11 @@ class Query(AbstractOptTool):
             # Add the loop annot required by the RoseUiuc tool
             srccode.replaceCoregWithPragma(regiongoalname, praginfo)
 
+            basename = getBasenameFile(srccode.srcfilename)
+
             tmpfilename = RoseUiuc.tmp_file_name+'-Query-'+\
-                        args.suffixinfo+'-comb-'+\
+                        args.suffixinfo+'-'+basename+\
+                        '-'+regiongoalname+'-comb-'+\
                         str(combind)+'-'+str(optid)+'-'+optname
 
             if srccode.filetype == ICE_CODEFILE_C:

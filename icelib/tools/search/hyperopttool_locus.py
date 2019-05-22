@@ -239,7 +239,7 @@ class HyperOptTool(AbstractSearchTool):
     #enddef
 
     def objective(self, inp):
-        logice.info("start (search time {} (sec))".format(
+        logice.info("### start (search time {} (sec))".format(
             (datetime.now() - self.ctx.searchstarttime).total_seconds()))
 
         if self.ctx.iceargs.stop_after and \
