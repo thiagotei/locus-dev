@@ -42,7 +42,7 @@ def topblkinterpreter(topblk):
     on the search def block.
     """
     log.debug("Global scope being interpreted...")
-    topblk.execute(topblk.scope)
+    topblk.execute(topblk.scope, inplace=True)
     #raise NotImplementedError("global scope Interpreter need to be done. change "
     #"grammar and run on the statements!.")
 

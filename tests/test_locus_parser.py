@@ -255,26 +255,115 @@ class Test_locus_parser(unittest.TestCase):
         locustree = lp.parse(locusbinaryop1, False)
         locustree.createscope()
 
-        scopecheck = {"val": modlocusast.Constant(int,5034), 
-                "i": modlocusast.Constant(int,13), 
-                "h": modlocusast.Constant(int,65), 
-                "p": modlocusast.Constant(int,5000), 
-                "t": None, 
-                "z": modlocusast.Constant(int,5)}
+        scopecheck = {"g_val": modlocusast.Constant(int,5034), 
+                "g_i": modlocusast.Constant(int,13), 
+                "g_h": modlocusast.Constant(int,65), 
+                "g_p": modlocusast.Constant(int,5000), 
+                #"g_t": None, 
+                "g_t": modlocusast.Constant(bool, False), 
+                "j"  : modlocusast.Constant(int,18),
+                "g_z": modlocusast.Constant(int,5)}
         ent = locustree['matmul']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        #print "@@@@ Interpreting topblk..."
+        topblkinterpreter(locustree.topblk)
+        #print "@@@@ Interpreting codegen..."
+        interpreter(ent)
+        #intscope = visitor.values[0][1].scope
+        #if1scope = visitor.values[1][1].scope
+        #if2scope = visitor.values[2][1].scope
+        topscope = locustree.topblk.scope
+        #print "@@@@ ",topscope
+        for key in scopecheck:
+            #print key
+            if key in topscope:
+                #print scopecheck[key], topscope[key]
+                self.assertEqual(scopecheck[key], topscope[key])
+            else:
+                #print key
+                # did not find the proper key
+                self.assertTrue(False)
+            #
+        #
+    #enddef
+
+    def test_block_scop(self):
+        """Test block changing the scope when entering a new block."""
+        lp = LocusParser()
+        locustree = lp.parse(locusblkscop1, False)
+        locustree.createscope()
+
+        scopecheck = {"g_i": modlocusast.Constant(int,100),
+                      "g_j": modlocusast.Constant(int,118),
+                      "g_h": modlocusast.Constant(int,110),
+                      "g_k": modlocusast.Constant(int,120)}
+
+        ent = locustree['eita']
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
         topblkinterpreter(locustree.topblk)
         interpreter(ent)
-        intscope = visitor.values[0][1].scope
+        #intscope = visitor.values[0][1].scope
+        #blkintscope = visitor.values[1][1].scope
+        topscope = locustree.topblk.scope
         for key in scopecheck:
-            if key in intscope:
-                self.assertEqual(scopecheck[key], intscope[key])
+            #if key in intscope:
+            #    self.assertEqual(scopecheck[key], intscope[key])
+            #elif key in blkintscope:
+            #    self.assertEqual(scopecheck[key], blkintscope[key])
+            if key in topscope:
+                self.assertEqual(scopecheck[key], topscope[key])
             else:
                 # did not find the proper key
                 self.assertTrue(False)
+    #enddef
 
-        self.assertEqual(modlocusast.Constant(int,18), locustree.topblk.scope["j"])
+    def test_recursion(self):
+        """ test a simple recursion """
+        lp = LocusParser()
+        locustree = lp.parse(locusrec1)
+        locustree.createscope()
+
+        scopecheck = {"g_xal": modlocusast.Constant(int,2)}
+
+        ent = locustree['trec']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
+        interpreter(ent)
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
+        for key in scopecheck:
+            #if key in intscope:
+            if key in topscope:
+                #print key, topscope[key]
+                self.assertEqual(scopecheck[key], topscope[key])
+        #   #
+    #enddef
+
+    def test_recursion_fib(self):
+        """ test a fibonacci recursion """
+        lp = LocusParser()
+        locustree = lp.parse(locusrec2)
+        locustree.createscope()
+
+        scopecheck = {"g_xal": modlocusast.Constant(int,34)}
+
+        ent = locustree['trecfib']
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
+        interpreter(ent)
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
+        for key in scopecheck:
+            #if key in intscope:
+            if key in topscope:
+                #print key, topscope[key]
+                self.assertEqual(scopecheck[key], topscope[key])
+        #   #
+    #enddef
 
     def test_conditional_search(self):
         lp = LocusParser()
@@ -286,20 +375,24 @@ class Test_locus_parser(unittest.TestCase):
         mintI_2 = modlocusast.Constant(int,7)
         mintK_2 = modlocusast.Constant(int,8)
         mintJ_2 = modlocusast.Constant(int,9)
-        scopecheck = {"tileI": mintI,
-                "tileK": mintK,
-                "tileJ": mintJ,
-                "tileI_2": mintI_2,
-                "tileK_2": mintK_2,
-                "tileJ_2": mintJ_2}
+        scopecheck = {"g_tileI": mintI,
+                "g_tileK": mintK,
+                "g_tileJ": mintJ,
+                "g_tileI_2": mintI_2,
+                "g_tileK_2": mintK_2,
+                "g_tileJ_2": mintJ_2}
         ent = locustree['matmol']
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
         interpreter(ent)
-        intscope = visitor.values[0][1].scope
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
         for key in scopecheck:
-            if key in intscope:
-                self.assertEqual(scopecheck[key], intscope[key])
+            #if key in intscope:
+            if key in topscope:
+                #self.assertEqual(scopecheck[key], intscope[key])
+                self.assertEqual(scopecheck[key], topscope[key])
             else:
                 # did not find the proper key
                 self.assertTrue(False)
@@ -413,11 +506,12 @@ class Test_locus_parser(unittest.TestCase):
         locustree = lp.parse(locuslistacc1, False)
         locustree.createscope()
 
-        scopecheck = {"res": modlocusast.Constant(str,"4 opa 3")}
+        scopecheck = {"g_res": modlocusast.Constant(str,"4 opa 3")}
         ent = locustree['jundle']
         #ent.show()
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
         with Capturing() as output:
             interpreter(ent)
         #this test the print stmt. but i removed because
@@ -425,10 +519,11 @@ class Test_locus_parser(unittest.TestCase):
         # might confuse me in the future.
         #refoutput = ['\"Print worked!! 4 opa 3\"']
         #self.assertEqual(refoutput,output)
-        intscope = visitor.values[0][1].scope
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
         #print "intscope",intscope
-        key = "res";
-        self.assertEqual(scopecheck[key], intscope[key])
+        key = "g_res";
+        self.assertEqual(scopecheck[key], topscope[key])
 
     def test_tuple_assign(self):
         """This test tuple assignement"""
@@ -441,15 +536,16 @@ class Test_locus_parser(unittest.TestCase):
         topblkinterpreter(locustree.topblk)
         interpreter(ent)
         #print visitor.values[0][1].scope
-        intscope = visitor.values[0][1].scope
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
         #print intscope
-        scopecheck = {"a": modlocusast.Constant(int,10),
-                      "b": modlocusast.Constant(int,25),
-                      "h": (111,222),
-                      "p": 222,
-                      "c": modlocusast.Constant(int,15)}
+        scopecheck = {"g_a": modlocusast.Constant(int,10),
+                      "g_b": modlocusast.Constant(int,25),
+                      "g_h": (111,222),
+                      "g_p": 222,
+                      "g_c": modlocusast.Constant(int,15)}
         for key in scopecheck:
-            self.assertEqual(scopecheck[key],intscope[key])
+            self.assertEqual(scopecheck[key],topscope[key])
 
     def test_seq_call(self):
         """Test seq call """
@@ -459,8 +555,10 @@ class Test_locus_parser(unittest.TestCase):
         ent = locustree['seqtest']
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
         interpreter(ent)
-        intscope = visitor.values[0][1].scope
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
         #print intscope
         blist = []
         clist = []
@@ -471,15 +569,15 @@ class Test_locus_parser(unittest.TestCase):
             clist.append(modlocusast.Constant(int, i))
         for i in xrange(4,19,3):
             dlist.append(modlocusast.Constant(int, i))
-        scopecheck = {"b": modlocusast.ListMaker(blist),
-                      "c": modlocusast.ListMaker(clist),
-                      "d": modlocusast.ListMaker(dlist)}
+        scopecheck = {"g_b": modlocusast.ListMaker(blist),
+                      "g_c": modlocusast.ListMaker(clist),
+                      "g_d": modlocusast.ListMaker(dlist)}
         #print intscope
         #for key in "c","b","d":
         #    print key,intscope[key]
         for key in scopecheck:
-            #print "scopecheck",key,scopecheck[key],intscope[key]
-            self.assertEqual(scopecheck[key],intscope[key])
+            #print "scopecheck",key,scopecheck[key],topscope[key]
+            self.assertEqual(scopecheck[key],topscope[key])
 
     def test_if(self):
         lp = LocusParser()
@@ -489,12 +587,15 @@ class Test_locus_parser(unittest.TestCase):
         #ent.show()
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
         interpreter(ent)
-        intscope = visitor.values[0][1].scope
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
         #print intscope
-        scopecheck = {"a": modlocusast.Constant(int, 1)}
-        key = "a"
-        self.assertEqual(scopecheck[key], intscope[key])
+        scopecheck = {"g_a": modlocusast.Constant(int, 1)}
+        key = "g_a"
+        #self.assertEqual(scopecheck[key], intscope[key])
+        self.assertEqual(scopecheck[key], topscope[key])
 
     def test_if_elif(self):
         lp = LocusParser()
@@ -504,15 +605,35 @@ class Test_locus_parser(unittest.TestCase):
         #print ent
         visitor = GenericVisitor(modlocusast.Block)
         visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
         interpreter(ent)
-        intscope = visitor.values[0][1].scope
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
         #print intscope
-        scopecheck = {"a": modlocusast.Constant(int, 20)}
-        key = "a"
+        scopecheck = {"g_a": modlocusast.Constant(int, 20)}
+        key = "g_a"
         #print intscope[key]
-        self.assertEqual(scopecheck[key], intscope[key])
+        self.assertEqual(scopecheck[key], topscope[key])
 
-locuselseiftest=r'''
+    def test_if_elif_else(self):
+        lp = LocusParser()
+        locustree = lp.parse(locuselseiftest2, False)
+        locustree.createscope()
+        ent = locustree['blah']
+        #print ent
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
+        interpreter(ent)
+        #intscope = visitor.values[0][1].scope
+        topscope = locustree.topblk.scope
+        #print intscope
+        scopecheck = {"g_a": modlocusast.Constant(int, 30)}
+        key = "g_a"
+        #print topscope[key]
+        self.assertEqual(scopecheck[key], topscope[key])
+
+locuselseiftest=r'''g_a = False;
 CodeReg blah {
     a = 1;
     b = True;
@@ -524,10 +645,27 @@ CodeReg blah {
         a = 30;
     }
     #print "Value of a:"+str(a);
+    g_a = a;
 }
 '''
 
-locusiftest=r'''
+locuselseiftest2=r'''g_a = False;
+CodeReg blah {
+    a = 0;
+    b = True;
+    if (b && a > 1)  {
+        a  = 10;
+    } elif (a == 1) {
+        a = 20;
+    } else {
+        a = 30;
+    }
+    #print "Value of a:"+str(a);
+    g_a = a;
+}
+'''
+
+locusiftest=r'''g_a = False;
 CodeReg blah {
     a = 1;
     b = True;
@@ -545,39 +683,61 @@ CodeReg blah {
     if (False || False){
         a = 30;
     }
+    g_a = a;
 }
 '''
 
-locusseqcall1=r'''
+locusseqcall1=r'''g_b = False;
+g_c = False;
+g_d = False;
 CodeReg seqtest {
     b = seq(3,8);
     c = seq(3,11,2);
     t1,t2,t3 = 4,19,3;
     d = seq(t1,t2,t3);
+    g_b = b;
+    g_c = c;
+    g_d = d;
 }
 '''
 
-locustupleass1=r'''
+locustupleass1=r'''g_a = False;
+g_b = False;
+g_c = False;
+g_h = False;
+g_p = False;
 gl = 15;
 CodeReg jundle {
     a,b,c = 10,12+13,gl;
     h = (111,222);
     p = h[1];
+    g_a = a;
+    g_b = b;
+    g_c = c;
+    g_p = p;
+    g_h = h;
 }
 '''
 
-locuslistacc1=r'''
+locuslistacc1=r'''g_res = False;
 CodeReg jundle {
     a = [1,2,3];
     b = a[0];
     res = str(b+a[2])+" opa "+str(len(a));
     print "Print worked!! "+res;
+    g_res = res;
 }
 '''
 
 locusbinaryop1=r'''
 j = 10;
 valid = False;
+g_i = False;
+g_val = False;
+g_h = False;
+g_t = False;
+g_p = False;
+g_z = False;
 OptSeq Tiling(loop, mat)
 {
     totile = loop;
@@ -589,17 +749,80 @@ CodeReg matmul {
     j = 18;
     h = i*5;
     z = h % 6;
+    p = 27;
     if h == 65 && z == 5 {
         p = 5000;
-    } else {
-        p = 27;
-    }
+    }# else {
+    #    p = 27;
+    #}
     val = Tiling(p, 34);
     if valid {
         t = 100;
+        g_t = t;
     }
+    g_i = i;
+    g_val = val;
+    g_h = h;
+    g_p = p;
+    g_z = z;
 }
 '''
+
+locusrec1=r'''nl=32; #3;
+g_xal = False;
+OptSeq recrec(v1) {
+    #print "running recrec "+str(v1);
+    if (v1 < 4) {
+        #print "end v1 "+str(v1);
+        return v1; 
+    }
+    ya = recrec(v1/2);
+    #ya = v1;
+    return ya;
+}
+CodeReg trec {
+    xal = recrec(nl);
+    g_xal = xal;
+}
+'''
+
+locusrec2=r'''nl=9; #3;
+g_xal = False;
+OptSeq fib(v1) {
+    #print "running recrec "+str(v1);
+    if (v1 <= 1) {
+        #print "end v1 "+str(v1);
+        return v1; 
+    }
+    ya = fib(v1-1) + fib(v1-2);
+    #ya = v1;
+    return ya;
+}
+CodeReg trecfib {
+    xal = fib(nl);
+    g_xal = xal;
+}
+'''
+
+locusblkscop1=r'''
+g_i = False;
+g_j = False;
+g_h = False;
+g_k = False;
+CodeReg eita {
+i = 100;
+j = 18 +i;
+{
+    h = 10 + i;
+    k = 2 + j;
+    g_h = h;
+    g_k = k;
+}
+g_i = i;
+g_j = j;
+}
+'''
+
 locusfor1=r'''
 globalvar = 1;
 CodeReg jungle {
@@ -689,6 +912,12 @@ CodeReg matmul {
 }'''
 
 condvar=r'''
+g_tileI = False;
+g_tileK = False;
+g_tileJ = False;
+g_tileI_2 = False;
+g_tileK_2 = False;
+g_tileJ_2 = False;
 CodeReg matmol {
     tileI = poweroftwo(2..512);
     tileK = integer(4..512);
@@ -696,6 +925,12 @@ CodeReg matmol {
     tileI_2 = poweroftwo(7..tileI);
     tileK_2 = poweroftwo(8..tileK);
     tileJ_2 = poweroftwo(9..tikeJ);
+    g_tileI = tileI;
+    g_tileK = tileK;
+    g_tileJ = tileJ;
+    g_tileI_2 = tileI_2;
+    g_tileK_2 = tileK_2;
+    g_tileJ_2 = tileJ_2;
 }
 '''
 

@@ -116,12 +116,13 @@ class ScopeCreator(NodeVisitor):
             #print "block node", repr(node)
             #
             # Flow statments (if, for, while) share the same block parent scope.
-            if isinstance(self.parent, IfStmt) or \
-                    isinstance(self.parent, ForStmt):
-                #print "parent ifstmt"
-                node.scope = self.parentscope
-                oldparentscope = self.parentscope
-            else:
+            if True:
+            #if isinstance(self.parent, IfStmt) or \
+            #        isinstance(self.parent, ForStmt):
+            #    #print "parent ifstmt"
+            #    node.scope = self.parentscope
+            #    oldparentscope = self.parentscope
+            #else:
                 # print "parent not flow"
                 if node.scope is None:
                     node.scope = Scope()
@@ -132,9 +133,13 @@ class ScopeCreator(NodeVisitor):
 
                 # this is to get only the 1st block
                 if isinstance(self.parent, CodeRegDef):
-                    self.parent.scope = node.scope
+                    #Not necessary to define codereg scope as the block scope.
+                    #it is already referring to body block scope.
+                    ###self.parent.scope = node.scope
+                    pass
                 elif isinstance(self.parent, OptSeqDef):
-                    self.parent.scope = node.scope
+                    #Already reffering to body block scope no need for this assignment
+                    #self.parent.scope = node.scope
                     # Add the OptSeq args to scope of the block.
                     # So far CodeSeq does not accept args.
                     for arg in self.parent.args or []:
@@ -203,9 +208,11 @@ def compareLocusASTs(ast1, ast2):
 #end compareLocusASTs
 
 def _assignID(_id, newvalue, topscope):
-#    print "_assignID",_id, newvalue
+    #print "_assignID",_id, newvalue
+    #log.info("id: {} newv: {}".format(_id, newvalue))
     while topscope:
-#        print "++",topscope
+        #print "++",id(topscope),topscope
+        #log.info("scope: {}".format(topscope))
         if _id.name in topscope:
             topscope[_id.name] = newvalue
             return
@@ -214,8 +221,9 @@ def _assignID(_id, newvalue, topscope):
 #end assignID
 
 def _lookupID(_id, topscope):
+    #print "_lookupID",_id
     while topscope:
-        #print "topscope",topscope
+        #print "   topscope",id(topscope), " par: ", id(topscope.parent),topscope
         if _id.name in topscope:
             return topscope[_id.name]
         topscope = topscope.parent
@@ -1074,12 +1082,21 @@ class FuncCall(LocusNode):
 
             else:
                 # Create a new scope for the call, so recusivity can work.
-                newscope = copy.deepcopy(func.scope)
+                #newscope = copy.deepcopy(func.scope)
+                newscope = func.scope.customCopy()
                 oldscope = func.scope
-    
+                func.scope = newscope
+                #print ">Funccall new", id(newscope), id(newscope.parent), newscope #, "inst",type(inst)
+                #print "          old", id(oldscope), id(oldscope.parent), oldscope #, "inst",type(inst)
+                #print "          fun", id(func.scope), func.scope #, "inst",type(inst)
+
                 processCallArgList(self.arglist, scope, func.scope, newscope, func.args.args)
 
+                #print ">>Funccall new", id(newscope), newscope #, "inst",type(inst)
+                #print "           old", id(oldscope), oldscope #, "inst",type(inst)
+                #print "           fun", id(func.scope), func.scope #, "inst",type(inst)
                 ret = func.execute(newscope)
+                func.scope = oldscope
 
             #endif func is None
         else:
@@ -1089,7 +1106,7 @@ class FuncCall(LocusNode):
     #enddef execute
 
     attr_names = ()
-
+#endclass
 
 # input: arglist from funccall, funcscope is the function scope, callscope is the
 # scope where the func call ocurred.
@@ -1681,6 +1698,7 @@ class IfStmt(LocusNode):
                     ret = False
             elif ret:
                 theblk = blk
+                break
             #endif isinstance ID
             #print "ret", type(ret), ret, theblk
         #endfor
@@ -1800,12 +1818,25 @@ class Block(LocusNode):
                 buf.write(';\n')
             #endif
 
-    def execute(self, scope):
+    def execute(self, scope, inplace=False):
         #log.debug("Block Start")
         ret = None
+        if not inplace:
+            oldscope = self.scope
+            self.scope = self.scope.customCopy()
+            self.scope.parent = scope
+
+            #print ">Block par", id(scope), " par: ", id(scope.parent), scope #, "inst",type(inst)
+            #print "       new", id(self.scope), " par: ", id(self.scope.parent), self.scope
+            #print "       old", id(oldscope), " par: ", id(oldscope.parent), oldscope
+        #endif
+
         for inst in self:
-            #print "Block", id(scope), scope, "inst",type(inst)
-            ret = inst.execute(scope)
+            #print "       inst ",type(inst)
+
+            # Run on the block local scope.
+            #ret = inst.execute(scope)
+            ret = inst.execute(self.scope)
             # When a block find a return or receive a return 
             # it need to pass it up and stop executing.
             if isinstance(inst, Return):
@@ -1814,8 +1845,19 @@ class Block(LocusNode):
             elif type(ret) is tuple and ret[0] == Return:
                 break
             #endif
+        #endfor
+
         #log.debug("Block End")
+
+        if not inplace:
+            #print "<Block", id(scope), scope #, "inst",type(inst)
+            #print "      ", id(self.scope), self.scope
+
+            self.scope = oldscope
+        #endif
+
         return ret
+    #enddef
 
     attr_names = ()
 
@@ -1874,7 +1916,15 @@ class CodeRegDef(LocusNode):
         super(CodeRegDef, self).__init__()
         self.id = _id
         self.body = bl
-        self.scope = bl.scope
+        #self.scope = bl.scope
+
+    @property
+    def scope(self):
+        return self.body.scope
+
+    @scope.setter
+    def scope(self, v):
+        self.body.scope = v
 
     def __str__(self):
         ret = str(self.id)
@@ -1893,7 +1943,7 @@ class CodeRegDef(LocusNode):
         return tuple(nodelist)
 
     def execute(self, scope):
-        self.body.execute(scope)
+        self.body.execute(scope.parent)
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
@@ -1915,7 +1965,15 @@ class OptSeqDef(LocusNode):
         self.id = _id
         self.args = args
         self.body = bl
-        self.scope = bl.scope
+        #self.scope = bl.scope
+
+    @property
+    def scope(self):
+        return self.body.scope
+
+    @scope.setter
+    def scope(self, v):
+        self.body.scope = v
 
     def __str__(self):
         ret = str(self.id)
@@ -1952,7 +2010,7 @@ class OptSeqDef(LocusNode):
         ret = None
         if self.body is not None:
             #print "OptSeq", id(scope), scope
-            ret = self.body.execute(scope)
+            ret = self.body.execute(scope.parent)
             # When a block find a return or receive a return 
             # it need to pass it up and stop executing.
             if type(ret) is tuple:
@@ -2001,6 +2059,15 @@ class Scope(object):
     def iteritems(self):
         for name, obj in self.table.iteritems():
             yield name, obj
+
+    def customCopy(self):
+        """Duplicate only the table. Preserves the others."""
+        ret = Scope()
+        ret.table = copy.deepcopy(self.table)
+        ret.node = self.node
+        ret.functable = self.functable
+        ret.parent = self.parent
+        return ret
 
 class SearchDef(LocusNode):
 
