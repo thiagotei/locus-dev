@@ -24,13 +24,15 @@ pipelines:
          caches:
            - pip
          script:
-           - pip install -r requirements.txt
+           - python2.7 setup.py install
            - python2.7 tests/all_tests.py
+          #- pip install -r requirements.txt
     master:
       - step:
          deployment: test
          caches:
            - pip
          script:
-           - pip install -r requirements.txt
+           - python2.7 setup.py install
            - python2.7 tests/all_tests.py
+          #- pip install -r requirements.txt

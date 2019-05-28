@@ -39,17 +39,19 @@ setup(
       '': ['*.g'],
     },
     install_requires=[
+        "scipy==1.2.1", # for py2.7
         "pyyaml==3.12",
         "opentuner==0.8.1",
         "pycparser==2.18",
+        "networkx==2.2", # for py2.7
         "hyperopt==0.1.2",
         "lark-parser==0.5.5",
         "subprocess32==3.5.3"
         #"mysqlclient==1.3.13" # Only used by Lore experiments.
     ],
-    dependency_links=[
-        "git+https://github.com/hyperopt/hyperopt.git@1785e4d5280695b6b1e83b21ccf9c32d6999d3a3"
-    ],
+    #dependency_links=[
+    #    "git+https://github.com/hyperopt/hyperopt.git@1785e4d5280695b6b1e83b21ccf9c32d6999d3a3"
+    #],
     #entry_points={
       ##'console_scripts': [
         #'ice-locus = ice-locus.__main__:main']},
