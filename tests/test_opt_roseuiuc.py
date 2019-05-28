@@ -5,6 +5,7 @@
 
 import argparse
 import re, unittest, sys, logging, itertools, os, shutil
+import glob
 
 from icelib.ice import ICE, argparser as iceargparser, \
 init_logging as iceinit_logging, createWorkingDir
@@ -107,6 +108,12 @@ class Test_opt_roseuiuc(unittest.TestCase):
 
 		if os.path.isfile(respath):
 			os.remove(respath)
+
+        tifiles = glob.glob("tmp*.ti")
+        if tifiles:
+            for dotti in tifiles:
+                os.remove(dotti)
+        #   #
 	#endif
 
 	def test_fortran(self):
