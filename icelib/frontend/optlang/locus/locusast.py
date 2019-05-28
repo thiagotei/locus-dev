@@ -1819,6 +1819,10 @@ class Block(LocusNode):
             #endif
 
     def execute(self, scope, inplace=False):
+        """If inplace is false a new scope is created to permit recursion.
+           All blocks have their own scope including if and for stmts.
+           It points to the received scop as parent.
+        """
         #log.debug("Block Start")
         ret = None
         if not inplace:

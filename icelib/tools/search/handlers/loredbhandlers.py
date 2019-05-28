@@ -121,7 +121,8 @@ class LoredbResultHandler(object):
                 log.info("ccmet: {}".format(ccmet))
                 mid = LoredbResultHandler.saveInLoreDB(ccmet, self.ldb_lid, {}, [],
                                                  self.loredb_cc, self.loredb_ccvs, self.loredb_mach)
-                log.info("Final outcome orig loop id: {} mutid: {} ccmet: {}".format(self.ldb_lid, mid, ccmet))
+                log.info("Final outcome orig loop id = {} mutid = {} ccmet = {}".format(self.ldb_lid, mid, 
+                         LoredbResultHandler.dictStr(ccmet)))
             #endif
         #endif
         return self
@@ -169,9 +170,9 @@ class LoredbResultHandler(object):
         #else:
         #    log.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
         #endif
-        log.info("Final outcome cfgid: {} cfgexec: {} loop id: {} mutid: {} ccmet: {} cfg: {}".format(self.ctx.lastcfgid,
+        log.info("Final outcome cfgid = {} cfgexec = {} loop id = {} mutid = {} ccmet = {} cfg = {}".format(self.ctx.lastcfgid,
                 self.ctx.cfgsexecuted,
-                self.ldb_lid, mid, ccmet,
+                self.ldb_lid, mid, LoredbResultHandler.dictStr(ccmet),
                 prettyprintcfg_fn(self.ctx.searchnodes, cfg)))
     #enddef
 
@@ -232,5 +233,10 @@ class LoredbResultHandler(object):
 
         return ccmet
     #enddef
+
+    @staticmethod
+    def dictStr(ccmet):
+        ccprint = ["{}: {}".format(k,ccmet[k]) for k in sorted(ccmet.keys())]
+        return ccprint
 #endclass
 

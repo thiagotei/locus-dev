@@ -38,6 +38,8 @@ import icelib.tools.search.searchbase as searchbase
 import icelib.tools.search.misc.loreprj as loreprj
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
+from icelib.backend.genlocus import GenLocus
+
 argparser = argparse.ArgumentParser(add_help=False,
                                     parents=[absstparser])
 argparser.add_argument('--otprune',
@@ -382,7 +384,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             #end except
 
             searchbase.convertDesiredResult(searchnodes_aux, cfgint, self.ctx.revertsearch)
-
             ###
             # Evaluate the global scope.
             # before interpreting global scope need to add the global scope
@@ -396,6 +397,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             localruncmd = searchobj.execute(searchobj.runcmd)
             localcheckcmd = searchobj.execute(searchobj.checkcmd)
             #endfor
+
+            #GenLocus.searchmode(self.ctx.optuni, './after_'+str(varcfgid)+'.locus')
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
             gencode_start = time.time()
