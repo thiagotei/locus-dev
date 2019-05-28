@@ -11,7 +11,8 @@ from icelib.frontend.optlang.optlanginterface import argparser as optlangargpars
 from icelib.tools.search.opentunertool_locus import OpenTunerTool, \
                     argparser as tunerargparser
 from icelib.tools.search.handlers.loredbhandlers import LoredbPrebuildHandler, \
-     LoredbBuildHandler, LoredbEvalHandler, LoredbCheckHandler, LoredbResultHandler, \
+     LoredbBuildHandler, LoredbEvalHandler, LoredbEvalHandlerOrig, \
+     LoredbCheckHandler, LoredbResultHandler, \
      argparser as loreargparser
 
 log = logging.getLogger(__name__)
@@ -38,5 +39,5 @@ if __name__ == '__main__':
                                   checkhandler=LoredbCheckHandler,
                                   resulthandler=LoredbResultHandler)
     ice_inst = ICE(lp, optuner, args, buildhandler=LoredbBuildHandler, 
-                                      evalhandler=LoredbEvalHandler)
+                                      evalhandler=LoredbEvalHandlerOrig)
     ice_inst.run()
