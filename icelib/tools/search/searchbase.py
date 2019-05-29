@@ -229,13 +229,13 @@ def calctimeout(timeout, elapsedmin, upperlimit, timeoutfactor):
             rettimeout = upperlimit
         else:
             rettimeout = min(upperlimit, elapsedmin * timeoutfactor)
-        log.info("Timeout (sec) on next assessment: {}".format(timeout))
+        log.debug("Timeout (sec) on next assessment: {}".format(timeout))
     elif timeout and elapsedmin is not None:
         rettimeout = elapsedmin * timeoutfactor
-        log.info("Timeout (sec) on next assessment: {}".format(timeout))
+        log.debug("Timeout (sec) on next assessment: {}".format(timeout))
     else:
         rettimeout = None
-        log.info("NO timeout on next assessment!")
+        log.debug("NO timeout on next assessment!")
     #endif
 
     return rettimeout
