@@ -67,7 +67,7 @@ class ResultHandler(object):
             bldres, evalres, chkres, 
             metric, prettyprintcfg_fn):
         # Time is seconds passed relatively to the search process start.
-        log.info("Variant result cfgid = {} cfgexec = {} check = {} time = {} speedup = {} cc = {} cfg = {} ".format(self.ctx.lastcfgid,
+        log.info("Variant result cfgid := {} cfgexec := {} check := {} time := {} speedup := {} cc := {} cfg := {} ".format(self.ctx.lastcfgid,
             self.ctx.cfgsexecuted, 
             None if chkres is None else chkres['returncode'],
             metric, None if self.ctx.origmetric is None else self.ctx.origmetric/metric,

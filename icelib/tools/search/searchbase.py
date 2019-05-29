@@ -200,97 +200,6 @@ def variantEpilog(undoList, outputmode):
     #endif
 #enddef
 
-def variantEpilogDEPR(undoList, outputmode, metric, origmetric, cfg_id, ckretcode,
-         searchnodes, cfg, cfgsexecuted, prettyprintcfg_fn, starttime):
-    # Undo the if changes are in place for next tests.
-    if outputmode == ICE_OUTPUT_MODE_INPLACE:
-        log.debug("undolist after each run: {}".format(undoList))
-        for ud in undoList:
-            unwindBackup(ud[1], ud[0])
-        #endfor
-    #endif
-
-    elapsed = (datetime.now() - starttime).total_seconds()
-
-    # Time is seconds passed relatively to the search process start.
-    log.info("ElapsedSearch: {} (sec) Run cfg_id: {} cfgexec: {} check: {} time: {} speedup: {} cc: {} cfg: {} ".format(elapsed, cfg_id,
-        cfgsexecuted, ckretcode,
-        metric, None if origmetric is None else origmetric/metric,
-        "X", prettyprintcfg_fn(searchnodes, cfg)))
-
-    return cfgsexecuted
-#end def
-
-def checkVariantResultDEPR(checkcmd, call_fn):
-    ckretcode = None
-    runck = {'time': 0.0}
-    if checkcmd is not None:
-        runck = call_fn(checkcmd)
-        maxl = 15
-        ckstdout = runck['stdout']
-        ckstderr = runck['stderr']
-        ckretcode = runck['returncode']
-        log.info("Checking retcode: {} {} stderr: {} stdout: {}".format(
-            ckretcode, checkcmd,
-            ckstdout[:maxl] + ".." if len(ckstdout) > maxl else ckstdout,
-            ckstderr[:maxl] + ".." if len(ckstderr) > maxl else ckstderr))
-    #endif
-    return ckretcode, runck['time']
-#end def
-
-def assessVariantDEPR(runcmd, outputmode, tfunc, call_fn, timeout=None):
-    metric = float("inf")
-    runresult = {'sdout': None, 'stderr': None, 'returncode': None, 'time': 0.0}
-    if runcmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
-        ompth = os.getenv('OMP_NUM_THREADS', None)
-        log.info("Running... {} | Omp threads {}".format(runcmd, ompth))
-        t0 = time.time()
-        runresult = call_fn(runcmd, timeout)
-        t1 = time.time()
-        stdout = runresult['stdout']
-        stderr = runresult['stderr']
-        elapsed = runresult['time']
-        retcode = runresult['returncode']
-        if retcode is not None and retcode:
-            log.error("assesstime: {}\nstdout: {}\nstderr: "
-                    "{}".format(elapsed, stdout, stderr))
-            raise RuntimeError("Problems on runcmd! Ending search...")
-
-        log.info("Running localtime: {} assesstime: {}\nstdout:\n{}".format(t1 - t0,
-            elapsed, stdout))
-
-        # External function parse metric
-        if stdout is not None and stderr is not None:
-            metric = getMetricFromResult(stdout, stderr, tfunc)
-        #if metric is None:
-        #    metric = elapsed
-        #endif
-    else:
-        log.warn("no run cmd!")
-    #endif
-
-    return metric, runresult
-#end def
-
-def callCmdDEPR(cmd, outputmode, call_fn, name):
-    retcode = None
-    elapsed = 0.0
-    if cmd is not None and outputmode != ICE_OUTPUT_MODE_STDOUT:
-        log.info("{}... {}".format(name, cmd))
-        result = call_fn(cmd)
-        if result['returncode']:
-            log.error("\nstdout: {}\nstderr: "
-                    "{}".format(result['stdout'],result['stderr']))
-            raise RuntimeError("Problems on {}! Ending search...".format(name))
-        #endif
-
-        elapsed = result['time']
-        log.info("{} stdout:\n{}".format(name, result['stdout']))
-    #endif
-    return {'returncode': retcode,
-            'time': elapsed}
-#end def
-
 def getMetricFromResult(stdout, stderr, tfunc):
     metric = None
     timingfunc = getTimingFunc(tfunc)
@@ -320,13 +229,13 @@ def calctimeout(timeout, elapsedmin, upperlimit, timeoutfactor):
             rettimeout = upperlimit
         else:
             rettimeout = min(upperlimit, elapsedmin * timeoutfactor)
-        log.info("Timeout (sec) on next assessment: {}".format(timeout))
+        log.debug("Timeout (sec) on next assessment: {}".format(timeout))
     elif timeout and elapsedmin is not None:
         rettimeout = elapsedmin * timeoutfactor
-        log.info("Timeout (sec) on next assessment: {}".format(timeout))
+        log.debug("Timeout (sec) on next assessment: {}".format(timeout))
     else:
         rettimeout = None
-        log.info("NO timeout on next assessment!")
+        log.debug("NO timeout on next assessment!")
     #endif
 
     return rettimeout
