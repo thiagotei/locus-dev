@@ -24,6 +24,7 @@ pipelines:
          caches:
            - pip
          script:
+           - pip install virtualenv
            - virtualenv ./env --python=/usr/bin/python2.7 
            - source ./env/bin/activate
            - python2.7 setup.py install
