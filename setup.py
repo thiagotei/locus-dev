@@ -39,7 +39,8 @@ setup(
       '': ['*.g'],
     },
     install_requires=[
-        "scipy==1.2.1", # for py2.7
+        "numpy==1.15.2", # for py2.7
+        "scipy==1.1.0", # for py2.7
         "pyyaml==3.12",
         "opentuner==0.8.1",
         "pycparser==2.18",
