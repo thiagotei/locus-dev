@@ -387,39 +387,43 @@ class SourceCode(SourceCodeInterface, Writer):
             # needs to remove the pragma from the end block
             raise NotImplementedError()
 
+    def replaceCoregWithPragma(self, cr, newpragma):
+        cr.pragmabegin.string = newpragma
+
+        # Needs to remove the pragma for endblock
+        if cr.type == CodeRegion.BLOCK:
+            if isinstance(cr.parent, c_ast.Compound):
+
+                posindex = _findingCompoundChild(cr.parent, cr.pragmaend)
+
+                # Get all indexes of all nodes referring the pragma with same
+                # annotations. Just change the 1st one.
+                if posindex:
+                    if len(posindex) > 1: log.warn("Found multiple objects on"
+                            "the list! Using the 1st one.")
+                    index = posindex[0]
+                    cr.parent.block_items.pop(index)
+                else:
+                    log.error("Could not find node on parent's children.")
+
+            else:
+                #TODO implement for other type when the block is around
+                #a function.
+                raise NotImplementedError("need to implement for kind "
+                        "of parent node %s.",cr.parent)
+            #endif isinstance
+        #endif cr.type
+    #enddef
+
     # Replace the code region with Pragma
-    def replaceCoregWithPragma(self, tgtpragmalbl, newpragma):
+    def replaceCoregWithPragmaLbl(self, tgtpragmalbl, newpragma):
         for cr in self:
             if cr.label == tgtpragmalbl:
-                cr.pragmabegin.string = newpragma
-
-                # Needs to remove the pragma for endblock
-                if cr.type == CodeRegion.BLOCK:
-                    if isinstance(cr.parent, c_ast.Compound):
-
-                        posindex = _findingCompoundChild(cr.parent, cr.pragmaend)
-
-                        # Get all indexes of all nodes referring the pragma with same
-                        # annotations. Just change the 1st one.
-                        if posindex:
-                            if len(posindex) > 1: log.warn("Found multiple objects on"
-                                    "the list! Using the 1st one.")
-                            index = posindex[0]
-                            cr.parent.block_items.pop(index)
-                        else:
-                            log.error("Could not find node on parent's children.")
-
-                    else:
-                        #TODO implement for other type when the block is around
-                        #a function.
-                        raise NotImplementedError("need to implement for kind "
-                                "of parent node %s.",cr.parent)
-                       #endif isinstance
-                #endif cr.type
+                self.replaceCoregWithPragma(cr, newpragma)
             #endif cr.label
         #endfor self
 
-    def replaceCodeRegion(self, tgtpragmalbl, newcoreg):
+    def replaceCodeRegion(self, coreg, newcoreg):
         raise NotImplementedError
 
     # Replace the labels found by Loop CodeRegion.
@@ -495,84 +499,141 @@ class SourceCode(SourceCodeInterface, Writer):
                     self.__code_regions.append(newcr)
         return True
 
+    def replaceCoregWithLabel(self, cr, newlabelname, pos="0",
+            initmark="begin", finalmark="end"):
+
+        ret = self.addLabelLoop(cr, newlabelname+initmark, pos)
+
+        # Needs to remove the pragma.
+        if pos == "0":
+            if cr.type != CodeRegion.LOOP:
+                raise NotImplementedError("For now this is just for loops.")
+            #endif cr.type
+
+            if isinstance(cr.parent, c_ast.Compound):
+                indextgtloop = _findingCompoundChild(cr.parent, cr.pragmabegin)
+                if indextgtloop:
+                    cr.parent.block_items.pop(indextgtloop[0])
+                    cr.pragmabegin = None
+                else:
+                    log.error("Could not find the pragma statement to remove."
+                            "node %s, parent %s .",cr.pragmabegin, cr.parent)
+
+            else:
+                raise NotImplementedError()
+            #endif isinstance
+        #endif
+        return ret
+    #enddef
+
     # Replace the target code region with label using relative position.
     # This can be used to put label on inner loops.
     # If pos references  inner loops the ICE pragma is kept there.
     # Thge initmark and finalmark are here for coherence with regex version. 
     # The cparser version only use the initial mark.
-    def replaceCoregWithLabel(self, tgtpragmalbl, newlabelname, pos="0",
-            initmark="begin", finalmark="end"):
-        ret = self.addLabelLoop(tgtpragmalbl, newlabelname+initmark, pos)
-
-        # Needs to remove the pragma.
-        if pos == "0":
-            for cr in self:
-                if cr.label == tgtpragmalbl:
-                    if cr.type != CodeRegion.LOOP:
-                        raise NotImplementedError("For now this is just for loops.")
-                    #endif cr.type
-
-                    if isinstance(cr.parent, c_ast.Compound):
-                        indextgtloop = _findingCompoundChild(cr.parent, cr.pragmabegin)
-                        if indextgtloop:
-                            cr.parent.block_items.pop(indextgtloop[0])
-                            cr.pragmabegin = None
-                        else:
-                            log.error("Could not find the pragma statement to remove."
-                                    "node %s, parent %s .",cr.pragmabegin, cr.parent)
-
-                    else:
-                        raise NotImplementedError()
-                    #endif isinstance
-                #endif cr.label
-            #endfor
-        #endif
-        return ret
-
-    # Used by OpenMP tool to add pragmas in any loop level.
-    def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
+    def replaceCoregWithLabelLbl(self, tgtpragmalbl, newlabelname, pos="0",
+                                 initmark="begin", finalmark="end"):
+        labelindex = 0
         for cr in self:
             if cr.label == tgtpragmalbl:
-                if cr.type != CodeRegion.LOOP:
-                    raise NotImplementedError("For now this is just for loops.")
-                #endif cr.type
+                labelindex += self.replaceCoregWithLabel(cr, newlabelname, pos,
+                                                         initmark=initmark+str(labelindex), 
+                                                         finalmark=finalmark)
 
-                tgtanswer = self._getTargetLoop(cr, pos)
-                if tgtanswer:
-                    tgtloop, tgtloopparent = tgtanswer
-                    log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
-                            tgtloopparent)
+        return labelindex
+    #enddef
 
-                    #Create the label to tgt loop
-                    c_ast_pragma = c_ast.Pragma(newpragma, tgtloop.coord)
+    def addPragmaLoop(self, cr, newpragma, pos="0"):
+        if cr.type != CodeRegion.LOOP:
+            raise NotImplementedError("For now this is just for loops.")
+        #endif cr.type
 
-                    # remove tgtloop from parent and label in its place
-                    if isinstance(tgtloopparent, c_ast.Compound):
-                        indextgtloop = _findingCompoundChild(tgtloopparent, tgtloop)
-                        if indextgtloop:
-                            tgtloopparent.block_items.insert(indextgtloop[0],
-                                    c_ast_pragma)
-                        else:
-                            log.error("Could not find tgt loop {} in parent "
-                                    "{}!".format(tgtloop, tgtloopparent))
-                            return False
+        tgtanswer = self._getTargetLoop(cr, pos)
+        if tgtanswer:
+            tgtloop, tgtloopparent = tgtanswer
+            log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
+                    tgtloopparent)
 
-                    elif isinstance(tgtloopparent, c_ast.For):
-                        # In this case needs to create a Compound.
-                        block_items = [c_ast_pragma, tgtloop]
-                        tgtloopparent.stmt = c_ast.Compound(block_items,
-                                tgtloop.coord)
-                    else:
-                        raise NotImplementedError()
+            #Create the label to tgt loop
+            c_ast_pragma = c_ast.Pragma(newpragma, tgtloop.coord)
+
+            # remove tgtloop from parent and label in its place
+            if isinstance(tgtloopparent, c_ast.Compound):
+                indextgtloop = _findingCompoundChild(tgtloopparent, tgtloop)
+                if indextgtloop:
+                    tgtloopparent.block_items.insert(indextgtloop[0],
+                            c_ast_pragma)
                 else:
+                    log.error("Could not find tgt loop {} in parent "
+                            "{}!".format(tgtloop, tgtloopparent))
                     return False
 
+            elif isinstance(tgtloopparent, c_ast.For):
+                # In this case needs to create a Compound.
+                block_items = [c_ast_pragma, tgtloop]
+                tgtloopparent.stmt = c_ast.Compound(block_items,
+                        tgtloop.coord)
+            else:
+                raise NotImplementedError()
+            #endif
+
+            return True
+        else:
+            return False
+    #enddef
+
+    # Used by OpenMP tool to add pragmas in any loop level.
+    def addPragmaLoopLbl(self, tgtpragmalbl, newpragma, pos="0"):
+        ret = False
+        for cr in self:
+            if cr.label == tgtpragmalbl:
+                ret = self.addPragmaLoop(cr, newpragma, pos)
+                if not ret:
+                    break
             #endif cr.label
         #endfor self
-        return True
+        return ret
+    #enddef
 
     def printouthash(self):
         raise NotImplementedError()
+
+    def addLabelLoop(self, cr, newlabelname, pos="0"):
+        if cr.type != CodeRegion.LOOP:
+            raise NotImplementedError("For now this is just for loops.")
+        #endif cr.type
+
+        tgtanswer = self._getTargetLoop(cr, pos)
+        if tgtanswer:
+            tgtloop, tgtloopparent = tgtanswer
+            log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
+                    tgtloopparent)
+
+            #Add the label to tgt loop
+            c_ast_label = c_ast.Label(newlabelname,
+                                        tgtloop, tgtloop.coord)
+
+            # remove tgtloop from parent and label in its place
+            if isinstance(tgtloopparent, c_ast.Compound):
+                indextgtloop = _findingCompoundChild(tgtloopparent, tgtloop)
+                if indextgtloop:
+                    tgtloopparent.block_items[indextgtloop[0]] = c_ast_label
+                else:
+                    log.error("Could not find tgt loop {} in parent "
+                            "{}!".format(tgtloop, tgtloopparent))
+                    return 0
+
+            elif isinstance(tgtloopparent, c_ast.For):
+                tgtloopparent.stmt = c_ast_label
+            else:
+                raise NotImplementedError()
+            #endif
+
+            return 1
+        else:
+            return 0
+        #endif
+    #enddef
 
     # Add label to a specific position relative to the target pragma.
     # The pos is specified by number with dots. each . specifies a level and the
@@ -582,42 +643,15 @@ class SourceCode(SourceCodeInterface, Writer):
     # nest, and the 1st loop on the last nest.
     # if it is a block it considers any statement.
     # THIS IS ONLY FOR LOOPS FOR NOW.
-    def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):
+    def addLabelLoopLbl(self, tgtpragmalbl, newlabelname, pos="0"):
         labelindex = 0
         for cr in self:
             if cr.label == tgtpragmalbl:
-                if cr.type != CodeRegion.LOOP:
-                    raise NotImplementedError("For now this is just for loops.")
-                #endif cr.type
-
-                tgtanswer = self._getTargetLoop(cr, pos)
-                if tgtanswer:
-                    tgtloop, tgtloopparent = tgtanswer
-                    log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
-                            tgtloopparent)
-
-                    #Add the label to tgt loop
-                    c_ast_label = c_ast.Label(newlabelname + str(labelindex),
-                                                tgtloop, tgtloop.coord)
-                    labelindex += 1
-
-                    # remove tgtloop from parent and label in its place
-                    if isinstance(tgtloopparent, c_ast.Compound):
-                        indextgtloop = _findingCompoundChild(tgtloopparent, tgtloop)
-                        if indextgtloop:
-                            tgtloopparent.block_items[indextgtloop[0]] = c_ast_label
-                        else:
-                            log.error("Could not find tgt loop {} in parent "
-                                    "{}!".format(tgtloop, tgtloopparent))
-                            return 0
-
-                    elif isinstance(tgtloopparent, c_ast.For):
-                        tgtloopparent.stmt = c_ast_label
-                    else:
-                        raise NotImplementedError()
-                else:
+                ret = self.addLabelLoop(cr, newlabelname+str(labelindex), pos)
+                if ret == 0:
                     return 0
-
+                #endif
+                labelindex += 1
             #endif cr.label
         #endfor self
         return labelindex

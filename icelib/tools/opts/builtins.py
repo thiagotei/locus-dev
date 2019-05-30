@@ -43,7 +43,7 @@ class Builtins(AbstractOptTool):
         def getSearchTypes():
             return {}
 
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalref, args, combid, optid):
             """ Apply the current opt using the params on the code region with
             the name regiongoal. """
             log.debug("start {}".format(params))
@@ -56,7 +56,7 @@ class Builtins(AbstractOptTool):
 #            srccode.replaceCodeRegion(regiongoalname, stripebuf, hashkey)
 
             for ind, coreg in enumerate(srccode.annotated()):
-                if coreg.label == regiongoalname:
+                if coreg.label == regiongoalref.label:
                     label_orig = orighashes[ind][0]
                     hash_orig  = orighashes[ind][1]
                     if coreg.label != label_orig:

@@ -69,7 +69,7 @@ class OpenMP(AbstractOptTool):
         def getSearchTypes():
             return {'schedule' : Enum, 'chunk' : Integer}
 
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongameref, args, combid, optid):
             log.debug("start {}".format(params))
 
             if 'loop' in params:
@@ -89,10 +89,10 @@ class OpenMP(AbstractOptTool):
 
             paramsstr = " ".join(paramlist)
             if paramloop == "0":
-                srccode.replaceCoregWithPragma(regiongoalname,
+                srccode.replaceCoregWithPragma(regiongameref,
                     OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr))
             else:
-                srccode.addPragmaLoop(regiongoalname,
+                srccode.addPragmaLoop(regiongameref,
                         OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr),
                         paramloop)
             #endif
@@ -107,10 +107,10 @@ class OpenMP(AbstractOptTool):
         _OMPTYPE = "parallel"
 
         @staticmethod
-        def apply(srccode, params, orighashes, regiongoalname, args, combid, optid):
+        def apply(srccode, params, orighashes, regiongameref, args, combid, optid):
             log.debug("start {}".format(params))
 
-            srccode.replaceCoregWithPragma(regiongoalname, 
+            srccode.replaceCoregWithPragma(regiongameref, 
                     OpenMP.genPragma(srccode.filetype, self._OMPTYPE, params))
 
             return srccode

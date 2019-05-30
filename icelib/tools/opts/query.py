@@ -81,19 +81,20 @@ class Query(AbstractOptTool):
             return "IsPerfectLoopNest"
 
         # Look for the 1st code region!
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalref, args, combid, optid):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
 
             # get the code region to start the visit
-            #FIXME: this loop should not exist. It should receive the code region..
-            for cr in srccode:
-                if cr.label == regiongoalname:
-                    lv = IsPerfectLoopNest()
-                    ret = lv.visit(cr.startnode)
-                    log.info("IsPerfectLoopNest returns {}.".format(ret))
-                    return Constant(bool, ret)
+            #FIX ME: this loop should not exist. It should receive the code region..
+            #for cr in srccode:
+            #    if cr.label == regiongoalname:
+            lv = IsPerfectLoopNest()
+            #ret = lv.visit(cr.startnode)
+            ret = lv.visit(regiongoalref.startnode)
+            log.info("IsPerfectLoopNest returns {}.".format(ret))
+            return Constant(bool, ret)
 
     class IsDepAvailable(AbstractOptToolOpt):
         _PRAGMA = "uiuc_loredepavailable"
@@ -119,7 +120,7 @@ class Query(AbstractOptTool):
             return "LoreDepAvailable"
 
         @classmethod
-        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalref, args, combid, optid):
             log.debug("start")
 
             try:
@@ -130,7 +131,7 @@ class Query(AbstractOptTool):
             # Copy and any changes will be disregarded.
             querysrccode  = copy.deepcopy(srccode)
 
-            newsrccode = cls.transform(querysrccode, praginfo, regiongoalname,\
+            newsrccode = cls.transform(querysrccode, praginfo, regiongoalref,\
                     combid, optid, cls.__name__,\
                     RoseLore.toolPath('loop'+cls.getOptName()), args)
 
@@ -138,11 +139,14 @@ class Query(AbstractOptTool):
             return newsrccode
 
         @staticmethod
-        def transform(srccode, praginfo, regiongoalname, combind, optid, optname,  binarypath, args):
+        def transform(srccode, praginfo, regiongoalref, combind, optid, optname,  binarypath, args):
             file_dir = args.rundirpath #"."
 
+            regiongoalname = regiongoalref.label
+
             # Add the loop annot required by the RoseUiuc tool
-            srccode.replaceCoregWithPragma(regiongoalname, praginfo)
+            #srccode.replaceCoregWithPragma(regiongoalname, praginfo)
+            srccode.replaceCoregRefWithPragma(regiongoalref, praginfo)
 
             basename = getBasenameFile(srccode.srcfilename)
 
@@ -226,24 +230,24 @@ class Query(AbstractOptTool):
             return "ListInnerLoops"
 
         # Look for the 1st code region!
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalref, args, combid, optid):
 
             if not isinstance(srccode, SourceCodeCparser):
                 raise NotImplementedError("Cannot use ref version without a proper parsers!")
 
             # get the code region to start the visit
-            #FIXME: this loop should not exist. It should receive the code region..
-            for cr in srccode:
-                if cr.label == regiongoalname:
-                    lv = ListInnerLoopsVisitor()
-                    lv.visit(cr.startnode)
-                    #print lv.innerloops
-                    #for inn in lv.innerloops:
-                    #    if inn[1]:
-                            #inn[1].show()
-                    #        print "=============="
-                    #srccode.ast.show()
-                    #print "type apply",type(lv.innerloops)
-                    #retlist = [(cr,lp)  for lp in lv.innerloops]
-                    return cr, lv.innerloops 
+            #FIX ME: this loop should not exist. It should receive the code region..
+            #for cr in srccode:
+            #    if cr.label == regiongoalname:
+            lv = ListInnerLoopsVisitor()
+            lv.visit(regiongoalref.startnode)
+            #print lv.innerloops
+            #for inn in lv.innerloops:
+            #    if inn[1]:
+                    #inn[1].show()
+            #        print "=============="
+            #srccode.ast.show()
+            #print "type apply",type(lv.innerloops)
+            #retlist = [(cr,lp)  for lp in lv.innerloops]
+            return cr, lv.innerloops 
 

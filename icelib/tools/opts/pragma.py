@@ -48,7 +48,7 @@ class Pragma(AbstractOptTool):
         def getToolName(cls):
             return "Pragma"
 
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalref, args, combid, optid):
             log.debug("start {}".format(params))
 
             if 'loop' in params:
@@ -58,10 +58,10 @@ class Pragma(AbstractOptTool):
                                 "Recved {}".format(params))
 
             if paramloop == "0":
-                srccode.replaceCoregWithPragma(regiongoalname,
+                srccode.replaceCoregWithPragma(regiongoalref,
                     Pragma.genPragma(srccode.filetype, self._PRTYPE))
             else:
-                srccode.addPragmaLoop(regiongoalname,
+                srccode.addPragmaLoop(regiongoalref,
                         Pragma.genPragma(srccode.filetype, self._PRTYPE),
                         paramloop)
             #endif

@@ -81,7 +81,7 @@ class RoseUiuc(AbstractOptTool):
             return {'factor': [Integer, PowerOfTwo]}
 
         @classmethod
-        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongoalref, args, combind, optid):
             log.debug("start")
             try:
                 praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
@@ -89,7 +89,7 @@ class RoseUiuc(AbstractOptTool):
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
-            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
+            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalref,\
                     combind, optid, cls.__name__,\
                     cls.toolPath('loop'+cls.getOptName()), args)
             return newsrccode
@@ -230,10 +230,10 @@ class RoseUiuc(AbstractOptTool):
             return "Unroll"
 
     @staticmethod
-    def transform(srccode, praginfo, regiongoalname, combind, optid, optname,  binarypath, args):
+    def transform(srccode, praginfo, regiongoalref, combind, optid, optname,  binarypath, args):
 
         # Add the loop annot required by the RoseUiuc tool
-        srccode.replaceCoregWithPragma(regiongoalname, praginfo)
+        srccode.replaceCoregWithPragma(regiongoalref, praginfo)
 
         # Extract srcfilename without the extension
         basename = getBasenameFile(srccode.srcfilename)

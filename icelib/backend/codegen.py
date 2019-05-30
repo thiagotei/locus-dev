@@ -48,29 +48,39 @@ class CodeGen(object):
             #that. Not loop over codereg. if there are the same annotation with
             #in different code regions this will apply all the tranformations n
             #times on the same file.
-            allannots = {}
-            for coreg in srccode.annotated():
-                try:
-                    space = optuni.getoptspace(coreg.label)
-                    if coreg.label not in allannots:
-                        allannots[coreg.label] = space
-                except KeyError as e:
-                    log.debug("space {}. {}".format(coreg.label, e))
-                    continue
-                except Exception as e:
-                    log.debug("looking for space {}. "
-                            "{}".format(coreg.label,e))
-                    raise
+            #allannots = {}
+            #for coreg in srccode.annotated():
+            #    try:
+            #        space = optuni.getoptspace(coreg.label)
+            #        if coreg.label not in allannots:
+            #            allannots[coreg.label] = space
+            #    except KeyError as e:
+            #        log.debug("space {}. {}".format(coreg.label, e))
+            #        continue
+            #    except Exception as e:
+            #        log.debug("looking for space {}. "
+            #                "{}".format(coreg.label,e))
+            #        raise
 
-                log.debug("found space {} in {}.".format(space.name,\
-                    filename))
+            #   log.debug("found space {} in {}.".format(space.name,\
+            #        filename))
             #endif srccode
 
             # Apply optimizations in all annotations
             # Different code regions with the same name will be optimized at the
             # same time.
-            for annotname, space in allannots.iteritems():
+            #for annotname, space in allannots.iteritems():
+            for coreg in srccode.annotated():
                 optid = 0
+                annotname = coreg.label
+
+                try:
+                    space = optuni.getoptspace(coreg.label)
+                except KeyError as e:
+                    log.debug("space {}. {}".format(coreg.label,e))
+                    continue
+                #
+
                 log.info("=== optimizing space {} in {}.".format(space.name,\
                         filename))
                 #name = "bufspace_"+str(combid)+".txt"
@@ -79,7 +89,7 @@ class CodeGen(object):
                     #space.show(buf=bufspace)
 
                 try:
-                    newsrccode = interpreter(space, newsrccode,
+                    newsrccode = interpreter(space, newsrccode, coreg,
                             orighashes[filename], args, combid)
 
                 except Exception as e:

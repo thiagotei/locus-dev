@@ -240,7 +240,8 @@ class LocusNode(object):
 
     # These are to be used during runtime
     iceargs = None
-    codeseqname = None
+    coderegname = None
+    coderegref = None
     combid = 0
     optid = 0
     srccode = None
@@ -1072,7 +1073,7 @@ class FuncCall(LocusNode):
                 # using the optmization tools infra.
                 #
                 funcret = optobj.apply(self.srccode, self.orighashes, actualparams,
-                        self.codeseqname, self.iceargs, LocusNode.combid, LocusNode.optid)
+                        self.coderegref, self.iceargs, LocusNode.combid, LocusNode.optid)
                 if classname == "Query":
                     ret = funcret
                 else:

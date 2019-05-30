@@ -28,8 +28,17 @@ class Test_opt_openmp(unittest.TestCase):
         sr = SourceCodeRegex(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        openmp_sp = OpenMP.OMPFor()
-        openmp_sp.apply(sr, [], {'loop':'0','schedule':'static', 'chunk':16}, 'matmul', None, 0, 0)
+        crtoomp = []
+        for cr in sr.annotated():
+            if cr.label == 'matmul':
+                crtoomp.append(cr)
+            #endif
+        #endfor
+
+        for cr in crtoomp:
+            openmp_sp = OpenMP.OMPFor()
+            openmp_sp.apply(sr, [], {'loop':'0','schedule':'static','chunk':16}, cr, None, 0, 0)
+        #endfor
 
         buf = sr.unparseandwrite(lambda x: x)
         with open(dir_path+'/data/mmc_test_openmp_specialize_regex.c', 'r') as f:
@@ -47,9 +56,13 @@ class Test_opt_openmp(unittest.TestCase):
         sr = SourceCodeCparser(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        openmp_sp = OpenMP.OMPFor()
-        openmp_sp.apply(sr, [], {'loop':'0','schedule':'static', 'chunk':16}, 'matmul', None, 0, 0)
-        openmp_sp.apply(sr, [], {'loop':'0.0','schedule':'dynamic', 'chunk':32}, 'matmul', None, 0, 0)
+        for cr in sr.annotated():
+            if cr.label == 'matmul':
+                openmp_sp = OpenMP.OMPFor()
+                openmp_sp.apply(sr, [], {'loop':'0','schedule':'static','chunk':16}, cr, None, 0, 0)
+                openmp_sp.apply(sr, [], {'loop':'0.0','schedule':'dynamic','chunk':32}, cr, None, 0, 0)
+            #endif
+        #endfor
 
         buf = sr.unparseandwrite(lambda x: x)
         with open(dir_path+'/data/mmc_test_openmp_specialize_cparser.c', 'r') as f:

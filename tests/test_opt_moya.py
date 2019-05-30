@@ -28,8 +28,17 @@ class Test_opt_moya(unittest.TestCase):
         sr = SourceCodeRegex(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        moya_sp = Moya.Specialize()
-        moya_sp.apply(sr, [], {}, 'matmul', None, 0, 0)
+        crtoomp = []
+        for cr in sr.annotated():
+            if cr.label == 'matmul':
+                crtoomp.append(cr)
+            #endif
+        #endfor
+
+        for cr in crtoomp:
+            moya_sp = Moya.Specialize()
+            moya_sp.apply(sr, [], {}, cr, None, 0, 0)
+        #endfor
 
         buf = sr.unparseandwrite(lambda x: x)
         with open(dir_path+'/data/mmc_test_moya_specialize_regex.c', 'r') as f:
@@ -50,8 +59,17 @@ class Test_opt_moya(unittest.TestCase):
         sr = SourceCodeRegex(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        moya_sp = Moya.Declare()
-        moya_sp.apply(sr, [], {}, 'matmul', None, 0, 0)
+        crtoomp = []
+        for cr in sr.annotated():
+            if cr.label == 'matmul':
+                crtoomp.append(cr)
+            #endif
+        #endfor
+
+        for cr in crtoomp:
+            moya_sp = Moya.Declare()
+            moya_sp.apply(sr, [], {}, cr, None, 0, 0)
+        #endfor
 
         buf = sr.unparseandwrite(lambda x: x)
         with open(dir_path+'/data/mmc_test_moya_declare_regex.c', 'r') as f:

@@ -10,7 +10,7 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
 
 log = logging.getLogger("Interpreter")
 
-def interpreter(optspace, srccode=None, orighashes=None, args=None, combid=0):
+def interpreter(optspace, srccode=None, coderegref=None, orighashes=None, args=None, combid=0):
     """Interprets each code region, the code region is given by the optspace
     parameter.
     """
@@ -18,7 +18,7 @@ def interpreter(optspace, srccode=None, orighashes=None, args=None, combid=0):
     lcast.LocusNode.combid = combid
     log.info("comb "+str(lcast.LocusNode.combid))
     lcast.LocusNode.optid = 0
-    lcast.LocusNode.codeseqname = optspace.id.name
+    lcast.LocusNode.coderegref = coderegref
     lcast.LocusNode.srccode = srccode
     lcast.LocusNode.orighashes = orighashes
     optspace.execute(optspace.scope)

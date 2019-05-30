@@ -85,7 +85,8 @@ class Pips(AbstractOptTool):
             return "Pips"
 
         @classmethod
-        def applyLoopOpt(cls, srccode, params, pipsfunc, optParams, regiongoalname, args, combid, optid):
+        def applyLoopOpt(cls, srccode, params, pipsfunc, optParams,
+                         regiongoalref, args, combid, optid):
             log.debug("start {}".format(params))
 
             maindir   = os.getcwd() # dir where ICE is executing.
@@ -107,8 +108,10 @@ class Pips(AbstractOptTool):
                 # pips needs the labels and cannot have a pragma ICE before. 
                 # So we need to add the label and not have ICE pragma on
                 # printing out code for Pips.
-                nlabels = srccode.replaceCoregWithLabel(regiongoalname,
+                nlabels = srccode.replaceCoregWithLabel(regiongoalref,
                         Pips._base_codereg_mark, paramloop)
+
+                regiongoalname = regiongoalref.label
 
                 if nlabels == 0:
                     raise RuntimeError("Added {} labels which means could not"

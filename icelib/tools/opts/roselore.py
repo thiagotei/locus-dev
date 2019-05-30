@@ -59,7 +59,7 @@ class RoseLore(RoseUiuc):
             return {}
 
         @classmethod
-        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongameref, args, combind, optid):
             log.debug("start")
 
             try:
@@ -67,7 +67,7 @@ class RoseLore(RoseUiuc):
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
-            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
+            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongameref,\
                     combind, optid, cls.__name__,\
                     RoseLore.toolPath('loop'+getOptName()), args)
 
@@ -102,7 +102,7 @@ class RoseLore(RoseUiuc):
         def getSearchTypes():
             return {'order': [Boolean]}
 
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combind, optid):
+        def apply(self, srccode, orighashes, params, regiongameref, args, combind, optid):
             log.debug("start")
 
             try:
@@ -119,7 +119,7 @@ class RoseLore(RoseUiuc):
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
-            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
+            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongameref,\
                     combind, optid, self.__class__.__name__,\
                     RoseLore.toolPath('loop'+self.getOptName()), args)
 
@@ -178,7 +178,7 @@ class RoseLore(RoseUiuc):
             return {'factor': [Integer, PowerOfTwo]}
 
         @classmethod
-        def apply(cls, srccode, orighashes, params, regiongoalname, args, combind, optid):
+        def apply(cls, srccode, orighashes, params, regiongameref, args, combind, optid):
             log.debug("start")
 
             try:
@@ -186,7 +186,7 @@ class RoseLore(RoseUiuc):
             except KeyError, e:
                 log.error("Could not find the info required. {}".format(e))
 
-            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
+            newsrccode = RoseUiuc.transform(srccode, praginfo, regiongameref,\
                     combind, optid, cls.__name__,\
                     RoseLore.toolPath('loop'+getOptName()), args)
 

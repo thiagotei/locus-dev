@@ -36,8 +36,7 @@ class SourceCodeInterface(object):
         pass
 
     @abstractmethod
-    #def replacePragmaWithLabel(self, tgtpragmalbl, newlabel):
-    def replaceCoregWithLabel(self, tgtpragmalbl, newlabel):
+    def replaceCoregWithLabel(self, coreg, newlabel):
         """This puts label on top of ICE's pragma."""
         pass
 
@@ -47,7 +46,7 @@ class SourceCodeInterface(object):
         pass
 
     @abstractmethod
-    def replaceCoregWithPragma(self, tgtpragmalbl, newpragma):
+    def replaceCoregWithPragma(self, coreg, newpragma):
         """This puts another pragma on top of ICE's pragma."""
         pass
 
@@ -57,21 +56,21 @@ class SourceCodeInterface(object):
 #        pass
 
     @abstractmethod
-    def addLabelLoop(self, tgtpragmalbl, newlabelname, pos="0"):
+    def addLabelLoop(self, codereg, newlabelname, pos="0"):
         """"This puts label in a loop with pos relative to pragma @ICE.
             This does NOT remove pragma @ICE.
         """
         pass
 
     @abstractmethod
-    def addPragmaLoop(self, tgtpragmalbl, newpragma, pos="0"):
+    def addPragmaLoop(self, codereg, newpragma, pos="0"):
         """Add a pragma to a loop with pos relative to pragma @ICE.
             This does NOT remove pragma @ICE.
         """
         pass
 
     @abstractmethod
-    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, hashkey):
+    def replaceCodeRegion(self, coreg, newcoreg, hashkey):
         """ Replace a code region with another code region.
         """
         pass

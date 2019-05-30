@@ -58,11 +58,11 @@ class Moya(AbstractOptTool):
         def getParams():
             return {'ignore' : str, 'max': int}
 
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongameref, args, combid, optid):
             log.debug("start {}".format(params))
 
             #Moya can only be applied to functions
-            srccode.replaceCoregWithPragma(regiongoalname,
+            srccode.replaceCoregWithPragma(regiongameref,
                     Moya.genPragma(srccode.filetype, self._MOYATYPE,
                         self.genClauses(params)) )
 
@@ -89,11 +89,11 @@ class Moya(AbstractOptTool):
             return {'clauses' : str}
 
 
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongameref, args, combid, optid):
             log.debug("start {}".format(params))
 
             #Moya can only be applied to functions
-            srccode.replaceCoregWithPragma(regiongoalname,
+            srccode.replaceCoregWithPragma(regiongameref,
                     Moya.genPragma(srccode.filetype, self._MOYATYPE,
                         self.genClauses(params)))
 
