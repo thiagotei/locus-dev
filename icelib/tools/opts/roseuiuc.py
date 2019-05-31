@@ -232,6 +232,8 @@ class RoseUiuc(AbstractOptTool):
     @staticmethod
     def transform(srccode, praginfo, regiongoalref, combind, optid, optname,  binarypath, args):
 
+        regiongoalname = regiongoalref.label
+
         # Add the loop annot required by the RoseUiuc tool
         srccode.replaceCoregWithPragma(regiongoalref, praginfo)
 

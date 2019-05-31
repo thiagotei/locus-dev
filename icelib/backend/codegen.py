@@ -66,13 +66,19 @@ class CodeGen(object):
             #        filename))
             #endif srccode
 
+            lstcoregs = list(newsrccode.annotated())
+            #print "coregs--->",lstcoregs
+
             # Apply optimizations in all annotations
             # Different code regions with the same name will be optimized at the
             # same time.
             #for annotname, space in allannots.iteritems():
-            for coreg in srccode.annotated():
+            #for coreg in newsrccode.annotated():
+            for coreg in lstcoregs:
                 optid = 0
                 annotname = coreg.label
+
+                print "====++++", coreg in newsrccode
 
                 try:
                     space = optuni.getoptspace(coreg.label)
@@ -88,6 +94,7 @@ class CodeGen(object):
                     #bufspace.write("###  Ast fro comb {}".format(combid))
                     #space.show(buf=bufspace)
 
+                print "codegen",coreg.label, id(coreg)
                 try:
                     newsrccode = interpreter(space, newsrccode, coreg,
                             orighashes[filename], args, combid)
