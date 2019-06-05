@@ -443,7 +443,7 @@ class Constant(LocusNode):
             v = self.value.__nonzero__()
         except AttributeError as e:
             try:
-                v = len(self.value)
+                v = len(self.value) > 0
             except AttributeError as e:
                 v = True
 
