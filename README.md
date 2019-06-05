@@ -18,10 +18,17 @@ Installation
 
 Do not forget to activate the environment when using the system!  
 
+Checking Installation
+-------
+
+1. `cd <ice-locus dir>/tests`
+2. `python all_tests.py`
+
+
 Locus Language
 -------
 
-Please look at following paper for more information about the syntax of the language:
+Please look at the following paper for more information about the syntax of the language:
 
 Locus: A System and a Language for Program Optimization. Thiago S. F. X. Teixeira, Corinne Ancourt, David Padua, William Gropp. CGO, 2019, Washington DC, USA.
 
