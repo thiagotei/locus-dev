@@ -24,11 +24,15 @@ else:
     #endif
 #endif
 
+required = open('requirements-py27.txt').read().splitlines()
+required = [l.strip() for l in required
+            if l.strip() and not l.strip().startswith('#')]
+
 setup(
     name='ice',
     version=verstr,
     url='https://bitbucket.org/xpacc-dev/ice/wiki/Home',
-    license='',
+    license='MIT',
     author='Thiago S F X Teixeira',
     author_email='tteixei2@illinois.edu',
     description='A System for Program Optimization.',
@@ -38,18 +42,7 @@ setup(
     package_data={
       '': ['*.g'],
     },
-    install_requires=[
-        "numpy==1.15.2", # for py2.7
-        "scipy==1.1.0", # for py2.7
-        "pyyaml==3.12",
-        "opentuner==0.8.1",
-        "pycparser==2.18",
-        "networkx==2.2", # for py2.7
-        "hyperopt==0.1.2",
-        "lark-parser==0.5.5",
-        "subprocess32==3.5.3"
-        #"mysqlclient==1.3.13" # Only used by Lore experiments.
-    ],
+    install_requires=required,
     #dependency_links=[
     #    "git+https://github.com/hyperopt/hyperopt.git@1785e4d5280695b6b1e83b21ccf9c32d6999d3a3"
     #],
