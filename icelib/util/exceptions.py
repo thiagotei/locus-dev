@@ -39,3 +39,7 @@ class NotLegalOptimizationError(OptimizationError):
 class StopAfterInterruption(RuntimeError):
     """Raised when the search should be stop after some time"""
     pass
+
+class BoundsException(RuntimeError):
+    """Exception when the configuration suggested is not between bounds. """
+    pass

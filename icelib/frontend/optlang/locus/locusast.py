@@ -726,10 +726,10 @@ class SearchPerm(LocusNode):
 
 class SearchEnum(LocusNode):
 
-    def __init__(self, vs=None, initv=None):
+    def __init__(self, vs=None):
         super(SearchEnum, self).__init__()
         self.values = vs or []
-        self.initv = initv or 0
+        self.initv = 0
 
     def __iter__(self):
         for v in self.values:

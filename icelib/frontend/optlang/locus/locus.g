@@ -89,7 +89,7 @@ rangeexpr: expr ".." expr [".." expr]
 ?power: molecule ["**" factor]
 ?molecule: molecule "(" [arglist] ")" -> func_call
          | molecule "[" [subscriptlist] "]" -> getitem
-         | "enum" "(" testlist [ initvalrg ] ")" -> enum_call
+         | "enum" "(" testlist ")" -> enum_call
          | "poweroftwo" "(" rangeexpr [ initvalrg ] ")" -> pwtwo_call
          | "integer" "(" rangeexpr [ initvalrg ] ")" -> integer_call
          | "permutation" "(" (test | listmaker) [ initlistmk ] ")" -> perm_call
@@ -99,7 +99,7 @@ rangeexpr: expr ".." expr [".." expr]
          | molecule "." NAME -> getattr
          | atom
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple
-      | "[" [listmaker]  "]"
+      | listmaker
       | "(" test ")"
       | true_stmt
       | false_stmt
@@ -108,7 +108,7 @@ rangeexpr: expr ".." expr [".." expr]
       | number |  string+
 
 //      | "{" [dictorsetmaker] "}"
-listmaker: test ("," test )* [","]
+listmaker: "[" [ test ("," test )* [","] ] "]"
 //dictorsetmaker: (test ":" test ("," test ":" test)* [","])
 ?testlist: test ("," test)* [","]
 ?subscriptlist: test ("," test)* [","]

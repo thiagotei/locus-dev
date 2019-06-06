@@ -444,7 +444,7 @@ class ICE(object):
         else:
             self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
         #endif search
-
+        log.info("End of ICE - {} = {}".format("Run dir", self.args.rundirpath))
         return ICE_OK
 
     def genCodeNoSearch(self, parsedsrcfiles, orighashes, combid):

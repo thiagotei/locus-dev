@@ -169,10 +169,7 @@ class LocusTreeTransformer(Transformer):
         return locusast.StrCall(v[0])
 
     def enum_call(self,v):
-        initv = None
-        if len(v) > 1:
-            initv = v[1]
-        return locusast.SearchEnum(v[0], initv)
+        return locusast.SearchEnum(v[0])
 
     def integer_call(self, v):
         #print v[0]
@@ -268,6 +265,7 @@ class LocusTreeTransformer(Transformer):
 
     def listmaker(self, l):
         #new_l = map(lambda x: x.value, l)
+        #print "listmaker",l, type(l)
         return locusast.ListMaker(l)
 
 #    def expr_stmt(self, v):
