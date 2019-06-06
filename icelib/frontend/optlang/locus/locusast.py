@@ -655,9 +655,10 @@ class MainDef(LocusNode):
 
 class SearchPowerOfTwo(LocusNode):
 
-    def __init__(self, rg=None):
+    def __init__(self, rg=None, initv=None):
         super(SearchPowerOfTwo, self).__init__()
         self.rangeexpr = rg
+        self.initv = initv
 
     def __iter__(self):
         if self.rangeexpr is not None:
@@ -693,9 +694,10 @@ class SearchInteger(SearchPowerOfTwo):
 class SearchPerm(LocusNode):
     """ Receives a ListMaker """
 
-    def __init__(self, rg=None):
+    def __init__(self, rg=None, initv=None):
         super(SearchPerm, self).__init__()
         self.set = rg
+        self.initv = initv or rg
 
     def __iter__(self):
         if self.set is not None:
@@ -724,9 +726,10 @@ class SearchPerm(LocusNode):
 
 class SearchEnum(LocusNode):
 
-    def __init__(self, vs=None):
+    def __init__(self, vs=None, initv=None):
         super(SearchEnum, self).__init__()
         self.values = vs or []
+        self.initv = initv or 0
 
     def __iter__(self):
         for v in self.values:
@@ -761,6 +764,7 @@ class OptionalStmt(LocusNode):
     def __init__(self, stmt=None):
         super(OptionalStmt, self).__init__()
         self.stmt = stmt
+        self.initv = True
 
     def __str__(self):
         ret = "OptionalStmt:"
@@ -1718,6 +1722,7 @@ class OrStmt(LocusNode):
     def __init__(self, stmts=None):
         super(OrStmt, self).__init__()
         self.stmts = stmts or []
+        self.initv = 0
 
     def __str__(self):
         ret = ""#"OrStmt:"
@@ -1870,6 +1875,7 @@ class OrBlock(LocusNode):
     def __init__(self, blocks=None):
         super(OrBlock, self).__init__()
         self.blocks = blocks or []
+        self.initv = 0
 
     def __str__(self):
         ret = "" #"OrBlock:"

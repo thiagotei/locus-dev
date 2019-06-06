@@ -89,10 +89,10 @@ rangeexpr: expr ".." expr [".." expr]
 ?power: molecule ["**" factor]
 ?molecule: molecule "(" [arglist] ")" -> func_call
          | molecule "[" [subscriptlist] "]" -> getitem
-         | "enum" "(" testlist ")" -> enum_call
-         | "poweroftwo" "(" rangeexpr ")" -> pwtwo_call
-         | "integer" "(" rangeexpr ")" -> integer_call
-         | "permutation" "(" (test | listmaker) ")" -> perm_call
+         | "enum" "(" testlist [ initvalrg ] ")" -> enum_call
+         | "poweroftwo" "(" rangeexpr [ initvalrg ] ")" -> pwtwo_call
+         | "integer" "(" rangeexpr [ initvalrg ] ")" -> integer_call
+         | "permutation" "(" (test | listmaker) [ initlistmk ] ")" -> perm_call
          | "seq" "(" test "," test ["," test] ")" -> seq_call
          | "len" "(" test ")" -> len_call
          | "str" "(" test ")" -> str_call
@@ -114,6 +114,8 @@ listmaker: test ("," test )* [","]
 ?subscriptlist: test ("," test)* [","]
 arglist: (argument ",")* (argument [","])
 argument: test | test "=" test
+initvalrg: "," "init" "=" expr
+initlistmk: "," "init" "=" listmaker
 
 ?number: INT        -> int_number
       | HEX_NUMBER  -> hex_number

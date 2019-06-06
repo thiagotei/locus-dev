@@ -101,6 +101,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # obj in this dict.
         self.otparamdict = {}
 
+        self.__seedcfg = None
+    #enddef
+
     @staticmethod
     def _buildSearchNodes(ent, searchnodes):
          for ty in OrBlock, OptionalStmt,\
@@ -151,21 +154,33 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # nodes that do not have a range valid will be removed from the search dict.
         self.__removenodes = []
 
+        initseedcfg = {}
+
         for key, value in self.ctx.searchnodes.iteritems():
             p, node, nscope = value
             paramkey = str(node.unqid)
+            logice.debug("search vars: {} {}".format(paramkey, type(node)))
+
             if type(node) is OrBlock:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.blocks))))
+                initvalue = node.initv
+
             elif type(node) is OptionalStmt:
                 self.__manipulator.add_parameter(BooleanParameter(paramkey))
+                initvalue = node.initv
+
             elif type(node) is OrStmt:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.stmts))))
+                initvalue = node.initv
+
             elif type(node) is SearchEnum:
                 #print "###Param###",node.values, type(node.values)
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.values))))
+                initvalue = node.initv
+
             elif type(node) is SearchPerm:
                 #print "###Param###",node.set.values, type(node.set.values)
                 # node.rangeexpr is a ListMaker type. It is comprise Constant types. 
@@ -178,6 +193,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 #print "SearchPerm",_li
                 self.__manipulator.add_parameter(PermutationParameter(paramkey,
                     _li))
+                initvalue = node.initv
+
             elif type(node) is SearchPowerOfTwo:
                 # traverse AST get the max of all paths and put that value
                 # during execution it will be curbed.
@@ -190,9 +207,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 else:
                     t = Constant(int, _min.value)
                     p.replace(node, t)
-                    logice.warn("SearchPowerOfTwo {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
+                    logice.warning("SearchPowerOfTwo {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
                     self.__removenodes.append(key)
                 #endif
+
+                try:
+                    initvalue = node.initv.value
+                except AttributeError as e:
+                    initvalue = _min.value
+                #endtry
+
             elif type(node) is SearchInteger:
                 _min = optimizer.calcFuncExprVal(node, nscope, min)
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
@@ -203,18 +227,23 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 else:
                     t = Constant(int, _min.value)
                     p.replace(node, t)
-                    logice.warn("SearchInteger {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
+                    logice.warning("SearchInteger {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
                     self.__removenodes.append(key)
                 #endif
+
+                try:
+                    initvalue = node.initv.value
+                except AttributeError as e:
+                    initvalue = _min.value
+                #endtry
+
             else:
                 logice.error("Could not find the correct type for the node {}"
                     "!".format(node))
+            #endif
 
-#        if self.optuni.search.buildoptions and 'params' in self.optuni.search.buildoptions:
-#            params_dict = self.optuni.search.buildoptions['params']
-            # Iterate over the params
-#            for key, val in params_dict.iteritems(): 
-#                self.__manipulator.add_parameter(IntegerParameter(key,val['min'],val['max']))
+            initseedcfg[paramkey] = initvalue
+        #endfor
 
         if self.__removenodes:
             for n_id in self.__removenodes:
@@ -226,6 +255,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             ##
         ##
 
+        if self.ctx.iceargs.initseed:
+            self.__seedcfg = initseedcfg
+            strseed = [str(k)+": "+str(self.__seedcfg[k]) for k in sorted(self.__seedcfg,
+                key=lambda x: int(x))]
+            logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
+        #endif
+
         # Check if there is anything to search!
         if not self.__manipulator.params:
             return False
@@ -235,6 +271,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def manipulator(self):
         return self.__manipulator
+
+    def seed_configurations(self):
+        return self.__seedcfg
 
     def search(self, origmetric=None, origres=None):
         self.ctx.searchstarttime = datetime.now()
@@ -374,11 +413,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 # at "runtime".
                 #optimizer.checkBounds(self.ctx.searchnodes, cfgint)
                 optimizer.checkBounds(searchnodes_aux, cfgint)
-            except Exception as e:
+            except RuntimeError as e:
                 # Code generation failed, go to next!
                 self.ctx.incCfgsInv()
-                logice.exception(e)
-                #logice.warn(e)
+                #logice.exception(e)
+                logice.warning(e)
                 # Fixed What to return to OpenTuner when experiment fail?
                 return Result(state='ERROR',time=float('inf'))
             #end except
