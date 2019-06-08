@@ -83,7 +83,7 @@ argparser.add_argument('--timeout',
                         required=False, default=False, action='store_true',
                        help="limit the execution time of variant during the "
                        "empirical search. It is limited to <timeoutfactor> times the fastest "
-                       "variant found up that point in the search. If --upper-limit is also used, it starts "
+                       "variant found up to that point in the search. If --upper-limit is also used, it starts "
                        "limiting by that.")
 argparser.add_argument('--upper-limit', type=int, default=None,
                        help="time limit to apply to initial variant in seconds. "
