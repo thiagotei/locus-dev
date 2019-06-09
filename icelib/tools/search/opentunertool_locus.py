@@ -189,10 +189,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 if isinstance(node.set, ID):
                     currlist = optimizer.getListPerm(node, nscope)
                 #print "View 2", currlist.values, type(currlist.values)
+
+                # Convert ListMaker type to regular list
                 _li = [it.value for it in currlist.values]
-                #print "SearchPerm",_li
+                #print "SearchPerm",_li, type(_li)
                 self.__manipulator.add_parameter(PermutationParameter(paramkey, _li))
-                initvalue = node.initv
+
+                # Convert ListMaker type to regular list
+                _lh = [it.value for it in node.initv.values]
+                initvalue = _lh
 
             elif type(node) is SearchPowerOfTwo:
                 # traverse AST get the max of all paths and put that value
