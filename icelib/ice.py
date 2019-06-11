@@ -119,7 +119,8 @@ the_logging_config = {
   'version': 1,
   'disable_existing_loggers': False,
   'formatters': {'console': {'format': 
-                                        '[%(relativeCreated)6.0fs '
+                                        #'[%(relativeCreated)6.0fs '
+                                        '['
                                         '%(asctime)-15s] '
                                        #'%(levelname)7s %(name)s %(funcName)s: '
                                        '%(levelname)7s %(funcName)s: '
@@ -127,7 +128,8 @@ the_logging_config = {
                                        #'@%(filename)s:%(lineno)d',
                              'datefmt' : '%Y-%m-%d %H:%M:%S'},
                  'file': {'format': 
-                                    '[%(relativeCreated)6.0fs '
+                                    #'[%(relativeCreated)6.0fs '
+                                    '['
                                     '%(asctime)-15s] '
                                     #'%(levelname)7s %(name)s %(funcName)s: '
                                     '%(levelname)7s %(funcName)s: '
