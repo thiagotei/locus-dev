@@ -100,6 +100,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
         # obj in this dict.
         self.otparamdict = {}
+        self.finalresult = None
 
         self.__seedcfg = []
     #enddef
@@ -334,14 +335,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #print "logice level", logice.getEffectiveLevel()
 
         # Go for search!
-        with self.ctx.resulthandler(self.ctx) as rh:
-            self.ctx.reshandobj = rh
-            oh = self._trm.main()
+        try:
+            with self.ctx.resulthandler(self.ctx) as rh:
+                self.ctx.reshandobj = rh
+                oh = self._trm.main()
+        except KeyboardInterrupt as e:
+            logice.info("Shutdown requested...exiting")
+        finally:
+            srch_end = time.time()
+            self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
 
-        srch_end = time.time()
-        self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
-
-        searchbase.printTimingReport(self.ctx.timing)
+            searchbase.printTimingReport(self.ctx.timing)
+        #end try
 
         return self._trm
     #enddef
