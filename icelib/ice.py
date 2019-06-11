@@ -83,7 +83,7 @@ argparser.add_argument('--timeout',
                         required=False, default=False, action='store_true',
                        help="limit the execution time of variant during the "
                        "empirical search. It is limited to <timeoutfactor> times the fastest "
-                       "variant found up that point in the search. If --upper-limit is also used, it starts "
+                       "variant found up to that point in the search. If --upper-limit is also used, it starts "
                        "limiting by that.")
 argparser.add_argument('--upper-limit', type=int, default=None,
                        help="time limit to apply to initial variant in seconds. "
@@ -119,7 +119,8 @@ the_logging_config = {
   'version': 1,
   'disable_existing_loggers': False,
   'formatters': {'console': {'format': 
-                                        '[%(relativeCreated)6.0fs '
+                                        #'[%(relativeCreated)6.0fs '
+                                        '['
                                         '%(asctime)-15s] '
                                        #'%(levelname)7s %(name)s %(funcName)s: '
                                        '%(levelname)7s %(funcName)s: '
@@ -127,7 +128,8 @@ the_logging_config = {
                                        #'@%(filename)s:%(lineno)d',
                              'datefmt' : '%Y-%m-%d %H:%M:%S'},
                  'file': {'format': 
-                                    '[%(relativeCreated)6.0fs '
+                                    #'[%(relativeCreated)6.0fs '
+                                    '['
                                     '%(asctime)-15s] '
                                     #'%(levelname)7s %(name)s %(funcName)s: '
                                     '%(levelname)7s %(funcName)s: '
@@ -444,7 +446,7 @@ class ICE(object):
         else:
             self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
         #endif search
-
+        log.info("End of ICE - {} = {}".format("Run dir", self.args.rundirpath))
         return ICE_OK
 
     def genCodeNoSearch(self, parsedsrcfiles, orighashes, combid):

@@ -28,7 +28,7 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from searchtoolinterface import AbstractSearchTool, argparser as absstparser 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
-from icelib.util.exceptions import OptimizationError
+from icelib.util.exceptions import OptimizationError, BoundsException
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
         BuildHandler, EvalHandler, CheckHandler, ResultHandler
@@ -100,6 +100,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # ToolSpec object. So I pass the a string in place save the ToolSpec 
         # obj in this dict.
         self.otparamdict = {}
+        self.finalresult = None
+
+        self.__seedcfg = []
+    #enddef
 
     @staticmethod
     def _buildSearchNodes(ent, searchnodes):
@@ -151,21 +155,33 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # nodes that do not have a range valid will be removed from the search dict.
         self.__removenodes = []
 
+        initseedcfg = {}
+
         for key, value in self.ctx.searchnodes.iteritems():
             p, node, nscope = value
             paramkey = str(node.unqid)
+            logice.debug("search vars: {} {}".format(paramkey, type(node)))
+
             if type(node) is OrBlock:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.blocks))))
+                initvalue = node.initv
+
             elif type(node) is OptionalStmt:
                 self.__manipulator.add_parameter(BooleanParameter(paramkey))
+                initvalue = node.initv
+
             elif type(node) is OrStmt:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.stmts))))
+                initvalue = node.initv
+
             elif type(node) is SearchEnum:
                 #print "###Param###",node.values, type(node.values)
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
                     range(len(node.values))))
+                initvalue = node.initv
+
             elif type(node) is SearchPerm:
                 #print "###Param###",node.set.values, type(node.set.values)
                 # node.rangeexpr is a ListMaker type. It is comprise Constant types. 
@@ -174,10 +190,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 if isinstance(node.set, ID):
                     currlist = optimizer.getListPerm(node, nscope)
                 #print "View 2", currlist.values, type(currlist.values)
+
+                # Convert ListMaker type to regular list
                 _li = [it.value for it in currlist.values]
-                #print "SearchPerm",_li
-                self.__manipulator.add_parameter(PermutationParameter(paramkey,
-                    _li))
+                #print "SearchPerm",_li, type(_li)
+                self.__manipulator.add_parameter(PermutationParameter(paramkey, _li))
+
+                # Convert ListMaker type to regular list
+                _lh = [it.value for it in node.initv.values]
+                initvalue = _lh
+
             elif type(node) is SearchPowerOfTwo:
                 # traverse AST get the max of all paths and put that value
                 # during execution it will be curbed.
@@ -190,9 +212,17 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 else:
                     t = Constant(int, _min.value)
                     p.replace(node, t)
-                    logice.warn("SearchPowerOfTwo {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
+                    logice.warning("SearchPowerOfTwo {} min: {} max: {} set to {}".format(
+                                    paramkey, _min.value, _max.value, t.value))
                     self.__removenodes.append(key)
                 #endif
+
+                try:
+                    initvalue = node.initv.value
+                except AttributeError as e:
+                    initvalue = _min.value
+                #endtry
+
             elif type(node) is SearchInteger:
                 _min = optimizer.calcFuncExprVal(node, nscope, min)
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
@@ -203,18 +233,23 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 else:
                     t = Constant(int, _min.value)
                     p.replace(node, t)
-                    logice.warn("SearchInteger {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
+                    logice.warning("SearchInteger {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
                     self.__removenodes.append(key)
                 #endif
+
+                try:
+                    initvalue = node.initv.value
+                except AttributeError as e:
+                    initvalue = _min.value
+                #endtry
+
             else:
                 logice.error("Could not find the correct type for the node {}"
                     "!".format(node))
+            #endif
 
-#        if self.optuni.search.buildoptions and 'params' in self.optuni.search.buildoptions:
-#            params_dict = self.optuni.search.buildoptions['params']
-            # Iterate over the params
-#            for key, val in params_dict.iteritems(): 
-#                self.__manipulator.add_parameter(IntegerParameter(key,val['min'],val['max']))
+            initseedcfg[paramkey] = initvalue
+        #endfor
 
         if self.__removenodes:
             for n_id in self.__removenodes:
@@ -226,6 +261,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             ##
         ##
 
+        if self.ctx.iceargs.initseed:
+            self.__seedcfg.append(initseedcfg)
+            strseed = [str(k)+": "+str(initseedcfg[k]) for k in
+                    sorted(initseedcfg, key=lambda x: int(x))]
+            logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
+        #endif
+
         # Check if there is anything to search!
         if not self.__manipulator.params:
             return False
@@ -235,6 +277,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def manipulator(self):
         return self.__manipulator
+
+    def seed_configurations(self):
+        #logice.info("initial seed {} {} ".format(self.__seedcfg))
+        #if self.__seedcfg:
+        #    for se in self.__seedcfg:
+        #        for k,v in se.iteritems():
+        #            print k,type(k), v,type(v)
+
+        return self.__seedcfg
 
     def search(self, origmetric=None, origres=None):
         self.ctx.searchstarttime = datetime.now()
@@ -284,14 +335,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #print "logice level", logice.getEffectiveLevel()
 
         # Go for search!
-        with self.ctx.resulthandler(self.ctx) as rh:
-            self.ctx.reshandobj = rh
-            oh = self._trm.main()
+        try:
+            with self.ctx.resulthandler(self.ctx) as rh:
+                self.ctx.reshandobj = rh
+                oh = self._trm.main()
+        except KeyboardInterrupt as e:
+            logice.info("Shutdown requested...exiting")
+        finally:
+            srch_end = time.time()
+            self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
 
-        srch_end = time.time()
-        self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
-
-        searchbase.printTimingReport(self.ctx.timing)
+            searchbase.printTimingReport(self.ctx.timing)
+        #end try
 
         return self._trm
     #enddef
@@ -321,8 +376,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     #enddef
 
     def compile_and_run(self, desired_result, input, limit):
+        logice.info("###")
         logice.info("### start (search time {} (sec))".format(
             (datetime.now() - self.ctx.searchstarttime).total_seconds()))
+        logice.info("###")
 
         cfg = desired_result.configuration.data
         self.ctx.lastcfgid += 1
@@ -374,11 +431,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 # at "runtime".
                 #optimizer.checkBounds(self.ctx.searchnodes, cfgint)
                 optimizer.checkBounds(searchnodes_aux, cfgint)
-            except Exception as e:
+            except BoundsException as e:
                 # Code generation failed, go to next!
                 self.ctx.incCfgsInv()
-                logice.exception(e)
-                #logice.warn(e)
+                #logice.exception(e)
+                logice.warning(e)
                 # Fixed What to return to OpenTuner when experiment fail?
                 return Result(state='ERROR',time=float('inf'))
             #end except

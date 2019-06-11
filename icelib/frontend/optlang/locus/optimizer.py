@@ -9,6 +9,7 @@ import logging, copy
 from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
 SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorCond, GenericVisitorWScope
+from icelib.util.exceptions import BoundsException
 
 log = logging.getLogger("LocusOptimizer")
 
@@ -265,7 +266,7 @@ def checkBounds(searchnodes, cfg):
             #print "_max",_max,"min",_min, "cfg", cfg[mynode.id] 
 
             if cfg[mynode.unqid] < _min or cfg[mynode.unqid] > _max:
-                raise RuntimeError("optmizer/checkBounds search node "+str(node.unqid)+
+                raise BoundsException("optmizer/checkBounds search node "+str(node.unqid)+
                         " = "+str(cfg[node.unqid])+" NOT in the range min "+str(_min)+
                         " max "+str(_max)+" .")
             else:

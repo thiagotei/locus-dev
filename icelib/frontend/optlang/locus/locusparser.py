@@ -173,15 +173,24 @@ class LocusTreeTransformer(Transformer):
 
     def integer_call(self, v):
         #print v[0]
-        return locusast.SearchInteger(v[0])
+        initv = None
+        if len(v) > 1:
+            initv = v[1]
+        return locusast.SearchInteger(v[0], initv)
 
     def pwtwo_call(self, v):
-        #print v[0]
-        return locusast.SearchPowerOfTwo(v[0])
+        #print v,v[0]
+        initv = None
+        if len(v) > 1:
+            initv = v[1]
+        return locusast.SearchPowerOfTwo(v[0], initv)
 
     def perm_call(self, v):
         #print "perm_call",v
-        return locusast.SearchPerm(v[0])
+        initv = None
+        if len(v) > 1:
+            initv = v[1]
+        return locusast.SearchPerm(v[0], initv)
 
     def seq_call(self, v):
         #print "seq_call", v
@@ -221,6 +230,14 @@ class LocusTreeTransformer(Transformer):
         #log.debug("%s %s", " ".join(map(str,v)), type(v[0]))
         return locusast.FuncCall(*v)
 
+    def initvalrg(self,v):
+        #print "initvalrg",v[0].value, v
+        return v[0]
+
+    def initlistmk(self, v):
+        #print "initlistmk", v[0].value, v
+        return v[0]
+
     def getattr(self, v):
         v[0].name = v[0].name+"."+v[1]
         #return ".".join(v)
@@ -248,6 +265,7 @@ class LocusTreeTransformer(Transformer):
 
     def listmaker(self, l):
         #new_l = map(lambda x: x.value, l)
+        #print "listmaker",l, type(l)
         return locusast.ListMaker(l)
 
 #    def expr_stmt(self, v):

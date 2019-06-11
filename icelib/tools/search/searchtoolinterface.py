@@ -10,6 +10,15 @@ from abc import ABCMeta, abstractmethod
 from ..toolinterface import AbstractTool
 
 argparser = argparse.ArgumentParser(add_help=False)
+argparser.add_argument('--initseed',
+                       required=False, default=False, action='store_true',
+                       help='Use as initial seed for the search. '+
+                       'The initial seed is defined from: init=<p> on range and '+
+                       'permutation variables, '+
+                       'the 1st block/stmt of the OR blocks/stmts, '+
+                       'the 1st value of the enum lists, '+
+                       'optional stmts are assumed as true.')
+
 argparser.add_argument('--equery',
                         required=False, default=False, action='store_true',
                         help="[Experimental] Replace the queries information before the search starts.")
