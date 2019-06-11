@@ -3,7 +3,9 @@ Locus/ICE
 
 Locus (aka ICE) is a system for program optimization that is able to 
 use multiple code optimization tools and search techniques.
-It also includes a language to express the optimization space.
+It also includes a language for optimization spaces.
+
+More information [on the wiki](https://bitbucket.org/thiagotei/ice-personal/wiki/Home).
 
 Installation
 -------
@@ -27,8 +29,7 @@ Checking Installation
 
 Locus Language
 -------
-
-Please look at the following paper for more information about the syntax of the language:
+Please look at the [wiki](https://bitbucket.org/thiagotei/ice-personal/wiki/Home) or the following paper for more information about the syntax of the language :
 
 Locus: A System and a Language for Program Optimization. Thiago S. F. X. Teixeira, Corinne Ancourt, David Padua, William Gropp. CGO, 2019, Washington DC, USA.
 
