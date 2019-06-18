@@ -210,7 +210,7 @@ class LoredbResultHandler(object):
                                                    self.loredb_cc, self.loredb_ccvs, self.loredb_mach,
                                                    valid)
         #else:
-        #    log.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
+        #    log.warning("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
         #endif
         log.info("Final outcome cfgid := {} cfgexec := {} loop id := {} mutid := {} valid := {} ccmet := {} cfg := {}".format(self.ctx.lastcfgid,
                 self.ctx.cfgsexecuted,

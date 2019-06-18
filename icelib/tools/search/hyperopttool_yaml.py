@@ -125,7 +125,7 @@ class HyperOptTool(AbstractSearchTool):
                             # which means they dont need to be searchable.
                             # add them to the paramtup so they will be using
                             # when optimizing tool is called.
-                            logice.warn("searchable param - {} = {} - do not require "
+                            logice.warning("searchable param - {} = {} - do not require "
                                     "search. ".format(p,v))
                         else:
                             logice.error("Could not find the correct type for the "

@@ -29,7 +29,7 @@ required = [l.strip() for l in required
             if l.strip() and not l.strip().startswith('#')]
 
 setup(
-    name='ice',
+    name='ice-locus',
     version=verstr,
     url='https://bitbucket.org/xpacc-dev/ice/wiki/Home',
     license='MIT',

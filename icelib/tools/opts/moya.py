@@ -26,7 +26,7 @@ class Moya(AbstractOptTool):
         elif filetype == ICE_CODEFILE_F:
             ret = "!$moya " + moyatype + " " + formclauses + "\n"
         else:
-            log.warn("filetype not recognized.")
+            log.warning("filetype not recognized.")
             ret = ""
         formclauses = ")"
 

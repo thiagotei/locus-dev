@@ -163,7 +163,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         except Exception as e:
             # Code generation failed, go to next!
             #logice.exception(e)
-            logice.warn(e)
+            logice.warning(e)
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))
         #endtry
@@ -257,7 +257,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         if self.optool.iceargs.loredb_save and not anyerror:
             OpenTunerToolLoredb.saveInLoreDB(medianccmet, self.ldb_lid, dbmutationdict, dbmutationlist)
         else:
-            logice.warn("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
+            logice.warning("Because of unmatching results from the checkcmd the metrics were not saved to the database.")
         #endif
 
         self.optool.cfgsexecuted = OpenTunerTool.variantEpilog(undoList, 

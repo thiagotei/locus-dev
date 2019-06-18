@@ -377,7 +377,7 @@ class RoseUiuc(AbstractOptTool):
                 for line in infile:
                     result = result + line
         except IOError:
-            log.warn("File - {} - not found! Maybe it wasn't necessary.".format(newname))
+            log.warning("File - {} - not found! Maybe it wasn't necessary.".format(newname))
 
         return result.strip()
 

@@ -194,7 +194,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 else:
                     t = Constant(int, _min.value)
                     p.replace(node, t)
-                    logice.warn("SearchPowerOfTwo {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
+                    logice.warning("SearchPowerOfTwo {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
                     self.__removenodes.append(key)
                 #endif
             elif type(node) is SearchInteger:
@@ -207,7 +207,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 else:
                     t = Constant(int, _min.value)
                     p.replace(node, t)
-                    logice.warn("SearchInteger {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
+                    logice.warning("SearchInteger {} min: {} max: {} set to {}".format(paramkey, _min.value, _max.value, t.value))
                     self.__removenodes.append(key)
                 #endif
             else:
@@ -440,7 +440,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         except Exception as e:
             # Code generation failed, go to next!
             #logice.exception(e)
-            logice.warn(e)
+            logice.warning(e)
             # Fixed What to return to OpenTuner when experiment fail?
             return Result(state='ERROR',time=float('inf'))
 
@@ -522,7 +522,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             metric = OpenTunerTool.getMetricFromResult(runresult, self.iceargs.tfunc)
 
         else:
-            logice.warn("no run cmd!")
+            logice.warning("no run cmd!")
         #endif
 
         ckretcode = None

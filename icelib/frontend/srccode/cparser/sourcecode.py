@@ -131,7 +131,7 @@ class SourceCode(SourceCodeInterface, Writer):
                     "match position file {}.".format(srcfilename))
                 #endif pos
             else:
-                log.warn("No includes found at {}.".format(srcfilename))
+                log.warning("No includes found at {}.".format(srcfilename))
             #endif matchobj
 
         return retname
@@ -185,12 +185,12 @@ class SourceCode(SourceCodeInterface, Writer):
                 # Remove the pragma from current compound block.
                 posindex = _findingCompoundChild(parent, cmpd)
                 if posindex:
-                    if len(posindex) > 1: log.warn("Found multiple objects on"
+                    if len(posindex) > 1: log.warning("Found multiple objects on"
                             "the list! Using the 1st one.")
                     index = posindex[0]
                     parent.block_items[index] = cmpd.block_items[0]
                 else:
-                    log.warn("Could not find tgt pragma {} in parent "
+                    log.warning("Could not find tgt pragma {} in parent "
                         "{}!".format(cmpd, parent))
                 ###
             elif isinstance(parent, c_ast.For):
@@ -220,7 +220,7 @@ class SourceCode(SourceCodeInterface, Writer):
                         # Remove the pragma from current compound block.
                         posindex = _findingCompoundChild(cr.parent, cr.pragmabegin)
                         if posindex:
-                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                            if len(posindex) > 1: log.warning("Found multiple objects on"
                                     "the list! Using the 1st one.")
                             index = posindex[0]
                             cr.parent.block_items.pop(index)
@@ -235,7 +235,7 @@ class SourceCode(SourceCodeInterface, Writer):
                         # Add the pragma to the block inside
                         posindex = _findingCompoundChild(forloopparent, v.forloop)
                         if posindex:
-                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                            if len(posindex) > 1: log.warning("Found multiple objects on"
                                     "the list! Using the 1st one.")
                             index = posindex[0]
                             #print "before ########", index
@@ -259,7 +259,7 @@ class SourceCode(SourceCodeInterface, Writer):
                         # Find the pragma position current compound block.
                         posindex = _findingCompoundChild(cr.parent, cr.pragmabegin)
                         if posindex:
-                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                            if len(posindex) > 1: log.warning("Found multiple objects on"
                                     "the list! Using the 1st one.")
                             pragmaindex = posindex[0]
                         else:
@@ -316,7 +316,7 @@ class SourceCode(SourceCodeInterface, Writer):
             if isinstance(par, c_ast.Compound):
                 posindex = _findingCompoundChild(par, node)
                 if posindex:
-                    if len(posindex) > 1: log.warn("Found multiple objects on"
+                    if len(posindex) > 1: log.warning("Found multiple objects on"
                             "the list! Using the 1st one.")
                     index = posindex[0]
                     par.block_items.pop(index)
@@ -402,7 +402,7 @@ class SourceCode(SourceCodeInterface, Writer):
                         # Get all indexes of all nodes referring the pragma with same
                         # annotations. Just change the 1st one.
                         if posindex:
-                            if len(posindex) > 1: log.warn("Found multiple objects on"
+                            if len(posindex) > 1: log.warning("Found multiple objects on"
                                     "the list! Using the 1st one.")
                             index = posindex[0]
                             cr.parent.block_items.pop(index)
@@ -991,7 +991,7 @@ class PragmaVisitor(c_ast.NodeVisitor):
                     # Get all indexes of all nodes referring the pragma with same
                     # annotations. Just change the 1st one.
                     if posindex:
-                        if len(posindex) > 1: log.warn("Found multiple objects on"
+                        if len(posindex) > 1: log.warning("Found multiple objects on"
                                 "the list! Using the 1st one.")
                         index = posindex[0]
 

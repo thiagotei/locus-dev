@@ -34,7 +34,7 @@ class OpenMP(AbstractOptTool):
         elif filetype == ICE_CODEFILE_F:
             ret = "!$OMP " + omptype + " " + formclauses + "\n"
         else:
-            log.warn("filetype not recognized.")
+            log.warning("filetype not recognized.")
             ret = ""
 
         return ret

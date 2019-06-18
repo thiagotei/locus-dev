@@ -91,7 +91,7 @@ class CodeGen(object):
                         #log.error(e)
                     #endif
 
-                    log.warn("{} file: {} at "
+                    log.warning("{} file: {} at "
                             "annotation: {}.".format(msg,\
                                 filename, annotname))
 
@@ -107,7 +107,7 @@ class CodeGen(object):
             #endif
 
             if newsrccode is None:
-                log.warn("Error optimizing file {}.".format(filename))
+                log.warning("Error optimizing file {}.".format(filename))
             else:
                 log.info("Finished optimizing file {}.".format(filename))
                 filetuple = newsrccode.writeoutput(args)

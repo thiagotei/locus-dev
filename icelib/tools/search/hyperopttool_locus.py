@@ -135,7 +135,7 @@ class HyperOptTool(AbstractSearchTool):
 
         if self.ctx.ntests > totalspace:
             self.ctx.ntests = max(totalspace, 1)
-            logice.warn("Number of tests updated to {}.".format(self.ctx.ntests))
+            logice.warning("Number of tests updated to {}.".format(self.ctx.ntests))
         #endif
 
         #logice.info('Space generated {}'.format(self.space))
@@ -303,7 +303,7 @@ class HyperOptTool(AbstractSearchTool):
             # Code generation failed, go to next!
             self.cfgsinvalid += 1
             #logice.exception(e)
-            logice.warn(e)
+            logice.warning(e)
             # Fixed What to return when experiment fail?
             return {'loss':float("inf"), 'status': STATUS_FAIL}
             #return {'loss':float("inf"), 'status': STATUS_OK}
@@ -415,7 +415,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
             lcmin = optimizer.calcFuncExprVal(node, nscope, min).value
             lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
             if lcmin > lcmax:
-                logice.warn("SearchInteger {} min: {} max: {}"
+                logice.warning("SearchInteger {} min: {} max: {}"
                         " Incorrect!".format(node.unqid, lcmin, lcmax))
                 raise ValueError
             #endif
@@ -430,7 +430,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
             lcmin = optimizer.calcFuncExprVal(node, nscope, min).value
             lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
             if lcmin > lcmax:
-                logice.warn("SearchPowerOfTwo {} min: {} max: {}"
+                logice.warning("SearchPowerOfTwo {} min: {} max: {}"
                         " Incorrect!".format(node.unqid, lcmin, lcmax))
                 raise ValueError
             #endif
