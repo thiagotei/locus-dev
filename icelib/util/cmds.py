@@ -51,7 +51,7 @@ class Commands:
             #t1 = time.time()
             elapsed = e.timeout
             hadtimeout = True
-            log.warn("Process ran for too long. {}".format(e.timeout))
+            log.warning("Process ran for too long. {}".format(e.timeout))
 
         except Exception as e:
             #log.error("{}".format(e))

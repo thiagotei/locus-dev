@@ -214,7 +214,7 @@ class Pips(AbstractOptTool):
                             #loop.loop_tiling(matrix=matrixstr)
                             pipsfunc(fct, ws, loop, curlabel, optParams)
                         else:
-                            log.warn("Function {} no loop with "
+                            log.warning("Function {} no loop with "
                                     "label {}.".format(fct.name, curlabel))
                         #fct.display()
 

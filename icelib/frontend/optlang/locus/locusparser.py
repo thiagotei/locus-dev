@@ -112,7 +112,7 @@ class LocusTreeTransformer(Transformer):
                 #self.ast.symtable[n.lvalue.name] = n.rvalue
                 self.topblk.stmts.append(n)
             else:
-                log.warn("Type %s not recognized!",type(n))
+                log.warning("Type %s not recognized!",type(n))
 
     def coderegdef(self,v):
 #        print "coderegdef",v[0].value

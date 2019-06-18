@@ -2131,7 +2131,7 @@ class SearchDef(LocusNode):
                 log.error("cmd.execute has not return a Constant: {} type: {}".format(tmp,type(tmp)))
             #endif
         else:
-            log.warn("  Cannot execute! cmd is None")
+            log.warning("  Cannot execute! cmd is None")
         #endif
 
         log.debug("  cmd ret: {} type: {}".format(ret,type(ret)))

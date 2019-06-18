@@ -25,7 +25,7 @@ class Pragma(AbstractOptTool):
         if filetype == ICE_CODEFILE_C or filetype == ICE_CODEFILE_CXX:
             ret = " " + prtype
         else:
-            log.warn("filetype not recognized.")
+            log.warning("filetype not recognized.")
             ret = ""
 
         return ret

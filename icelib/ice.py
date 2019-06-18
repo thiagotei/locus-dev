@@ -316,9 +316,9 @@ class ICE(object):
             return ICE_ERROR
 
         if self.args.search and not self.searchtool:
-            log.warn("ATTENTION!! The serch tool is undefined! Cannot perform search.")
-            log.warn("ATTENTION!! The serch tool is undefined! Cannot perform search.")
-            log.warn("ATTENTION!! The serch tool is undefined! Cannot perform search.")
+            log.warning("ATTENTION!! The serch tool is undefined! Cannot perform search.")
+            log.warning("ATTENTION!! The serch tool is undefined! Cannot perform search.")
+            log.warning("ATTENTION!! The serch tool is undefined! Cannot perform search.")
 
         # Check if the programmer wants to search.
         if self.args.search and self.searchtool:
@@ -437,7 +437,7 @@ class ICE(object):
                                     log.error("CodeGen failed\n{}".format(e))
                         #endif
                     else:
-                        log.warn("Search tool final result is None!")
+                        log.warning("Search tool final result is None!")
                     #endif
                 else:
                     self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
@@ -532,7 +532,7 @@ def executeTest(runcmd, tfunc):
     try:
         std, error, retcode, elapsed = Commands.callCmd(runcmd)
         if error != '':
-            log.warn("running the runcmd:\n{}\nret error:\n{}\nret code: {}\n----".format(runcmd,error,retcode))
+            log.warning("running the runcmd:\n{}\nret error:\n{}\nret code: {}\n----".format(runcmd,error,retcode))
         else:
             log.info("Running stdout:\n{}".format(std))
         #endif

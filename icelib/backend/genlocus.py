@@ -34,7 +34,7 @@ class GenLocus(object):
         log.debug("start")
 
         if optuni is None:
-            log.warn("Gen Locus not successful! Optuni is None.")
+            log.warning("Gen Locus not successful! Optuni is None.")
             return False
 
         with open(filename, 'w') as fout:

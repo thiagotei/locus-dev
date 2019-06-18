@@ -49,7 +49,7 @@ class SourceCode(SourceCodeInterface, Writer):
         ret = [i for i,x in enumerate(self.__code_seq) if cr == x]
         length = len(ret)
         if length > 1:
-            log.warn("found multiple - {} - coderegions equal.".format(len(ret)))
+            log.warning("found multiple - {} - coderegions equal.".format(len(ret)))
             raise LookupError
         elif length < 1:
             raise IndexError
@@ -82,7 +82,7 @@ class SourceCode(SourceCodeInterface, Writer):
         # Just check metadata of the code regions
         for secr, otcr in itertools.izip(selfcrannoted, othercrannoted):
             if not secr.check(otcr):
-                log.warn("coderegions are different!")
+                log.warning("coderegions are different!")
 #               return False
 
     def dumpAll(self):

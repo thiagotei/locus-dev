@@ -65,7 +65,7 @@ class CodeRegionAnnot(CRI):
     def check(self, other):
         res = True
         if self.annotated != other.annotated:
-            log.warn("annotated attr is different! {} vs "
+            log.warning("annotated attr is different! {} vs "
                     "{}".format(self.annotated,other.annotated))
             res = False
 #           print self
@@ -76,7 +76,7 @@ class CodeRegionAnnot(CRI):
         if self._annotinfo:
             res = self._annotinfo.check(other._annotinfo)
             if res == False:
-                log.warn("annotinfo is different! {} vs "
+                log.warning("annotinfo is different! {} vs "
                     "{}".format(self._annotinfo,other._annotinfo))
         return res
 
@@ -105,11 +105,11 @@ class Annot(object):
             log.error("the other is None.")
             return False
         if self.label <> other.label:
-            log.warn("annot id different! {} vs "
+            log.warning("annot id different! {} vs "
                     "{}".format(self.label,other.label))
             res = False
         if self.type <> other.type:
-            log.warn("annot type different! {} vs "
+            log.warning("annot type different! {} vs "
                     "{}".format(Annot.getTypeStr(self.type),Annot.getTypeStr(other.type)))
             res = False
         return res
