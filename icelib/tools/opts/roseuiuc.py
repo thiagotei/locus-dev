@@ -277,7 +277,7 @@ class RoseUiuc(AbstractOptTool):
             # Parse transformed regions
 
             # Read it back the resulting optimized file
-            transfsrcode = type(srccode)(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse()
+            transfsrcode = type(srccode)(RoseUiuc.__file_dir+'/rose_'+tmpfilename, srccode.filetype).readandparse(args.preproc)
 
         except Exception as e:
             #log.error("Calling RoseUIUC resulted in error {}".format(e))

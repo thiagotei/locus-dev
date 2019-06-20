@@ -34,7 +34,7 @@ argparser = argparse.ArgumentParser(add_help=False,
 argparser.add_argument('--version', '-v', action='version', version="%(prog)s "+__version__)
 argparser.add_argument('--srcfiles','-f',
                        required=False, nargs='*',
-                       help="only enable when no srcfiles are provided. Dir with source files.")
+                       help="source files to be processed.")
 argparser.add_argument('--srcdir','-s',
                         required=False, default='./',
                        help="only enable when no srcfiles are provided. Dir with source files.")
@@ -68,9 +68,9 @@ argparser.add_argument('--tfunc', default=None, type=str,
                         help="accepts user-made function to parse the output of the "
                             "execution in order to sort the best combinations "
                             "for the chosen metric. Example: --tfunc <file>.py:<funcname>")
-argparser.add_argument('--preproc', type=str, default=" ",
+argparser.add_argument('--preproc', default=None, nargs='*',
                         required=False,
-                       help="information and flags to be passed to the C parser.")
+                        help="include paths to be passed to the C parser. ex: \"/path/to/incl\" \"/another/path\" ")
 argparser.add_argument('--cache',
                         required=False, default=False, action='store_true',
                        help="cache the optimizations in dir "+ICE_CACHE_DIR_NAME+" for the "

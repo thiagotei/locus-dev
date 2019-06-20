@@ -17,7 +17,7 @@ log = logging.getLogger("SourceCode")
 class SourceCode(SourceCodeInterface, Writer):
     ''' This represents source code that can have places for optimizations.'''
 
-    def __init__(self, srcfilename=None, ft=None):
+    def __init__(self, srcfilename=None, ft=None, preprocargs=""):
         SourceCodeInterface.__init__(self, srcfilename, ft)
         self.__code_seq = []
 
@@ -105,7 +105,7 @@ class SourceCode(SourceCodeInterface, Writer):
     def annotated(self):
         return itertools.ifilter(lambda cr: cr.annotated, self.__code_seq)
 
-    def readandparse(self):
+    def readandparse(self, includeargs=None):
         # reading the file
         with open(self.srcfilename, 'r') as f:
             srccodebuf = f.read()

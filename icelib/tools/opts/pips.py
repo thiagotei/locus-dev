@@ -160,7 +160,7 @@ class Pips(AbstractOptTool):
                 #
                 # Implementation of workspace can be found at
                 # $PIPPATH/MYPIPS/prod/pips/lib/python/pips/pypsbase.py
-                #
+                #TODO add the content of the .dep file to the cppflags
                 ws = workspace(tmpfilenameext, verbose=False, name=tmpfilename,
                         deleteOnClose=not args.debug, cppflags="-I"+maindir)
                 #ws = workspace(tmpfilenameext, verbose=False,
@@ -234,7 +234,7 @@ class Pips(AbstractOptTool):
                 # Construct the object with the same type from the input (e.g.
                 # cparser, regex)
                 tranfsrccode = type(srccode)(transffilename,
-                        srccode.filetype).readandparse([maindir])
+                        srccode.filetype).readandparse([maindir]+self.preproc)
 
                 # Put back the ICE pragma
                 if paramloop == "0":
