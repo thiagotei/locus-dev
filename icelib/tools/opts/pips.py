@@ -14,6 +14,7 @@ except ImportError as e:
     raise
 
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from icelib.tools.opts.roseuiuc import RoseUiuc
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
 from icelib.frontend.srccode.regex.sourcecode \
@@ -160,9 +161,17 @@ class Pips(AbstractOptTool):
                 #
                 # Implementation of workspace can be found at
                 # $PIPPATH/MYPIPS/prod/pips/lib/python/pips/pypsbase.py
-                #TODO add the content of the .dep file to the cppflags
+
+                #add the content of the .dep file to the cppflags
+                depcontent = RoseUiuc.readContent(srccode.srcfilename, '.dep')
+                pipscppflags = "-I"+maindir+" "+depcontent
+
+                if pipscppflags:
+                    log.info("Pips cppflags: {}".format(pipscppflags))
+                #endif
+
                 ws = workspace(tmpfilenameext, verbose=False, name=tmpfilename,
-                        deleteOnClose=not args.debug, cppflags="-I"+maindir)
+                        deleteOnClose=not args.debug, cppflags=pipscppflags)
                 #ws = workspace(tmpfilenameext, verbose=False,
                 #        name=dirtmpfilename, deleteOnClose=not args.debug,
                 #        recoverInclude=False)
@@ -231,10 +240,15 @@ class Pips(AbstractOptTool):
                 # Removes the headers info that Pips adds after optimizes the file.
                 PipsParser.fixPipsHeader(transffilename, srccode.filetype)
 
+                preprocinfo = [maindir]
+                if args.preproc:
+                    preprocinfo.extend(args.preproc)
+                #endif
+
                 # Construct the object with the same type from the input (e.g.
                 # cparser, regex)
                 tranfsrccode = type(srccode)(transffilename,
-                        srccode.filetype).readandparse([maindir]+self.preproc)
+                        srccode.filetype).readandparse(preprocinfo)
 
                 # Put back the ICE pragma
                 if paramloop == "0":

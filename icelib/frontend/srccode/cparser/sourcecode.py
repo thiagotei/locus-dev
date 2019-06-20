@@ -48,7 +48,7 @@ class SourceCode(SourceCodeInterface, Writer):
                 self.preprocargs.append(r'-I'+pr)
             #endfor
         #endfor
-        log.info("Preprocargs: {}".format(self.preprocargs))
+        log.debug("Preprocargs: {}".format(self.preprocargs))
 
 
     def readandparse(self, includeargs=None):
@@ -79,13 +79,11 @@ class SourceCode(SourceCodeInterface, Writer):
 
         dir_path = os.path.dirname(path)
         cpp_args = [r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.']+self.preprocargs+extraincs
-        log.info("cpp args: {}".format(cpp_args))
+        log.debug("cpp args: {}".format(cpp_args))
 
         preprocres = preprocess_file(filetouse,
                 cpp_path='cpp',
                 cpp_args=cpp_args)
-                #cpp_args=[r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.',self.preprocargs])
-                #cpp_args=r'-E -std=c99 -I'+dir_path+'/fake_libc_include -I.')
 
         # remove the file created$
         if os.path.isfile(tmpfilename):
