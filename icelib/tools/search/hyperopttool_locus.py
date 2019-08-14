@@ -163,6 +163,7 @@ class HyperOptTool(AbstractSearchTool):
         srch_start = time.time()
 
         trials = Trials()
+        # TODO add the initial to trials. Hope to execute first!
         try:
 
             with self.ctx.resulthandler(self.ctx) as rh:
@@ -397,6 +398,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
     def update(self, node, parentscope):
         #print type(node),"  updating..."
         #print "Before",self.hierspace,"hierpointer", id(self.hierpointer)
+        nscope = parentscope
         newnode = None
         dimlen = 1
         if type(node) is OrBlock:
@@ -424,7 +426,6 @@ class GenericHierarchicalVisitor(NodeVisitor):
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
         elif type(node) is SearchPowerOfTwo:
-            nscope = parentscope
             #lcmin = node.rangeexpr.min.value
             #lcmax = node.rangeexpr.max.value
             lcmin = optimizer.calcFuncExprVal(node, nscope, min).value
@@ -514,7 +515,6 @@ class GenericHierarchicalVisitor(NodeVisitor):
 
         self.parent = oldparent
         self.parentscope = oldparentscope
-
 
         if type(node) is OrBlock:
             self.hierpointer = oldpointer
