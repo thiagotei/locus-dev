@@ -86,11 +86,14 @@ class HyperOptTool(AbstractSearchTool):
         #for k,v in visitor.hierpointer.iteritems():
             #print str(k)+": ",v.pprint(sys.stdout)," --"
             #print str(k)+": ",v
+        sample = hyperopt.pyll.stochastic.sample(visitor.hierpointer)
         logice.info("Init seed: {}".format(visitor.inithierptr))
-        logice.info("Sample:    {}".format(
-            hyperopt.pyll.stochastic.sample(visitor.hierpointer)))
+        #logice.info("Sample:    {}".format(sample))
 
-        return visitor.hierpointer, dictid, visitor.inithierptr, spacesize
+        initseed = visitor.inithierptr
+        #initseed = sample
+
+        return visitor.hierpointer, dictid, initseed, spacesize
     #enddef
 
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
@@ -128,7 +131,9 @@ class HyperOptTool(AbstractSearchTool):
         totalspace = topblkspacesize
 
         # aggregate the seed from all ent
-        self.__seedcfg.update(initseed)
+        if self.ctx.iceargs.initseed:
+            self.__seedcfg[self.TOP_BLK_STR] = initseed
+        #endif
 
         # Add each CodeReg to the search space.
         for name, ent in self.ctx.optuni.iteritems():
@@ -139,16 +144,21 @@ class HyperOptTool(AbstractSearchTool):
                     "{})".format(name, spacesize, spacesize*topblkspacesize))
             totalspace *= spacesize
 
-            # aggregate the seed from all ent
-            self.__seedcfg.update(initseed)
+            # Aggregate the seed from all ent
+            if self.ctx.iceargs.initseed:
+                self.__seedcfg[name] = initseed
+            #endif
         #endfor 
 
         if self.ctx.iceargs.initseed:
             # All keys must be strings to pass a point to hyperopt.
-            self.__seedcfg = keytostr(self.__seedcfg)
+            newseedcfg     = {}
+            self.__seedcfg = convtoinitcfgHyopt(self.__seedcfg, newseedcfg)
+            self.__seedcfg = newseedcfg
             strseed = [str(k)+": "+str(self.__seedcfg[k]) for k in
                        sorted(self.__seedcfg, key=lambda x: int(x))]
-            logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
+            #logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
+            logice.info("Initial seed for the search:\n{}".format(strseed))
         #endif
 
         logice.info("Total space size: {}".format(totalspace))
@@ -183,8 +193,11 @@ class HyperOptTool(AbstractSearchTool):
         srch_start = time.time()
 
         if self.ctx.iceargs.initseed:
+            pnts_to_eval = [self.__seedcfg]
+            #trials = None
             trials = generate_trials_to_calculate([self.__seedcfg])
         else:
+            pnts_to_eval = None
             trials = Trials()
         #endif
 
@@ -197,6 +210,7 @@ class HyperOptTool(AbstractSearchTool):
                             algo=tpe.suggest,
                             max_evals=self.ctx.ntests,
                             trials=trials,
+                            points_to_evaluate=pnts_to_eval,
                             show_progressbar=False)
             #endwith
         except StopAfterInterruption as e:
@@ -404,20 +418,26 @@ class HyperOptTool(AbstractSearchTool):
     #enddef
 #endclass
 
-
-def keytostr(dictin):
-    dictout = {}
+# The initial cfg accepted by Hyperopt needs to be formatted as
+# a dict of strings with no hierarquical levels in which the keys are the labels
+# of the search objs (e.g., hp.choice). In this case, the labels are the
+# node.unqid.
+# 
+def convtoinitcfgHyopt(dictin, dictout, dictid=None):
+    #print "keytostr"
     for k, v in dictin.iteritems():
-        #print k,v
-        d = v
+        #print "Before:",k,v
         if isinstance(v, dict):
-            d = keytostr(v)
+            convtoinitcfgHyopt(v, dictout, k)
+        else:
+            if k == GenericHierarchicalVisitor.OR_IDX_STR:
+                k = dictid
+            #endif
+            #print "in if:",k,v
+            dictout.update({str(k): v})
         #endif
-        dictout.update({str(k): d})
-    #print dictout
-    return dictout
+    #endfor
 #enddef
-
 
 class GenericHierarchicalVisitor(NodeVisitor):
     """Generate a dict for search variables. Hierarchical by OR statements. it
@@ -454,8 +474,10 @@ class GenericHierarchicalVisitor(NodeVisitor):
             #print node.unqid,": OR initvalue", initvalue
 
         elif type(node) is OptionalStmt:
-            newnode = hp.choice(str(node.unqid), [False, True])
-            initvalue = node.initv
+            optlst = [False, True]
+            newnode = hp.choice(str(node.unqid), optlst)
+            # get True index
+            initvalue = optlst.index[node.initv]
 
         elif type(node) is OrStmt:
             nblks = len(node.stmts)
@@ -503,9 +525,12 @@ class GenericHierarchicalVisitor(NodeVisitor):
             self.spacesizetmp = dimlen
 
             try:
-                initvalue = node.initv.value
+                #index of the initvalue
+                initvalue = choicelst.index(node.initv.value)
+                #print "@@@ SearchPerm",initvalue
             except AttributeError as e:
-                initvalue = lcmin
+                initvalue = choicelst.index(lcmin)
+                #print "@@@ SearchPerm Except",initvalue
             #endtry
 
         elif type(node) is SearchEnum:
@@ -513,6 +538,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
             newnode = hp.choice(str(node.unqid), range(dimlen))
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
+            #index of the initvalue
             initvalue = node.initv
 
         elif type(node) is SearchPerm:
@@ -527,7 +553,8 @@ class GenericHierarchicalVisitor(NodeVisitor):
 
             # Convert ListMaker type to regular list
             _lh = [it.value for it in node.initv.values]
-            initvalue = _lh
+            # index of the initvalue
+            initvalue = choicelst.index(_lh)
 
         else:
             raise NotImplementedError("Not implemented for this "

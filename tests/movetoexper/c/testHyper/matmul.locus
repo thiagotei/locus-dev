@@ -29,7 +29,7 @@ CodeReg matmul {
 		mm_tileJ = poweroftwo(2..512); #256
 		}
 	} OR {
-	mm_tileP = poweroftwo(2..64); #256
+	mm_tileP = poweroftwo(2..64, init=16); #256
 	} OR {
 	mm_tileZ = poweroftwo(2..256); #256
 	} OR {
