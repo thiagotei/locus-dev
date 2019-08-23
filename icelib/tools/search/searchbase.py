@@ -349,7 +349,7 @@ def createRecursionTree(optuni, recoptseqs):
         ifstmts[ent] = ifnodes
     #endfor
 
-    optuni.topblk.execute(optuni.topblk.scope)
+    optuni.topblk.execute(optuni.topblk.scope, inplace=True)
     rectress = []
     for ts in recoptseqs:
         #print ts.args
@@ -456,6 +456,8 @@ def createRecursionTree(optuni, recoptseqs):
                 #print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
 
                 def recCheck(retexpr, reccalls, scope, interiorbody, leafbody):
+                    print scope
+                    print retexpr
                     stop = retexpr.execute(scope)
                     #print "EITA", type(stop), stop.value, stop 
                     if not stop:
@@ -595,14 +597,14 @@ def expandRecursion(optuni):
     optseqslist = [os for os in optuni.entities() if isinstance(os, OptSeqDef)]
     recursions = findRecursions(optseqslist)
     if recursions: 
-        logice.info("recursions len {}".format(len(recursions)))
+        log.info("recursions len {}".format(len(recursions)))
         createRecursionTree(optuni, recursions)
         # remove the optseq from the optuni 
-        logice.info("Removing recursive Optseq from the opt space...")
+        log.info("Removing recursive Optseq from the opt space...")
         for rec in recursions:
             name = rec.id.name
             del optuni[name]
-            logice.info("... {} removed".format(name))
+            log.info("... {} removed".format(name))
         #endfor
     #endif
 #endif

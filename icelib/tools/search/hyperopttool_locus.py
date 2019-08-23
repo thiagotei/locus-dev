@@ -87,7 +87,9 @@ class HyperOptTool(AbstractSearchTool):
             #print str(k)+": ",v.pprint(sys.stdout)," --"
             #print str(k)+": ",v
         sample = hyperopt.pyll.stochastic.sample(visitor.hierpointer)
-        logice.info("Init seed: {}".format(visitor.inithierptr))
+        if self.ctx.iceargs.equery:
+            logice.info("Init seed: {}".format(visitor.inithierptr))
+        #endif
         #logice.info("Sample:    {}".format(sample))
 
         initseed = visitor.inithierptr
