@@ -456,8 +456,6 @@ def createRecursionTree(optuni, recoptseqs):
                 #print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
 
                 def recCheck(retexpr, reccalls, scope, interiorbody, leafbody):
-                    print scope
-                    print retexpr
                     stop = retexpr.execute(scope)
                     #print "EITA", type(stop), stop.value, stop 
                     if not stop:

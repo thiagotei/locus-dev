@@ -62,6 +62,27 @@ class CallMethod(AbstractOptTool):
     class QuickSort(BaseSorting):
         _CALLSTR = "quicksort"
 
+    class QKPivot(BaseSorting):
+        _CALLSTR = "partitionPiv"
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                beginv = params.get('begin')
+                endv = params.get('end')
+                pivot = params.get('pivot')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                line = cls._CALLSTR + "(&inp[0], " + str(beginv) + "," + str(endv) + "-1, " +\
+                        ", " + str(pivot) + ");\n"
+                buf.write(line)
+
+            return srccode
+        #enddef
+
     class BubbleSort(BaseSorting):
         _CALLSTR = "bubblesort"
 
