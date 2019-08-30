@@ -7,7 +7,7 @@
 import logging, copy
 
 from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
-SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt
+SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt, _assignID
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorCond, GenericVisitorWScope
 from icelib.util.exceptions import BoundsException
 
@@ -310,6 +310,7 @@ def findScopeIdPerm(expr_id, exprscope):
             #print "findScopeIdPerm 1"
             cpvalue = copy.deepcopy(value)
             #print "***",cpvalue
+            cpvalue.show()
             if isinstance(cpvalue, ListMaker):
                 ressubexpr = cpvalue
             elif isinstance(cpvalue, SeqCall):
@@ -351,6 +352,106 @@ def getListPerm(permnode, scope):
 
     return ret
 
+
+##########################################
+##########################################
+# Resolve variables/ID for recursive expansion.
+# Different than findScopeIdPerm because it checks the current scope before looking for assignments.
+
+def findScopeIdNew(expr_id, exprscope):
+    #print "findScopeIdNew start:", expr_id
+    scope = exprscope
+    ressubexpr = None
+    if isinstance(expr_id, ID):
+        varname = expr_id.name
+
+        #print "dictid/varname:", varname
+        #get the last write on idval
+        while scope is not None:
+            #print "scope...", id(scope), scope
+            if varname in scope and scope[varname] is not None:
+                #print "Founding on scope..."
+                ressubexpr = scope[varname]
+                break
+
+            elif scope.node:
+                #print "Looking for assgn...",varname
+                visitor = GenericVisitorCond(AssignStmt, None,
+                        cond=lambda n: True if n.lvalue.name == varname else False)
+                #print "Node ", scope.node 
+                visitor.visit(scope.node)
+                #print "  findScopeIdPerm Cond", visitor.values
+                if visitor.values:
+                    value = visitor.values[::-1][0][1].rvalue
+                else:
+                    value = []
+            else:
+                #higher scope
+                value = scope[varname]
+                #print "  findScopeIdPerm last scope", value
+
+            if value:
+                # Needs a deep copy in case of replace. Do not want to change the
+                # original Locus AST
+                #print "findScopeIdNew 1"
+                cpvalue = copy.deepcopy(value)
+                #print "***",cpvalue
+                #cpvalue.show()
+                if isinstance(cpvalue, ListMaker):
+                    ressubexpr = cpvalue
+                elif isinstance(cpvalue, SeqCall):
+                   #print "findScopeIdPerm %%%%%%"
+                    if isinstance(cpvalue.min, ID):
+                        scope[cpvalue.min.name] = findScopeIdNew(cpvalue.min, scope)
+                    if isinstance(cpvalue.max, ID):
+                        tmp = findScopeIdNew(cpvalue.max, scope)
+                       #print "##&##& findScopeIdPerm", tmp, type(tmp)
+                        scope[cpvalue.max.name] = tmp
+                    if isinstance(cpvalue.step, ID):
+                        scope[cpvalue.step.name] = findScopeIdNew(cpvalue.step, scope)
+                    #print "Seqcall", value, value.max, type(value.max)
+                    #print "_%_%_",scope
+                    ressubexpr = cpvalue.execute(scope)
+                elif isinstance(cpvalue, ID):
+                    #print "What to do here?", value, type(value)
+                    #print "id...", cpvalue
+                    ressubexpr = findScopeIdNew(cpvalue, scope)
+                    _assignID(cpvalue, ressubexpr, scope)
+                elif isinstance(cpvalue,Constant):
+                    #print "constant...",cpvalue
+                    ressubexpr = cpvalue
+                    _assignID(ID(varname), ressubexpr, scope)
+                elif isinstance(cpvalue, BinaryOp):
+                    #print "binaryop ... l ",cpvalue.left," r ",cpvalue.right
+                    #if isinstance(cpvalue.left, ID):
+                    #    scope[cpvalue.left.name] = findScopeIdNew(cpvalue.left, scope)
+                    #if isinstance(cpvalue.right, ID):
+                    #    scope[cpvalue.right.name] = findScopeIdNew(cpvalue.right, scope)
+                    resleft  = findScopeIdNew(cpvalue.left, scope)
+                    #print "resleft = ",resleft
+                    resright = findScopeIdNew(cpvalue.right, scope)
+                    #print "resright = ", resright
+
+                    ressubexpr = cpvalue.execute(scope)
+                    _assignID(ID(varname), ressubexpr, scope)
+                else:
+                    raise RuntimeError("What to do here? node value {}".format(type(cpvalue)))
+
+                #print "  findScopeIdPerm", ressubexpr
+                break
+            else:
+                scope = scope.parent
+    else:
+        if expr_id.children():
+            for info, termo in expr_id.children(): 
+                #print "Found ", info
+                ressubexpr = findScopeIdNew(termo, scope)
+
+ 
+    #endif
+
+#    print "findScopeId end:", expr_id
+    return ressubexpr
 
 ##########################################
 ##########################################

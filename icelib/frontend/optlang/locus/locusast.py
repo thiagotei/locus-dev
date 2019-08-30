@@ -1113,7 +1113,7 @@ class FuncCall(LocusNode):
 #endclass
 
 # input: arglist from funccall, funcscope is the function scope, callscope is the
-# scope where the func call ocurred.
+# scope where the func call ocurred. searchvar is to search for an assignment that will provide, used by recursive expansion.
 # returns: newscope a dictionary with values
 def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
 
@@ -1129,6 +1129,7 @@ def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
             # look only in the scope of the 
             if actargid.name in funcscope:
                 evalexp = actargexp.execute(callscope)
+
                 if isinstance(evalexp, ID):
                     evalexp = _lookupID(evalexp, callscope)
 
@@ -1153,10 +1154,15 @@ def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
                 #endif
 
                 if isinstance(evalarg, ID):
+                    #print "evalarg: ", evalarg
                     evalarg = _lookupID(evalarg, callscope)
+                    #print "=> evalarg: ", evalarg 
                 #endif
 
+                #print "processCallArgList before",id(newscope),newscope
                 newscope[farg.id.name] = evalarg 
+                #print "processCallArgList after",id(newscope),newscope
+                sys.stdout.flush()
                 #print "adding to scope",farg.id.name," = ",newscope[farg.id.name]
             else:
                 raise RuntimeError("Number of arguments "
