@@ -455,6 +455,7 @@ def createRecursionTree(optuni, recoptseqs):
 
         ######
 
+
         # The funccall in CodeReg for the recursive OptSeq
         # is where to place for tree.
         for fcpar, fcnode, fcscop in funccalls:
@@ -473,18 +474,19 @@ def createRecursionTree(optuni, recoptseqs):
 
                 scope = ts.scope.customCopy() #Scope()
                 processCallArgList(fcnode.arglist, fcscop, ts.scope, scope, ts.args.args)
-                print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
+                #print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
 
                 space = 0
                 def recCheck(retexpr, reccalls, scope, interiorbody, leafbody):
                     global space
+
                     stop = retexpr.execute(scope)
-                    print "EITA", type(stop), stop.value, stop, scope 
-                    if numbers scope received are all equal ret null?
+                    #print "EITA", type(stop), stop.value, stop, scope 
+
                     if not stop:
                         nodestomove = []
                         for rcpar, rcnode, rcscop in reccalls:
-                            print " "*space,"### Entering ", id(rcnode)
+                            #print " "*space,"### Entering ", id(rcnode)
                             space += 1
                             #print "reccall scope", rcscop, " vs pscope",scope,"vs ts.scope", ts.scope
                             #newscope = copy.deepcopy(scope)
@@ -499,7 +501,7 @@ def createRecursionTree(optuni, recoptseqs):
                             
                             # Sync the scope received and the one copied.
                             for key, val in scope.iteritems():
-                                print "updating", key, val
+                                #print "updating", key, val
                                 _assignID(ID(key), val, tmprcscop) 
                             #endif
 
@@ -511,7 +513,7 @@ def createRecursionTree(optuni, recoptseqs):
                                 actargexp = arg.id
                                 #print "arg ", actargexp,"...", id(tmprcscop), tmprcscop
                                 res = findScopeIdNew(actargexp, tmprcscop)
-                                print "arg ", actargexp," = ", res, id(tmprcscop), tmprcscop
+                                #print "arg ", actargexp," = ", res, id(tmprcscop), tmprcscop
                                 inpcheck.append(res)
                             #endfor
 
@@ -521,7 +523,7 @@ def createRecursionTree(optuni, recoptseqs):
                             # if the recfunction arguments have the same value
                             for i, formarg in enumerate(ts.args.args):
                                 if formarg.id.name in scope and scope[formarg.id.name] is not None:
-                                    print i,":",formarg.id.name,"=",scope[formarg.id.name]," ? ",inpcheck[i]
+                                    #print i,":",formarg.id.name,"=",scope[formarg.id.name]," ? ",inpcheck[i]
                                     if scope[formarg.id.name] != inpcheck[i]:
                                         argsmatch = False
                                         break
@@ -537,20 +539,76 @@ def createRecursionTree(optuni, recoptseqs):
                                 #processCallArgList(rcnode.arglist, rcscop, ts.scope, newscope, ts.args.args)
                                 #print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
                                 child = recCheck(retexpr, reccalls, newscope, interiorbody, leafbody)
+                                #if child is None:
+                                #    print "Child None"
                                 nodestomove.append((rcpar,child,rcnode))
+                                #endif
                             else:
                                 log.info("Recursive call the same as the parent call. Avoided infinite recursion.")
+                                nodestomove.append((rcpar, None, rcnode))
                             #endif
                             space -= 1
-                            print " "*space,"$$$ Leaving ", id(rcnode)
+                            #print " "*space,"$$$ Leaving ", id(rcnode)
                         #endfor
+
+                        dictparnone = {}
+                        dictpartlt  = {}
+                        dictpar = {}
+
+                        # separate the nodestomove by parent. If all the nodes of the same
+                        # parent are to be moved, the full parent block is to be removed.
+                        for par, chi, no in nodestomove:
+                            if par not in dictpar:
+                                dictpar[par]     = []
+                            if par not in dictparnone:
+                                dictparnone[par] = 0
+                            if par not in dictpartlt:
+                                dictpartlt[par]  = 0
+
+                            dictpartlt[par] += 1
+
+                            if chi is None:
+                                dictparnone[par] += 1  
+
+                            dictpar[par].append((par, chi, no))
+                        #endfor
+                        
+                        #print "dictpar:",dictpar
+                        #print "dictparnone",dictparnone
+                        #print "dictpartlt",dictpartlt
+
+                        # If None replace the call with None; stmt.
+                        # This list holds them.
+                        noneconstlst = []
 
                         # After getting the children, gen replace
                         # on the block
                         for par, chi, no in nodestomove:
-                            par.replace(no, chi)
+                            if chi is None:
+                                ah = Constant(NoneType, None)
+                                par.replace(no, ah)
+                                noneconstlst.append(ah)
+                            else:
+                                par.replace(no, chi)
                         #endfor
+    
+                        remoblks = []
+                    
+                        # if all the rec calls are to None, remove the entire block from the OrBlock.
+                        for par in dictpar:
+                            if dictparnone[par] == dictpartlt[par]:
+                               parchildren = dictpar[par] 
+                               par, _, _ = parchildren[0]
+                               posblk = interiorbody.blocks.index(par)
+                               remoblks.append((posblk,par))
+                        #endif
 
+                        # First, get the parents and their position, then actually remove.
+                        for pos, par in remoblks:
+                            log.info("Removing block...")
+                            interiorbody.remove(par)
+                        #endfor
+            
                         # Copied the original block
                         newblock = copy.deepcopy(interiorbody)
 
@@ -561,20 +619,40 @@ def createRecursionTree(optuni, recoptseqs):
                             replaceVars(newblock, k, v)
                         #endfor
 
+                        # Put the removed blocks back. 
+                        #sortedremoblks = sorted(remoblks, reverse=True, key=lambda tup: tup[0])
+                        sortedremoblks = sorted(remoblks, key=lambda tup: tup[0])
+
+                        for pos, par in sortedremoblks:
+                            log.info("Adding back block...")
+                            interiorbody.blocks.insert(pos, par)
+                        #endfor
+
                         # Return the block to the original state
                         for par, chi, no in nodestomove:
-                            par.replace(chi, no)     
+                            if chi is None:
+                                par.replace(noneconstlst.pop(0), no)
+                            else:
+                                par.replace(chi, no)     
                         #endfor
 
                         return newblock
-                    else:
-                        tmpbody = copy.deepcopy(leafbody) 
 
-                        # Replace the variables by a their values in the scope.
-                        for k, v in scope.iteritems():
-                            log.info("[Leaf] Replace scope:  {} <= {} ".format(k, v))
-                            replaceVars(tmpbody, k, v)
-                        #endfor
+                    else:
+                        allequal = allArgsEqual(scope, ts.args.args)  
+
+                        # If all the arguments of the recursive optset are equal avoid it!
+                        if allequal:
+                            tmpbody = None
+                        else:
+                            tmpbody = copy.deepcopy(leafbody) 
+
+                            # Replace the variables by a their values in the scope.
+                            for k, v in scope.iteritems():
+                                log.info("[Leaf] Replace scope:  {} <= {} ".format(k, v))
+                                replaceVars(tmpbody, k, v)
+                            #endfor
+                        #endif
 
                         return tmpbody 
                     #endif
@@ -595,29 +673,6 @@ def createRecursionTree(optuni, recoptseqs):
                 visitor = GenericVisitorUpdateId()
                 visitor.visit(node)
 
-                # Replace the recursive calls by the tree generated at the CodeReg point.
-                #if ts in selfcalls:
-                #    rcpar, rcnode, rcscop = selfcalls[ts][0]
-                #    rcpar.replace(rcnode, node)
-                #    for rcpar, rcnode, rcscop in selfcalls[ts][1:]:
-                #        rcpar.remove(rcnode)
-                #    #endfor
-                ##endif
-
-                # Remove all the Ifs.
-                #if ts in ifstmts:
-                #    for rcpar, rcnode, rcscop in ifstmts[ts]:
-                #        rcpar.remove(rcnode)
-                #endif 
-
-                # Replace the whole body with the node created.
-                #delstmts = [x for x in ts.body]
-                #if delstmts:
-                #    ts.body.replace(delstmts[0], node)
-                #    for ds in delstmts[1:]:
-                #        ts.body.remove(ds)
-                    #endfor
-                #endif
                 #print "%%%% Eita:"
                 #node.show()
                 # Replace the function call.
@@ -630,6 +685,26 @@ def createRecursionTree(optuni, recoptseqs):
     #endfor
 
     log.info("End")
+#enddef
+
+
+#if numbers scope received are all equal ret null?
+def allArgsEqual(scope, tsargs):
+    pastVal = None
+    for i, formarg in enumerate(tsargs):
+        if formarg.id.name in scope and scope[formarg.id.name] is not None:
+            if i == 0:
+                pastVal = scope[formarg.id.name]
+            else:
+                if pastVal != scope[formarg.id.name]:
+                    return False
+                #endif
+            #endif
+        else:
+            RuntimeError("Argument {} supposed to be in scope.".format(formag.id.name))
+        #endif
+    #endfor
+    return True
 #enddef
 
 # Replace all the Function arguments (ID) that are None to the new value. 
