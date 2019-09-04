@@ -480,6 +480,7 @@ def createRecursionTree(optuni, recoptseqs):
                 def recCheck(retexpr, reccalls, scope, interiorbody, leafbody):
                     global space
 
+                    log.debug("Starting recCheck {}".format(scope))
                     stop = retexpr.execute(scope)
                     #print "EITA", type(stop), stop.value, stop, scope 
 
@@ -544,7 +545,7 @@ def createRecursionTree(optuni, recoptseqs):
                                 nodestomove.append((rcpar,child,rcnode))
                                 #endif
                             else:
-                                log.info("Recursive call the same as the parent call. Avoided infinite recursion.")
+                                log.debug("Recursive call the same as the parent call. Avoided infinite recursion.")
                                 nodestomove.append((rcpar, None, rcnode))
                             #endif
                             space -= 1
@@ -649,7 +650,7 @@ def createRecursionTree(optuni, recoptseqs):
 
                             # Replace the variables by a their values in the scope.
                             for k, v in scope.iteritems():
-                                log.info("[Leaf] Replace scope:  {} <= {} ".format(k, v))
+                                log.debug("[Leaf] Replace scope:  {} <= {} ".format(k, v))
                                 replaceVars(tmpbody, k, v)
                             #endfor
                         #endif

@@ -62,6 +62,12 @@ class CallMethod(AbstractOptTool):
     class QuickSort(BaseSorting):
         _CALLSTR = "quicksort"
 
+    class RadixSort(BaseSorting):
+        _CALLSTR = "radixsort"
+
+    class RadixSort16(BaseSorting):
+        _CALLSTR = "radixsort16"
+
     class QKPivot(BaseSorting):
         _CALLSTR = "partitionPiv"
 

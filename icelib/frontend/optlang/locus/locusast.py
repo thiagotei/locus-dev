@@ -1251,11 +1251,11 @@ class BinaryOp(LocusNode):
     def __str__(self):
         ret = ""
         if self.left is not None:
-            ret += str(self.left)+" "
+            ret += "("+str(self.left)+" "
         if self.op is not None:
             ret += str(self.op)+" "
         if self.right is not None:
-            ret += str(self.right)
+            ret += str(self.right)+")"
         return ret
 
     def __iter__(self):
