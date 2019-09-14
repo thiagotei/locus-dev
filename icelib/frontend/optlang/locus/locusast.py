@@ -220,6 +220,16 @@ def _assignID(_id, newvalue, topscope):
     raise KeyError("Could not find the var {}".format(_id))
 #end assignID
 
+def _captureFullScope(scop):
+    scopdict = []
+    key = 0
+    while scop:
+        scopdict[key] = scop
+        key += 1
+        scop = scop.parent
+    #endwhile
+#enddef
+
 def _lookupID(_id, topscope):
     #print "_lookupID",_id
     while topscope:
