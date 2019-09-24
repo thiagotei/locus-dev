@@ -82,8 +82,8 @@ class CallMethod(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                line = cls._CALLSTR + "(&inp[0], " + str(beginv) + "," + str(endv) + "-1, " +\
-                        ", " + str(pivot) + ");\n"
+                line = cls._CALLSTR + "(&inp[0], " + str(beginv) + ", " + str(endv) + "-1, " +\
+                        str(pivot) + ");\n"
                 buf.write(line)
 
             return srccode
@@ -101,12 +101,14 @@ class CallMethod(AbstractOptTool):
                 buffername = params.get('buffer')
                 beginv = params.get('begin')
                 endv = params.get('end')
+                pivot = params.get('pivot')
             except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                line = cls._CALLSTR + "(" + str(beginv) + "," + str(endv) + "-1, " +\
-                        str(((endv-beginv)/2)+beginv) + ", &inp[0]);\n"
+                #pivot = str(((endv-beginv)/2)+beginv)
+                line = cls._CALLSTR + "(" + str(beginv) + ", " + str(endv) + "-1, " +\
+                        str(pivot) + ", &inp[0]);\n"
                 buf.write(line)
 
             return srccode

@@ -10,6 +10,7 @@ from icelib.util.misc import unwindBackup
 from icelib.backend.interpreter import interpreter, topblkinterpreter
 from icelib.backend.gencache import GenCache
 from icelib.util.exceptions import OptimizationError
+from icelib.backend.genlocus import GenLocus
 
 log = logging.getLogger("CodeGen")
 
@@ -25,6 +26,13 @@ class CodeGen(object):
         undoBackup = []
 
         log.info("start")
+
+        #if log.isEnabledFor(logging.DEBUG):
+        if args.debug:
+            tmpoptunipath = args.rundirpath+'/optspace-comb-'+str(combid)+'.locus'
+            log.debug("Saving optspace in {}...".format(tmpoptunipath))
+            GenLocus.searchmode(optuni, tmpoptunipath)
+        #endif
 
 #        log.info(optuni)
        # optuni.show()
