@@ -13,7 +13,8 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
     Scope, Argument, OptSeqDef, _assignID, _lookupID
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, GenericVisitorUpdateId
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope,\
+     GenericVisitorUpdateId, NodePathVisitor
 from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
@@ -485,12 +486,13 @@ def createRecursionTree(optuni, recoptseqs):
                     global space
 
                     log.debug("Starting recCheck {}".format(scope))
-                    stop = retexpr.execute(scope)
+
+                    stop = False if retexpr is None else retexpr.execute(scope)
                     #print "EITA", type(stop), stop.value, stop, scope 
 
                     if not stop:
                         nodestomove = []
-                        for rcpar, rcnode, rcscop in reccalls:
+                        for rcpar, rcnode, rcscop, pathnodes in reccalls:
                             #print " "*space,"### Entering ", id(rcnode)
                             space += 1
                             #print "reccall scope", rcscop, " vs pscope",scope,"vs ts.scope", ts.scope
@@ -537,11 +539,13 @@ def createRecursionTree(optuni, recoptseqs):
                                 #endif
                             #endfor
 
+                            ifret = checkIfs(rcnode, pathnodes, scope)
+
                             # Had to make a full copy because the it's used a
                             # customCopy.
                             savedtmprcscop = copy.deepcopy(tmprcscop)
 
-                            if not argsmatch:
+                            if not argsmatch and ifret:
                                 # add the func block to the tree
                                 #processCallArgList(rcnode.arglist, scope, ts.scope, newscope, ts.args.args)
                                 processCallArgList(rcnode.arglist, tmprcscop, scope, newscope, ts.args.args)
@@ -661,7 +665,7 @@ def createRecursionTree(optuni, recoptseqs):
                             if chi is None:
                                 par.replace(noneconstlst.pop(0), no)
                             else:
-                                par.replace(chi, no)     
+                                par.replace(chi, no)
                         #endfor
 
                         return newblock
@@ -693,11 +697,27 @@ def createRecursionTree(optuni, recoptseqs):
                 #orblkleaf.show()
                 #print orblkleaf
 
+                # Visit e get the recursion call's ast path from the OptSeq path.
+                # Create a separate scope.
+                # Clean it up by removing any call before or after.
+                pathnodesreccas = []
+                for rcpar, rcnode, rcscop in selfcas:
+                    #print id(rcnode)
+                    visitor = NodePathVisitor(rcnode)
+                    visitor.visit(interbody)
+                    #print visitor.pathnodes
+                    #ret = checkIfs(rcnode, visitor.pathnodes, scope)
+                    #print rcnode, ret
+                    pathnodesreccas.append(visitor.pathnodes)
+                #endfor
+
+                mergedselfcas = [x + (y,) for x,y in zip(selfcas, pathnodesreccas)]
+
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
                 # For each recursive calls on the same block.
-                node = recCheck(retexpr, selfcas, othercas, scope, orblk, orblkleaf)
-                #print "%%%% What:"
-                #node.show()
+                node = recCheck(retexpr, mergedselfcas, othercas, scope, orblk, orblkleaf)
+                ##print "%%%% What:"
+                ##node.show()
                 visitor = GenericVisitorUpdateId()
                 visitor.visit(node)
 
@@ -715,6 +735,51 @@ def createRecursionTree(optuni, recoptseqs):
     log.info("End")
 #enddef
 
+def checkIfs(reccal, parlist, optseqinpt):
+    #print "CheckIFs: "
+
+    # Cleanup the all the scope
+    for par, node, scp in parlist:
+        #print id(node), type(node), scp, id(scp)
+        for key, val in scp.iteritems():
+            scp[key] = None
+        #endfor
+    #endfor
+
+    # Update scope of the 1st block of the list that representes
+    # the optseq. 
+    _, _, optseqscp = parlist[0]
+
+    # Sync the scope received and the one copied.
+    for key, val in optseqinpt.iteritems():
+        #print "updating", key, val
+        _assignID(ID(key), val, optseqscp)
+    #endif
+
+    retval = True
+    # Execute all the ifs
+    for par, node, scp in parlist:
+        if isinstance(node, IfStmt):
+            # check only the 1st if
+            ifcond = node.ifblks[0][0]
+            res = findScopeIdNew(ifcond, scp)
+            if not res:
+                retval = False
+                break
+            #endif
+        #endif
+    #endfor
+
+    # Cleanup the all the scope
+    for par, node, scp in parlist:
+        #print id(node), type(node), scp, id(scp)
+        for key, val in scp.iteritems():
+            scp[key] = None
+        #endfor
+    #endfor
+
+    return retval
+#enddef
 
 #if numbers scope received are all equal ret null?
 def allArgsEqual(scope, tsargs):
