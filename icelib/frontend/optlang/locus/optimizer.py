@@ -446,6 +446,9 @@ def findScopeIdNew(expr_id, exprscope):
             for info, termo in expr_id.children(): 
                 #print "Found ", info
                 ressubexpr = findScopeIdNew(termo, scope)
+                #print "Vamama:",termo, ressubexpr
+
+        ressubexpr = expr_id.execute(scope)
 
  
     #endif

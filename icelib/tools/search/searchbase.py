@@ -397,12 +397,29 @@ def createRecursionTree(optuni, recoptseqs):
         else:
             raise RuntimeError("Could not find a If stmt!")
         #endif
-    
+
         if ornodes:
             orblkpar, orblk, _ = ornodes[0]
         else:
             raise RuntimeError("Could not find OrBlock!")
         #endif
+
+        ######
+        # Visit e get the recursion call's ast path from the OptSeq path.
+        # Create a separate scope.
+        # Clean it up by removing any call before or after.
+        pathnodesreccas = []
+        for rcpar, rcnode, rcscop in selfcas:
+            #print id(rcnode)
+            visitor = NodePathVisitor(rcnode)
+            visitor.visit(interbody)
+            #print visitor.pathnodes
+            #ret = checkIfs(rcnode, visitor.pathnodes, scope)
+            #print rcnode, ret
+            pathnodesreccas.append(visitor.pathnodes)
+        #endfor
+
+        mergedselfcas = [x + (y,) for x,y in zip(selfcas, pathnodesreccas)]
 
         ######
         # Create block for leaves of the recursion, no if and no
@@ -413,8 +430,12 @@ def createRecursionTree(optuni, recoptseqs):
         for torpar, torblk, _ in ornodes:
             blksidtodel[torblk.unqid] = []
             for blkidx, blk in enumerate(torblk):
-                for scpar, scstmt, scscop in selfcas:
-                    if blk == scpar and blkidx not in blksidtodel[torblk.unqid]:
+                #for scpar, scstmt, scscop in selfcas:
+                for scpar, scstmt, scscop, pathnodes in mergedselfcas:
+                    #if blk in pathnodes and b ... 
+                    tmp = [x for _, x, _ in pathnodes]
+                    #if blk == scpar and blkidx not in blksidtodel[torblk.unqid]:
+                    if blk in tmp and blkidx not in blksidtodel[torblk.unqid]:
                         blksidtodel[torblk.unqid].append(blkidx)
         #endfor
 
@@ -487,6 +508,7 @@ def createRecursionTree(optuni, recoptseqs):
 
                     log.debug("Starting recCheck {}".format(scope))
 
+                    #print retexpr, scope
                     stop = False if retexpr is None else retexpr.execute(scope)
                     #print "EITA", type(stop), stop.value, stop, scope 
 
@@ -506,6 +528,15 @@ def createRecursionTree(optuni, recoptseqs):
                             #print "newscope",id(newscope),newscope
                             #print "tmprcscop",id(tmprcscop), tmprcscop
 
+                            # Reset the parent scopes, so they are clean.
+                            for par, node, scp in pathnodes:
+                                #print id(node), type(node), scp, id(scp)
+                                for key, val in scp.iteritems():
+                                    scp[key] = None
+                                #endfor
+                            #endfor
+
+                            #print "ts.scope --",  ts.scope, id(ts.scope)
                             # Sync the scope received and the one copied.
                             for key, val in scope.iteritems():
                                 #print "updating", key, val
@@ -540,6 +571,9 @@ def createRecursionTree(optuni, recoptseqs):
                             #endfor
 
                             ifret = checkIfs(rcnode, pathnodes, scope)
+                            #print "checkIfs", ifret
+
+                            #print "orndchi",pathnodes[2]
 
                             # Had to make a full copy because the it's used a
                             # customCopy.
@@ -555,12 +589,12 @@ def createRecursionTree(optuni, recoptseqs):
                                 child = recCheck(retexpr, reccalls, othercalls, newscope, interiorbody, leafbody)
                                 #if child is None:
                                 #    print "Child None"
-                                nodestomove.append((rcpar,child,rcnode,savedtmprcscop))
+                                #nodestomove.append((orndchi, rcpar, child, rcnode, savedtmprcscop))
+                                nodestomove.append((pathnodes, rcpar, child, rcnode, savedtmprcscop))
                                 #endif
                             else:
                                 log.debug("Recursive call the same as the parent call. Avoided infinite recursion.")
-                                nodestomove.append((rcpar, None, rcnode,
-                                    savedtmprcscop))
+                                nodestomove.append((pathnodes, rcpar, None, rcnode, savedtmprcscop))
                             #endif
                             space -= 1
                             #print " "*space,"$$$ Leaving ", id(rcnode)
@@ -572,20 +606,26 @@ def createRecursionTree(optuni, recoptseqs):
 
                         # separate the nodestomove by parent. If all the nodes of the same
                         # parent are to be moved, the full parent block is to be removed.
-                        for par, chi, no, _ in nodestomove:
-                            if par not in dictpar:
-                                dictpar[par]     = []
-                            if par not in dictparnone:
-                                dictparnone[par] = 0
-                            if par not in dictpartlt:
-                                dictpartlt[par]  = 0
+                        #for orchi, par, chi, no, _ in nodestomove:
+                        for pathnodes, par, chi, no, _ in nodestomove:
+                            # 1st node of pathnodes is the block of the OptSeq,
+                            # 2nd is the OrBlokc, 3rd the block we need.
+                            _, orchi, _ = pathnodes[2]
 
-                            dictpartlt[par] += 1
+                            idx = orchi
+                            if idx not in dictpar:
+                                dictpar[idx]     = []
+                            if idx not in dictparnone:
+                                dictparnone[idx] = 0
+                            if idx not in dictpartlt:
+                                dictpartlt[idx]  = 0
+
+                            dictpartlt[idx] += 1
 
                             if chi is None:
-                                dictparnone[par] += 1  
+                                dictparnone[idx] += 1
 
-                            dictpar[par].append((par, chi, no))
+                            dictpar[idx].append((orchi, par, chi, no))
                         #endfor
 
                         #print "dictpar:",dictpar
@@ -597,7 +637,7 @@ def createRecursionTree(optuni, recoptseqs):
                         noneconstlst = []
 
                         for k, v in scope.iteritems():
-                            for _, _, _, sc in nodestomove:
+                            for _, _, _, _, sc in nodestomove:
                                 v2 = _lookupID(ID(k), sc)
                                 if v != v2:
                                     raise RuntimeError("Scope inconsistent!!!")
@@ -605,7 +645,7 @@ def createRecursionTree(optuni, recoptseqs):
 
                         # After getting the children, gen replace
                         # on the block
-                        for par, chi, no, _ in nodestomove:
+                        for _, par, chi, no, _ in nodestomove:
                             if chi is None:
                                 ah = Constant(NoneType, None)
                                 par.replace(no, ah)
@@ -617,12 +657,13 @@ def createRecursionTree(optuni, recoptseqs):
                         remoblks = []
 
                         # if all the rec calls are to None, remove the entire block from the OrBlock.
-                        for par in dictpar:
-                            if dictparnone[par] == dictpartlt[par]:
-                               parchildren = dictpar[par] 
-                               par, _, _ = parchildren[0]
-                               posblk = interiorbody.blocks.index(par)
-                               remoblks.append((posblk,par))
+                        for idxblk in dictpar:
+                            if dictparnone[idxblk] == dictpartlt[idxblk]:
+                               parchildren = dictpar[idxblk] 
+                               #orchi, _, _, _ = parchildren[0]
+                               posblk = interiorbody.blocks.index(idxblk)
+                               #remoblks.append((posblk,orchi))
+                               remoblks.append((posblk,idxblk))
                         #endif
 
                         # First, get the parents and their position, then actually remove.
@@ -661,7 +702,7 @@ def createRecursionTree(optuni, recoptseqs):
                         #endfor
 
                         # Return the block to the original state
-                        for par, chi, no, _ in nodestomove:
+                        for _, par, chi, no, _ in nodestomove:
                             if chi is None:
                                 par.replace(noneconstlst.pop(0), no)
                             else:
@@ -686,7 +727,9 @@ def createRecursionTree(optuni, recoptseqs):
                             #endfor
                         #endif
 
-                        return tmpbody 
+                        #print "returning a tmpbody:",tmpbody
+                        #print "-------------------"
+                        return tmpbody
                     #endif
                 #enddef
 
@@ -697,21 +740,6 @@ def createRecursionTree(optuni, recoptseqs):
                 #orblkleaf.show()
                 #print orblkleaf
 
-                # Visit e get the recursion call's ast path from the OptSeq path.
-                # Create a separate scope.
-                # Clean it up by removing any call before or after.
-                pathnodesreccas = []
-                for rcpar, rcnode, rcscop in selfcas:
-                    #print id(rcnode)
-                    visitor = NodePathVisitor(rcnode)
-                    visitor.visit(interbody)
-                    #print visitor.pathnodes
-                    #ret = checkIfs(rcnode, visitor.pathnodes, scope)
-                    #print rcnode, ret
-                    pathnodesreccas.append(visitor.pathnodes)
-                #endfor
-
-                mergedselfcas = [x + (y,) for x,y in zip(selfcas, pathnodesreccas)]
 
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
                 # For each recursive calls on the same block.
@@ -738,12 +766,16 @@ def createRecursionTree(optuni, recoptseqs):
 def checkIfs(reccal, parlist, optseqinpt):
     #print "CheckIFs: "
 
-    # Cleanup the all the scope
+    auxscplist = []
+    # Save the all the scope
     for par, node, scp in parlist:
         #print id(node), type(node), scp, id(scp)
+        auxscp = {}
         for key, val in scp.iteritems():
-            scp[key] = None
+            auxscp[key] = val
+            #scp[key] = None
         #endfor
+        auxscplist.append(auxscp)
     #endfor
 
     # Update scope of the 1st block of the list that representes
@@ -757,12 +789,14 @@ def checkIfs(reccal, parlist, optseqinpt):
     #endif
 
     retval = True
+
     # Execute all the ifs
     for par, node, scp in parlist:
         if isinstance(node, IfStmt):
             # check only the 1st if
             ifcond = node.ifblks[0][0]
             res = findScopeIdNew(ifcond, scp)
+            #print "ifcond:",ifcond,type(ifcond),"res:",  res
             if not res:
                 retval = False
                 break
@@ -770,11 +804,13 @@ def checkIfs(reccal, parlist, optseqinpt):
         #endif
     #endfor
 
-    # Cleanup the all the scope
+    # Restore the all the scope
     for par, node, scp in parlist:
         #print id(node), type(node), scp, id(scp)
+        auxscp = auxscplist.pop(0)
         for key, val in scp.iteritems():
-            scp[key] = None
+            scp[key] = auxscp[key]
+            #scp[key] = None
         #endfor
     #endfor
 
@@ -808,9 +844,17 @@ def allArgsEqual(scope, tsargs):
 def replaceVarsOtherCalls(nodestomove, othercalls, replvars):
     # for each reccall, replace all arguments not set
     for parot, noot, _  in othercalls:
-        for par, chi, no, sc in nodestomove:
+        #for pathnodes, par, chi, no, sc in nodestomove:
+        for pathnodes, par, chi, _, _ in nodestomove:
+            # Go through pathnodes, which is ancestor list to reccall
+            lstpar = [s for _, x, s in pathnodes if x == par]
+            # get closest scope that has the same parent as the 
+            # othercalls.
+            sc = lstpar[-1]
+
             #if they have the same parent, use its scope.
-            if chi is not None and parot == par:
+            #if chi is not None and parot == par:
+            if chi is not None:
                 # Goes through the arguments of the call
                 for arg in noot.arglist:
                     if arg.expr is None:
