@@ -52,7 +52,7 @@ class CallMethod(AbstractOptTool):
 
             return srccode
         #enddef
- 
+
     class SelectionSort(BaseSorting):
         _CALLSTR = "selectionsort"
 
@@ -149,3 +149,47 @@ class CallMethod(AbstractOptTool):
 
             return srccode
         #enddef
+
+    class BaseGemm(AbstractOptToolOpt):
+        @staticmethod
+        def getParams():
+            return {'mS': str, 'mE': str, 
+                    'nS': str, 'nE': str, 
+                    'kS': str, 'kE': str }
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def getToolName(cls):
+            return "CallMethod"
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                mS, mE = params.get('mS'), params.get('mE')
+                nS, nE = params.get('nS'), params.get('nE')
+                kS, kE = params.get('kS'), params.get('kE')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                line = cls._CALLSTR + "(" + str(mS) + "," + str(mE) +\
+                                            str(nS) + "," + str(nE) +\
+                                            str(kS) + "," + str(kS) +\
+                                            ", A, B, C);\n"
+                buf.write(line)
+
+            return srccode
+        #enddef
+
+    class GemmNaive(BaseGemm):
+        _CALLSTR = "naive"
+
+
+
