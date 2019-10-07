@@ -393,6 +393,7 @@ def createRecursionTree(optuni, recoptseqs):
         if ifnodes:
             ifpar, ifstmt, _ = ifnodes[0] # 1st item of the list, 2nd item of the tuple, and 1st field of the ifblks.
             retexpr = ifstmt.ifblks[0][0]
+            log.debug("retexpr: {}".format(retexpr))
             ifpar.remove(ifstmt)
         else:
             raise RuntimeError("Could not find a If stmt!")
@@ -510,7 +511,8 @@ def createRecursionTree(optuni, recoptseqs):
 
                     #print retexpr, scope
                     stop = False if retexpr is None else retexpr.execute(scope)
-                    #print "EITA", type(stop), stop.value, stop, scope 
+                    #print "EITA", type(stop), stop, scope 
+                    log.debug("stop: {} {} {}", type(stop), stop, scope)
 
                     if not stop:
                         nodestomove = []
@@ -529,6 +531,8 @@ def createRecursionTree(optuni, recoptseqs):
                             #print "tmprcscop",id(tmprcscop), tmprcscop
 
                             # Reset the parent scopes, so they are clean.
+                            # pathnodes does not include the globalscope. It
+                            # includes from the OptSeq scope and down.
                             for par, node, scp in pathnodes:
                                 #print id(node), type(node), scp, id(scp)
                                 for key, val in scp.iteritems():
@@ -538,6 +542,8 @@ def createRecursionTree(optuni, recoptseqs):
 
                             #print "ts.scope --",  ts.scope, id(ts.scope)
                             # Sync the scope received and the one copied.
+                            # Here the parameters of the OptSeq are assigned to
+                            # the scope, so it can execute its expressions.
                             for key, val in scope.iteritems():
                                 #print "updating", key, val
                                 _assignID(ID(key), val, tmprcscop) 
@@ -573,11 +579,12 @@ def createRecursionTree(optuni, recoptseqs):
                             ifret = checkIfs(rcnode, pathnodes, scope)
                             #print "checkIfs", ifret
 
-                            #print "orndchi",pathnodes[2]
+                            # Backup just the dictionary of the scope.
+                            savedcurscp = [copy.deepcopy(scp.table) for par, node, scp in pathnodes]
 
                             # Had to make a full copy because the it's used a
                             # customCopy.
-                            savedtmprcscop = copy.deepcopy(tmprcscop)
+                            #savedtmprcscop = copy.deepcopy(tmprcscop)
 
                             if not argsmatch and ifret:
                                 # add the func block to the tree
@@ -590,12 +597,23 @@ def createRecursionTree(optuni, recoptseqs):
                                 #if child is None:
                                 #    print "Child None"
                                 #nodestomove.append((orndchi, rcpar, child, rcnode, savedtmprcscop))
-                                nodestomove.append((pathnodes, rcpar, child, rcnode, savedtmprcscop))
+                                #nodestomove.append((pathnodes, rcpar, child, rcnode, savedtmprcscop))
+                                nodestomove.append((pathnodes, rcpar, child, rcnode, None))
                                 #endif
                             else:
                                 log.debug("Recursive call the same as the parent call. Avoided infinite recursion.")
-                                nodestomove.append((pathnodes, rcpar, None, rcnode, savedtmprcscop))
+                                #nodestomove.append((pathnodes, rcpar, None, rcnode, savedtmprcscop))
+                                nodestomove.append((pathnodes, rcpar, None, rcnode, None))
                             #endif
+
+                            # After the recursion needs to put back of the
+                            # pathnodes of the rcnode.
+                            for (_, _, scp), bkpscp in zip(pathnodes, savedcurscp):
+                                for key, val in scp.iteritems():
+                                    scp[key] = bkpscp[key]
+                                #endfor
+                            #endfor
+
                             space -= 1
                             #print " "*space,"$$$ Leaving ", id(rcnode)
                         #endfor
@@ -636,11 +654,11 @@ def createRecursionTree(optuni, recoptseqs):
                         # This list holds them.
                         noneconstlst = []
 
-                        for k, v in scope.iteritems():
-                            for _, _, _, _, sc in nodestomove:
-                                v2 = _lookupID(ID(k), sc)
-                                if v != v2:
-                                    raise RuntimeError("Scope inconsistent!!!")
+                        #for k, v in scope.iteritems():
+                        #    for _, _, _, _, sc in nodestomove:
+                        #        v2 = _lookupID(ID(k), sc)
+                        #        if v != v2:
+                        #            raise RuntimeError("Scope inconsistent!!!")
                         #endfor
 
                         # After getting the children, gen replace
@@ -688,7 +706,7 @@ def createRecursionTree(optuni, recoptseqs):
                         # Replace the variables by their values in the scope.
                         # Replace only the ones not set yet. 
                         for k, v in scope.iteritems():
-                            #log.info("[Interior] Replace scope:  {} <= {} ".format(k, v))
+                            log.debug("[Interior] Replace scope:  {} <= {} ".format(k, v))
                             replaceVars(newblock, k, v)
                         #endfor
 
@@ -735,6 +753,7 @@ def createRecursionTree(optuni, recoptseqs):
 
                 #print orblk #.show()
                 #print "Interior:"
+                #print orblk
                 #orblk.show()
                 #print "Leaf:"
                 #orblkleaf.show()
