@@ -138,13 +138,18 @@ class CallMethod(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'w') as buf:
-                for c, hex_v in orighashes:
-                    if regiongoalname == c:
-                        break
-                    #endif
-                #endfor
-                hashline = GenCache.creathashsyntax(hex_v, srccode.filetype)
-                buf.write(hashline)
+                if orighashes:
+                    for c, hex_v in orighashes:
+                        if regiongoalname == c:
+                            break
+                        #endif
+                    #endfor
+                    hashline = GenCache.creathashsyntax(hex_v, srccode.filetype)
+                    buf.write(hashline)
+                else:
+                    raise RuntimeError("Hashes are empty! Maybe because you have a C file." 
+                                       "Hashes are not implemented for cparser.")
+                #endif
             #endwith
 
             return srccode
@@ -153,7 +158,7 @@ class CallMethod(AbstractOptTool):
     class BaseGemm(AbstractOptToolOpt):
         @staticmethod
         def getParams():
-            return {'mS': str, 'mE': str, 
+            return {'buffer': str, 'mS': str, 'mE': str, 
                     'nS': str, 'nE': str, 
                     'kS': str, 'kE': str }
 
@@ -172,6 +177,7 @@ class CallMethod(AbstractOptTool):
         @classmethod
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             try:
+                buffername = params.get('buffer')
                 mS, mE = params.get('mS'), params.get('mE')
                 nS, nE = params.get('nS'), params.get('nE')
                 kS, kE = params.get('kS'), params.get('kE')
@@ -179,17 +185,18 @@ class CallMethod(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                line = cls._CALLSTR + "(" + str(mS) + "," + str(mE) +\
-                                            str(nS) + "," + str(nE) +\
-                                            str(kS) + "," + str(kS) +\
+                line = cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
+                                     ", " + str(nS) + ", " + str(nE) +\
+                                     ", " + str(kS) + ", " + str(kE) +\
                                             ", A, B, C);\n"
                 buf.write(line)
 
             return srccode
         #enddef
 
-    class GemmNaive(BaseGemm):
-        _CALLSTR = "naive"
+    class GemmNaiveIJK(BaseGemm):
+        _CALLSTR = "naiveIJK"
 
-
+    class GemmNaiveIKJ(BaseGemm):
+        _CALLSTR = "naiveIKJ"
 

@@ -96,6 +96,7 @@ class SourceCode(SourceCodeInterface, Writer):
 
     def gethashes(self):
         hashes = []
+        log.warning("ATTENTION!!! Hashes are not supported for SourceCodeCParser instances.")
         return hashes
 
     @classmethod

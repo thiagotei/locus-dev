@@ -512,7 +512,7 @@ def createRecursionTree(optuni, recoptseqs):
                     #print retexpr, scope
                     stop = False if retexpr is None else retexpr.execute(scope)
                     #print "EITA", type(stop), stop, scope 
-                    log.debug("stop: {} {} {}", type(stop), stop, scope)
+                    log.debug("stop: {} {} {}".format(type(stop), stop, scope))
 
                     if not stop:
                         nodestomove = []
@@ -686,7 +686,7 @@ def createRecursionTree(optuni, recoptseqs):
 
                         # First, get the parents and their position, then actually remove.
                         for pos, par in remoblks:
-                            log.info("Removing block...")
+                            log.debug("Removing block...")
                             interiorbody.remove(par)
                         #endfor
 
@@ -715,7 +715,7 @@ def createRecursionTree(optuni, recoptseqs):
                         sortedremoblks = sorted(remoblks, key=lambda tup: tup[0])
 
                         for pos, par in sortedremoblks:
-                            log.info("Adding back block...")
+                            log.debug("Adding back block...")
                             interiorbody.blocks.insert(pos, par)
                         #endfor
 
