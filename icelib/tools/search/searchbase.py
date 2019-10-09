@@ -327,7 +327,7 @@ space = 0
 #input: optimization universe, list with recursive optseqs 
 #output: recursion tree for each optsew  
 #Caveats: this does not treat indirect recursion
-def createRecursionTree(optuni, recoptseqs):
+def createRecursionTree(optuni, recoptseqs, iceargs):
     log.info("Start")
 
     funccalls = [] # all funccalls excepts the ones that represent recursion.
@@ -773,8 +773,12 @@ def createRecursionTree(optuni, recoptseqs):
                 # Replace the function call.
                 fcpar.replace(fcnode, node)
 
-                log.info("Generating cruzeiro! ^^^^^")
-                GenLocus.searchmode(optuni, './cruzeiro.locus')
+                if iceargs.debug:
+                    exprecfile = iceargs.rundirpath+"/"+"expandedrec.locus"
+                    log.debug("Generating expanded recursion in {}!"+\
+                              "^^^^^".format(exprecfile))
+                    GenLocus.searchmode(optuni, exprecfile)
+                #endif
             #endif
         #endfor
     #endfor
@@ -933,14 +937,14 @@ def findRecursions(optseqs):
     return recursions
 #enddef
 
-def expandRecursion(optuni): 
+def expandRecursion(optuni, iceargs):
     # Find, generate the tree representing recursion and replace
     # them in optuni. Recursion can only happen on OptSeqs.
     optseqslist = [os for os in optuni.entities() if isinstance(os, OptSeqDef)]
     recursions = findRecursions(optseqslist)
     if recursions: 
         log.info("recursions len {}".format(len(recursions)))
-        createRecursionTree(optuni, recursions)
+        createRecursionTree(optuni, recursions, iceargs)
         # remove the optseq from the optuni 
         log.info("Removing recursive Optseq from the opt space...")
         for rec in recursions:

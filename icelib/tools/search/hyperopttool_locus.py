@@ -110,7 +110,7 @@ class HyperOptTool(AbstractSearchTool):
         #endif
 
         if self.ctx.iceargs.exprec:
-            searchbase.expandRecursion(self.ctx.optuni)
+            searchbase.expandRecursion(self.ctx.optuni, self.ctx.iceargs)
         #endif
 
         # Hierarchical representation of the space. traverse the space
