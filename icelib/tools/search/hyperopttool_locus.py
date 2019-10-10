@@ -343,7 +343,7 @@ class HyperOptTool(AbstractSearchTool):
 
         except Exception as e:
             # Code generation failed, go to next!
-            self.cfgsinvalid += 1
+            self.ctx.cfgsinvalid += 1
             #logice.exception(e)
             logice.warning(e)
             # Fixed What to return when experiment fail?
@@ -554,7 +554,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
             self.spacesizetmp = len(choicelst)
 
             # Convert ListMaker type to regular list
-            _lh = [it.value for it in node.initv.values]
+            _lh = tuple([it.value for it in node.initv.values])
             # index of the initvalue
             initvalue = choicelst.index(_lh)
 
