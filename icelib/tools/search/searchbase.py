@@ -160,7 +160,9 @@ def revert2origsearchnodes(searchnodes, revertsearch):
     revertsearch.clear()
 #enddef
 
-def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
+# printempty: decides if printing all search primitives even if 
+# they are not part of the current configuration.
+def prettyprintcfg(searchnodes, cfgint=None, sep=", ", printempty=False):
     ret = []
     localcfg = cfgint or {}
     #print only the space
@@ -187,8 +189,9 @@ def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
 
         if foundval is not None:
             ret.append(str(_id)+": "+val+" = "+foundval)
-        else:
+        elif printempty:
             ret.append(str(_id)+": "+val)
+        #endif
     return sep.join(ret)
 #enddef
 

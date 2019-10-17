@@ -92,7 +92,7 @@ class HyperOptTool(AbstractSearchTool):
         #endif
         #logice.info("Sample:    {}".format(sample))
 
-        initseed = visitor.inithierptr
+        initseed = visitor.searchndinit #visitor.inithierptr
         #initseed = sample
 
         return visitor.hierpointer, dictid, initseed, spacesize
@@ -140,6 +140,7 @@ class HyperOptTool(AbstractSearchTool):
         # Add each CodeReg to the search space.
         for name, ent in self.ctx.optuni.iteritems():
             logice.debug("Starting name: {}".format(name))
+            #print name,":\n",ent
             self.space[name], dictid, initseed, spacesize = self._buildSearchNodes(ent)
             self.ctx.searchnodes.update(dictid)
             logice.info("Done name: {} space size: {} (incl topblk: "
@@ -154,8 +155,12 @@ class HyperOptTool(AbstractSearchTool):
 
         if self.ctx.iceargs.initseed:
             # All keys must be strings to pass a point to hyperopt.
+            # Besides, the list must have all the search nodes, and the ones not
+            # used with an empty list.
             newseedcfg     = {}
-            self.__seedcfg = convtoinitcfgHyopt(self.__seedcfg, newseedcfg)
+
+            convtoinitcfgHyopt(self.__seedcfg, newseedcfg)
+
             self.__seedcfg = newseedcfg
             strseed = [str(k)+": "+str(self.__seedcfg[k]) for k in
                        sorted(self.__seedcfg, key=lambda x: int(x))]
@@ -424,7 +429,8 @@ class HyperOptTool(AbstractSearchTool):
 # a dict of strings with no hierarquical levels in which the keys are the labels
 # of the search objs (e.g., hp.choice). In this case, the labels are the
 # node.unqid.
-# 
+# It also needs to have all the search nodes (Teixeira 17 Oct 2019).
+#
 def convtoinitcfgHyopt(dictin, dictout, dictid=None):
     #print "keytostr"
     for k, v in dictin.iteritems():
@@ -441,6 +447,7 @@ def convtoinitcfgHyopt(dictin, dictout, dictid=None):
     #endfor
 #enddef
 
+
 class GenericHierarchicalVisitor(NodeVisitor):
     """Generate a dict for search variables. Hierarchical by OR statements. it
     must be traversed in posorder."""
@@ -452,6 +459,12 @@ class GenericHierarchicalVisitor(NodeVisitor):
         self.hierpointer = {} # output, hierarquical representation of the space
         self.orlst = []
         self.searchnodes = [] # output, info about each search node
+
+        # searchndinit has all the search nodes in the same dict.
+        # Diffently than hierpointer, which prunes the init space based on
+        # the initial ORblocks. I just learned that hyperopt requires all the inital
+        # search variables, not onlyt the pruned ones ad I initally thougt. (Teixeira 17 Oct 2019)
+        self.searchndinit = {} 
         self.parent = None
         self.parentscope = None
         self.spacesizetmp = 1 # ouput, size of hierarquical space
@@ -471,9 +484,10 @@ class GenericHierarchicalVisitor(NodeVisitor):
             nblks = len(node.blocks)
             newlst = self.orlst #[{} for i in range(nblks)]
             #print "ids of blks",",".join([str(id(x)) for x in newlst])
+            #print "orlst:", newlst
             newnode = hp.choice(str(node.unqid), newlst)
             initvalue = self.initorlst[node.initv]
-            #print node.unqid,": OR initvalue", initvalue
+            #print node.unqid,node.initv,": OR initvalue", initvalue
 
         elif type(node) is OptionalStmt:
             optlst = [False, True]
@@ -564,6 +578,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
         #endif
         self.hierpointer[node.unqid] = newnode
         self.inithierptr[node.unqid] = initvalue
+        self.searchndinit[node.unqid]= initvalue
         #print "hierpointer", id(self.hierpointer)
         #for k,v in self.hierpointer.iteritems():
         #    print k,")",v
