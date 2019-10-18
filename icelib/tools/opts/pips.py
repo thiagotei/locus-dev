@@ -352,11 +352,13 @@ class Pips(AbstractOptTool):
                 raise ValueError("Expecting a factor param."
                         "Recved {}".format(params))
 
-            if not isinstance(params['factor'],list):
-                raise ValueError("In {} factor should be a "
-                        "list.".format(self.getOptName()))
+            try:
+                tfactor = [x for x in params['factor']] 
+            except Exception as e:
+                log.exception("In {} expecting list-style container. {}".format(self.getOptName(),e))
+            #endtry
 
-            matrixstr = self.matrix(params['factor'])
+            matrixstr = self.matrix(tfactor)
             log.debug("matrix {}, loop {}".format(matrixstr, loop))
 
             optParams = {}
@@ -444,9 +446,11 @@ class Pips(AbstractOptTool):
                 raise ValueError("Expecting a factor param."
                         "Recved {}".format(params))
 
-            if not isinstance(params['factor'],list):
-                raise ValueError("In {} factor should be a "
-                        "list.".format(self.getOptName()))
+            try:
+                tfactor = [x for x in params['factor']] 
+            except Exception as e:
+                log.exception("In {} expecting list-style container. {}".format(self.getOptName(),e))
+            #endtry
 
             optParams = {}
             if 'tiledir' in params:
@@ -458,7 +462,8 @@ class Pips(AbstractOptTool):
             if 'checklegal' in params:
                 optParams['checklegal'] = params['checklegal']
 
-            matrixstr = self.matrix(params['factor'])
+            #matrixstr = self.matrix(params['factor'])
+            matrixstr = self.matrix(tfactor)
             log.debug("matrix {}, loop {}".format(matrixstr, loop))
 
             optParams['matrix'] = matrixstr

@@ -172,11 +172,14 @@ class RoseUiuc(AbstractOptTool):
                 paramorder = params.get('order')
                 if isinstance(paramorder, str):
                     order = paramorder
-                elif isinstance(paramorder, list):
-                    order = ",".join(str(x) for x in paramorder)
                 else:
-                    raise ValueError("Type {} of parameter order not "
-                            "recognized!".format(type(paramorder)))
+                    try:
+                        order = ",".join(str(x) for x in paramorder)
+                    except Exception as e:
+                        log.exception("Type {} of parameter order."
+                                     "Must be str or list-style container. {}".format(type(paramorder),e))
+                    #endtry
+                #endif
 
                 praginfo = cls._PRAGMA + " " + order
             except KeyError, e:
