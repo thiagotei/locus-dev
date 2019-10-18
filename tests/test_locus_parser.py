@@ -541,8 +541,9 @@ class Test_locus_parser(unittest.TestCase):
         #print intscope
         scopecheck = {"g_a": modlocusast.Constant(int,10),
                       "g_b": modlocusast.Constant(int,25),
-                      "g_h": (111,222),
-                      "g_p": 222,
+                      "g_h": (modlocusast.Constant(int,111),
+                              modlocusast.Constant(int,222)),
+                      "g_p": modlocusast.Constant(int,222),
                       "g_c": modlocusast.Constant(int,15)}
         for key in scopecheck:
             self.assertEqual(scopecheck[key],topscope[key])

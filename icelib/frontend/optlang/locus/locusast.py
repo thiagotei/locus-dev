@@ -622,7 +622,7 @@ class GetItem(LocusNode):
             ret = _lookupID(ret, scope)
 
         #print "GetItem-execute",ret, type(ret)
-        #print "index", retind, type(retind)
+        #print "   index", retind, type(retind)
         return ret[retind.value]
 
     attr_names = ('index',)
@@ -1376,6 +1376,15 @@ class ListMaker(LocusNode):
                 return False
         return True
 
+    def __getitem__(self, i):
+        return self.values[i]
+
+    def __setitem__(self, i, val):
+        self.values[i] = val
+
+    def __delitem__(self, i):
+        del self.values[i]
+
     def __ne__(self, other):
         return not self == other
 
@@ -1404,11 +1413,11 @@ class ListMaker(LocusNode):
             if isinstance(exp, ID):
                 exp = _lookupID(exp, scope)
 
-            if isinstance(exp, Constant):
-                exp = exp.value
+            #if isinstance(exp, Constant):
+            #    exp = exp.value
 
             ret.append(exp)
-        return ret
+        return ListMaker(ret)
 
     attr_names = ()
 
@@ -1486,7 +1495,7 @@ class AssignStmt(LocusNode):
 
     def execute(self, scope):
         #log.debug("AssignStmt Start")
-        #print "AssignStmt: lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
+        #print "AssignStmt: lvalue",type(self.lvalue),"rvalue",type(self.rvalue), self.lvalue, " - " , self.rvalue
         if isinstance(self.lvalue, list):
             left = []
             for lv in self.lvalue:

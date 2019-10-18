@@ -222,6 +222,9 @@ class ICE(object):
 
         log.debug("Optuni: %s", self.optuni.show())
 
+        #for ot in self.optuni.entities():
+        #    ot.show()
+
         # Create the cache dir
         if self.args.cache:
             GenCache.createcachedir(self.args.optfile)
