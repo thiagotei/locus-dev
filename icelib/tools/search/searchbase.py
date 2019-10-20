@@ -313,7 +313,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     #endif
 
     ctx.reshandobj.run(cfg, bldres, evalres, chkres, 
-                       metric, prettyprintcfg)
+                       metric, prettyprintcfg, ctx.searchstarttime)
 
     return metric, retstatus
 #enddef

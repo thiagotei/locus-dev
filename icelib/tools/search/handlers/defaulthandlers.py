@@ -4,6 +4,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging
+from datetime import datetime
 from icelib.util.cmds import Commands
 
 log = logging.getLogger(__name__) 
@@ -65,9 +66,13 @@ class ResultHandler(object):
 
     def run(self, cfg,
             bldres, evalres, chkres, 
-            metric, prettyprintcfg_fn):
+            metric, prettyprintcfg_fn, starttime):
+
         # Time is seconds passed relatively to the search process start.
-        log.info("Variant result cfgid := {} cfgexec := {} check := {} time := {} speedup := {} cc := {} cfg := {} ".format(self.ctx.lastcfgid,
+        elapsed = (datetime.now() - starttime).total_seconds()
+
+        log.info("ElapsedSearch: {} (sec) Variant result cfgid := {} cfgexec := {} check := {} time := {} speedup := {} cc := {} cfg := {} ".format(elapsed, 
+            self.ctx.lastcfgid,
             self.ctx.cfgsexecuted, 
             None if chkres is None else chkres['returncode'],
             metric, None if self.ctx.origmetric is None else self.ctx.origmetric/metric,
