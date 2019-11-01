@@ -484,6 +484,9 @@ class StrCall(LocusNode):
         if self.inp is not None: nodelist.append(("inp", self.inp))
         return tuple(nodelist)
 
+    def replace(self, old, new):
+        self.inp = new
+
     def __str__(self):
         ret = "str("+str(self.inp)+")"
         return ret

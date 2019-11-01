@@ -375,7 +375,7 @@ def findScopeIdNew(expr_id, exprscope):
                 break
 
             elif scope.node:
-                #print "Looking for assgn...",varname
+                #print "Looking for assgn...",varname, expr_id.unqid
                 visitor = GenericVisitorCond(AssignStmt, None,
                         cond=lambda n: True if n.lvalue.name == varname else False)
                 #print "Node ", scope.node 
@@ -383,6 +383,15 @@ def findScopeIdNew(expr_id, exprscope):
                 #print "  findScopeIdPerm Cond", visitor.values
                 if visitor.values:
                     value = visitor.values[::-1][0][1].rvalue
+                    if value.unqid > expr_id.unqid:
+                        # Thiago (01 Nov 2019) i am assuming here that: if the
+                        # unqid of the expression is bigger than of the
+                        # variable (expr_id), it means that it happens after and
+                        # should not be used. Trying to fix a = a + 1 when using
+                        # optimizer. Needs fix. Instead of getting the last of
+                        # the list get the last one that has an smaller unqid.
+                        value = []
+                    #print "value id: ", value.unqid
                 else:
                     value = []
             else:

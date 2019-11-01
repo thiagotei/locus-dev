@@ -181,6 +181,7 @@ class CallMethod(AbstractOptTool):
                 mS, mE = params.get('mS'), params.get('mE')
                 nS, nE = params.get('nS'), params.get('nE')
                 kS, kE = params.get('kS'), params.get('kE')
+                res = params.get('outMat')
             except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
@@ -188,7 +189,7 @@ class CallMethod(AbstractOptTool):
                 line = cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
                                      ", " + str(nS) + ", " + str(nE) +\
                                      ", " + str(kS) + ", " + str(kE) +\
-                                            ", A, B, C);\n"
+                                     ", N, K, A, B, "+str(res)+");\n"
                 buf.write(line)
 
             return srccode
@@ -199,4 +200,81 @@ class CallMethod(AbstractOptTool):
 
     class GemmNaiveIKJ(BaseGemm):
         _CALLSTR = "naiveIKJ"
+
+    class CreateTmpArray(BaseGemm):
+        _suffix = 1
+
+        @staticmethod
+        def getParams():
+            return {'mS': str, 'mE': str, 
+                    'nS': str, 'nE': str}
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                mS, mE = params.get('mS'), params.get('mE')
+                nS, nE = params.get('nS'), params.get('nE')
+                tmpname = params.get('tmpname')
+
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                #tmpname = "tmpC"+csl._suffix
+                #csl._suffix += 1
+                #line = "double * "+tmpname+" = (double *) malloc (("+ str(mE) +" - "+ str(mS) +\
+                #                     ") * ("+ str(nE) +" - "+ str(nS) +") * sizeof(double));")
+                line = "MATTYPE "+tmpname+" = allocaTmp("+\
+                        str(mS)+","+str(mE)+","+str(nS)+","+str(nE)+");\n"
+
+                buf.write(line)
+
+            return srccode
+       #enddef
+
+    class DestroyTmpArray(BaseGemm):
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                tmpname = params.get('tmpname')
+
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                #tmpname = "tmpC"+csl._suffix
+                #csl._suffix += 1
+                line = "free("+tmpname+");\n"
+
+                buf.write(line)
+
+            return srccode
+       #enddef
+
+    class MatrixAdd(BaseGemm):
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                mS, mE = params.get('mS'), params.get('mE')
+                nS, nE = params.get('nS'), params.get('nE')
+                tmpname = params.get('tmpname')
+                res = params.get('outMat')
+
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                #tmpname = "tmpC"+csl._suffix
+                #csl._suffix += 1
+                line = "MatrixAdd" + "(" + str(mS) + ", " + str(mE) +\
+                                     ", " + str(nS) + ", " + str(nE) +\
+                                     ", N, "+res+", "+str(tmpname)+");\n"
+
+                buf.write(line)
+
+            return srccode
+       #enddef
 
