@@ -192,8 +192,11 @@ class HyperOptTool(AbstractSearchTool):
         # happens before the search starts.
         searchobj = self.ctx.optuni.search
         prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
-        if prebuildcmd is not None and\
+        logice.info("prebuildcmd {}  type {}".format(prebuildcmd, type(prebuildcmd)))
+        if prebuildcmd is not None and \
+           prebuildcmd and \
            self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            logice.info("trying to execute it!")
             self.ctx.prebldhand.run(prebuildcmd)
         #endif
 
