@@ -414,6 +414,7 @@ class ICE(object):
                             log.exception("Search failed\n{}".format(e))
                         else:
                             log.error("Search failed\n{}".format(e))
+                        log.info("End of ICE with Errors - {} = {}".format("Run dir", self.args.rundirpath))
                         return ICE_ERROR
 
                     if self.searchtool.finalresult is not None:
