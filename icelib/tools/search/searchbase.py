@@ -18,6 +18,8 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope,\
 from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
+from expandrec import recCheckPrintStack, checkIfs, allArgsEqual,\
+     replaceVarsOtherCalls, replaceVars
 from types import NoneType
 
 log = logging.getLogger(__name__)
@@ -516,7 +518,7 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
 
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
                 # For each recursive calls on the same block.
-                node = recCheck(retexpr, mergedselfcas, othercas, scope, orblk,
+                node = recCheckPrintStack(retexpr, mergedselfcas, othercas, scope, orblk,
                         orblkleaf, ts)
                 ##print "%%%% What:"
                 ##node.show()
@@ -788,134 +790,6 @@ def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
         #print "-------------------"
         return tmpbody
     #endif
-#enddef
-
-def checkIfs(reccal, parlist, optseqinpt):
-    #print "CheckIFs: "
-
-    auxscplist = []
-    # Save the all the scope
-    for par, node, scp in parlist:
-        #print id(node), type(node), scp, id(scp)
-        auxscp = {}
-        for key, val in scp.iteritems():
-            auxscp[key] = val
-            #scp[key] = None
-        #endfor
-        auxscplist.append(auxscp)
-    #endfor
-
-    # Update scope of the 1st block of the list that representes
-    # the optseq. 
-    _, _, optseqscp = parlist[0]
-
-    # Sync the scope received and the one copied.
-    for key, val in optseqinpt.iteritems():
-        #print "updating", key, val
-        _assignID(ID(key), val, optseqscp)
-    #endif
-
-    retval = True
-
-    # Execute all the ifs
-    for par, node, scp in parlist:
-        if isinstance(node, IfStmt):
-            # check only the 1st if
-            ifcond = node.ifblks[0][0]
-            res = findScopeIdNew(ifcond, scp)
-            #print "ifcond:",ifcond,type(ifcond),"res:",  res
-            if not res:
-                retval = False
-                break
-            #endif
-        #endif
-    #endfor
-
-    # Restore the all the scope
-    for par, node, scp in parlist:
-        #print id(node), type(node), scp, id(scp)
-        auxscp = auxscplist.pop(0)
-        for key, val in scp.iteritems():
-            scp[key] = auxscp[key]
-            #scp[key] = None
-        #endfor
-    #endfor
-
-    return retval
-#enddef
-
-#if numbers scope received are all equal ret null?
-def allArgsEqual(scope, tsargs):
-    pastVal = None
-    for i, formarg in enumerate(tsargs):
-        if formarg.id.name in scope and scope[formarg.id.name] is not None:
-            if i == 0:
-                pastVal = scope[formarg.id.name]
-            else:
-                if pastVal != scope[formarg.id.name]:
-                    return False
-                #endif
-            #endif
-        else:
-            RuntimeError("Argument {} supposed to be in scope.".format(formag.id.name))
-        #endif
-    #endfor
-    return True
-#enddef
-
-
-# Replace the argument on other calls that are not recursive, e.g.,
-# transformations.
-# nodestove has the scope updated of the recursive calls.
-# It is used to fill the params on the other calls.
-def replaceVarsOtherCalls(nodestomove, othercalls, replvars):
-    # for each reccall, replace all arguments not set
-    for parot, noot, _  in othercalls:
-        #for pathnodes, par, chi, no, sc in nodestomove:
-        for pathnodes, par, chi, _, _ in nodestomove:
-            # Go through pathnodes, which is ancestor list to reccall
-            lstpar = [s for _, x, s in pathnodes if x == par]
-            # get closest scope that has the same parent as the 
-            # othercalls.
-            sc = lstpar[-1]
-
-            #if they have the same parent, use its scope.
-            #if chi is not None and parot == par:
-            if chi is not None:
-                # Goes through the arguments of the call
-                for arg in noot.arglist:
-                    if arg.expr is None:
-                        newv = _lookupID(arg.id, sc)
-                        #print arg.id,type(newv), newv
-                        arg.replace(_, newv)
-                        replvars.append((parot, arg))
-                    #endif
-                #endfor
-                break
-            #endif
-        #endfor
-    #endfor
-#enddef
-
-# Replace all the Function arguments (ID) that are None to the new value. 
-def replaceVars(node, var, new):
-    senodes = ID
-    visitor = GenericVisitorWScope(senodes)
-    visitor.visit(node)
-    for par, _id, scop in visitor.values:
-        #log.info("ID {} ({}) == {} ({}) ?".format(_id, type(_id), var, type(var)))
-        if _id.name == var:
-            #log.info("---- Yes. par {} par id {} - this {} by {} ({})".format(type(par),id(par), _id, new, type(new)))
-            tmpnew = copy.deepcopy(new)
-            # Only replace arguments if expr is None.
-            if isinstance(par, Argument):
-                if par.expr is None:
-                    par.replace(_id, tmpnew)
-            else:
-                par.replace(_id, tmpnew)
-                #raise RuntimeError("Expecting only dealing with Arguments.")
-            #endif
-    #endfor
 #enddef
 
 #input: list of OptSeqs
