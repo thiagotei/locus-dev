@@ -18,7 +18,7 @@ class CallMethodFftw(AbstractOptTool):
     class BaseFftw(AbstractOptToolOpt):
         @staticmethod
         def getParams():
-            return {'curid': str, 'nextid' : str, 'buffer': str }
+            return {'id': str, 'nextid' : str, 'buffer': str }
 
         @staticmethod
         def getSearchParams():
@@ -36,7 +36,7 @@ class CallMethodFftw(AbstractOptTool):
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             try:
                 buffername = params.get('buffer')
-                curid = params.get('curid')
+                curid = params.get('id')
                 nextid = params.get('nextid')
                 #beginv = params.get('begin')
                 #endv = params.get('end')
@@ -45,6 +45,7 @@ class CallMethodFftw(AbstractOptTool):
 
             with open(buffername, 'a') as buf:
                 #line = cls._CALLSTR + "(" + str(beginv) + "," + str(endv) + "- 1, &inp[0]);\n"
+                print("BaseFftw curid:"+str(curid) + " nextid:"+str(nextid))
                 line = cls.createstr(curid, nextid);
                 buf.write(line)
 
@@ -56,7 +57,23 @@ class CallMethodFftw(AbstractOptTool):
             #print "createstr", curid, nextid, type(curid), type(nextid), cls._CODESTR
             return cls._CODESTR.format(str(curid), str(nextid))
         #enddef
+    #endclass
 
+    class Iterative(BaseFftw):
+#        _CODESTR = r"""solver *s{0} = NULL;
+#if(!s{0}){{fprintf(stderr, "Solver s{0} not found!\n"); exit(1);}}
+#plan *cld{0} = s{0}->adt->mkplan(s{0}, pbl{0}, ego);
+#if(!cld{0}){{fprintf(stderr, "CLD mkplan failed!\n"); exit(1);}}
+#"""
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            std = ""
+            error = "CallMethodFftw.Iterative not implemented, it "\
+                    "have would've resulted in slowdonw anyway!!!!"
+            retcode = 1
+            raise NotLegalOptimizationError("Optimization not implemented!",std,error,retcode)
+    #endclass
 
     # Creates the plan, 1st to be called.
     class ProlApiplan(BaseFftw):
@@ -82,25 +99,29 @@ problem * pbl{1} = fftw_mkproblem_dft_d(sz, vecsz,
 planner *ego = fftw_mkapiplan_locus_prol(flags, pbl{1});
 if(!ego){{fprintf(stderr, "Error creating planner!\n");exit(1);}};
 """
+    #endclass
 
     # Finalizes plan creation. Last to be called.
     class EpilApiplan(BaseFftw):
         _CODESTR = r"""fftw_plan theplan = fftw_mkapiplan_locus_epil(sign, ego, cld{1}, pbl{1});
 """
+    #endclass
 
     # Creates a VT plan
     class ProlVT(BaseFftw):
         _CODESTR = r"""solver *s{0} = fftw_findSolver(ego, "fftw_dft_vrank_geq1_register", 0);
-if(!s{0}) {{printf("Solver s{0} not found!\n");exit(1);}}
+if(!s{0}) {{fprintf(stderr, "Solver s{0} not found!\n");exit(1);}}
 vrankinfo *inf{1} = fftw_mkplan_vrankgeq1_prol(s{0}, pbl{0}, ego);
-problem * pbl{1} = inf{1}->cld_prb;
+const problem * pbl{1} = inf{1}->cld_prb;
 """
+    #endclass
 
     # Finalizes the creation a VT plan
     class EpilVT(BaseFftw):
-        _CODESTR = r"""pln{0} = fftw_mkplan_vrankgeq1_epil(s{0}, cld{1}, inf{1});
+        _CODESTR = r"""plan *cld{0} = fftw_mkplan_vrankgeq1_epil(s{0}, cld{1}, inf{1});
 fftw_destroy_vrank_info(inf{1});
 """
+    #endclass
 
     # Creates a CT plan.
     class ProlDftCt(BaseFftw):
@@ -113,8 +134,9 @@ plan *cldw{0} = ((const ct_solver *) sW{0})->mkcldw((const ct_solver*)sW{0},
            inf{1}->v, inf{1}->ovs, inf{1}->ovs,
            0, inf{1}->m,
            inf{1}->p->ro, inf{1}->p->io, ego);
-if(!cldw{0}) {{printf("No cldw{0} plan!\n");}}
+if(!cldw{0}) {{fprintf(stderr, "No cldw{0} plan!\n"); exit(1);}}
 """
+    #endclass
 
     # Finish the creation of a CT plan.
     class EpilDftCt(BaseFftw):
@@ -122,6 +144,7 @@ if(!cldw{0}) {{printf("No cldw{0} plan!\n");}}
 if(!cld{0}) {{fprintf(stderr, "CT {0} plan is null!\n"); exit(1);}}
 fftw_destroy_ctdit_info(inf{1});
 """
+    #endclass
 
     # Codelets base class for codelets (T for dftw, N for dft)
     class BaseCodelets(BaseFftw):
@@ -134,25 +157,28 @@ fftw_destroy_ctdit_info(inf{1});
             return cls._CODESTR.format(str(curid), str(nextid),
                     cls._CODELET_NAME, cls._CODELET_SUFIX, cls._SOLVER_VAR)
         #enddef
+    #endclass
 
     class BaseCldCodelets(BaseCodelets):
         _SOLVER_VAR = "s"
         _CODESTR = r"""solver *{4}{0} = fftw_findSolver(ego, "{2}{3}", 0);
 if(!{4}{0}){{fprintf(stderr, "Solver {4}{0} not found!\n"); exit(1);}}
 plan *cld{0} = s{0}->adt->mkplan(s{0}, pbl{0}, ego);
-if(!cld{0}){{fprintf(stderr, "CLD mkplan failed!\n"); exit(1);}}
+if(!cld{0}){{fprintf(stderr, "CLD cld{0} mkplan failed!\n"); exit(1);}}
 """
 #        @classmethod
 #        def createstr(cls, curid, nextid):
 #            return cls._CODESTR.format(str(curid), str(nextid),
 #                    cls._CODELET_NAME, cls._CODELET_SUFIX, cls._SOLVER_VAR)
 #        #enddef
+    #endclass
 
     class BaseCldwCodelets(BaseCodelets):
         _SOLVER_VAR = "sW"
         _CODESTR = r"""solver *{4}{0} = fftw_findSolver(ego, "{2}{3}", 0);
 if(!{4}{0}){{fprintf(stderr, "Solver {4}{0} not found!\n"); exit(1);}}
 """
+    #endclass
 
     # T Codelets
     class T1fv_2(BaseCldwCodelets):
