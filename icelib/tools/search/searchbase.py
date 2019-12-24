@@ -19,7 +19,7 @@ from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
 from expandrec import recCheckPrintStack, checkIfs, allArgsEqual,\
-     replaceVarsOtherCalls, replaceVars
+     replaceVarsOtherCalls, replaceVars, argsAssignStmts
 from types import NoneType
 
 log = logging.getLogger(__name__)
@@ -528,7 +528,18 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
 
                 #print "%%%% Eita:"
                 #node.show()
-                # TODO add the function call variables here
+
+                # Adding the function call variables here
+                argsAssignStmts(_, ts.args.args, fcnode.arglist, fcpar, fcnode)
+                #for formarg, actarg in zip(ts.args.args, fcnode.arglist):
+                #    if actarg.id is not None:
+                #        print "actarg id:",type(actarg.id)
+                #    if actarg.expr is not None:
+                #        print "actarg expr:",type(actarg.expr)
+                #
+                #    print "form:", formarg, type(formarg), "act:",actarg, type(actarg)
+                #endfor
+
                 # Replace the function call.
                 fcpar.replace(fcnode, node)
 

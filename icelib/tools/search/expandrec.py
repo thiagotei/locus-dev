@@ -396,8 +396,13 @@ def argsAssignStmts(scope, formargs, actargs, par, marknode):
     for i, (form, act)  in enumerate(zip(formargs, actargs)):
         #actargexp = arg.id
         #val = scope
-        #print "form: ", form.id.name, "act:", act.id.name
-        assI = AssignStmt(AssignStmt.EQUAL, ID(form.id.name), ID(act.id.name))
+        if act.expr is not None:
+            actobj = copy.deepcopy(act.expr)
+        elif act.id is not None:
+            actobj = ID(act.id.name)
+        #endif
+        #print "form: ", form.id.name, "act:", actobj, type(actobj)
+        assI = AssignStmt(AssignStmt.EQUAL, ID(form.id.name), actobj)
         par.insertBefore(marknode, assI)
         newstmts.append((par, assI))
     #endfor

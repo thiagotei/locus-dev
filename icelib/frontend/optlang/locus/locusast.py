@@ -1486,7 +1486,7 @@ class AssignStmt(LocusNode):
                 buf.write(', ')
                 lv.showCode(buf, offset=0)
         else:
-            if self.lvalue:
+            if self.lvalue is not None:
                 self.lvalue.showCode(buf, offset=offset)
             else:
                 raise RuntimeError("Error! Assignment left value not valid.")
@@ -1501,7 +1501,7 @@ class AssignStmt(LocusNode):
                 buf.write(', ')
                 rv.showCode(buf)
         else:
-            if self.rvalue:
+            if self.rvalue is not None:
                 self.rvalue.showCode(buf)
             else:
                 raise RuntimeError("Error! Assignment right value not valid.")
