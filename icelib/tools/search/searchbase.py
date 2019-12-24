@@ -522,11 +522,13 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
                         orblkleaf, ts)
                 ##print "%%%% What:"
                 ##node.show()
+                #TODO recalculate the scope
                 visitor = GenericVisitorUpdateId()
                 visitor.visit(node)
 
                 #print "%%%% Eita:"
                 #node.show()
+                # TODO add the function call variables here
                 # Replace the function call.
                 fcpar.replace(fcnode, node)
 

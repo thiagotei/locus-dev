@@ -1486,7 +1486,14 @@ class AssignStmt(LocusNode):
                 buf.write(', ')
                 lv.showCode(buf, offset=0)
         else:
-            self.lvalue.showCode(buf, offset=offset)
+            if self.lvalue:
+                self.lvalue.showCode(buf, offset=offset)
+            else:
+                raise RuntimeError("Error! Assignment left value not valid.")
+            #endif
+        #endif
+
+        #print "AssignStmt", self.lvalue
         buf.write(' ' + self.op + ' ')
         if isinstance(self.rvalue, list):
             self.rvalue[0].showCode(buf, offset=0)
@@ -1494,7 +1501,13 @@ class AssignStmt(LocusNode):
                 buf.write(', ')
                 rv.showCode(buf)
         else:
-            self.rvalue.showCode(buf)
+            if self.rvalue:
+                self.rvalue.showCode(buf)
+            else:
+                raise RuntimeError("Error! Assignment right value not valid.")
+            #endif
+        #endif
+    #enddef
 
     def execute(self, scope):
         #log.debug("AssignStmt Start")
@@ -1821,6 +1834,14 @@ class Block(LocusNode):
         for child in self.stmts:
             yield child
 
+    def insertBefore(self, mark, new):
+        markidx = _myindexmethod(mark, self.stmts)
+        self.stmts.insert(markidx, new)
+
+    def insertAfter(self, mark, new):
+        markidx = _myindexmethod(mark, self.stmts)
+        self.stmts.insert(markidx+1, new)
+
     def remove(self, elem):
         self.stmts.remove(elem)
 
@@ -2093,6 +2114,9 @@ class Scope(object):
         ret = [str(key+": "+str(var)) if isinstance(var, Constant) else
                 str(key+": "+str(type(var))) for key,var in self.iteritems()]
         return ", ".join(ret)
+
+    def items(self):
+        return self.iteritems()
 
     def iteritems(self):
         for name, obj in self.table.iteritems():

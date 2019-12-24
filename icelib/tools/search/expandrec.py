@@ -12,13 +12,15 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
-    Scope, Argument, OptSeqDef, _assignID, _lookupID
+    Scope, Argument, OptSeqDef, CodeRegDef, _assignID, _lookupID
 from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
 
 log = logging.getLogger(__name__)
 
 space = 0
-def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
+#key is unique key for each recursive call, it is to have unique stack variables
+def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
+        leafbody, ts, suf="0"):
     global space
 
     log.debug("Starting recCheckPrintStack {}".format(scope))
@@ -108,7 +110,7 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody, leafb
                 #print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
                 #print "newscope",newscope
                 child = recCheckPrintStack(retexpr, reccalls, othercalls, newscope,
-                        interiorbody, leafbody, ts)
+                        interiorbody, leafbody, ts, str(int(suf) + 1))
                 #if child is None:
                 #    print "Child None"
                 #nodestomove.append((orndchi, rcpar, child, rcnode, savedtmprcscop))
@@ -176,14 +178,38 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody, leafb
         #            raise RuntimeError("Scope inconsistent!!!")
         #endfor
 
+        addedStkVars = []
+
         # After getting the children, gen replace
         # on the block
-        for _, par, chi, no, _ in nodestomove:
+        for pathnodes, par, chi, no, _ in nodestomove:
             if chi is None:
                 ah = Constant(NoneType, None)
                 par.replace(no, ah)
                 noneconstlst.append(ah)
             else:
+                # Add the parameters of the replaced call as assignment
+
+
+                # Get the index of chi to insert the stack variables
+                # before it. Also, save these stmts inserted because they
+                scp = par.scope
+
+                #Go trhouth the scope and save all the variables (unique, only
+                #closest ones)
+                # 1. go through the scope up to function scope and build a dic
+                # of vars
+                # 2. for var in the dic created lookup their value and created a
+                # new temporary var + key to story.
+                # After the call needs to undo the process by saving the value
+                # on the temporary var to actual var!
+                varsreach = getReachVars(scp)
+                addedStkVars = saveScopeVarsBeforeAfter(par, no, varsreach, suf)
+
+                # The actual argmuents are assigend using the formal names.
+                addedStkVars += argsAssignStmts(scope, ts.args.args, no.arglist, par, no)
+
+                # Replace the call with the children
                 par.replace(no, chi)
         #endfor
 
@@ -192,7 +218,7 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody, leafb
         # if all the rec calls are to None, remove the entire block from the OrBlock.
         for idxblk in dictpar:
             if dictparnone[idxblk] == dictpartlt[idxblk]:
-               parchildren = dictpar[idxblk] 
+               parchildren = dictpar[idxblk]
                #orchi, _, _, _ = parchildren[0]
                posblk = interiorbody.blocks.index(idxblk)
                #remoblks.append((posblk,orchi))
@@ -206,23 +232,23 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody, leafb
         #endfor
 
         # Change values of other calls, according to scope.
-        replvarot = []
+        #replvarot = []
         #replaceVarsOtherCalls(nodestomove, othercalls, replvarot)
 
         # Copied the original block
         newblock = copy.deepcopy(interiorbody)
 
         # Put other calls arguments back to orinial value
-        for parot, arg in replvarot:
+        #for parot, arg in replvarot:
             #print "Putting back arg", arg.id #, parot
-            arg.expr = None
+        #    arg.expr = None
         #endfor
 
         # Replace the variables by their values in the scope.
         # Replace only the ones not set yet. 
-        for k, v in scope.iteritems():
-            log.debug("[Interior] Replace scope:  {} <= {} ".format(k, v))
-            replaceVars(newblock, k, v)
+        #for k, v in scope.iteritems():
+        #    log.debug("[Interior] Replace scope:  {} <= {} ".format(k, v))
+        #    replaceVars(newblock, k, v)
         #endfor
 
         # Put the removed blocks back. 
@@ -242,10 +268,14 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody, leafb
                 par.replace(chi, no)
         #endfor
 
+        # Remove the stack variables added
+        for par, stmt in addedStkVars:
+            par.remove(stmt)
+
         return newblock
 
     else:
-        allequal = allArgsEqual(scope, ts.args.args)  
+        allequal = allArgsEqual(scope, ts.args.args)
 
         # If all the arguments of the recursive optset are equal avoid it!
         if allequal:
@@ -254,9 +284,9 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody, leafb
             tmpbody = copy.deepcopy(leafbody) 
 
             # Replace the variables by a their values in the scope.
-            for k, v in scope.iteritems():
-                log.debug("[Leaf] Replace scope:  {} <= {} ".format(k, v))
-                replaceVars(tmpbody, k, v)
+            #for k, v in scope.iteritems():
+            #    log.debug("[Leaf] Replace scope:  {} <= {} ".format(k, v))
+            #    replaceVars(tmpbody, k, v)
             #endfor
         #endif
 
@@ -319,6 +349,60 @@ def checkIfs(reccal, parlist, optseqinpt):
 
     return retval
 #enddef
+
+#Get All the variables reachable to a scope, up to CodeReg or OptSeq. returns a list
+def getReachVars(scp):
+    varsreach = {}
+    while scp:
+        #print "getReachVars",type(scp.parent)
+        # Stop the var search up to OptSeq or Codereg.
+        # To avoid getting the vars in global scope, I check
+        # befere whether this is last, i.e. top scope. If yes
+        # stop right away.
+        if scp.parent is None:
+            break
+        #
+
+        for key, val in scp.items():
+            if key not in varsreach:
+                varsreach[key] = val
+            #endif
+        #endfor
+        scp = scp.parent
+    #endwhile
+    return varsreach
+#enddef
+
+# Saves all the scope vars (except the global) in temporary
+# variables. par is the parent of marknode, varsreach are all
+# the variables. 
+def saveScopeVarsBeforeAfter(par, marknode, varsreach, suf):
+    addedStkVars = []
+    for name, val in sorted(varsreach.items()):
+        assI = AssignStmt(AssignStmt.EQUAL, ID(name+"_"+str(suf)), ID(name))
+        par.insertBefore(marknode, assI)
+        addedStkVars.append((par, assI))
+
+        assI = AssignStmt(AssignStmt.EQUAL, ID(name), ID(name+"_"+str(suf)))
+        par.insertAfter(marknode, assI)
+        addedStkVars.append((par, assI))
+    #endfor
+    return addedStkVars
+#endif
+
+# create the arguments
+def argsAssignStmts(scope, formargs, actargs, par, marknode):
+    newstmts = []
+    for i, (form, act)  in enumerate(zip(formargs, actargs)):
+        #actargexp = arg.id
+        #val = scope
+        #print "form: ", form.id.name, "act:", act.id.name
+        assI = AssignStmt(AssignStmt.EQUAL, ID(form.id.name), ID(act.id.name))
+        par.insertBefore(marknode, assI)
+        newstmts.append((par, assI))
+    #endfor
+    return newstmts
+#endif
 
 #if numbers scope received are all equal ret null?
 def allArgsEqual(scope, tsargs):
