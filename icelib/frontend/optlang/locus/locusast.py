@@ -363,7 +363,7 @@ class Constant(LocusNode):
 
     def __str__(self):
         if self.type == str:
-            return str("\""+self.value+"\"")
+            return str("\""+str(self.value)+"\"")
         else:
             return str(self.value)
 
@@ -374,6 +374,9 @@ class Constant(LocusNode):
     def children(self):
         nodelist = []
         return tuple(nodelist)
+
+    def __int__(self):
+        return int(self.value)
 
     def __eq__(self, other):
         if not isinstance(other, Constant):
@@ -513,6 +516,16 @@ class LenCall(StrCall):
             ret = _lookupID(ret, scope)
         return Constant(int, len(ret))
 
+class IntConvCall(StrCall):
+    _PRINTNAME = "int"
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        #print "IntConvCall: before", type(ret), ret
+        return Constant(int, int(ret))
+
 class GetEnvCall(StrCall):
     _PRINTNAME = "len"
 
@@ -523,8 +536,8 @@ class GetEnvCall(StrCall):
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
 
-        #print "GetEnvCall: before", type(ret), ret
-        ret = os.getenv(str(ret.value), default=NoneType)
+        #print "GetEnvCall: before", type(ret), ret, str(ret), type(str(ret)), type(str(ret.value))
+        ret = os.getenv(str(ret.value), default=str(NoneType))
         #print "GetEnvCall:", type(ret), ret
         return Constant(str, ret)
 

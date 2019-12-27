@@ -648,15 +648,18 @@ class Test_locus_parser(unittest.TestCase):
         interpreter(ent)
         key = 'l_a'
         topscope = locustree.topblk.scope
-        scopecheck = {key: modlocusast.Constant(str, keyval)}
+        scopecheck = {key: modlocusast.Constant(str, keyval),
+                      'l_b': modlocusast.Constant(int, int(keyval))}
         #print topscope[key]
         self.assertEqual(scopecheck[key], topscope[key])
         os.environ.pop('ICELOCUS_TEST')
     #enddef
 
 locusgetenvtest=r'''l_a = 10;
+l_b = 22;
 CodeReg blah {
     l_a = getenv("ICELOCUS_TEST");
+    l_b = int(l_a);
 }
 '''
 

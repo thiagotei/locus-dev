@@ -96,6 +96,7 @@ rangeexpr: expr ".." expr [".." expr]
          | "seq" "(" test "," test ["," test] ")" -> seq_call
          | "len" "(" test ")" -> len_call
          | "str" "(" test ")" -> str_call
+         | "int" "(" test ")" -> intconv_call
          | "getenv" "(" test ")" -> getenv_call
          | molecule "." NAME -> getattr
          | atom

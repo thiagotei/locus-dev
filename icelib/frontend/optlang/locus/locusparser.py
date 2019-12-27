@@ -171,6 +171,9 @@ class LocusTreeTransformer(Transformer):
     def getenv_call(self, v):
         return locusast.GetEnvCall(v[0])
 
+    def intconv_call(self, v):
+        return locusast.IntConvCall(v[0])
+
     def enum_call(self,v):
         return locusast.SearchEnum(v[0])
 
