@@ -470,6 +470,7 @@ class Constant(LocusNode):
     attr_names = ('type', 'value',)
 
 class StrCall(LocusNode):
+    _PRINTNAME = "str"
 
     def __init__(self, inp):
         super(StrCall, self).__init__()
@@ -488,7 +489,7 @@ class StrCall(LocusNode):
         self.inp = new
 
     def __str__(self):
-        ret = "str("+str(self.inp)+")"
+        ret = self._PRINTNAME+"("+str(self.inp)+")"
         return ret
 
     def showCode(self, buf=sys.stdout, offset=0):
@@ -504,20 +505,28 @@ class StrCall(LocusNode):
     attr_names = ()
 
 class LenCall(StrCall):
-
-    def __str__(self):
-        ret = "len("+str(self.inp)+")"
-        return ret
-
-    def showCode(self, buf=sys.stdout, offset=0):
-        lead = ' ' * offset
-        buf.write(lead + str(self) + ';\n')
+    _PRINTNAME = "len"
 
     def execute(self, scope):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
         return Constant(int, len(ret))
+
+class GetEnvCall(StrCall):
+    _PRINTNAME = "len"
+
+    def execute(self, scope):
+        import os
+        from types import NoneType
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+
+        #print "GetEnvCall: before", type(ret), ret
+        ret = os.getenv(str(ret.value), default=NoneType)
+        #print "GetEnvCall:", type(ret), ret
+        return Constant(str, ret)
 
 class SeqCall(LocusNode):
 
