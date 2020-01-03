@@ -522,7 +522,6 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
                         orblkleaf, ts)
                 ##print "%%%% What:"
                 ##node.show()
-                #TODO recalculate the scope
                 visitor = GenericVisitorUpdateId()
                 visitor.visit(node)
 
@@ -553,9 +552,17 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
         #endfor
     #endfor
 
+    # Recalculate the scope. not sure is the correct place if there are multiple
+    # calls to a recursive optset.
+    log.info("Recreating the scope to account for all the changes...")
+    optuni.createscope()
+    log.info("Done scope.")
+
     log.info("End")
 #enddef
 
+
+#DEPRECATED!!!! Used the one in expandrec.py
 space = 0
 def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
     global space

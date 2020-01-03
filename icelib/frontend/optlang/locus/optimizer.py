@@ -533,7 +533,7 @@ def findScopeIdNew(expr_id, exprscope):
                 ressubexpr = findScopeIdNew(termo, scope)
                 #print "Vamama:",termo, ressubexpr
 
-        print "exper_id my friend:", expr_id, type(expr_id)
+        #print "exper_id my friend:", expr_id, type(expr_id)
         ressubexpr = expr_id.execute(scope)
 
  

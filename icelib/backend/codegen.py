@@ -30,7 +30,7 @@ class CodeGen(object):
         #if log.isEnabledFor(logging.DEBUG):
         if args.debug:
             tmpoptunipath = args.rundirpath+'/optspace-comb-'+str(combid)+'.locus'
-            log.debug("Saving optspace in {}...".format(tmpoptunipath))
+            log.debug("Saving optspace in {} ...".format(tmpoptunipath))
             GenLocus.searchmode(optuni, tmpoptunipath)
         #endif
 

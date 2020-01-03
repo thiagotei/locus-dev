@@ -396,7 +396,6 @@ def saveScopeVarsBeforeAfter(par, marknode, varsreach, suf):
         par.insertAfter(marknode, assI)
         addedStkVars.append((par, assI))
     #endfor
-    print 
     return addedStkVars
 #endif
 

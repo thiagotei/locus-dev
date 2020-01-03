@@ -44,8 +44,7 @@ class CallMethodFftw(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                #line = cls._CALLSTR + "(" + str(beginv) + "," + str(endv) + "- 1, &inp[0]);\n"
-                print("BaseFftw curid:"+str(curid) + " nextid:"+str(nextid))
+                #print("BaseFftw curid:"+str(curid) + " nextid:"+str(nextid))
                 line = cls.createstr(curid, nextid);
                 buf.write(line)
 
