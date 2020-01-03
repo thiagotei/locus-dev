@@ -8,7 +8,8 @@ import logging, copy
 
 from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
 SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt, _assignID
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorCond, GenericVisitorWScope
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, \
+GenericVisitorCond, GenericVisitorWScope, NodePathVisitor
 from icelib.util.exceptions import BoundsException
 
 log = logging.getLogger("LocusOptimizer")
@@ -296,7 +297,8 @@ def findScopeIdPerm(expr_id, exprscope):
             visitor.visit(scope.node)
             #print "  findScopeIdPerm Cond", visitor.values
             if visitor.values:
-                value = visitor.values[::-1][0][1].rvalue
+                #value = visitor.values[::-1][0][1].rvalue
+                value = visitor.values[-1][1].rvalue
             else:
                 value = []
         else:
@@ -370,7 +372,7 @@ def findScopeIdNew(expr_id, exprscope):
         while scope is not None:
             #print "scope...", id(scope), scope
             if varname in scope and scope[varname] is not None:
-                #print "Founding on scope..."
+                #print "Found",varname,"on scope..."
                 ressubexpr = scope[varname]
                 break
 
@@ -380,18 +382,92 @@ def findScopeIdNew(expr_id, exprscope):
                         cond=lambda n: True if n.lvalue.name == varname else False)
                 #print "Node ", scope.node 
                 visitor.visit(scope.node)
-                #print "  findScopeIdPerm Cond", visitor.values
+                #print "  findScopeIdNew Cond val:",varname, visitor.values
                 if visitor.values:
-                    value = visitor.values[::-1][0][1].rvalue
-                    if value.unqid > expr_id.unqid:
-                        # Thiago (01 Nov 2019) i am assuming here that: if the
-                        # unqid of the expression is bigger than of the
-                        # variable (expr_id), it means that it happens after and
-                        # should not be used. Trying to fix a = a + 1 when using
-                        # optimizer. Needs fix. Instead of getting the last of
-                        # the list get the last one that has an smaller unqid.
+                    # Get the lastest assign, acess the second member which is
+                    # the assignment object. First is the parent.
+                    #value = visitor.values[::-1][0][1].rvalue
+
+                    # If there are more than one assigment needs to see which is
+                    # valid. For instance, is there a if or get latest one.
+                    if len(visitor.values) > 1:
+                        #log.debug("More than one assignment. Work ahead:")
+                        # the idea to traverse from the end of the list of
+                        # assignment and get the latest one valid that happens before the
+                        # use.
                         value = []
-                    #print "value id: ", value.unqid
+
+                        #list of assignmente in reversed order
+                        revass = visitor.values[::-1]
+
+                        # goes throgh all the assignemtns
+                        for par, node in revass:
+                            #log.debug("rev assign {} {} ".format(node.unqid,
+                            #    node))
+
+                            #checks if it happens before the use
+                            if node.unqid < expr_id.unqid:
+                                vispath = NodePathVisitor(node)
+                                vispath.visit(scope.node)
+
+                                validass = True
+                                #go through the nodes on the path to the
+                                # assignment and look for the if to check 
+                                # if it is reachable.
+                                for vpar, vno, vscp in vispath.pathnodes:
+                                    if isinstance(vpar, IfStmt):
+                                        #log.debug("checking ifsmt for assign")
+
+                                        #find the node in ifstmt list or else
+                                        #idx = vpar.ifblks.index(vno)
+
+                                        # is it a else block?
+                                        if vno == vpar.elseblk:
+                                            validass = True
+                                            break
+                                        else:
+                                            # get the list of blks since it is a
+                                            # tuple
+                                            ifblks = [b for c, b in vpar.ifblks]
+
+                                            # it is a if block
+                                            try:
+                                                idx = ifblks.index(vno)
+                                            except Exception as e:
+                                                log.error("It should be in the"
+                                                        " if stmt! Weird!")
+                                                raise
+                                            #endtry
+                                            cond, ifblk = vpar.ifblks[idx]
+
+                                            #Which scope to use? This one may lack information.
+                                            rescond = cond.execute(scope)
+                                            if not rescond:
+                                                #log.debug("cond not valid!")
+                                                #if any conditional is not valid, stop
+                                                validass = False
+                                                break
+                                            #endif
+                                        #endif
+                                    #endif
+                                #endfor
+                                if validass:
+                                    value = node.rvalue
+                                #endif
+                            #endif
+                        #endfor
+                    else:
+                        value = visitor.values[-1][1].rvalue
+                        if value.unqid > expr_id.unqid:
+                            # Thiago (01 Nov 2019) i am assuming here that: if the
+                            # unqid of the expression is bigger than of the
+                            # variable (expr_id), it means that it happens after and
+                            # should not be used. Trying to fix a = a + 1 when using
+                            # optimizer. Needs fix. Instead of getting the last of
+                            # the list get the last one that has an smaller unqid.
+                            value = []
+                        #print "value id: ", value.unqid
+                    #endif
                 else:
                     value = []
             else:
@@ -457,6 +533,7 @@ def findScopeIdNew(expr_id, exprscope):
                 ressubexpr = findScopeIdNew(termo, scope)
                 #print "Vamama:",termo, ressubexpr
 
+        print "exper_id my friend:", expr_id, type(expr_id)
         ressubexpr = expr_id.execute(scope)
 
  

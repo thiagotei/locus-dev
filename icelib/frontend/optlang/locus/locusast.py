@@ -397,8 +397,8 @@ class Constant(LocusNode):
 
     def __lt__(self, other):
         if not isinstance(other, Constant):
-            raise RuntimeError("Constant lt types. {} + "
-                    "{}".format(type(self),type(other)))
+            raise RuntimeError("Constant lt types. {} {} + "
+                    "{}".format(self, type(self),type(other)))
         return Constant(self.type, self.value < other.value)
 
     def __gt__(self, other):
@@ -1300,8 +1300,10 @@ class BinaryOp(LocusNode):
 #        if not isinstance(self.left, Constant) and\
 #            not isinstance(self.left, ID):
         le = self.left.execute(scope)
+        #print "le before lookup", type(le)
         if isinstance(self.left, ID):
             le = _lookupID(self.left, scope)
+            #print "le after lookup", type(le)
             #le = val.execute(scope)
 #        else:
 #            le = self.left
@@ -1512,6 +1514,8 @@ class AssignStmt(LocusNode):
     def execute(self, scope):
         #log.debug("AssignStmt Start")
         #print "AssignStmt: lvalue",type(self.lvalue),"rvalue",type(self.rvalue), self.lvalue, " - " , self.rvalue
+        log.debug("AssignStmt: {} - {} lvalue: {} rvalue: {}".format(self.lvalue,
+                    self.rvalue, type(self.lvalue), type(self.rvalue)))
         if isinstance(self.lvalue, list):
             left = []
             for lv in self.lvalue:

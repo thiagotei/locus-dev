@@ -36,7 +36,7 @@ class CallMethodFftw(AbstractOptTool):
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             try:
                 buffername = params.get('buffer')
-                curid = params.get('id')
+                curid = params.get('idarg')
                 nextid = params.get('nextid')
                 #beginv = params.get('begin')
                 #endv = params.get('end')

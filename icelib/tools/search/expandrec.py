@@ -14,6 +14,7 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
     Scope, Argument, OptSeqDef, CodeRegDef, _assignID, _lookupID
 from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
+from types import NoneType
 
 log = logging.getLogger(__name__)
 
@@ -61,7 +62,7 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
             # Here the parameters of the OptSeq are assigned to
             # the scope, so it can execute its expressions.
             for key, val in scope.iteritems():
-                #print "updating", key, val
+                #print "updating up loop:", key, val
                 _assignID(ID(key), val, tmprcscop) 
             #endif
 
@@ -182,6 +183,7 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
 
         # After getting the children, gen replace
         # on the block
+        #log.debug("Adding params suf: {}".format(suf))
         for pathnodes, par, chi, no, _ in nodestomove:
             if chi is None:
                 ah = Constant(NoneType, None)
@@ -189,7 +191,6 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
                 noneconstlst.append(ah)
             else:
                 # Add the parameters of the replaced call as assignment
-
 
                 # Get the index of chi to insert the stack variables
                 # before it. Also, save these stmts inserted because they
@@ -204,14 +205,17 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
                 # After the call needs to undo the process by saving the value
                 # on the temporary var to actual var!
                 varsreach = getReachVars(scp)
-                addedStkVars = saveScopeVarsBeforeAfter(par, no, varsreach, suf)
+                #log.debug("varsreach: {}".format(varsreach.keys()))
+                addedStkVars += saveScopeVarsBeforeAfter(par, no, varsreach, suf)
 
                 # The actual argmuents are assigend using the formal names.
                 addedStkVars += argsAssignStmts(scope, ts.args.args, no.arglist, par, no)
+                #log.debug("addedStkVars: {}".format([str(a) for b,a in addedStkVars]))
 
                 # Replace the call with the children
                 par.replace(no, chi)
         #endfor
+        #log.debug("END adding params suf: {}".format(suf))
 
         remoblks = []
 
@@ -270,7 +274,11 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
 
         # Remove the stack variables added
         for par, stmt in addedStkVars:
+            #log.debug("Removing stmt: {} par: {}".format(stmt,par))
             par.remove(stmt)
+            #log.debug("Removed stmt: {} par: {}".format(stmt,par))
+
+        #log.debug("After putting everything back {}".format(interiorbody))
 
         return newblock
 
@@ -378,7 +386,8 @@ def getReachVars(scp):
 # the variables. 
 def saveScopeVarsBeforeAfter(par, marknode, varsreach, suf):
     addedStkVars = []
-    for name, val in sorted(varsreach.items()):
+    for name, val in sorted(varsreach.iteritems()):
+        #log.debug("saveScopeVarsBeforeAfter adding-> {} {}".format(name, suf))
         assI = AssignStmt(AssignStmt.EQUAL, ID(name+"_"+str(suf)), ID(name))
         par.insertBefore(marknode, assI)
         addedStkVars.append((par, assI))
@@ -387,6 +396,7 @@ def saveScopeVarsBeforeAfter(par, marknode, varsreach, suf):
         par.insertAfter(marknode, assI)
         addedStkVars.append((par, assI))
     #endfor
+    print 
     return addedStkVars
 #endif
 
