@@ -140,29 +140,34 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
         dictpartlt  = {}
         dictpar = {}
 
+        # Goal: Remove blocks from OR blocks that have no calls (also are not a
+        # leaf), useless.
         # separate the nodestomove by parent. If all the nodes of the same
         # parent are to be moved, the full parent block is to be removed.
-        #for orchi, par, chi, no, _ in nodestomove:
+        # there is one element in nodestomove for each recursive call.
+        # This is is supposed to with nested or blocks as well.
         for pathnodes, par, chi, no, _ in nodestomove:
-            # 1st node of pathnodes is the block of the OptSeq,
-            # 2nd is the OrBlokc, 3rd the block we need.
-            _, orchi, _ = pathnodes[2]
+            # on the path the recursive call, find all blocks that has an OR
+            # block as parent. Look for the blocks in reverse order.
+            for pthpar, pthno, pthscp in pathnodes[::-1]:
+                if isinstance(pthpar, OrBlock):
+                    idx = pthno
+                    if idx not in dictpar:
+                        dictpar[idx]     = []
+                    if idx not in dictparnone:
+                        dictparnone[idx] = 0
+                    if idx not in dictpartlt:
+                        dictpartlt[idx]  = 0
 
-            idx = orchi
-            if idx not in dictpar:
-                dictpar[idx]     = []
-            if idx not in dictparnone:
-                dictparnone[idx] = 0
-            if idx not in dictpartlt:
-                dictpartlt[idx]  = 0
+                    dictpartlt[idx] += 1
 
-            dictpartlt[idx] += 1
+                    if chi is None:
+                        dictparnone[idx] += 1
 
-            if chi is None:
-                dictparnone[idx] += 1
-
-            dictpar[idx].append((orchi, par, chi, no))
-        #endfor
+                    dictpar[idx].append((pthpar, par, chi, no))
+                #endif
+            #endfor pathnodes
+        #endfor nodestomove
 
         #print "dictpar:",dictpar
         #print "dictparnone",dictparnone
@@ -222,46 +227,33 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
         # if all the rec calls are to None, remove the entire block from the OrBlock.
         for idxblk in dictpar:
             if dictparnone[idxblk] == dictpartlt[idxblk]:
-               parchildren = dictpar[idxblk]
-               #orchi, _, _, _ = parchildren[0]
-               posblk = interiorbody.blocks.index(idxblk)
-               #remoblks.append((posblk,orchi))
-               remoblks.append((posblk,idxblk))
-        #endif
-
-        # First, get the parents and their position, then actually remove.
-        for pos, par in remoblks:
-            log.debug("Removing block...")
-            interiorbody.remove(par)
+                # access the 1st of the list. should be enough.
+                pthpar, _, _, _ = dictpar[idxblk][0]
+                posblk = pthpar.blocks.index(idxblk)
+                remoblks.append((posblk, pthpar, idxblk))
         #endfor
 
-        # Change values of other calls, according to scope.
-        #replvarot = []
-        #replaceVarsOtherCalls(nodestomove, othercalls, replvarot)
+        # First, get the parents and their position, then actually remove.
+        # pos: index of the blk in pthpar list.
+        # pthpar: is the Orblock parent of blk.
+        # blk: is the block ancestor (may be not parent) of the recursive
+        #      call and children of the pthpar.
+        #for pos, pthpar, par in remoblks:
+        for pos, pthpar, blk in remoblks:
+            log.debug("Removing block...")
+            pthpar.remove(blk)
+        #endfor
 
         # Copied the original block
         newblock = copy.deepcopy(interiorbody)
-
-        # Put other calls arguments back to orinial value
-        #for parot, arg in replvarot:
-            #print "Putting back arg", arg.id #, parot
-        #    arg.expr = None
-        #endfor
-
-        # Replace the variables by their values in the scope.
-        # Replace only the ones not set yet. 
-        #for k, v in scope.iteritems():
-        #    log.debug("[Interior] Replace scope:  {} <= {} ".format(k, v))
-        #    replaceVars(newblock, k, v)
-        #endfor
 
         # Put the removed blocks back. 
         #sortedremoblks = sorted(remoblks, reverse=True, key=lambda tup: tup[0])
         sortedremoblks = sorted(remoblks, key=lambda tup: tup[0])
 
-        for pos, par in sortedremoblks:
+        for pos, pthpar, blk in sortedremoblks:
             log.debug("Adding back block...")
-            interiorbody.blocks.insert(pos, par)
+            pthpar.blocks.insert(pos, blk)
         #endfor
 
         # Return the block to the original state
@@ -274,7 +266,6 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
 
         # Remove the stack variables added
         for par, stmt in addedStkVars:
-            #log.debug("Removing stmt: {} par: {}".format(stmt,par))
             par.remove(stmt)
             #log.debug("Removed stmt: {} par: {}".format(stmt,par))
 
@@ -366,7 +357,7 @@ def getReachVars(scp):
         # Stop the var search up to OptSeq or Codereg.
         # To avoid getting the vars in global scope, I check
         # befere whether this is last, i.e. top scope. If yes
-        # stop right away.
+        # stop right away. top scope has not parent scope.
         if scp.parent is None:
             break
         #

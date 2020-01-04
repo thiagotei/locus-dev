@@ -1962,11 +1962,16 @@ class OrBlock(LocusNode):
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
-        self.blocks[0].showCode(buf, offset=offset)
-        for midblk in self.blocks[1:]:
-            buf.write(lead + 'OR\n')
-            midblk.showCode(buf, offset=offset)
-        #endfor
+        if self.blocks:
+            self.blocks[0].showCode(buf, offset=offset)
+            for midblk in self.blocks[1:]:
+                buf.write(lead + 'OR\n')
+                midblk.showCode(buf, offset=offset)
+            #endfor
+        else:
+            buf.write(lead + '#Empty OR block\n')
+        #endif
+    #enddef
 
     def execute(self, scope):
         raise RuntimeError("OrBlocks cannot be executed!")
