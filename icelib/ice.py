@@ -202,11 +202,9 @@ class ICE(object):
             self.srctype = srctype
 
     def run(self):
-        # Frontend gen a optimization universe object from its input (e.g. yaml file).
-        self.optuni = self.optfrontend.genOptUni(self.args.replgetenv)
-        if self.optuni is None:
-            log.info("No optimization universe provided.")
-            return ICE_ERROR
+        ### Log some important env variables here.
+        log.info("{} = {}".format("ICE version", __version__))
+        log.info("{} = {}".format("Host", platform.node()))
 
         try:
             self.args.rundirpath
@@ -214,9 +212,6 @@ class ICE(object):
             log.error("No rundirpath defined on args!")
             return ICE_ERROR
 
-        ### Log some important env variables here.
-        log.info("{} = {}".format("ICE version", __version__))
-        log.info("{} = {}".format("Host", platform.node()))
         log.info("{} = {}".format("Run dir", self.args.rundirpath))
         log.info("{} = {}".format('OMP_NUM_THREADS',
                 os.getenv('OMP_NUM_THREADS', None)))
@@ -231,6 +226,13 @@ class ICE(object):
         #endfor
 
         log.info(self.args)
+
+        # Frontend gen a optimization universe object from its input (e.g. yaml file).
+        self.optuni = self.optfrontend.genOptUni(self.args.replgetenv)
+        if self.optuni is None:
+            log.info("No optimization universe provided.")
+            return ICE_ERROR
+        #endif
 
         log.debug("Optuni: %s", self.optuni.show())
 
