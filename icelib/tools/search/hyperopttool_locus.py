@@ -69,6 +69,7 @@ class HyperOptTool(AbstractSearchTool):
         self.trialsloss = {}
         # Initial configuration
         self.__seedcfg = {}
+        self.finalresult = None
     #enddef
 
     def _buildSearchNodes(self, ent):
