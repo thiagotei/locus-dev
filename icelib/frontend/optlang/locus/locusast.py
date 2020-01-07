@@ -4,8 +4,9 @@ This module is based on the pycparser by Eli Bendersky.
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
-import itertools, logging, sys, copy
+import itertools, logging, sys, copy, os
 
+from types import NoneType
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.util.misc import getOptClass, getToolClass
 
@@ -527,11 +528,9 @@ class IntConvCall(StrCall):
         return Constant(int, int(ret))
 
 class GetEnvCall(StrCall):
-    _PRINTNAME = "len"
+    _PRINTNAME = "getenv"
 
     def execute(self, scope):
-        import os
-        from types import NoneType
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)

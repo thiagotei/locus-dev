@@ -96,6 +96,9 @@ argparser.add_argument('--convonly',
                         required=False, default=False, action='store_true',
                        help="only converts the optimization space to the search tool "
                        "and do not perform the search. Useful for debug.")
+argparser.add_argument('--replgetenv',
+                        required=False, default=True, action='store_true',
+                        help="Replace getenv calls by their values in the env.")
 
 log = logging.getLogger(__name__)
 
@@ -200,7 +203,7 @@ class ICE(object):
 
     def run(self):
         # Frontend gen a optimization universe object from its input (e.g. yaml file).
-        self.optuni = self.optfrontend.genOptUni()
+        self.optuni = self.optfrontend.genOptUni(self.args.replgetenv)
         if self.optuni is None:
             log.info("No optimization universe provided.")
             return ICE_ERROR
@@ -219,11 +222,14 @@ class ICE(object):
                 os.getenv('OMP_NUM_THREADS', None)))
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
                 os.getenv(ICE_TOOL_PATH_CMPOPTS, None)))
+
         # print all env vars starting with the pattern
-        for envvar in os.environ:
-            if envvar.startswith(ICE_ENV_BASENAME):
-                log.info("{} = {}".format(envvar, os.environ[envvar]))
+        # As printing when replacing, printing all this is unecessary.
+        #for envvar in os.environ:
+        #    if envvar.startswith(ICE_ENV_BASENAME):
+        #        log.info("{} = {}".format(envvar, os.environ[envvar]))
         #endfor
+
         log.info(self.args)
 
         log.debug("Optuni: %s", self.optuni.show())

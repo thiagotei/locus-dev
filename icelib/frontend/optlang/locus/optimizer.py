@@ -4,16 +4,52 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
-import logging, copy
+import logging, copy, os
 
 from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
-SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt, _assignID
+SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt, \
+GetEnvCall, _assignID
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, \
 GenericVisitorCond, GenericVisitorWScope, NodePathVisitor
 from icelib.util.exceptions import BoundsException
 
 log = logging.getLogger("LocusOptimizer")
 
+# Replace all the getenv with their values in the env.
+# this is useful to some optimizations that require the variable valuable
+# before interpreting time. So, before the everything starts it goes
+# to the environment and replace the getenv nodes.
+def replEnvVars(optuni):
+    log.debug("starting replacing env vars...")
+    #go through all the entities
+    for ent in optuni.topblk, optuni.entities():
+        # find all the getenv nodes
+        visitor = GenericVisitorCond(GetEnvCall, None, cond=lambda n: True)
+        visitor.visit(ent)
+
+        # go through vars
+        for genvpar, genv in visitor.values:
+            #log.debug("{} - {}".format(type(genv.inp),genv))
+            # get  their value
+            if isinstance(genv.inp, Constant):
+                res = genv.execute(None) #os.getenv(genv.inp, None)
+                #log.debug("{} {}".format(type(res), res))
+                if res is not None:
+                    # replace
+                    genvpar.replace(genv, res)
+                    log.info("Replacing getenv({}) by {}".format(genv.inp, res))
+                else:
+                    log.warning("Not successful geting env var {}!".format(genv.inp))
+                #endif
+            else:
+                log.warning("Not replacing {}. Only getenv with a constant string parameter can "
+                        "be replaced for now! No action "
+                        "required.".format(genv.inp))
+            #
+        #endfor
+    #endfor
+    log.debug("finished.")
+# enddef
 
 # receives the expression inside the searchable variable, get all possible 
 # values of the variables and applied the func on them. This func return a 
