@@ -634,6 +634,35 @@ class Test_locus_parser(unittest.TestCase):
         #print topscope[key]
         self.assertEqual(scopecheck[key], topscope[key])
 
+    def test_getenv(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusgetenvtest, False)
+        locustree.createscope()
+        ent = locustree['blah']
+        keyval = '2304'
+        os.environ['ICELOCUS_TEST'] = keyval
+        #print "env found?",os.getenv('ICELOCUS_TEST')
+        visitor = GenericVisitor(modlocusast.Block)
+        visitor.visit(ent)
+        topblkinterpreter(locustree.topblk)
+        interpreter(ent)
+        key = 'l_a'
+        topscope = locustree.topblk.scope
+        scopecheck = {key: modlocusast.Constant(str, keyval),
+                      'l_b': modlocusast.Constant(int, int(keyval))}
+        #print topscope[key]
+        self.assertEqual(scopecheck[key], topscope[key])
+        os.environ.pop('ICELOCUS_TEST')
+    #enddef
+
+locusgetenvtest=r'''l_a = 10;
+l_b = 22;
+CodeReg blah {
+    l_a = getenv("ICELOCUS_TEST");
+    l_b = int(l_a);
+}
+'''
+
 locuselseiftest=r'''g_a = False;
 CodeReg blah {
     a = 1;
