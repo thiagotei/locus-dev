@@ -29,6 +29,9 @@ ICE_ROSE_END_MARK = 'endlooptransformation'
 # Installation path for the uiuc-compiler-opts
 ICE_TOOL_PATH_CMPOPTS = 'ICE_CMPOPTS_PATH'
 
+# Basename for env variables that are printed in the beginning of execution
+ICE_ENV_BASENAME = 'ICELOCUS_'
+
 def stringCodeType(typefile):
     if typefile == ICE_CODEFILE_C:
         strres = "ICE_CODEFILE_C"

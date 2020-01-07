@@ -52,7 +52,7 @@ class CallMethod(AbstractOptTool):
 
             return srccode
         #enddef
- 
+
     class SelectionSort(BaseSorting):
         _CALLSTR = "selectionsort"
 
@@ -61,6 +61,33 @@ class CallMethod(AbstractOptTool):
 
     class QuickSort(BaseSorting):
         _CALLSTR = "quicksort"
+
+    class RadixSort(BaseSorting):
+        _CALLSTR = "radixsort"
+
+    class RadixSort16(BaseSorting):
+        _CALLSTR = "radixsort16"
+
+    class QKPivot(BaseSorting):
+        _CALLSTR = "partitionPiv"
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                beginv = params.get('begin')
+                endv = params.get('end')
+                pivot = params.get('pivot')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                line = cls._CALLSTR + "(&inp[0], " + str(beginv) + ", " + str(endv) + "-1, " +\
+                        str(pivot) + ");\n"
+                buf.write(line)
+
+            return srccode
+        #enddef
 
     class BubbleSort(BaseSorting):
         _CALLSTR = "bubblesort"
@@ -74,12 +101,14 @@ class CallMethod(AbstractOptTool):
                 buffername = params.get('buffer')
                 beginv = params.get('begin')
                 endv = params.get('end')
+                pivot = params.get('pivot')
             except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                line = cls._CALLSTR + "(" + str(beginv) + "," + str(endv) + "-1, " +\
-                        str(((endv-beginv)/2)+beginv) + ", &inp[0]);\n"
+                #pivot = str(((endv-beginv)/2)+beginv)
+                line = cls._CALLSTR + "(" + str(beginv) + ", " + str(endv) + "-1, " +\
+                        str(pivot) + ", &inp[0]);\n"
                 buf.write(line)
 
             return srccode
@@ -109,14 +138,143 @@ class CallMethod(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'w') as buf:
-                for c, hex_v in orighashes:
-                    if regiongoalname == c:
-                        break
-                    #endif
-                #endfor
-                hashline = GenCache.creathashsyntax(hex_v, srccode.filetype)
-                buf.write(hashline)
+                if orighashes:
+                    for c, hex_v in orighashes:
+                        if regiongoalname == c:
+                            break
+                        #endif
+                    #endfor
+                    hashline = GenCache.creathashsyntax(hex_v, srccode.filetype)
+                    buf.write(hashline)
+                else:
+                    raise RuntimeError("Hashes are empty! Maybe because you have a C file." 
+                                       "Hashes are not implemented for cparser.")
+                #endif
             #endwith
 
             return srccode
         #enddef
+
+    class BaseGemm(AbstractOptToolOpt):
+        @staticmethod
+        def getParams():
+            return {'buffer': str, 'mS': str, 'mE': str, 
+                    'nS': str, 'nE': str, 
+                    'kS': str, 'kE': str }
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def getToolName(cls):
+            return "CallMethod"
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                mS, mE = params.get('mS'), params.get('mE')
+                nS, nE = params.get('nS'), params.get('nE')
+                kS, kE = params.get('kS'), params.get('kE')
+                res = params.get('outMat')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                line = cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
+                                     ", " + str(nS) + ", " + str(nE) +\
+                                     ", " + str(kS) + ", " + str(kE) +\
+                                     ", N, K, A, B, "+str(res)+");\n"
+                buf.write(line)
+
+            return srccode
+        #enddef
+
+    class GemmNaiveIJK(BaseGemm):
+        _CALLSTR = "naiveIJK"
+
+    class GemmNaiveIKJ(BaseGemm):
+        _CALLSTR = "naiveIKJ"
+
+    class CreateTmpArray(BaseGemm):
+        _suffix = 1
+
+        @staticmethod
+        def getParams():
+            return {'mS': str, 'mE': str, 
+                    'nS': str, 'nE': str}
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                mS, mE = params.get('mS'), params.get('mE')
+                nS, nE = params.get('nS'), params.get('nE')
+                tmpname = params.get('tmpname')
+
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                #tmpname = "tmpC"+csl._suffix
+                #csl._suffix += 1
+                #line = "double * "+tmpname+" = (double *) malloc (("+ str(mE) +" - "+ str(mS) +\
+                #                     ") * ("+ str(nE) +" - "+ str(nS) +") * sizeof(double));")
+                line = "MATTYPE "+tmpname+" = allocaTmp("+\
+                        str(mS)+","+str(mE)+","+str(nS)+","+str(nE)+");\n"
+
+                buf.write(line)
+
+            return srccode
+       #enddef
+
+    class DestroyTmpArray(BaseGemm):
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                tmpname = params.get('tmpname')
+
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                #tmpname = "tmpC"+csl._suffix
+                #csl._suffix += 1
+                line = "free("+tmpname+");\n"
+
+                buf.write(line)
+
+            return srccode
+       #enddef
+
+    class MatrixAdd(BaseGemm):
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                mS, mE = params.get('mS'), params.get('mE')
+                nS, nE = params.get('nS'), params.get('nE')
+                tmpname = params.get('tmpname')
+                res = params.get('outMat')
+
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                #tmpname = "tmpC"+csl._suffix
+                #csl._suffix += 1
+                line = "MatrixAdd" + "(" + str(mS) + ", " + str(mE) +\
+                                     ", " + str(nS) + ", " + str(nE) +\
+                                     ", N, "+res+", "+str(tmpname)+");\n"
+
+                buf.write(line)
+
+            return srccode
+       #enddef
+

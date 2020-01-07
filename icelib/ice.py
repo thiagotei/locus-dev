@@ -11,7 +11,8 @@ from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
 ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
 ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
 ICE_CACHE_DIR_NAME, ICE_TOOL_PATH_CMPOPTS, stringCodeType, \
-ICE_WORK_DIR_NAME, ICE_WORK_DIR_PLACE, ICE_RUN_DIR_NAME, ICE_ERROR, ICE_OK
+ICE_WORK_DIR_NAME, ICE_WORK_DIR_PLACE, ICE_RUN_DIR_NAME, ICE_ERROR, ICE_OK,\
+ICE_ENV_BASENAME
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
@@ -34,7 +35,7 @@ argparser = argparse.ArgumentParser(add_help=False,
 argparser.add_argument('--version', '-v', action='version', version="%(prog)s "+__version__)
 argparser.add_argument('--srcfiles','-f',
                        required=False, nargs='*',
-                       help="only enable when no srcfiles are provided. Dir with source files.")
+                       help="source files to be processed.")
 argparser.add_argument('--srcdir','-s',
                         required=False, default='./',
                        help="only enable when no srcfiles are provided. Dir with source files.")
@@ -68,9 +69,9 @@ argparser.add_argument('--tfunc', default=None, type=str,
                         help="accepts user-made function to parse the output of the "
                             "execution in order to sort the best combinations "
                             "for the chosen metric. Example: --tfunc <file>.py:<funcname>")
-argparser.add_argument('--preproc', type=str, default=" ",
+argparser.add_argument('--preproc', default=None, nargs='*',
                         required=False,
-                       help="information and flags to be passed to the C parser.")
+                        help="include paths to be passed to the C parser. ex: \"/path/to/incl\" \"/another/path\" ")
 argparser.add_argument('--cache',
                         required=False, default=False, action='store_true',
                        help="cache the optimizations in dir "+ICE_CACHE_DIR_NAME+" for the "
@@ -95,6 +96,9 @@ argparser.add_argument('--convonly',
                         required=False, default=False, action='store_true',
                        help="only converts the optimization space to the search tool "
                        "and do not perform the search. Useful for debug.")
+argparser.add_argument('--replgetenv',
+                        required=False, default=True, action='store_true',
+                        help="Replace getenv calls by their values in the env.")
 
 log = logging.getLogger(__name__)
 
@@ -198,11 +202,9 @@ class ICE(object):
             self.srctype = srctype
 
     def run(self):
-        # Frontend gen a optimization universe object from its input (e.g. yaml file).
-        self.optuni = self.optfrontend.genOptUni()
-        if self.optuni is None:
-            log.info("No optimization universe provided.")
-            return ICE_ERROR
+        ### Log some important env variables here.
+        log.info("{} = {}".format("ICE version", __version__))
+        log.info("{} = {}".format("Host", platform.node()))
 
         try:
             self.args.rundirpath
@@ -210,17 +212,32 @@ class ICE(object):
             log.error("No rundirpath defined on args!")
             return ICE_ERROR
 
-        ### Log some important env variables here.
-        log.info("{} = {}".format("ICE version", __version__))
-        log.info("{} = {}".format("Host", platform.node()))
         log.info("{} = {}".format("Run dir", self.args.rundirpath))
         log.info("{} = {}".format('OMP_NUM_THREADS',
                 os.getenv('OMP_NUM_THREADS', None)))
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
                 os.getenv(ICE_TOOL_PATH_CMPOPTS, None)))
+
+        # print all env vars starting with the pattern
+        # As printing when replacing, printing all this is unecessary.
+        #for envvar in os.environ:
+        #    if envvar.startswith(ICE_ENV_BASENAME):
+        #        log.info("{} = {}".format(envvar, os.environ[envvar]))
+        #endfor
+
         log.info(self.args)
 
+        # Frontend gen a optimization universe object from its input (e.g. yaml file).
+        self.optuni = self.optfrontend.genOptUni(self.args.replgetenv)
+        if self.optuni is None:
+            log.info("No optimization universe provided.")
+            return ICE_ERROR
+        #endif
+
         log.debug("Optuni: %s", self.optuni.show())
+
+        #for ot in self.optuni.entities():
+        #    ot.show()
 
         # Create the cache dir
         if self.args.cache:
@@ -411,6 +428,7 @@ class ICE(object):
                             log.exception("Search failed\n{}".format(e))
                         else:
                             log.error("Search failed\n{}".format(e))
+                        log.info("End of ICE with Errors - {} = {}".format("Run dir", self.args.rundirpath))
                         return ICE_ERROR
 
                     if self.searchtool.finalresult is not None:

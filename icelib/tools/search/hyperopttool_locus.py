@@ -10,6 +10,7 @@ import itertools
 from datetime import datetime
 
 from hyperopt import fmin, tpe, hp, STATUS_OK, STATUS_FAIL, Trials
+from hyperopt.fmin import generate_trials_to_calculate
 import hyperopt.pyll.stochastic
 
 from searchtoolinterface import AbstractSearchTool, argparser as absstparser
@@ -66,6 +67,9 @@ class HyperOptTool(AbstractSearchTool):
         self.alreadyexec = {}
         # metric saved by successful hashes, indexed by cfgid
         self.trialsloss = {}
+        # Initial configuration
+        self.__seedcfg = {}
+        self.finalresult = None
     #enddef
 
     def _buildSearchNodes(self, ent):
@@ -81,10 +85,18 @@ class HyperOptTool(AbstractSearchTool):
         dictid = {n.unqid:(p,n,s) for p,n,s in visitor.searchnodes}
         #print visitor.hierpointer
         #for k,v in visitor.hierpointer.iteritems():
-        #    print str(k)+": ",v.pprint(sys.stdout)
-        #print hyperopt.pyll.stochastic.sample(visitor.hierpointer)
+            #print str(k)+": ",v.pprint(sys.stdout)," --"
+            #print str(k)+": ",v
+        sample = hyperopt.pyll.stochastic.sample(visitor.hierpointer)
+        if self.ctx.iceargs.equery:
+            logice.info("Init seed: {}".format(visitor.inithierptr))
+        #endif
+        #logice.info("Sample:    {}".format(sample))
 
-        return visitor.hierpointer, dictid, spacesize
+        initseed = visitor.searchndinit #visitor.inithierptr
+        #initseed = sample
+
+        return visitor.hierpointer, dictid, initseed, spacesize
     #enddef
 
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
@@ -99,7 +111,7 @@ class HyperOptTool(AbstractSearchTool):
         #endif
 
         if self.ctx.iceargs.exprec:
-            searchbase.expandRecursion(self.ctx.optuni)
+            searchbase.expandRecursion(self.ctx.optuni, self.ctx.iceargs)
         #endif
 
         # Hierarchical representation of the space. traverse the space
@@ -115,22 +127,48 @@ class HyperOptTool(AbstractSearchTool):
 
         # Global scope added to the search space.
         logice.debug("Starting name: {}".format(self.TOP_BLK_STR))
-        self.space[self.TOP_BLK_STR], dictid, topblkspacesize = self._buildSearchNodes(self.ctx.optuni.topblk)
+        self.space[self.TOP_BLK_STR], dictid, initseed, topblkspacesize = self._buildSearchNodes(self.ctx.optuni.topblk)
         self.ctx.searchnodes.update(dictid)
         logice.info("Done name: {} space size: {}".format(self.TOP_BLK_STR,
             topblkspacesize))
-
         totalspace = topblkspacesize
+
+        # aggregate the seed from all ent
+        if self.ctx.iceargs.initseed:
+            self.__seedcfg[self.TOP_BLK_STR] = initseed
+        #endif
 
         # Add each CodeReg to the search space.
         for name, ent in self.ctx.optuni.iteritems():
             logice.debug("Starting name: {}".format(name))
-            self.space[name], dictid, spacesize = self._buildSearchNodes(ent)
+            #print name,":\n",ent
+            self.space[name], dictid, initseed, spacesize = self._buildSearchNodes(ent)
             self.ctx.searchnodes.update(dictid)
             logice.info("Done name: {} space size: {} (incl topblk: "
                     "{})".format(name, spacesize, spacesize*topblkspacesize))
             totalspace *= spacesize
-        #endforww
+
+            # Aggregate the seed from all ent
+            if self.ctx.iceargs.initseed:
+                self.__seedcfg[name] = initseed
+            #endif
+        #endfor 
+
+        if self.ctx.iceargs.initseed:
+            # All keys must be strings to pass a point to hyperopt.
+            # Besides, the list must have all the search nodes, and the ones not
+            # used with an empty list.
+            newseedcfg     = {}
+
+            convtoinitcfgHyopt(self.__seedcfg, newseedcfg)
+
+            self.__seedcfg = newseedcfg
+            strseed = [str(k)+": "+str(self.__seedcfg[k]) for k in
+                       sorted(self.__seedcfg, key=lambda x: int(x))]
+            #logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
+            logice.info("Initial seed for the search:\n{}".format(strseed))
+        #endif
+
         logice.info("Total space size: {}".format(totalspace))
 
         if self.ctx.ntests > totalspace:
@@ -155,14 +193,25 @@ class HyperOptTool(AbstractSearchTool):
         # happens before the search starts.
         searchobj = self.ctx.optuni.search
         prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
-        if prebuildcmd is not None and\
+        logice.info("prebuildcmd {}  type {}".format(prebuildcmd, type(prebuildcmd)))
+        if prebuildcmd is not None and \
+           prebuildcmd and \
            self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
-            self.ctx.prebuildhandler.run(prebuildcmd)
+            logice.info("trying to execute it!")
+            self.ctx.prebldhand.run(prebuildcmd)
         #endif
 
         srch_start = time.time()
 
-        trials = Trials()
+        if self.ctx.iceargs.initseed:
+            pnts_to_eval = [self.__seedcfg]
+            #trials = None
+            trials = generate_trials_to_calculate([self.__seedcfg])
+        else:
+            pnts_to_eval = None
+            trials = Trials()
+        #endif
+
         try:
 
             with self.ctx.resulthandler(self.ctx) as rh:
@@ -172,50 +221,55 @@ class HyperOptTool(AbstractSearchTool):
                             algo=tpe.suggest,
                             max_evals=self.ctx.ntests,
                             trials=trials,
+                            points_to_evaluate=pnts_to_eval,
                             show_progressbar=False)
             #endwith
         except StopAfterInterruption as e:
             logice.info("Search interrupted using stop-after value!")
+
+        except KeyboardInterrupt as e:
+            logice.info("Shutdown requested...exiting")
+
+        else:
+            #print type(best),best, 
+            #for t in trials.trials:
+            #    if 'vals' in t['misc']:
+            #        kv = t['misc']['vals']
+            #        newkv = {k: v for k, v in kv.iteritems() if v != []}
+            #        print t['tid'], t['result'], newkv
+
+            #print "best_trial", trials.best_trial
+            #inp = {k: (v[0] if type(v) is list else v) for k, v in trials.best_trial['misc']['vals'].iteritems() if v != []}
+            #print "best inp", inp
+            best_tid = trials.best_trial['tid']
+            cfgint = self.mytrials[best_tid]
+            #print "best cfgint", cfgint
+
+            # Create and prune a temporary search nodes 
+            self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
+            #print "best searchnodes_obj", cfgint
+
+            metric = trials.best_trial['result']['loss']
+            logice.info("Final Best Result id: {} metric: {} origmetric: {} speedup: "
+                    "{} total cfgs: {} cfgexec: {} cfgsinvalid: {} cfgrepeated: {} config: {}".format(
+                        best_tid, metric,
+                        None if self.ctx.origmetric is None else self.ctx.origmetric,
+                        None if self.ctx.origmetric is None else self.ctx.origmetric/metric,
+                        self.ctx.lastcfgid+1, self.ctx.cfgsexecuted, 
+                        self.ctx.cfgsinvalid, self.ctx.cfgsrepeated,
+                        searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
+
+            # Converts the final best result into self.optuni to be used later.
+            # For instance, on saving the best_<something>.locus file.
+            searchbase.convertDesiredResult(self.ctx.searchnodesPr, cfgint, self.ctx.revertsearch)
+            self.finalresult = self.ctx.optuni
+
+        finally:
+            srch_end = time.time()
+            self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
+
+            searchbase.printTimingReport(self.ctx.timing)
         #endtry
-
-
-        #print type(best),best, 
-        #for t in trials.trials:
-        #    if 'vals' in t['misc']:
-        #        kv = t['misc']['vals']
-        #        newkv = {k: v for k, v in kv.iteritems() if v != []}
-        #        print t['tid'], t['result'], newkv
-
-        #print "best_trial", trials.best_trial
-        #inp = {k: (v[0] if type(v) is list else v) for k, v in trials.best_trial['misc']['vals'].iteritems() if v != []}
-        #print "best inp", inp
-        best_tid = trials.best_trial['tid']
-        cfgint = self.mytrials[best_tid]
-        #print "best cfgint", cfgint
-
-        # Create and prune a temporary search nodes 
-        self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
-        #print "best searchnodes_obj", cfgint
-
-        metric = trials.best_trial['result']['loss']
-        logice.info("Final Best Result id: {} metric: {} origmetric: {} speedup: "
-                "{} total cfgs: {} cfgexec: {} cfgsinvalid: {} cfgrepeated: {} config: {}".format(
-                    best_tid, metric,
-                    None if self.ctx.origmetric is None else self.ctx.origmetric,
-                    None if self.ctx.origmetric is None else self.ctx.origmetric/metric,
-                    self.ctx.lastcfgid+1, self.ctx.cfgsexecuted, 
-                    self.ctx.cfgsinvalid, self.ctx.cfgsrepeated,
-                    searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
-
-        # Converts the final best result into self.optuni to be used later.
-        # For instance, on saving the best_<something>.locus file.
-        searchbase.convertDesiredResult(self.ctx.searchnodesPr, cfgint, self.ctx.revertsearch)
-        self.finalresult = self.ctx.optuni
-
-        srch_end = time.time()
-        self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
-
-        searchbase.printTimingReport(self.ctx.timing)
     #enddef
 
     def _createcfgint(self, inp):
@@ -299,9 +353,10 @@ class HyperOptTool(AbstractSearchTool):
             # searchable variables the values will only be known at this time,
             # at "runtime".
             optimizer.checkBounds(self.ctx.searchnodesPr, cfgint)
+
         except Exception as e:
             # Code generation failed, go to next!
-            self.cfgsinvalid += 1
+            self.ctx.cfgsinvalid += 1
             #logice.exception(e)
             logice.warning(e)
             # Fixed What to return when experiment fail?
@@ -378,6 +433,29 @@ class HyperOptTool(AbstractSearchTool):
     #enddef
 #endclass
 
+# The initial cfg accepted by Hyperopt needs to be formatted as
+# a dict of strings with no hierarquical levels in which the keys are the labels
+# of the search objs (e.g., hp.choice). In this case, the labels are the
+# node.unqid.
+# It also needs to have all the search nodes (Teixeira 17 Oct 2019).
+#
+def convtoinitcfgHyopt(dictin, dictout, dictid=None):
+    #print "keytostr"
+    for k, v in dictin.iteritems():
+        #print "Before:",k,v
+        if isinstance(v, dict):
+            convtoinitcfgHyopt(v, dictout, k)
+        else:
+            if k == GenericHierarchicalVisitor.OR_IDX_STR:
+                k = dictid
+            #endif
+            #print "in if:",k,v
+            dictout.update({str(k): v})
+        #endif
+    #endfor
+#enddef
+
+
 class GenericHierarchicalVisitor(NodeVisitor):
     """Generate a dict for search variables. Hierarchical by OR statements. it
     must be traversed in posorder."""
@@ -389,26 +467,49 @@ class GenericHierarchicalVisitor(NodeVisitor):
         self.hierpointer = {} # output, hierarquical representation of the space
         self.orlst = []
         self.searchnodes = [] # output, info about each search node
+
+        # searchndinit has all the search nodes in the same dict.
+        # Diffently than hierpointer, which prunes the init space based on
+        # the initial ORblocks. I just learned that hyperopt requires all the inital
+        # search variables, not onlyt the pruned ones ad I initally thougt. (Teixeira 17 Oct 2019)
+        self.searchndinit = {} 
         self.parent = None
         self.parentscope = None
         self.spacesizetmp = 1 # ouput, size of hierarquical space
+
+        # initseed variables
+        self.inithierptr = {}
+        self.initorlst = []
     #enddef
 
     def update(self, node, parentscope):
         #print type(node),"  updating..."
         #print "Before",self.hierspace,"hierpointer", id(self.hierpointer)
+        nscope = parentscope
         newnode = None
         dimlen = 1
         if type(node) is OrBlock:
             nblks = len(node.blocks)
             newlst = self.orlst #[{} for i in range(nblks)]
             #print "ids of blks",",".join([str(id(x)) for x in newlst])
+            #print "orlst:", newlst
             newnode = hp.choice(str(node.unqid), newlst)
+            initvalue = self.initorlst[node.initv]
+            #print node.unqid,node.initv,": OR initvalue", initvalue
+
+        elif type(node) is OptionalStmt:
+            optlst = [False, True]
+            newnode = hp.choice(str(node.unqid), optlst)
+            # get True index
+            initvalue = optlst.index[node.initv]
+
         elif type(node) is OrStmt:
             nblks = len(node.stmts)
             newlst = range(nblks)
             newnode = hp.choice(str(node.unqid), newlst)
-            self.spacesizetmp = len(newlst) 
+            self.spacesizetmp = len(newlst)
+            initvalue = node.initv
+
         elif type(node) is SearchInteger:
             #lcmin = node.rangeexpr.min.value
             #lcmax = node.rangeexpr.max.value
@@ -423,14 +524,20 @@ class GenericHierarchicalVisitor(NodeVisitor):
             dimlen = lcmax - lcmin + 1
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
+
+            try:
+                initvalue = node.initv.value
+            except AttributeError as e:
+                initvalue = lcmin
+            #endtry
+
         elif type(node) is SearchPowerOfTwo:
-            nscope = parentscope
             #lcmin = node.rangeexpr.min.value
             #lcmax = node.rangeexpr.max.value
             lcmin = optimizer.calcFuncExprVal(node, nscope, min).value
             lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
             if lcmin > lcmax:
-                logice.warning("SearchPowerOfTwo {} min: {} max: {}"
+                warning("SearchPowerOfTwo {} min: {} max: {}"
                         " Incorrect!".format(node.unqid, lcmin, lcmax))
                 raise ValueError
             #endif
@@ -440,11 +547,24 @@ class GenericHierarchicalVisitor(NodeVisitor):
             dimlen = len(choicelst)
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
+
+            try:
+                #index of the initvalue
+                initvalue = choicelst.index(node.initv.value)
+                #print "@@@ SearchPerm",initvalue
+            except AttributeError as e:
+                initvalue = choicelst.index(lcmin)
+                #print "@@@ SearchPerm Except",initvalue
+            #endtry
+
         elif type(node) is SearchEnum:
             dimlen = len(node.values)
             newnode = hp.choice(str(node.unqid), range(dimlen))
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
+            #index of the initvalue
+            initvalue = node.initv
+
         elif type(node) is SearchPerm:
             currlist = node.set
             if isinstance(node.set, ID):
@@ -454,11 +574,19 @@ class GenericHierarchicalVisitor(NodeVisitor):
             choicelst = list(itertools.permutations(_li))
             newnode = hp.choice(str(node.unqid), choicelst)
             self.spacesizetmp = len(choicelst)
+
+            # Convert ListMaker type to regular list
+            _lh = tuple([it.value for it in node.initv.values])
+            # index of the initvalue
+            initvalue = choicelst.index(_lh)
+
         else:
             raise NotImplementedError("Not implemented for this "
                     "type:"+str(type(node)))
         #endif
         self.hierpointer[node.unqid] = newnode
+        self.inithierptr[node.unqid] = initvalue
+        self.searchndinit[node.unqid]= initvalue
         #print "hierpointer", id(self.hierpointer)
         #for k,v in self.hierpointer.iteritems():
         #    print k,")",v
@@ -476,14 +604,18 @@ class GenericHierarchicalVisitor(NodeVisitor):
             self.searchnodes.append((self.parent, node, self.parentscope))
 
         if type(node) is OrBlock:
-            oldorlst = self.orlst
+            oldorlst     = self.orlst
+            oldinitorlst = self.initorlst
             oldpointer = self.hierpointer
+            oldinitptr = self.inithierptr
             #print "oldpointer", id(oldpointer)
-            self.orlst = []
+            self.orlst     = []
+            self.initorlst = []
         #endif
 
         if type(node) is OrBlock or \
             type(node) is Block:
+            #print "gen_vis", node.unqid, " : ", type(node)
             childspacesize = []
             #oldspacesizetmp = self.spacesizetmp
             self.spacesizetmp = 1
@@ -500,6 +632,11 @@ class GenericHierarchicalVisitor(NodeVisitor):
                 self.hierpointer[self.OR_IDX_STR] = ind
                 self.orlst.append(self.hierpointer)
                 #print "new hierpointer", id(self.hierpointer)
+
+                self.inithierptr = {}
+                self.inithierptr[self.OR_IDX_STR] = ind
+                self.initorlst.append(self.inithierptr)
+                #print "new initptr", id(self.inithierptr)
             #endif
 
             self.visit(c)
@@ -515,9 +652,9 @@ class GenericHierarchicalVisitor(NodeVisitor):
         self.parent = oldparent
         self.parentscope = oldparentscope
 
-
         if type(node) is OrBlock:
             self.hierpointer = oldpointer
+            self.inithierptr = oldinitptr
             #print "hierspace restablished",id(self.hierpointer)
         #endif
 
@@ -543,6 +680,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
 
         if type(node) is OrBlock:
             self.orlst = oldorlst
+            self.initorlst = oldinitorlst
         #endif
         #print "END B gen_vis", node.unqid," : ", type(node), self.spacesizetmp #" = "#, node
     #enddef

@@ -4,15 +4,52 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
-import logging, copy
+import logging, copy, os
 
 from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
-SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorCond, GenericVisitorWScope
+SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt, \
+GetEnvCall, _assignID
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, \
+GenericVisitorCond, GenericVisitorWScope, NodePathVisitor
 from icelib.util.exceptions import BoundsException
 
 log = logging.getLogger("LocusOptimizer")
 
+# Replace all the getenv with their values in the env.
+# this is useful to some optimizations that require the variable valuable
+# before interpreting time. So, before the everything starts it goes
+# to the environment and replace the getenv nodes.
+def replEnvVars(optuni):
+    log.debug("starting replacing env vars...")
+    #go through all the entities
+    for ent in optuni.topblk, optuni.entities():
+        # find all the getenv nodes
+        visitor = GenericVisitorCond(GetEnvCall, None, cond=lambda n: True)
+        visitor.visit(ent)
+
+        # go through vars
+        for genvpar, genv in visitor.values:
+            #log.debug("{} - {}".format(type(genv.inp),genv))
+            # get  their value
+            if isinstance(genv.inp, Constant):
+                res = genv.execute(None) #os.getenv(genv.inp, None)
+                #log.debug("{} {}".format(type(res), res))
+                if res is not None:
+                    # replace
+                    genvpar.replace(genv, res)
+                    log.info("Replacing getenv({}) by {}".format(genv.inp, res))
+                else:
+                    log.warning("Not successful geting env var {}!".format(genv.inp))
+                #endif
+            else:
+                log.warning("Not replacing {}. Only getenv with a constant string parameter can "
+                        "be replaced for now! No action "
+                        "required.".format(genv.inp))
+            #
+        #endfor
+    #endfor
+    log.debug("finished.")
+# enddef
 
 # receives the expression inside the searchable variable, get all possible 
 # values of the variables and applied the func on them. This func return a 
@@ -296,7 +333,8 @@ def findScopeIdPerm(expr_id, exprscope):
             visitor.visit(scope.node)
             #print "  findScopeIdPerm Cond", visitor.values
             if visitor.values:
-                value = visitor.values[::-1][0][1].rvalue
+                #value = visitor.values[::-1][0][1].rvalue
+                value = visitor.values[-1][1].rvalue
             else:
                 value = []
         else:
@@ -310,6 +348,7 @@ def findScopeIdPerm(expr_id, exprscope):
             #print "findScopeIdPerm 1"
             cpvalue = copy.deepcopy(value)
             #print "***",cpvalue
+            cpvalue.show()
             if isinstance(cpvalue, ListMaker):
                 ressubexpr = cpvalue
             elif isinstance(cpvalue, SeqCall):
@@ -351,6 +390,193 @@ def getListPerm(permnode, scope):
 
     return ret
 
+
+##########################################
+##########################################
+# Resolve variables/ID for recursive expansion.
+# Different than findScopeIdPerm because it checks the current scope before looking for assignments.
+
+def findScopeIdNew(expr_id, exprscope):
+    #print "findScopeIdNew start:", expr_id
+    scope = exprscope
+    ressubexpr = None
+    if isinstance(expr_id, ID):
+        varname = expr_id.name
+
+        #print "dictid/varname:", varname
+        #get the last write on idval
+        while scope is not None:
+            #print "scope...", id(scope), scope
+            if varname in scope and scope[varname] is not None:
+                #print "Found",varname,"on scope..."
+                ressubexpr = scope[varname]
+                break
+
+            elif scope.node:
+                #print "Looking for assgn...",varname, expr_id.unqid
+                visitor = GenericVisitorCond(AssignStmt, None,
+                        cond=lambda n: True if n.lvalue.name == varname else False)
+                #print "Node ", scope.node 
+                visitor.visit(scope.node)
+                #print "  findScopeIdNew Cond val:",varname, visitor.values
+                if visitor.values:
+                    # Get the lastest assign, acess the second member which is
+                    # the assignment object. First is the parent.
+                    #value = visitor.values[::-1][0][1].rvalue
+
+                    # If there are more than one assigment needs to see which is
+                    # valid. For instance, is there a if or get latest one.
+                    if len(visitor.values) > 1:
+                        #log.debug("More than one assignment. Work ahead:")
+                        # the idea to traverse from the end of the list of
+                        # assignment and get the latest one valid that happens before the
+                        # use.
+                        value = []
+
+                        #list of assignmente in reversed order
+                        revass = visitor.values[::-1]
+
+                        # goes throgh all the assignemtns
+                        for par, node in revass:
+                            #log.debug("rev assign {} {} ".format(node.unqid,
+                            #    node))
+
+                            #checks if it happens before the use
+                            if node.unqid < expr_id.unqid:
+                                vispath = NodePathVisitor(node)
+                                vispath.visit(scope.node)
+
+                                validass = True
+                                #go through the nodes on the path to the
+                                # assignment and look for the if to check 
+                                # if it is reachable.
+                                for vpar, vno, vscp in vispath.pathnodes:
+                                    if isinstance(vpar, IfStmt):
+                                        #log.debug("checking ifsmt for assign")
+
+                                        #find the node in ifstmt list or else
+                                        #idx = vpar.ifblks.index(vno)
+
+                                        # is it a else block?
+                                        if vno == vpar.elseblk:
+                                            validass = True
+                                            break
+                                        else:
+                                            # get the list of blks since it is a
+                                            # tuple
+                                            ifblks = [b for c, b in vpar.ifblks]
+
+                                            # it is a if block
+                                            try:
+                                                idx = ifblks.index(vno)
+                                            except Exception as e:
+                                                log.error("It should be in the"
+                                                        " if stmt! Weird!")
+                                                raise
+                                            #endtry
+                                            cond, ifblk = vpar.ifblks[idx]
+
+                                            #Which scope to use? This one may lack information.
+                                            rescond = cond.execute(scope)
+                                            if not rescond:
+                                                #log.debug("cond not valid!")
+                                                #if any conditional is not valid, stop
+                                                validass = False
+                                                break
+                                            #endif
+                                        #endif
+                                    #endif
+                                #endfor
+                                if validass:
+                                    value = node.rvalue
+                                #endif
+                            #endif
+                        #endfor
+                    else:
+                        value = visitor.values[-1][1].rvalue
+                        if value.unqid > expr_id.unqid:
+                            # Thiago (01 Nov 2019) i am assuming here that: if the
+                            # unqid of the expression is bigger than of the
+                            # variable (expr_id), it means that it happens after and
+                            # should not be used. Trying to fix a = a + 1 when using
+                            # optimizer. Needs fix. Instead of getting the last of
+                            # the list get the last one that has an smaller unqid.
+                            value = []
+                        #print "value id: ", value.unqid
+                    #endif
+                else:
+                    value = []
+            else:
+                #higher scope
+                value = scope[varname]
+                #print "  findScopeIdPerm last scope", value
+
+            if value:
+                # Needs a deep copy in case of replace. Do not want to change the
+                # original Locus AST
+                #print "findScopeIdNew 1"
+                cpvalue = copy.deepcopy(value)
+                #print "***",cpvalue
+                #cpvalue.show()
+                if isinstance(cpvalue, ListMaker):
+                    ressubexpr = cpvalue
+                elif isinstance(cpvalue, SeqCall):
+                   #print "findScopeIdPerm %%%%%%"
+                    if isinstance(cpvalue.min, ID):
+                        scope[cpvalue.min.name] = findScopeIdNew(cpvalue.min, scope)
+                    if isinstance(cpvalue.max, ID):
+                        tmp = findScopeIdNew(cpvalue.max, scope)
+                       #print "##&##& findScopeIdPerm", tmp, type(tmp)
+                        scope[cpvalue.max.name] = tmp
+                    if isinstance(cpvalue.step, ID):
+                        scope[cpvalue.step.name] = findScopeIdNew(cpvalue.step, scope)
+                    #print "Seqcall", value, value.max, type(value.max)
+                    #print "_%_%_",scope
+                    ressubexpr = cpvalue.execute(scope)
+                elif isinstance(cpvalue, ID):
+                    #print "What to do here?", value, type(value)
+                    #print "id...", cpvalue
+                    ressubexpr = findScopeIdNew(cpvalue, scope)
+                    _assignID(cpvalue, ressubexpr, scope)
+                elif isinstance(cpvalue,Constant):
+                    #print "constant...",cpvalue
+                    ressubexpr = cpvalue
+                    _assignID(ID(varname), ressubexpr, scope)
+                elif isinstance(cpvalue, BinaryOp):
+                    #print "binaryop ... l ",cpvalue.left," r ",cpvalue.right
+                    #if isinstance(cpvalue.left, ID):
+                    #    scope[cpvalue.left.name] = findScopeIdNew(cpvalue.left, scope)
+                    #if isinstance(cpvalue.right, ID):
+                    #    scope[cpvalue.right.name] = findScopeIdNew(cpvalue.right, scope)
+                    resleft  = findScopeIdNew(cpvalue.left, scope)
+                    #print "resleft = ",resleft
+                    resright = findScopeIdNew(cpvalue.right, scope)
+                    #print "resright = ", resright
+
+                    ressubexpr = cpvalue.execute(scope)
+                    _assignID(ID(varname), ressubexpr, scope)
+                else:
+                    raise RuntimeError("What to do here? node value {}".format(type(cpvalue)))
+
+                #print "  findScopeIdPerm", ressubexpr
+                break
+            else:
+                scope = scope.parent
+    else:
+        if expr_id.children():
+            for info, termo in expr_id.children(): 
+                #print "Found ", info
+                ressubexpr = findScopeIdNew(termo, scope)
+                #print "Vamama:",termo, ressubexpr
+
+        #print "exper_id my friend:", expr_id, type(expr_id)
+        ressubexpr = expr_id.execute(scope)
+
+ 
+    #endif
+
+#    print "findScopeId end:", expr_id
+    return ressubexpr
 
 ##########################################
 ##########################################

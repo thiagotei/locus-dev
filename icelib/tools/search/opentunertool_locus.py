@@ -134,7 +134,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #endif
 
         if self.ctx.iceargs.exprec:
-            searchbase.expandRecursion(self.ctx.optuni)
+            searchbase.expandRecursion(self.ctx.optuni, self.ctx.iceargs)
         #endif
 
         # Global scope added to the search space.

@@ -32,7 +32,7 @@ class SourceCode(SourceCodeInterface, Writer):
     '''
     _funcinitmark = "void dummyinitmark(void *a);\n" \
 
-    def __init__(self, srcname=None, ft=None, preprocargs=" "):
+    def __init__(self, srcname=None, ft=None, preprocargs=""):
         if ft != ICE_CODEFILE_C:
             raise RuntimeError("Only implemented for C files. Received "
                     "{} of type {}.".format(srcname, stringCodeType(ft)))
@@ -42,7 +42,14 @@ class SourceCode(SourceCodeInterface, Writer):
         self.__code_regions = []
         self.ast = None
         self.includes = []
-        self.preprocargs = preprocargs
+        self.preprocargs = []
+        if preprocargs:
+            for pr in preprocargs:
+                self.preprocargs.append(r'-I'+pr)
+            #endfor
+        #endfor
+        log.debug("Preprocargs: {}".format(self.preprocargs))
+
 
     def readandparse(self, includeargs=None):
         # Gen the AST
@@ -71,23 +78,25 @@ class SourceCode(SourceCodeInterface, Writer):
         #endif
 
         dir_path = os.path.dirname(path)
+        cpp_args = [r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.']+self.preprocargs+extraincs
+        log.debug("cpp args: {}".format(cpp_args))
+
         preprocres = preprocess_file(filetouse,
                 cpp_path='cpp',
-                cpp_args=[r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.']+extraincs)
-                #cpp_args=[r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.',self.preprocargs])
-                #cpp_args=r'-E -std=c99 -I'+dir_path+'/fake_libc_include -I.')
+                cpp_args=cpp_args)
 
         # remove the file created$
         if os.path.isfile(tmpfilename):
             os.remove(tmpfilename)
 
-#        with open("debug_XFFS.c",'w') as f:
-#            f.write(preprocres)
+        #with open("debug_XFFS.c",'w') as f:
+        #    f.write(preprocres)
 
         return preprocres
 
     def gethashes(self):
         hashes = []
+        log.warning("ATTENTION!!! Hashes are not supported for SourceCodeCParser instances.")
         return hashes
 
     @classmethod

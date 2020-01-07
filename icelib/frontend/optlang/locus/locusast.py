@@ -4,8 +4,9 @@ This module is based on the pycparser by Eli Bendersky.
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
-import itertools, logging, sys, copy
+import itertools, logging, sys, copy, os
 
+from types import NoneType
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.util.misc import getOptClass, getToolClass
 
@@ -220,6 +221,16 @@ def _assignID(_id, newvalue, topscope):
     raise KeyError("Could not find the var {}".format(_id))
 #end assignID
 
+def _captureFullScope(scop):
+    scopdict = []
+    key = 0
+    while scop:
+        scopdict[key] = scop
+        key += 1
+        scop = scop.parent
+    #endwhile
+#enddef
+
 def _lookupID(_id, topscope):
     #print "_lookupID",_id
     while topscope:
@@ -353,7 +364,7 @@ class Constant(LocusNode):
 
     def __str__(self):
         if self.type == str:
-            return str("\""+self.value+"\"")
+            return str("\""+str(self.value)+"\"")
         else:
             return str(self.value)
 
@@ -364,6 +375,9 @@ class Constant(LocusNode):
     def children(self):
         nodelist = []
         return tuple(nodelist)
+
+    def __int__(self):
+        return int(self.value)
 
     def __eq__(self, other):
         if not isinstance(other, Constant):
@@ -387,8 +401,8 @@ class Constant(LocusNode):
 
     def __lt__(self, other):
         if not isinstance(other, Constant):
-            raise RuntimeError("Constant lt types. {} + "
-                    "{}".format(type(self),type(other)))
+            raise RuntimeError("Constant lt types. {} {} + "
+                    "{}".format(self, type(self),type(other)))
         return Constant(self.type, self.value < other.value)
 
     def __gt__(self, other):
@@ -460,6 +474,7 @@ class Constant(LocusNode):
     attr_names = ('type', 'value',)
 
 class StrCall(LocusNode):
+    _PRINTNAME = "str"
 
     def __init__(self, inp):
         super(StrCall, self).__init__()
@@ -474,8 +489,11 @@ class StrCall(LocusNode):
         if self.inp is not None: nodelist.append(("inp", self.inp))
         return tuple(nodelist)
 
+    def replace(self, old, new):
+        self.inp = new
+
     def __str__(self):
-        ret = "str("+str(self.inp)+")"
+        ret = self._PRINTNAME+"("+str(self.inp)+")"
         return ret
 
     def showCode(self, buf=sys.stdout, offset=0):
@@ -491,20 +509,36 @@ class StrCall(LocusNode):
     attr_names = ()
 
 class LenCall(StrCall):
-
-    def __str__(self):
-        ret = "len("+str(self.inp)+")"
-        return ret
-
-    def showCode(self, buf=sys.stdout, offset=0):
-        lead = ' ' * offset
-        buf.write(lead + str(self) + ';\n')
+    _PRINTNAME = "len"
 
     def execute(self, scope):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
         return Constant(int, len(ret))
+
+class IntConvCall(StrCall):
+    _PRINTNAME = "int"
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+        #print "IntConvCall: before", type(ret), ret
+        return Constant(int, int(ret))
+
+class GetEnvCall(StrCall):
+    _PRINTNAME = "getenv"
+
+    def execute(self, scope):
+        ret = self.inp.execute(scope)
+        if isinstance(ret, ID):
+            ret = _lookupID(ret, scope)
+
+        #print "GetEnvCall: before", type(ret), ret, str(ret), type(str(ret)), type(str(ret.value))
+        ret = os.getenv(str(ret.value), default=str(NoneType))
+        #print "GetEnvCall:", type(ret), ret
+        return Constant(str, ret)
 
 class SeqCall(LocusNode):
 
@@ -612,7 +646,7 @@ class GetItem(LocusNode):
             ret = _lookupID(ret, scope)
 
         #print "GetItem-execute",ret, type(ret)
-        #print "index", retind, type(retind)
+        #print "   index", retind, type(retind)
         return ret[retind.value]
 
     attr_names = ('index',)
@@ -1113,7 +1147,7 @@ class FuncCall(LocusNode):
 #endclass
 
 # input: arglist from funccall, funcscope is the function scope, callscope is the
-# scope where the func call ocurred.
+# scope where the func call ocurred. searchvar is to search for an assignment that will provide, used by recursive expansion.
 # returns: newscope a dictionary with values
 def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
 
@@ -1129,6 +1163,7 @@ def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
             # look only in the scope of the 
             if actargid.name in funcscope:
                 evalexp = actargexp.execute(callscope)
+
                 if isinstance(evalexp, ID):
                     evalexp = _lookupID(evalexp, callscope)
 
@@ -1153,10 +1188,15 @@ def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
                 #endif
 
                 if isinstance(evalarg, ID):
+                    #print "evalarg: ", evalarg
                     evalarg = _lookupID(evalarg, callscope)
+                    #print "=> evalarg: ", evalarg 
                 #endif
 
+                #print "processCallArgList before",id(newscope),newscope
                 newscope[farg.id.name] = evalarg 
+                #print "processCallArgList after",id(newscope),newscope
+                sys.stdout.flush()
                 #print "adding to scope",farg.id.name," = ",newscope[farg.id.name]
             else:
                 raise RuntimeError("Number of arguments "
@@ -1245,11 +1285,11 @@ class BinaryOp(LocusNode):
     def __str__(self):
         ret = ""
         if self.left is not None:
-            ret += str(self.left)+" "
+            ret += "("+str(self.left)+" "
         if self.op is not None:
             ret += str(self.op)+" "
         if self.right is not None:
-            ret += str(self.right)
+            ret += str(self.right)+")"
         return ret
 
     def __iter__(self):
@@ -1281,8 +1321,10 @@ class BinaryOp(LocusNode):
 #        if not isinstance(self.left, Constant) and\
 #            not isinstance(self.left, ID):
         le = self.left.execute(scope)
+        #print "le before lookup", type(le)
         if isinstance(self.left, ID):
             le = _lookupID(self.left, scope)
+            #print "le after lookup", type(le)
             #le = val.execute(scope)
 #        else:
 #            le = self.left
@@ -1311,7 +1353,7 @@ class BinaryOp(LocusNode):
             # And cannot be overloaded in Constant class so i need to do this.
             cle = le.value if isinstance(le, Constant) else le
             cri = ri.value if isinstance(ri, Constant) else ri
-            ret = cle and ri
+            ret = cle and cri
             #print "ret WTF",ret, type(ret)
         elif self.op == BinaryOp.OR:
             cle = le.value if isinstance(le, Constant) else le
@@ -1360,6 +1402,15 @@ class ListMaker(LocusNode):
                 return False
         return True
 
+    def __getitem__(self, i):
+        return self.values[i]
+
+    def __setitem__(self, i, val):
+        self.values[i] = val
+
+    def __delitem__(self, i):
+        del self.values[i]
+
     def __ne__(self, other):
         return not self == other
 
@@ -1388,11 +1439,11 @@ class ListMaker(LocusNode):
             if isinstance(exp, ID):
                 exp = _lookupID(exp, scope)
 
-            if isinstance(exp, Constant):
-                exp = exp.value
+            #if isinstance(exp, Constant):
+            #    exp = exp.value
 
             ret.append(exp)
-        return ret
+        return ListMaker(ret)
 
     attr_names = ()
 
@@ -1458,7 +1509,14 @@ class AssignStmt(LocusNode):
                 buf.write(', ')
                 lv.showCode(buf, offset=0)
         else:
-            self.lvalue.showCode(buf, offset=offset)
+            if self.lvalue is not None:
+                self.lvalue.showCode(buf, offset=offset)
+            else:
+                raise RuntimeError("Error! Assignment left value not valid.")
+            #endif
+        #endif
+
+        #print "AssignStmt", self.lvalue
         buf.write(' ' + self.op + ' ')
         if isinstance(self.rvalue, list):
             self.rvalue[0].showCode(buf, offset=0)
@@ -1466,11 +1524,19 @@ class AssignStmt(LocusNode):
                 buf.write(', ')
                 rv.showCode(buf)
         else:
-            self.rvalue.showCode(buf)
+            if self.rvalue is not None:
+                self.rvalue.showCode(buf)
+            else:
+                raise RuntimeError("Error! Assignment right value not valid.")
+            #endif
+        #endif
+    #enddef
 
     def execute(self, scope):
         #log.debug("AssignStmt Start")
-        #print "AssignStmt: lvalue",type(self.lvalue),"rvalue",type(self.rvalue)
+        #print "AssignStmt: lvalue",type(self.lvalue),"rvalue",type(self.rvalue), self.lvalue, " - " , self.rvalue
+        log.debug("AssignStmt: {} - {} lvalue: {} rvalue: {}".format(self.lvalue,
+                    self.rvalue, type(self.lvalue), type(self.rvalue)))
         if isinstance(self.lvalue, list):
             left = []
             for lv in self.lvalue:
@@ -1793,6 +1859,14 @@ class Block(LocusNode):
         for child in self.stmts:
             yield child
 
+    def insertBefore(self, mark, new):
+        markidx = _myindexmethod(mark, self.stmts)
+        self.stmts.insert(markidx, new)
+
+    def insertAfter(self, mark, new):
+        markidx = _myindexmethod(mark, self.stmts)
+        self.stmts.insert(markidx+1, new)
+
     def remove(self, elem):
         self.stmts.remove(elem)
 
@@ -1909,11 +1983,16 @@ class OrBlock(LocusNode):
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
-        self.blocks[0].showCode(buf, offset=offset)
-        for midblk in self.blocks[1:]:
-            buf.write(lead + 'OR\n')
-            midblk.showCode(buf, offset=offset)
-        #endfor
+        if self.blocks:
+            self.blocks[0].showCode(buf, offset=offset)
+            for midblk in self.blocks[1:]:
+                buf.write(lead + 'OR\n')
+                midblk.showCode(buf, offset=offset)
+            #endfor
+        else:
+            buf.write(lead + '#Empty OR block\n')
+        #endif
+    #enddef
 
     def execute(self, scope):
         raise RuntimeError("OrBlocks cannot be executed!")
@@ -2065,6 +2144,9 @@ class Scope(object):
         ret = [str(key+": "+str(var)) if isinstance(var, Constant) else
                 str(key+": "+str(type(var))) for key,var in self.iteritems()]
         return ", ".join(ret)
+
+    def items(self):
+        return self.iteritems()
 
     def iteritems(self):
         for name, obj in self.table.iteritems():

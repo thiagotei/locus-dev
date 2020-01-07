@@ -28,33 +28,34 @@ argparser = argparse.ArgumentParser(add_help=True,
 
 class Test_opt_roseuiuc(unittest.TestCase):
 
-	def basecall(self, srccodepath, locuspath):
+    def basecall(self, srccodepath, locuspath):
         tool_dir = os.getenv(ICE_TOOL_PATH_CMPOPTS, None)
         if tool_dir is None:
             #raise OptExecError("ICE_CMPOPTS_PATH not defined!")
-			raise RuntimeError("ICE_CMPOPTS_PATH not defined!")
+            raise RuntimeError("ICE_CMPOPTS_PATH not defined!")
 
-		args = argparser.parse_args(
+        args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])
+                #['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice','--debug'])
                 #['-t',locuspath,'-f',srccodepath,'--debug'])
-		#dirpath = iceinit_logging()
+        #dirpath = iceinit_logging()
         dirpath = createWorkingDir()
-		logging.basicConfig(level=logging.CRITICAL)
-		if args.debug:
-			logging.root.setLevel(logging.DEBUG)
-        #log.setLevel(logging.DEBUG)
-		#    print "Main running"
-		log.debug("Main running!")
+        logging.basicConfig(level=logging.CRITICAL)
+        if args.debug:
+            logging.root.setLevel(logging.DEBUG)
+        log.setLevel(logging.DEBUG)
+        #    print "Main running"
+        #log.debug("Main running!")
         args.rundirpath = dirpath
-		lp = LocusParser(args.optfile, args.debug)
-		ice_inst = ICE(lp, None, args)
-		iceret = ice_inst.run()
+        lp = LocusParser(args.optfile, args.debug)
+        ice_inst = ICE(lp, None, args)
+        iceret = ice_inst.run()
         ret = False
         if iceret == ICE_OK:
             ret = True
 
         shutil.rmtree(dirpath)
-		return ret
+        return ret
 
     def check_ld_lib_path(self):
         ld_values = os.getenv("LD_LIBRARY_PATH", None)
@@ -77,95 +78,95 @@ class Test_opt_roseuiuc(unittest.TestCase):
             else:
                 raise RuntimeError("Could not find ICE result! It may be Rose does not have the Fortran frontend! Check the jre path on LD_LIBRARY_PATH.")
         else:
-		    with f:
-			    codeRes = f.read()
+            with f:
+                codeRes = f.read()
             #endwith
         #endif
         return codeRes
     #endif
 
-	def test_cxx(self):
-		''' '''
+    def test_cxx(self):
+        ''' '''
         path = os.path.abspath(__file__)
         dir_path = os.path.dirname(path)
-		filename = '/data/rose-test/CSTestKernelsCXX'
-		ext = '.cpp'
+        filename = '/data/rose-test/CSTestKernelsCXX'
+        ext = '.cpp'
         fileinput = dir_path+filename+ext
         optinput = dir_path+'/data/rose-test/tuneTestingRose.opt'
         #print "Eita!!!"
         retrun = self.basecall(fileinput, optinput)
 
-		if not retrun:
-			self.fail("System could not finish properly.")
+        if not retrun:
+            self.fail("System could not finish properly.")
 
-		with open(dir_path+filename+'.answer'+ext, 'r') as f:
-			codeAnswer = f.read()
+        with open(dir_path+filename+'.answer'+ext, 'r') as f:
+            codeAnswer = f.read()
 
-		respath = dir_path+filename+'.ice'+ext
+        respath = dir_path+filename+'.ice'+ext
         codeRes = self.open_result(respath)
 
         self.assertEqual(codeRes, codeAnswer)
 
-		if os.path.isfile(respath):
-			os.remove(respath)
+        if os.path.isfile(respath):
+            os.remove(respath)
 
         tifiles = glob.glob("tmp*.ti")
         if tifiles:
             for dotti in tifiles:
                 os.remove(dotti)
         #   #
-	#endif
+    #endif
 
-	def test_fortran(self):
-		''' '''
+    def test_fortran(self):
+        ''' '''
         path = os.path.abspath(__file__)
         dir_path = os.path.dirname(path)
-		filename = '/data/rose-test/CSTestKernelsFortran'
-		ext = '.f90'
+        filename = '/data/rose-test/CSTestKernelsFortran'
+        ext = '.f90'
         fileinput = dir_path+filename+ext
         optinput = dir_path+'/data/rose-test/tuneTestingRose.opt'
         #print "Eita!!!"
         retrun = self.basecall(fileinput, optinput)
 
-		if not retrun:
-			self.fail("System could not finish properly.")
+        if not retrun:
+            self.fail("System could not finish properly.")
 
-		with open(dir_path+filename+'.answer'+ext, 'r') as f:
-			codeAnswer = f.read()
+        with open(dir_path+filename+'.answer'+ext, 'r') as f:
+            codeAnswer = f.read()
 
-		respath = dir_path+filename+'.ice'+ext
+        respath = dir_path+filename+'.ice'+ext
         codeRes = self.open_result(respath)
 
         self.assertEqual(codeRes, codeAnswer)
 
-		if os.path.isfile(respath):
-			os.remove(respath)
-	#endif
+        if os.path.isfile(respath):
+            os.remove(respath)
+    #endif
 
-	def test_c(self):
-		''' '''
+    def test_c(self):
+        ''' '''
         path = os.path.abspath(__file__)
         dir_path = os.path.dirname(path)
-		filename = '/data/rose-test/matmul'
-		ext = '.c'
+        filename = '/data/rose-test/matmul'
+        ext = '.c'
         fileinput = dir_path+filename+ext
         optinput = dir_path+'/data/rose-test/matmul.locus'
         retrun = self.basecall(fileinput, optinput)
 
-		if not retrun:
-			self.fail("System could not finish properly.")
+        if not retrun:
+            self.fail("System could not finish properly.")
 
-		with open(dir_path+filename+'.answer'+ext, 'r') as f:
-			codeAnswer = f.read()
+        with open(dir_path+filename+'.answer'+ext, 'r') as f:
+            codeAnswer = f.read()
 
-		respath = dir_path+filename+'.ice'+ext
+        respath = dir_path+filename+'.ice'+ext
         codeRes = self.open_result(respath)
 
         self.assertEqual(codeRes, codeAnswer)
 
-		if os.path.isfile(respath):
-			os.remove(respath)
-	#endif
+        if os.path.isfile(respath):
+            os.remove(respath)
+    #endif
 
 if __name__ == '__main__':
     unittest.main()

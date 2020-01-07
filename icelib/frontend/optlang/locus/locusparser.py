@@ -4,7 +4,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 
-import logging, sys, os.path
+import logging, sys, os
 
 try:
     from lark import Lark, inline_args, Transformer
@@ -16,6 +16,7 @@ except ImportError as e:
     raise
 
 import icelib.frontend.optlang.locus.locusast as locusast
+from icelib.frontend.optlang.locus.optimizer import replEnvVars
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.util.misc import getDynClass, getOptClass, getToolClass
 
@@ -78,8 +79,12 @@ class LocusParser(AbstractOptLang):
         else:
             return locustree
 
-    def genOptUni(self):
+    def genOptUni(self, replEnvVar=True):
         if self.locustree is not None:
+            if replEnvVar:
+                replEnvVars(self.locustree)
+            #endif
+
             self.locustree.createscope()
             return self.locustree
         else:
@@ -167,6 +172,12 @@ class LocusTreeTransformer(Transformer):
 
     def str_call(self, v):
         return locusast.StrCall(v[0])
+
+    def getenv_call(self, v):
+        return locusast.GetEnvCall(v[0])
+
+    def intconv_call(self, v):
+        return locusast.IntConvCall(v[0])
 
     def enum_call(self,v):
         return locusast.SearchEnum(v[0])

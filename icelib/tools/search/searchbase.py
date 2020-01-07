@@ -12,10 +12,14 @@ ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
-    Scope, Argument, OptSeqDef
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, GenericVisitorUpdateId
+    Scope, Argument, OptSeqDef, _assignID, _lookupID
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope,\
+     GenericVisitorUpdateId, NodePathVisitor
+from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
+from expandrec import recCheckPrintStack, checkIfs, allArgsEqual,\
+     replaceVarsOtherCalls, replaceVars, argsAssignStmts
 from types import NoneType
 
 log = logging.getLogger(__name__)
@@ -158,7 +162,9 @@ def revert2origsearchnodes(searchnodes, revertsearch):
     revertsearch.clear()
 #enddef
 
-def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
+# printempty: decides if printing all search primitives even if 
+# they are not part of the current configuration.
+def prettyprintcfg(searchnodes, cfgint=None, sep=", ", printempty=False):
     ret = []
     localcfg = cfgint or {}
     #print only the space
@@ -185,8 +191,9 @@ def prettyprintcfg(searchnodes, cfgint=None, sep=", "):
 
         if foundval is not None:
             ret.append(str(_id)+": "+val+" = "+foundval)
-        else:
+        elif printempty:
             ret.append(str(_id)+": "+val)
+        #endif
     return sep.join(ret)
 #enddef
 
@@ -308,7 +315,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     #endif
 
     ctx.reshandobj.run(cfg, bldres, evalres, chkres, 
-                       metric, prettyprintcfg)
+                       metric, prettyprintcfg, ctx.searchstarttime)
 
     return metric, retstatus
 #enddef
@@ -321,15 +328,16 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
 #    log.info("Start")
 #    log.info("End")
 
+space = 0
 #input: optimization universe, list with recursive optseqs 
 #output: recursion tree for each optsew  
 #Caveats: this does not treat indirect recursion
-def createRecursionTree(optuni, recoptseqs):
+def createRecursionTree(optuni, recoptseqs, iceargs):
     log.info("Start")
 
     funccalls = [] # all funccalls excepts the ones that represent recursion.
-    selfcalls = {} # recursive calls inside the function definition
-    ifstmts = {}
+    #selfcalls = {} # recursive calls inside the function definition
+    #ifstmts = {}
 
     # find all func calls
     for ent in optuni.entities():
@@ -339,17 +347,17 @@ def createRecursionTree(optuni, recoptseqs):
         # Remove the recursion calls
         nonselfcalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
                 if isinstance(fcnode, FuncCall) and ent.id.name != fcnode.name.name]
-        secalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
-                if isinstance(fcnode, FuncCall) and ent.id.name == fcnode.name.name]
-        ifnodes = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
-                if isinstance(stmt, IfStmt)]
+        #secalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
+        #        if isinstance(fcnode, FuncCall) and ent.id.name == fcnode.name.name]
+        #ifnodes = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
+        #        if isinstance(stmt, IfStmt)]
         #print nonselfcalls, visitor.values
         funccalls.extend(nonselfcalls)
-        selfcalls[ent] = secalls
-        ifstmts[ent] = ifnodes
+        #selfcalls[ent] = secalls
+        #ifstmts[ent] = ifnodes
     #endfor
 
-    optuni.topblk.execute(optuni.topblk.scope)
+    optuni.topblk.execute(optuni.topblk.scope, inplace=True)
     rectress = []
     for ts in recoptseqs:
         #print ts.args
@@ -366,6 +374,8 @@ def createRecursionTree(optuni, recoptseqs):
         #print "ts.body"
         #ts.body.show()
 
+        #TODO expand the search variables required on the recursion to OR blocks and then do rest as before!
+
         ######
         # Create block for interior nodes of the recursion, 
         # with no ifs. 
@@ -376,14 +386,19 @@ def createRecursionTree(optuni, recoptseqs):
         visitor.visit(interbody)
         ifnodes = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
                 if isinstance(stmt, IfStmt)]
-        selfcas = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
-                if isinstance(stmt, FuncCall) and ts.id.name == stmt.name.name]
+        allcas = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
+                if isinstance(stmt, FuncCall)]
+        selfcas = [(stpar, stmt, stscop) for stpar, stmt, stscop in allcas
+                if ts.id.name == stmt.name.name]
+        othercas = [(stpar, stmt, stscop) for stpar, stmt, stscop in allcas
+                if ts.id.name != stmt.name.name]
         ornodes = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
                 if isinstance(stmt, OrBlock)]
 
         if ifnodes:
             ifpar, ifstmt, _ = ifnodes[0] # 1st item of the list, 2nd item of the tuple, and 1st field of the ifblks.
             retexpr = ifstmt.ifblks[0][0]
+            log.debug("retexpr: {}".format(retexpr))
             ifpar.remove(ifstmt)
         else:
             raise RuntimeError("Could not find a If stmt!")
@@ -396,16 +411,49 @@ def createRecursionTree(optuni, recoptseqs):
         #endif
 
         ######
+        # Visit e get the recursion call's ast path from the OptSeq path.
+        # Create a separate scope.
+        # Clean it up by removing any call before or after.
+        pathnodesreccas = []
+        for rcpar, rcnode, rcscop in selfcas:
+            #print id(rcnode)
+            visitor = NodePathVisitor(rcnode)
+            visitor.visit(interbody)
+            #print visitor.pathnodes
+            #ret = checkIfs(rcnode, visitor.pathnodes, scope)
+            #print rcnode, ret
+            pathnodesreccas.append(visitor.pathnodes)
+        #endfor
+
+        mergedselfcas = [x + (y,) for x,y in zip(selfcas, pathnodesreccas)]
+
+        ######
         # Create block for leaves of the recursion, no if and no
         # recurive calls.
-        blksidtodel = set()
+        blksidtodel = {} #set()
 
         # get index of block in the OrBlock that contains recursive calls.
-        for blkidx, blk in enumerate(orblk):
-            for scpar, scstmt, scscop in selfcas:
-                if blk == scpar:
-                    blksidtodel.add(blkidx)
+        for torpar, torblk, _ in ornodes:
+            blksidtodel[torblk.unqid] = []
+            for blkidx, blk in enumerate(torblk):
+                #for scpar, scstmt, scscop in selfcas:
+                for scpar, scstmt, scscop, pathnodes in mergedselfcas:
+                    #if blk in pathnodes and b ... 
+                    tmp = [x for _, x, _ in pathnodes]
+                    #if blk == scpar and blkidx not in blksidtodel[torblk.unqid]:
+                    if blk in tmp and blkidx not in blksidtodel[torblk.unqid]:
+                        blksidtodel[torblk.unqid].append(blkidx)
         #endfor
+
+        # Separate the recursive calls according to the block.
+        # They must handled separetely when
+        #selfcasperblk = {}
+        #for scpar, scstmt, scscop in selfcas:
+        #    if scpar.unqid not in selfcasperblk:
+        #        selfcasperblk[scpar.unqid] = []
+        #    #endif
+        #    selfcasperblk[scpar].append((scpar,scstmt,scscop))
+        ##endfor
 
         leafbody = copy.deepcopy(interbody) 
 
@@ -416,24 +464,29 @@ def createRecursionTree(optuni, recoptseqs):
                 if isinstance(stmt, OrBlock)]
 
         if orndleaf:
-            _, orblkleaf, _ = orndleaf[0]
+            for _, orblkleaf,_ in reversed(orndleaf):
 
-            blktodel = set()
-            # Based on the index get the blocks of the OrBlock that 
-            # has recursive calls and we want to remove.
-            for blkid in blksidtodel:
-                blktodel.add(orblkleaf[blkid])
-            #endfor
+                # Based on the index get the blocks of the OrBlock that 
+                # has recursive calls and we want to remove.
+                if blksidtodel[orblkleaf.unqid]:
+                    blktodel = []
+                    for blkid in reversed(list(blksidtodel[orblkleaf.unqid])):
+                        #blktodel.add(orblkleaf[blkid])
+                        blktodel.append(orblkleaf[blkid])
+                    #endfor
 
-            # Remove the blocks on the OrBlock.
-            for blk in blktodel:
-                orblkleaf.remove(blk) 
+                    # Remove the blocks on the OrBlock.
+                    for blk in blktodel:
+                        orblkleaf.remove(blk) 
+                    #endfor
+                #endif
             #endfor
         else:
             raise RuntimeError("Expected a OrBlock node.")
         #endif
 
         ######
+
 
         # The funccall in CodeReg for the recursive OptSeq
         # is where to place for tree.
@@ -451,119 +504,312 @@ def createRecursionTree(optuni, recoptseqs):
                 #    print "RecCall",recalls[1].name,recalls[1].arglist
                 #    recalls[1].arglist.show()
 
-                scope = Scope()
+                scope = ts.scope.customCopy() #Scope()
                 processCallArgList(fcnode.arglist, fcscop, ts.scope, scope, ts.args.args)
                 #print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
 
-                def recCheck(retexpr, reccalls, scope, interiorbody, leafbody):
-                    stop = retexpr.execute(scope)
-                    #print "EITA", type(stop), stop.value, stop 
-                    if not stop:
-                        nodestomove = []
-                        for rcpar, rcnode, rcscop in reccalls:
-                            newscope = copy.deepcopy(scope)
-                            # add the func block to the tree
-                            processCallArgList(rcnode.arglist, scope, ts.scope, newscope, ts.args.args)
-                            #print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
-                            child = recCheck(retexpr, reccalls, newscope, interiorbody, leafbody)
-                            nodestomove.append((rcpar,child,rcnode))
-                        #endfor
-
-                        # After getting the children, gen replace
-                        # on the block
-                        for par, chi, no in nodestomove:
-                            par.replace(no, chi)
-                        #endfor
-
-                        # Copied the original block
-                        newblock = copy.deepcopy(interiorbody)
-
-                        # Replace the variables by their values in the scope.
-                        # Replace only the ones not set yet. 
-                        for k, v in scope.iteritems():
-                            #log.info("[Interior] Replace scope:  {} <= {} ".format(k, v))
-                            replaceVars(newblock, k, v)
-                        #endfor
-
-                        # Return the block to the original state
-                        for par, chi, no in nodestomove:
-                            par.replace(chi, no)     
-                        #endfor
-
-                        return newblock
-                    else:
-                        tmpbody = copy.deepcopy(leafbody) 
-
-                        # Replace the variables by a their values in the scope.
-                        for k, v in scope.iteritems():
-                            #log.info("[Leaf] Replace scope:  {} <= {} ".format(k, v))
-                            replaceVars(tmpbody, k, v)
-                        #endfor
-
-                        return tmpbody 
-                    #endif
-                #enddef
+                #print orblk #.show()
+                #print "Interior:"
+                #print orblk
+                #orblk.show()
+                #print "Leaf:"
+                #orblkleaf.show()
+                #print orblkleaf
 
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
-                node = recCheck(retexpr, selfcas, scope, orblk, orblkleaf)
+                # For each recursive calls on the same block.
+                node = recCheckPrintStack(retexpr, mergedselfcas, othercas, scope, orblk,
+                        orblkleaf, ts)
+                ##print "%%%% What:"
+                ##node.show()
                 visitor = GenericVisitorUpdateId()
                 visitor.visit(node)
 
-                # Replace the recursive calls by the tree generated at the CodeReg point.
-                #if ts in selfcalls:
-                #    rcpar, rcnode, rcscop = selfcalls[ts][0]
-                #    rcpar.replace(rcnode, node)
-                #    for rcpar, rcnode, rcscop in selfcalls[ts][1:]:
-                #        rcpar.remove(rcnode)
-                #    #endfor
-                ##endif
-
-                # Remove all the Ifs.
-                #if ts in ifstmts:
-                #    for rcpar, rcnode, rcscop in ifstmts[ts]:
-                #        rcpar.remove(rcnode)
-                #endif 
-
-                # Replace the whole body with the node created.
-                #delstmts = [x for x in ts.body]
-                #if delstmts:
-                #    ts.body.replace(delstmts[0], node)
-                #    for ds in delstmts[1:]:
-                #        ts.body.remove(ds)
-                    #endfor
-                #endif
                 #print "%%%% Eita:"
                 #node.show()
+
+                # Adding the function call variables here
+                argsAssignStmts(_, ts.args.args, fcnode.arglist, fcpar, fcnode)
+                #for formarg, actarg in zip(ts.args.args, fcnode.arglist):
+                #    if actarg.id is not None:
+                #        print "actarg id:",type(actarg.id)
+                #    if actarg.expr is not None:
+                #        print "actarg expr:",type(actarg.expr)
+                #
+                #    print "form:", formarg, type(formarg), "act:",actarg, type(actarg)
+                #endfor
+
                 # Replace the function call.
                 fcpar.replace(fcnode, node)
 
-                #GenLocus.searchmode(optuni, './cruzeiro.locus')
+                if iceargs.debug:
+                    exprecfile = iceargs.rundirpath+"/"+"expandedrec.locus"
+                    log.debug("Generating expanded recursion in {}!"+\
+                              "^^^^^".format(exprecfile))
+                    GenLocus.searchmode(optuni, exprecfile)
+                #endif
             #endif
         #endfor
     #endfor
 
+    # Recalculate the scope. not sure is the correct place if there are multiple
+    # calls to a recursive optset.
+    log.info("Recreating the scope to account for all the changes...")
+    optuni.createscope()
+    log.info("Done scope.")
+
     log.info("End")
 #enddef
 
-# Replace all the Function arguments (ID) that are None to the new value. 
-def replaceVars(node, var, new):
-    senodes = ID   
-    visitor = GenericVisitorWScope(senodes)
-    visitor.visit(node)
-    for par, _id, scop in visitor.values:
-        #log.info("ID {} ({}) == {} ({}) ?".format(_id, type(_id), var, type(var)))
-        if _id.name == var:
-            #log.info("---- Yes. par {} par id {} - this {} by {} ({})".format(type(par),id(par), _id, new, type(new)))
-            tmpnew = copy.deepcopy(new)
-            # Only replace arguments if expr is None.
-            if isinstance(par, Argument):
-                if par.expr is None:
-                    par.replace(_id, tmpnew)
-            else:
-                #par.replace(_id, tmpnew)
-                raise RuntimeError("Expecting only dealing with Arguments.")
+
+#DEPRECATED!!!! Used the one in expandrec.py
+space = 0
+def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
+    global space
+
+    log.debug("Starting recCheck {}".format(scope))
+
+    #print retexpr, scope
+    stop = False if retexpr is None else retexpr.execute(scope)
+    #print "EITA", type(stop), stop, scope 
+    log.debug("stop: {} {} {}".format(type(stop), stop, scope))
+
+    if not stop:
+        nodestomove = []
+        for rcpar, rcnode, rcscop, pathnodes in reccalls:
+            #print " "*space,"### Entering ", id(rcnode)
+            space += 1
+            #print "reccall scope", rcscop, " vs pscope",scope,"vs ts.scope", ts.scope
+            #newscope = copy.deepcopy(scope)
+            #tmprcscop = copy.deepcopy(rcscop)
+            #tmprcscop.parent = scope.parent
+            #newscope = tmprcscop.customCopy()
+            #newscope.parent = scope
+            newscope = ts.scope.customCopy()
+            tmprcscop = rcscop.customCopy()
+            #print "newscope",id(newscope),newscope
+            #print "tmprcscop",id(tmprcscop), tmprcscop
+
+            # Reset the parent scopes, so they are clean.
+            # pathnodes does not include the globalscope. It
+            # includes from the OptSeq scope and down.
+            for par, node, scp in pathnodes:
+                #print id(node), type(node), scp, id(scp)
+                for key, val in scp.iteritems():
+                    scp[key] = None
+                #endfor
+            #endfor
+
+            #print "ts.scope --",  ts.scope, id(ts.scope)
+            # Sync the scope received and the one copied.
+            # Here the parameters of the OptSeq are assigned to
+            # the scope, so it can execute its expressions.
+            for key, val in scope.iteritems():
+                #print "updating", key, val
+                _assignID(ID(key), val, tmprcscop) 
             #endif
-    #endfor
+
+            inpcheck = []
+            # find var
+            # Assuming arguments of type <id>
+            for i, arg in enumerate(rcnode.arglist):
+                #actargexp = arg.expr
+                actargexp = arg.id
+                #print "arg ", actargexp,"...", id(tmprcscop), tmprcscop
+                res = findScopeIdNew(actargexp, tmprcscop)
+                #print "arg ", actargexp," = ", res, id(tmprcscop), tmprcscop
+                inpcheck.append(res)
+            #endfor
+
+            # If the arguments of the recursion call matches the parent call: Stop recursion!
+            argsmatch = True
+
+            # if the recfunction arguments have the same value
+            for i, formarg in enumerate(ts.args.args):
+                if formarg.id.name in scope and scope[formarg.id.name] is not None:
+                    #print i,":",formarg.id.name,"=",scope[formarg.id.name]," ? ",inpcheck[i]
+                    if scope[formarg.id.name] != inpcheck[i]:
+                        argsmatch = False
+                        break
+                else:
+                    RuntimeError("Argument {} supposed to be in scope.".format(formag.id.name))
+                #endif
+            #endfor
+
+            ifret = checkIfs(rcnode, pathnodes, scope)
+            #print "checkIfs", ifret
+
+            # Backup just the dictionary of the scope.
+            savedcurscp = [copy.deepcopy(scp.table) for par, node, scp in pathnodes]
+
+            # Had to make a full copy because the it's used a
+            # customCopy.
+            #savedtmprcscop = copy.deepcopy(tmprcscop)
+
+            if not argsmatch and ifret:
+                # add the func block to the tree
+                #processCallArgList(rcnode.arglist, scope, ts.scope, newscope, ts.args.args)
+                processCallArgList(rcnode.arglist, tmprcscop, scope, newscope, ts.args.args)
+                #processCallArgList(rcnode.arglist, rcscop, ts.scope, newscope, ts.args.args)
+                #print "Start",",".join(str(k)+":"+str(v) for k,v in newscope.iteritems())
+                #print "newscope",newscope
+                child = recCheck(retexpr, reccalls, othercalls, newscope,
+                        interiorbody, leafbody, ts)
+                #if child is None:
+                #    print "Child None"
+                #nodestomove.append((orndchi, rcpar, child, rcnode, savedtmprcscop))
+                #nodestomove.append((pathnodes, rcpar, child, rcnode, savedtmprcscop))
+                nodestomove.append((pathnodes, rcpar, child, rcnode, None))
+                #endif
+            else:
+                log.debug("Recursive call the same as the parent call. Avoided infinite recursion.")
+                #nodestomove.append((pathnodes, rcpar, None, rcnode, savedtmprcscop))
+                nodestomove.append((pathnodes, rcpar, None, rcnode, None))
+            #endif
+
+            # After the recursion needs to put back of the
+            # pathnodes of the rcnode.
+            for (_, _, scp), bkpscp in zip(pathnodes, savedcurscp):
+                for key, val in scp.iteritems():
+                    scp[key] = bkpscp[key]
+                #endfor
+            #endfor
+
+            space -= 1
+            #print " "*space,"$$$ Leaving ", id(rcnode)
+        #endfor
+
+        dictparnone = {}
+        dictpartlt  = {}
+        dictpar = {}
+
+        # separate the nodestomove by parent. If all the nodes of the same
+        # parent are to be moved, the full parent block is to be removed.
+        #for orchi, par, chi, no, _ in nodestomove:
+        for pathnodes, par, chi, no, _ in nodestomove:
+            # 1st node of pathnodes is the block of the OptSeq,
+            # 2nd is the OrBlokc, 3rd the block we need.
+            _, orchi, _ = pathnodes[2]
+
+            idx = orchi
+            if idx not in dictpar:
+                dictpar[idx]     = []
+            if idx not in dictparnone:
+                dictparnone[idx] = 0
+            if idx not in dictpartlt:
+                dictpartlt[idx]  = 0
+
+            dictpartlt[idx] += 1
+
+            if chi is None:
+                dictparnone[idx] += 1
+
+            dictpar[idx].append((orchi, par, chi, no))
+        #endfor
+
+        #print "dictpar:",dictpar
+        #print "dictparnone",dictparnone
+        #print "dictpartlt",dictpartlt
+
+        # If None replace the call with None; stmt.
+        # This list holds them.
+        noneconstlst = []
+
+        #for k, v in scope.iteritems():
+        #    for _, _, _, _, sc in nodestomove:
+        #        v2 = _lookupID(ID(k), sc)
+        #        if v != v2:
+        #            raise RuntimeError("Scope inconsistent!!!")
+        #endfor
+
+        # After getting the children, gen replace
+        # on the block
+        for _, par, chi, no, _ in nodestomove:
+            if chi is None:
+                ah = Constant(NoneType, None)
+                par.replace(no, ah)
+                noneconstlst.append(ah)
+            else:
+                par.replace(no, chi)
+        #endfor
+
+        remoblks = []
+
+        # if all the rec calls are to None, remove the entire block from the OrBlock.
+        for idxblk in dictpar:
+            if dictparnone[idxblk] == dictpartlt[idxblk]:
+               parchildren = dictpar[idxblk] 
+               #orchi, _, _, _ = parchildren[0]
+               posblk = interiorbody.blocks.index(idxblk)
+               #remoblks.append((posblk,orchi))
+               remoblks.append((posblk,idxblk))
+        #endif
+
+        # First, get the parents and their position, then actually remove.
+        for pos, par in remoblks:
+            log.debug("Removing block...")
+            interiorbody.remove(par)
+        #endfor
+
+        # Change values of other calls, according to scope.
+        replvarot = []
+        #replaceVarsOtherCalls(nodestomove, othercalls, replvarot)
+
+        # Copied the original block
+        newblock = copy.deepcopy(interiorbody)
+
+        # Put other calls arguments back to orinial value
+        for parot, arg in replvarot:
+            #print "Putting back arg", arg.id #, parot
+            arg.expr = None
+        #endfor
+
+        # Replace the variables by their values in the scope.
+        # Replace only the ones not set yet. 
+        for k, v in scope.iteritems():
+            log.debug("[Interior] Replace scope:  {} <= {} ".format(k, v))
+            replaceVars(newblock, k, v)
+        #endfor
+
+        # Put the removed blocks back. 
+        #sortedremoblks = sorted(remoblks, reverse=True, key=lambda tup: tup[0])
+        sortedremoblks = sorted(remoblks, key=lambda tup: tup[0])
+
+        for pos, par in sortedremoblks:
+            log.debug("Adding back block...")
+            interiorbody.blocks.insert(pos, par)
+        #endfor
+
+        # Return the block to the original state
+        for _, par, chi, no, _ in nodestomove:
+            if chi is None:
+                par.replace(noneconstlst.pop(0), no)
+            else:
+                par.replace(chi, no)
+        #endfor
+
+        return newblock
+
+    else:
+        allequal = allArgsEqual(scope, ts.args.args)  
+
+        # If all the arguments of the recursive optset are equal avoid it!
+        if allequal:
+            tmpbody = None
+        else:
+            tmpbody = copy.deepcopy(leafbody) 
+
+            # Replace the variables by a their values in the scope.
+            for k, v in scope.iteritems():
+                log.debug("[Leaf] Replace scope:  {} <= {} ".format(k, v))
+                replaceVars(tmpbody, k, v)
+            #endfor
+        #endif
+
+        #print "returning a tmpbody:",tmpbody
+        #print "-------------------"
+        return tmpbody
+    #endif
 #enddef
 
 #input: list of OptSeqs
@@ -589,20 +835,20 @@ def findRecursions(optseqs):
     return recursions
 #enddef
 
-def expandRecursion(optuni): 
+def expandRecursion(optuni, iceargs):
     # Find, generate the tree representing recursion and replace
     # them in optuni. Recursion can only happen on OptSeqs.
     optseqslist = [os for os in optuni.entities() if isinstance(os, OptSeqDef)]
     recursions = findRecursions(optseqslist)
     if recursions: 
-        logice.info("recursions len {}".format(len(recursions)))
-        createRecursionTree(optuni, recursions)
+        log.info("recursions len {}".format(len(recursions)))
+        createRecursionTree(optuni, recursions, iceargs)
         # remove the optseq from the optuni 
-        logice.info("Removing recursive Optseq from the opt space...")
+        log.info("Removing recursive Optseq from the opt space...")
         for rec in recursions:
             name = rec.id.name
             del optuni[name]
-            logice.info("... {} removed".format(name))
+            log.info("... {} removed".format(name))
         #endfor
     #endif
 #endif

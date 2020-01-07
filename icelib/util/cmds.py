@@ -3,9 +3,14 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-#import subprocess
-import subprocess32 as subprocess
-import logging, sys, time, os
+#import subprocess32 as subprocess
+import logging, sys, time, os, shlex
+
+if os.name == 'posix' and sys.version_info[0] < 3:
+    import subprocess32 as subprocess
+    print("Using subprocess32")
+else:
+    import subprocess
 
 log = logging.getLogger("Commands")
 
@@ -25,12 +30,15 @@ class Commands:
         elapsed = 0.0
         hadtimeout = False
 
-        if cmd is None:
+        if cmd is None or not cmd:
             return (output, error_out, retcode, elapsed, hadtimeout)
         #endif
 
         try:
-            log.debug("invoked: {} timeout: {}".format(cmd, timeout))
+            # Thiago Nov 11 2019: had to disable the shell creation (shell=False), because 
+            # it would kill the shell created but leave the program running in the background.
+            cmdlist = shlex.split(cmd)
+            log.debug("invoked: {} -- {} timeout: {}".format(cmd, cmdlist, timeout))
 
             #rename the original file to use the name for the generated ones.
             #p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
@@ -39,7 +47,7 @@ class Commands:
             with open(STDOUT_FILE_NAME, 'w') as fstdout, \
                     open(STDERR_FILE_NAME, 'w') as fstderr:
                 t0 = time.time()
-                cplproc = subprocess.run(cmd, shell=True,
+                cplproc = subprocess.run(cmdlist, shell=False,
                         #stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                         stdout=fstdout,
                         stderr=fstderr,
