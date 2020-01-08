@@ -208,20 +208,22 @@ def variantEpilog(undoList, outputmode):
 
 def getMetricFromResult(stdout, stderr, tfunc):
     metric = None
-    timingfunc = getTimingFunc(tfunc)
-    if timingfunc and stdout is not None and stderr is not None:
-        log.info("Using external function to get kernel timing: {}".format(timingfunc))
-        try:
-            metric = timingfunc(stdout, stderr)
-        except Exception as e:
-            log.error("Error: {}. Problem parsing result by {}.\nStd\n {} \nErr:\n {}".format(e, tfunc,
-                stdout,
-                stderr))
-            raise RuntimeError(e)
-        #end try
+    if tfunc is not None:
+        timingfunc = getTimingFunc(tfunc)
+        if timingfunc and stdout is not None and stderr is not None:
+            log.info("Using external function to get kernel timing: {}".format(timingfunc))
+            try:
+                metric = timingfunc(stdout, stderr)
+            except Exception as e:
+                log.error("Error: {}. Problem parsing result by {}.\nStd\n {} \nErr:\n {}".format(e, tfunc,
+                    stdout,
+                    stderr))
+                raise RuntimeError(e)
+            #end try
 
-        log.debug("Output:\n {} \nErr:\n {}".format(stdout, stderr))
-    #endif
+            log.debug("Output:\n {} \nErr:\n {}".format(stdout, stderr))
+        #endif
+    #endif tfunc not none
 
     return metric
 #endif
@@ -284,10 +286,14 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     # get metric
     metric = float("inf")
     if evalres['stdout'] is not None and\
-       evalres['stderr'] is not None:
-        metric = getMetricFromResult(evalres['stdout'], 
+       evalres['stderr'] is not None and\
+       ctx.iceargs.tfunc is not None:
+        metrictfn = getMetricFromResult(evalres['stdout'], 
                                      evalres['stderr'], 
                                      ctx.iceargs.tfunc)
+        if metrictmp is not None:
+            metric = metrictfn
+        #endif
     #endif
 
     # calculation to update the max time of a an experiment(timeout)

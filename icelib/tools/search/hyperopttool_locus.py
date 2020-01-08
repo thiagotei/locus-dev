@@ -11,6 +11,7 @@ from datetime import datetime
 
 from hyperopt import fmin, tpe, hp, STATUS_OK, STATUS_FAIL, Trials
 from hyperopt.fmin import generate_trials_to_calculate
+from hyperopt.exceptions import AllTrialsFailed
 import hyperopt.pyll.stochastic
 
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser
@@ -229,6 +230,9 @@ class HyperOptTool(AbstractSearchTool):
 
         except KeyboardInterrupt as e:
             logice.info("Shutdown requested...exiting")
+
+        except AllTrialsFailed:
+            logice.warning("ALL trials failed!!!")
 
         else:
             #print type(best),best, 

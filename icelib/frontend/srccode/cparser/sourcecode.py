@@ -602,8 +602,8 @@ class SourceCode(SourceCodeInterface, Writer):
                 tgtanswer = self._getTargetLoop(cr, pos)
                 if tgtanswer:
                     tgtloop, tgtloopparent = tgtanswer
-                    log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
-                            tgtloopparent)
+                    #log.debug("pos %s - loop %s - parent %s",pos,tgtloop,
+                    #        tgtloopparent)
 
                     #Add the label to tgt loop
                     c_ast_label = c_ast.Label(newlabelname + str(labelindex),
