@@ -5,7 +5,7 @@
 
 import logging, sys, copy, os
 
-from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from .opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
 from icelib.frontend.srccode.regex.sourcecode \
         import SourceCode as SourceCodeRegex
@@ -86,7 +86,7 @@ class RoseUiuc(AbstractOptTool):
             try:
                 praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
                 str(params.get('factor'))
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
@@ -126,7 +126,7 @@ class RoseUiuc(AbstractOptTool):
 
             try:
                 praginfo = cls._PRAGMA
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
@@ -182,7 +182,7 @@ class RoseUiuc(AbstractOptTool):
                 #endif
 
                 praginfo = cls._PRAGMA + " " + order
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
@@ -496,7 +496,7 @@ class RoseUiucParser(object):
         #end for codereg
 
         # Add new parsed code regions to the newsrccode
-        for origcoreg, newcoregs in replmntDict.iteritems():
+        for origcoreg, newcoregs in replmntDict.items():
             # newcoderegs are in a list
             for newcrg in newcoregs:
                 newsrccode.addBeforeCodeRegion(newcrg, origcoreg)

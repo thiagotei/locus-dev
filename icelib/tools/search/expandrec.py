@@ -14,7 +14,6 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
     Scope, Argument, OptSeqDef, CodeRegDef, _assignID, _lookupID
 from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
-from types import NoneType
 
 log = logging.getLogger(__name__)
 
@@ -52,7 +51,7 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
             # includes from the OptSeq scope and down.
             for par, node, scp in pathnodes:
                 #print id(node), type(node), scp, id(scp)
-                for key, val in scp.iteritems():
+                for key, val in scp.items():
                     scp[key] = None
                 #endfor
             #endfor
@@ -61,7 +60,7 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
             # Sync the scope received and the one copied.
             # Here the parameters of the OptSeq are assigned to
             # the scope, so it can execute its expressions.
-            for key, val in scope.iteritems():
+            for key, val in scope.items():
                 #print "updating up loop:", key, val
                 _assignID(ID(key), val, tmprcscop) 
             #endif
@@ -127,7 +126,7 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
             # After the recursion needs to put back of the
             # pathnodes of the rcnode.
             for (_, _, scp), bkpscp in zip(pathnodes, savedcurscp):
-                for key, val in scp.iteritems():
+                for key, val in scp.items():
                     scp[key] = bkpscp[key]
                 #endfor
             #endfor
@@ -191,7 +190,7 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
         #log.debug("Adding params suf: {}".format(suf))
         for pathnodes, par, chi, no, _ in nodestomove:
             if chi is None:
-                ah = Constant(NoneType, None)
+                ah = Constant(type(None), None)
                 par.replace(no, ah)
                 noneconstlst.append(ah)
             else:
@@ -303,7 +302,7 @@ def checkIfs(reccal, parlist, optseqinpt):
     for par, node, scp in parlist:
         #print id(node), type(node), scp, id(scp)
         auxscp = {}
-        for key, val in scp.iteritems():
+        for key, val in scp.items():
             auxscp[key] = val
             #scp[key] = None
         #endfor
@@ -315,7 +314,7 @@ def checkIfs(reccal, parlist, optseqinpt):
     _, _, optseqscp = parlist[0]
 
     # Sync the scope received and the one copied.
-    for key, val in optseqinpt.iteritems():
+    for key, val in optseqinpt.items():
         #print "updating", key, val
         _assignID(ID(key), val, optseqscp)
     #endif
@@ -340,7 +339,7 @@ def checkIfs(reccal, parlist, optseqinpt):
     for par, node, scp in parlist:
         #print id(node), type(node), scp, id(scp)
         auxscp = auxscplist.pop(0)
-        for key, val in scp.iteritems():
+        for key, val in scp.items():
             scp[key] = auxscp[key]
             #scp[key] = None
         #endfor
@@ -362,7 +361,7 @@ def getReachVars(scp):
             break
         #
 
-        for key, val in scp.items():
+        for key, val in list(scp.items()):
             if key not in varsreach:
                 varsreach[key] = val
             #endif
@@ -377,7 +376,7 @@ def getReachVars(scp):
 # the variables. 
 def saveScopeVarsBeforeAfter(par, marknode, varsreach, suf):
     addedStkVars = []
-    for name, val in sorted(varsreach.iteritems()):
+    for name, val in sorted(varsreach.items()):
         #log.debug("saveScopeVarsBeforeAfter adding-> {} {}".format(name, suf))
         assI = AssignStmt(AssignStmt.EQUAL, ID(name+"_"+str(suf)), ID(name))
         par.insertBefore(marknode, assI)

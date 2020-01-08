@@ -8,7 +8,7 @@ import re, sys, copy
 import logging
 
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
-from coderegionannot import CodeRegionAnnot, Annot
+from .coderegionannot import CodeRegionAnnot, Annot
 from icelib.backend.gencache import GenCache
 
 log = logging.getLogger('AnnotParser')
@@ -299,10 +299,10 @@ class LabelParser(object):
                         #code_seq.append((non_ann, non_annot_line_no, False, None))
                         try:
                             replmntDict[coreg].append(CodeRegionAnnot(non_ann, False, non_annot_line_no, 0, None))
-                        except KeyError, ke:
+                        except KeyError as ke:
                             log.error("replmntDict do not contain:\n{}.".format(coreg))
                             raise
-                        except Exception, e:
+                        except Exception as e:
                             _, _, exc_tb = sys.exc_info()
                             log.error("{} - line {}".format(e,exc_tb.tb_lineno))
                             raise
@@ -320,10 +320,10 @@ class LabelParser(object):
                             annlineno, 0, 
                             Annot(regiongoalname, CodeRegionAnnot.LOOP, {}),
                             GenCache.createhash(codeann, newsrccode.filetype)))
-                    except KeyError, ke:
+                    except KeyError as ke:
                         log.error("replmntDict do not contain:\n{}.".format(coreg))
                         raise
-                    except Exception, e:
+                    except Exception as e:
                         _, _, exc_tb = sys.exc_info()
                         log.error("{} - line {}".format(e,exc_tb.tb_lineno))
                         raise
@@ -338,7 +338,7 @@ class LabelParser(object):
         #end for codereg
 
         # Add new parsed code regions to the newsrccode
-        for origcoreg, newcoregs in replmntDict.iteritems():
+        for origcoreg, newcoregs in replmntDict.items():
             # newcoderegs are in a list
             for newcrg in newcoregs:
                 newsrccode.addBeforeCodeRegion(newcrg, origcoreg)

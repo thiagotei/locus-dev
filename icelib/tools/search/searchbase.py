@@ -18,9 +18,8 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope,\
 from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
-from expandrec import recCheckPrintStack, checkIfs, allArgsEqual,\
+from .expandrec import recCheckPrintStack, checkIfs, allArgsEqual,\
      replaceVarsOtherCalls, replaceVars, argsAssignStmts
-from types import NoneType
 
 log = logging.getLogger(__name__)
 
@@ -36,7 +35,7 @@ EVAL_ERROR   = 2
 
 def convertDesiredResult(searchnodes, cfgint, revertsearch):
     log.info("start")
-    for key, val in searchnodes.iteritems():
+    for key, val in searchnodes.items():
         p, n, scope = val
         if n.unqid in cfgint:
 
@@ -50,7 +49,7 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
                 type(n) is SearchEnum:
                 iternode = iter(n)
                 t = next(iternode)
-                for i in xrange(cfgint[n.unqid]):
+                for i in range(cfgint[n.unqid]):
                     t = next(iternode)
                 revertsearch[n.unqid] = t
                 #print "@@@ ***",t
@@ -65,7 +64,7 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
                     t = next(iter(n))
                     p.replace(n, t)
                 else:
-                    t = Constant(NoneType, None)
+                    t = Constant(type(None), None)
                     p.replace(n, t)
                 revertsearch[n.unqid] = t
 
@@ -105,7 +104,7 @@ def convertDesiredResult(searchnodes, cfgint, revertsearch):
 def convertOnlyORDesiredResult(searchnodes, cfgint, revertsearch):
     log.info("start")
     orlist = {}
-    for key, val in searchnodes.iteritems():
+    for key, val in searchnodes.items():
         p, n, scope = val
         if n.unqid in cfgint:
             # The OrBlock, OrStmt, SearchEnum replace by position given
@@ -113,7 +112,7 @@ def convertOnlyORDesiredResult(searchnodes, cfgint, revertsearch):
                 orlist[n.unqid] = cfgint[n.unqid]
                 iternode = iter(n)
                 t = next(iternode)
-                for i in xrange(cfgint[n.unqid]):
+                for i in range(cfgint[n.unqid]):
                     t = next(iternode)
                 revertsearch[n.unqid] = t
                 #print "@@@ ***",t
@@ -250,7 +249,7 @@ def calctimeout(timeout, elapsedmin, upperlimit, timeoutfactor):
 
 def printTimingReport(timedict):
     log.info("Time Report:")
-    for key, val in timedict.iteritems():
+    for key, val in timedict.items():
         if val:
             _sum = sum(val)
             _max = max(val)
@@ -595,7 +594,7 @@ def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
             # includes from the OptSeq scope and down.
             for par, node, scp in pathnodes:
                 #print id(node), type(node), scp, id(scp)
-                for key, val in scp.iteritems():
+                for key, val in scp.items():
                     scp[key] = None
                 #endfor
             #endfor
@@ -604,7 +603,7 @@ def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
             # Sync the scope received and the one copied.
             # Here the parameters of the OptSeq are assigned to
             # the scope, so it can execute its expressions.
-            for key, val in scope.iteritems():
+            for key, val in scope.items():
                 #print "updating", key, val
                 _assignID(ID(key), val, tmprcscop) 
             #endif
@@ -670,7 +669,7 @@ def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
             # After the recursion needs to put back of the
             # pathnodes of the rcnode.
             for (_, _, scp), bkpscp in zip(pathnodes, savedcurscp):
-                for key, val in scp.iteritems():
+                for key, val in scp.items():
                     scp[key] = bkpscp[key]
                 #endfor
             #endfor
@@ -726,7 +725,7 @@ def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
         # on the block
         for _, par, chi, no, _ in nodestomove:
             if chi is None:
-                ah = Constant(NoneType, None)
+                ah = Constant(type(None), None)
                 par.replace(no, ah)
                 noneconstlst.append(ah)
             else:
@@ -766,7 +765,7 @@ def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
 
         # Replace the variables by their values in the scope.
         # Replace only the ones not set yet. 
-        for k, v in scope.iteritems():
+        for k, v in scope.items():
             log.debug("[Interior] Replace scope:  {} <= {} ".format(k, v))
             replaceVars(newblock, k, v)
         #endfor
@@ -800,7 +799,7 @@ def recCheck(retexpr, reccalls, othercalls, scope, interiorbody, leafbody, ts):
             tmpbody = copy.deepcopy(leafbody) 
 
             # Replace the variables by a their values in the scope.
-            for k, v in scope.iteritems():
+            for k, v in scope.items():
                 log.debug("[Leaf] Replace scope:  {} <= {} ".format(k, v))
                 replaceVars(tmpbody, k, v)
             #endfor

@@ -12,7 +12,7 @@ def getTimingMatMul(std, error):
         #print mat
         if mat:
             #print "Found!", mat
-            r = lines_iter.next()
+            r = next(lines_iter)
             break
 
     result = 'N/A'

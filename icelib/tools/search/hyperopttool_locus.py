@@ -13,7 +13,7 @@ from hyperopt import fmin, tpe, hp, STATUS_OK, STATUS_FAIL, Trials
 from hyperopt.fmin import generate_trials_to_calculate
 import hyperopt.pyll.stochastic
 
-from searchtoolinterface import AbstractSearchTool, argparser as absstparser
+from .searchtoolinterface import AbstractSearchTool, argparser as absstparser
 from icelib.util.exceptions import OptimizationError, StopAfterInterruption
 from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
@@ -139,7 +139,7 @@ class HyperOptTool(AbstractSearchTool):
         #endif
 
         # Add each CodeReg to the search space.
-        for name, ent in self.ctx.optuni.iteritems():
+        for name, ent in self.ctx.optuni.items():
             logice.debug("Starting name: {}".format(name))
             #print name,":\n",ent
             self.space[name], dictid, initseed, spacesize = self._buildSearchNodes(ent)
@@ -275,7 +275,7 @@ class HyperOptTool(AbstractSearchTool):
     def _createcfgint(self, inp):
         cfgint = {}
         def visit(dic, cfgint):
-            for k,v in dic.iteritems():
+            for k,v in dic.items():
                 #if isinstance(k, int) and isinstance(v, dict):
                 #logice.info("{}: {}".format(k,v))
                 if isinstance(v, dict):
@@ -441,7 +441,7 @@ class HyperOptTool(AbstractSearchTool):
 #
 def convtoinitcfgHyopt(dictin, dictout, dictid=None):
     #print "keytostr"
-    for k, v in dictin.iteritems():
+    for k, v in dictin.items():
         #print "Before:",k,v
         if isinstance(v, dict):
             convtoinitcfgHyopt(v, dictout, k)
@@ -505,7 +505,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
 
         elif type(node) is OrStmt:
             nblks = len(node.stmts)
-            newlst = range(nblks)
+            newlst = list(range(nblks))
             newnode = hp.choice(str(node.unqid), newlst)
             self.spacesizetmp = len(newlst)
             initvalue = node.initv
@@ -559,7 +559,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
 
         elif type(node) is SearchEnum:
             dimlen = len(node.values)
-            newnode = hp.choice(str(node.unqid), range(dimlen))
+            newnode = hp.choice(str(node.unqid), list(range(dimlen)))
             #print "update spacesize", dimlen,type(node)
             self.spacesizetmp = dimlen
             #index of the initvalue

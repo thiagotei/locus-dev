@@ -11,9 +11,7 @@ argparser.add_argument('--optfile','-t', type=str,
                         required=True,
                        help="Specifies the optimization file.")
 
-class AbstractOptLang(object):
-
-    __metaclass__ = ABCMeta
+class AbstractOptLang(object, metaclass=ABCMeta):
 
     def __init__(self):
         super().__init__()

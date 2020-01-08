@@ -13,10 +13,8 @@ ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 
 log = logging.getLogger('Writer')
 
-class Writer(object):
+class Writer(object, metaclass=ABCMeta):
     """Write a src file to be optimized """
-
-    __metaclass__ = ABCMeta
 
     BACKUP_SUFFIX = '.bkp'
 
@@ -34,7 +32,7 @@ class Writer(object):
             undoBackup = None
 
             if args.output == ICE_OUTPUT_MODE_SUFFIX:
-                brokenstr = string.rsplit(self.srcfilename, '.', 1)
+                brokenstr = self.srcfilename.rsplit('.', 1)
                 if len(brokenstr) == 2:
                     outputname = brokenstr[0] + args.suffix + "." + brokenstr[1]
                 else:

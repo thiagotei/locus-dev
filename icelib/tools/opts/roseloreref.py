@@ -7,12 +7,12 @@ import logging, sys, copy, os
 
 from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
-from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from .opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from icelib.util.cmds import Commands
 from icelib.util.exceptions import OptExecError, NotLegalOptimizationError
-from roseuiuc import RoseUiuc
-from roselore import RoseLore
+from .roseuiuc import RoseUiuc
+from .roselore import RoseLore
 from icelib.util.misc import getBasenameFile
 
 log = logging.getLogger("RoseLoreRef")
@@ -79,7 +79,7 @@ class RoseLoreRef(AbstractOptTool):
                 #praginfo = cls._PRAGMA + " " + str(params.get('loop')) + " " +\
                 praginfo = cls._PRAGMA + " " + "1" + " " +\
                 str(params.get('factor'))
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             #def transform(srccode, praginfo, coregionname, coregionref, tgtref, args, combind, optid):

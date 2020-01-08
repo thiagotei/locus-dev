@@ -10,9 +10,9 @@ try:
     from lark import Lark, inline_args, Transformer
     from lark.tree import pydot__tree_to_png
 except ImportError as e:
-    print "You need to install lark-parser (I've used pip for it)!"
-    print "You should install apt-get install graphviz and "
-    print "pip install --user pydot to use pydot__tree_to_png ."
+    print("You need to install lark-parser (I've used pip for it)!")
+    print("You should install apt-get install graphviz and ")
+    print("pip install --user pydot to use pydot__tree_to_png .")
     raise
 
 import icelib.frontend.optlang.locus.locusast as locusast

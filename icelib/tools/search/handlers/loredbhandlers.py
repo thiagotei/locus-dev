@@ -144,7 +144,7 @@ class LoredbResultHandler(object):
                 #log.info("ccmet: {}".format(ccmet))
                 valid = True
                 # Check eval to fill the invalid mutation
-                for valkey, valret in self.ctx.origres['misc'].iteritems():
+                for valkey, valret in self.ctx.origres['misc'].items():
                     if valret['returncode'] != 0:
                         valid = False
                         break
@@ -186,7 +186,7 @@ class LoredbResultHandler(object):
 
         valid = True
         # Check eval to fill the invalid mutation
-        for valkey, valret in evalres['misc'].iteritems():
+        for valkey, valret in evalres['misc'].items():
             if valret['returncode'] != 0:
                 valid = False
                 break
@@ -194,7 +194,7 @@ class LoredbResultHandler(object):
 
         # Check res to fill the field of invalid mutation
         if chkres:
-            for valkey, valret in chkres['misc'].iteritems():
+            for valkey, valret in chkres['misc'].items():
                 #log.info("valid? {} = {}".format(valkey, valret))
                 if valret['returncode'] != 0:
                     valid = False
@@ -248,7 +248,7 @@ class LoredbResultHandler(object):
             for l in lines_iter:
                 mat = pattern.match(l)
                 if mat:
-                    r = lines_iter.next()
+                    r = next(lines_iter)
                     break
                 #
             #

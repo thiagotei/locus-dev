@@ -29,10 +29,9 @@ argparser.add_argument('--exprec',
 
 log = logging.getLogger("AbstractSearchTool")
 
-class AbstractSearchTool(AbstractTool):
+class AbstractSearchTool(AbstractTool, metaclass=ABCMeta):
     """ This is a superclass to all optimization tools.
     """
-    __metaclass__ = ABCMeta
 
     def __init__(self, name):
         AbstractTool.__init__(self, name)

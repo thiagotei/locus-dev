@@ -10,21 +10,17 @@ from abc import ABCMeta, abstractmethod
 
 log = logging.getLogger("AbstractOptTool")
 
-class AbstractOptTool(AbstractTool):
+class AbstractOptTool(AbstractTool, metaclass=ABCMeta):
     """ This is a superclass to all optimization tools.
     """
-
-    __metaclass__ = ABCMeta
 
     def __init__(self, name):
         AbstractTool.__init__(self, name)
         log.debug("AbstractOptTools init")
 
-class AbstractOptToolOpt(object):
+class AbstractOptToolOpt(object, metaclass=ABCMeta):
     """ This is a meta class for optimizations inner class in the tools
     """
-
-    __metaclass__ = ABCMeta
 
     @abstractmethod
     def apply(self):

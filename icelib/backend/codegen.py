@@ -45,7 +45,7 @@ class CodeGen(object):
 
         #for files
         # Go through each file that has an annotation.
-        for filename, srccode in parsedsrcfiles.iteritems():
+        for filename, srccode in sorted(parsedsrcfiles.items(), key=lambda x: x[0]):
             # Go through each code region in that file.
 
             # Save the original version to be used by future 
@@ -77,10 +77,12 @@ class CodeGen(object):
             # Apply optimizations in all annotations
             # Different code regions with the same name will be optimized at the
             # same time.
-            for annotname, space in allannots.iteritems():
+            # Sorted items in dict so we can have determinism while generating
+            # code.
+            for annotname, space in sorted(allannots.items(), key=lambda x: x[0]):
                 optid = 0
-                log.info("=== optimizing space {} in {}.".format(space.name,\
-                        filename))
+                log.info("=== optimizing space {} in {}.".format(
+                        space.name, filename))
                 #name = "bufspace_"+str(combid)+".txt"
                 #with open(name,  'w') as bufspace:
                     #bufspace.write("###  Ast fro comb {}".format(combid))

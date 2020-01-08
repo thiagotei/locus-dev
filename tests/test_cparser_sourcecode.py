@@ -238,7 +238,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
 
 
 #        log.debug("CodeRegions:")
-        for cr1,cr2 in itertools.izip(sr,srcheck):
+        for cr1,cr2 in zip(sr,srcheck):
             self.assertEqual(Test_cparser_sourcecode.comparecoderegions(cr1,cr2),
                 True)
            # log.debug(cr1)

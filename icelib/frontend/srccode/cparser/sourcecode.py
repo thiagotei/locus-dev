@@ -13,8 +13,8 @@ try:
 #    from pycparserext.ext_c_parser import GnuCParser
 #    from pycparserext.ext_c_generator import GnuCGenerator
 
-except ImportError, e:
-    print "You need to install pycparser (I've used pip for it)!"
+except ImportError as e:
+    print("You need to install pycparser (I've used pip for it)!")
     raise
 
 from icelib.frontend.srccode.srcinterface import SourceCodeInterface

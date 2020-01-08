@@ -101,7 +101,7 @@ cc_pos = 2
 time_pos = 1
 if args.cc: 
     cc_allowed = {x.strip() for x in args.cc.split(',')}
-    print "cc_allowed:", cc_allowed
+    print("cc_allowed:", cc_allowed)
 
 # one serie for each compiler
 for res in list_time_results:
@@ -115,7 +115,7 @@ for res in list_time_results:
 
 #max_tests_each = {}
 max_tests = 0
-for res, times in cc_results.iteritems():
+for res, times in cc_results.items():
 #    if res not in max_tests_each:
 #        max_tests_each[res] = len(times) 
 
@@ -126,17 +126,17 @@ y_total_min = float("inf")
 y_total_max = float("-inf")
 
 cc_best_variant = {}
-print "Stats:"
-for res, times in cc_results.iteritems():
+print("Stats:")
+for res, times in cc_results.items():
     mean_ = mean(times)
     stddev_ = stddev(times, ddof=1)
-    print res," min: ", min(times)," max: ", max(times), " mean: ", mean_, " stddev: ", stddev_
+    print(res," min: ", min(times)," max: ", max(times), " mean: ", mean_, " stddev: ", stddev_)
     if mean_+(2*stddev_) > y_total_max:
         y_total_max = mean_+(2*stddev_)
     if mean_-(2*stddev_) < y_total_min:
         y_total_min = mean_-(1*stddev_)
 
-    print res, " ", len(times)
+    print(res, " ", len(times))
     if res not in cc_best_variant:
         cc_best_variant[res] = []
     min_ = float("inf") 
@@ -145,12 +145,12 @@ for res, times in cc_results.iteritems():
             min_ = t
         cc_best_variant[res].append(min_)
 
-x = range(1,max_tests+1)
+x = list(range(1,max_tests+1))
 #print max_tests_each
 
 #print the_results
 #print list_time_results
-print list_baseline
+print(list_baseline)
 #print cc_results
 #print cc_best_variant
 
@@ -159,9 +159,9 @@ print list_baseline
 #exit(0)
 #plt.fig(1)
 #for res, times in cc_results.iteritems():
-for res, times in cc_best_variant.iteritems():
+for res, times in cc_best_variant.items():
     #plt.plot(x, times, marker='o', linestyle='--', label=res)
-    x_each = range(1,len(times)+1)
+    x_each = list(range(1,len(times)+1))
     plt.plot(x_each, times, marker='o', fillstyle='none', linestyle='--', label=res, markevery=15)
     #mean_ = mean(times)
     #stddev_ = stddev(times, ddof=1)
@@ -171,7 +171,7 @@ for res, times in cc_best_variant.iteritems():
     #if mean_-(2*stddev_) < y_total_min:
     #    y_total_min = mean_-(1*stddev_)
     
-print "Y Min: ", y_total_min, " Max: ",y_total_max
+print("Y Min: ", y_total_min, " Max: ",y_total_max)
 
 for b in list_baseline:
     if args.cc and b[0] not in cc_allowed:

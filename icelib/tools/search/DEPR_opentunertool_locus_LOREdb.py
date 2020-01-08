@@ -12,7 +12,7 @@ from opentuner.measurement import MeasurementInterface
 from opentuner import Result
 
 from icelib.backend.codegen import CodeGen
-from searchtoolinterface import AbstractSearchTool
+from .searchtoolinterface import AbstractSearchTool
 from icelib.tools.search.opentunertool_locus import OpenTunerTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, GenericVisitorWScope
@@ -151,7 +151,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         cfg_id = desired_result.configuration_id
 
         # change back the key of the cfg to integer
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
+        cfgint = {int(key):val for key, val in cfg.items()}
 
         logice.info("@@@ cfg_id: {} -> {}".format(cfg_id, self.optool._prettyprintcfg(cfg)))
         try:
@@ -248,7 +248,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         #endif
 
         anyerror = False
-        for valret in ckretcodedict.itervalues():
+        for valret in ckretcodedict.values():
             if valret != 0:
                 anyerror = True
                 break
@@ -271,7 +271,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
     @staticmethod
     def blahprintTimingReport(timedict):
         logice.info("Time Report:")
-        for key, val in timedict.iteritems():
+        for key, val in timedict.items():
             _sum = sum(val)
             _max = max(val)
             _min = min(val)
@@ -309,7 +309,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
             ccmetrics[ccmode] = metric
         #endfor
 
-        medianccmet = {key+"_median": val for key, val in ccmetrics.iteritems()}
+        medianccmet = {key+"_median": val for key, val in ccmetrics.items()}
         logice.info("median ccmetrics {}".format(medianccmet))
 
         return medianccmet
@@ -358,14 +358,14 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
         ## Get all the query information before going to define the space.
         ## this has not been implemented to be use with multiple code regios using the same label.
         ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
-        for spacename, ent in optuni.iteritems():
+        for spacename, ent in optuni.items():
             visitor = GenericVisitorWScope(FuncCall)
             visitor.visit(ent)
             for p,n,s in visitor.values:
                 #print "FuncCall \\",n.name,"\\", type(n.name)
                 if n.name == ID("Query.LoopNestInfo"):
                     #print "+++Found !!!", n, " in ", spacename
-                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                    for k_psf, v_psf in parsedsrcfiles.items():
                         for coreg in v_psf:
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
@@ -376,7 +376,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 #print "ret from LoopNestInfo", ret
                 elif n.name == ID("Query.IsPerfectLoopNest"):
-                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                    for k_psf, v_psf in parsedsrcfiles.items():
                         for coreg in v_psf:
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
@@ -385,7 +385,7 @@ class OpenTunerToolLoredb(AbstractSearchTool, MeasurementInterface):
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 p.replace(n, Constant(bool, ret.value))
                 elif n.name == ID("Query.IsDepAvailable"):
-                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                    for k_psf, v_psf in parsedsrcfiles.items():
                         for coreg in v_psf:
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query

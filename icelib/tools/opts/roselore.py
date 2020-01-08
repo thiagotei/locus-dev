@@ -6,9 +6,9 @@
 import logging, sys, copy, os
 
 from icelib.optspace.parameters import Integer, PowerOfTwo
-from opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from .opttoolinterface import AbstractOptTool, AbstractOptToolOpt
 from icelib.frontend.optlang.locus.locusast import ListMaker
-from roseuiuc import RoseUiuc
+from .roseuiuc import RoseUiuc
 
 log = logging.getLogger("RoseLore")
 
@@ -64,7 +64,7 @@ class RoseLore(RoseUiuc):
 
             try:
                 praginfo = self._PRAGMA + " " + params.get('loop')
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
@@ -116,7 +116,7 @@ class RoseLore(RoseUiuc):
                 else:
                     raise RuntimeError("order in not recognizable format.")
                 praginfo = self._PRAGMA + " " + liststr
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\
@@ -183,7 +183,7 @@ class RoseLore(RoseUiuc):
 
             try:
                 praginfo = cls._PRAGMA + " " + params.get('factor')
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             newsrccode = RoseUiuc.transform(srccode, praginfo, regiongoalname,\

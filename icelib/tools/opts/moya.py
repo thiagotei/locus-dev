@@ -71,7 +71,7 @@ class Moya(AbstractOptTool):
         @staticmethod
         def genClauses(params):
             formclauses = ""
-            for k, c in params.iteritems():
+            for k, c in params.items():
                 formclauses = formclauses + " " + k + "("+c+")"
 
             return formclauses
@@ -102,7 +102,7 @@ class Moya(AbstractOptTool):
         @staticmethod
         def genClauses(params):
             formclauses = ""
-            for v in params.values():
+            for v in list(params.values()):
                 formclauses = formclauses + " " + v + " "
 
             return formclauses

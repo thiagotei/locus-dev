@@ -124,7 +124,7 @@ class Query(AbstractOptTool):
 
             try:
                 praginfo = cls._PRAGMA
-            except KeyError, e:
+            except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             # Copy and any changes will be disregarded.

@@ -26,7 +26,7 @@ from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
 unwindBackup, getTimingFunc
-from searchtoolinterface import AbstractSearchTool
+from .searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.util.exceptions import OptimizationError
@@ -70,14 +70,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         ## Get all the query information before going to define the space.
         ## this has not been implemented to be use with multiple code regios using the same label.
         ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
-        for spacename, ent in optuni.iteritems():
+        for spacename, ent in optuni.items():
             visitor = GenericVisitorWScope(FuncCall)
             visitor.visit(ent)
             for p,n,s in visitor.values:
                 #print "FuncCall \\",n.name,"\\", type(n.name)
                 if n.name == ID("Query.LoopNestInfo"):
                     #print "+++Found !!!", n, " in ", spacename
-                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                    for k_psf, v_psf in parsedsrcfiles.items():
                         for coreg in v_psf:
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
@@ -88,7 +88,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 #print "ret from LoopNestInfo", ret
                 elif n.name == ID("Query.IsPerfectLoopNest"):
-                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                    for k_psf, v_psf in parsedsrcfiles.items():
                         for coreg in v_psf:
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
@@ -97,7 +97,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                                 #print "-",p,"-", type(p),"-", n,"-", type(n)
                                 p.replace(n, Constant(bool, ret.value))
                 elif n.name == ID("Query.IsDepAvailable"):
-                    for k_psf, v_psf in parsedsrcfiles.iteritems():
+                    for k_psf, v_psf in parsedsrcfiles.items():
                         for coreg in v_psf:
                             if coreg.label == spacename:
                                 from icelib.tools.opts.query import Query
@@ -131,7 +131,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.revertsearch = {}
         self.searchnodes = {}
-        for name, ent in self.optuni.iteritems():
+        for name, ent in self.optuni.items():
             logice.debug("name: %s",name)
             for ty in OrBlock, OptionalStmt,\
                     OrStmt, SearchEnum,\
@@ -155,21 +155,21 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         # nodes that do not have a range valid will be removed from the search dict.
         self.__removenodes = []
 
-        for key, value in self.searchnodes.iteritems():
+        for key, value in self.searchnodes.items():
             p, node, nscope = value
             paramkey = str(node.id)
             if type(node) is OrBlock:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
-                    range(len(node.blocks))))
+                    list(range(len(node.blocks)))))
             elif type(node) is OptionalStmt:
                 self.__manipulator.add_parameter(BooleanParameter(paramkey))
             elif type(node) is OrStmt:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
-                    range(len(node.stmts))))
+                    list(range(len(node.stmts)))))
             elif type(node) is SearchEnum:
                 #print "###Param###",node.values, type(node.values)
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
-                    range(len(node.values))))
+                    list(range(len(node.values)))))
             elif type(node) is SearchPerm:
                 #print "###Param###",node.set.values, type(node.set.values)
                 # node.rangeexpr is a ListMaker type. It is comprise Constant types. 
@@ -242,7 +242,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
     def convertDesiredResult(self, cfgint):
         logice.info("start")
-        for key, val in self.searchnodes.iteritems():
+        for key, val in self.searchnodes.items():
             p, n, scope = val
             if n.id in cfgint:
 
@@ -256,7 +256,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     type(n) is SearchEnum:
                     iternode = iter(n)
                     t = next(iternode)
-                    for i in xrange(cfgint[n.id]):
+                    for i in range(cfgint[n.id]):
                         t = next(iternode)
                     self.revertsearch[n.id] = t
                     #print "@@@ ***",t
@@ -411,7 +411,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                     self.cfgsexecuted,
                     self._prettyprintcfg(cfg)))
 
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
+        cfgint = {int(key):val for key, val in cfg.items()}
         logice.info(cfgint)
 
         # Converts the final best result into self.optuni to be used later.
@@ -427,7 +427,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         cfg_id = desired_result.configuration_id
 
         # change back the key of the cfg to integer
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
+        cfgint = {int(key):val for key, val in cfg.items()}
 
         #print "input ", input
         logice.info("@@@ cfg_id: {} -> {}".format(cfg_id, self._prettyprintcfg(cfg)))
@@ -596,7 +596,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             paramtup = ()
             # get the non-search params ordered in a tuple as
             # info to carry out transformations.
-            for p in sorted(paramspec.iterkeys()):
+            for p in sorted(paramspec.keys()):
                 if p in node_params:
                     paramtup = paramtup + (node_params[p],)
         except KeyError as e:

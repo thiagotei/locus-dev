@@ -6,7 +6,7 @@
 import argparse, logging, os, sys, platform, shutil
 from os.path import isdir, isfile, join
 
-from _version import __version__
+from ._version import __version__
 from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
 ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
 ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
@@ -166,7 +166,7 @@ def init_logging():
 
 def createWorkingDir():
     import hashlib, time
-    hashrun = hashlib.sha256(str(time.time())).hexdigest()[:10]
+    hashrun = hashlib.sha256(str(time.time()).encode('utf-8')).hexdigest()[:10]
     dirpath = ICE_WORK_DIR_PLACE+'/'+ICE_WORK_DIR_NAME+'/'+ICE_RUN_DIR_NAME+hashrun
     if not os.path.isdir(dirpath):
         #os.mkdir(dirpath)
@@ -175,7 +175,7 @@ def createWorkingDir():
     #    log.info("Created working dir.")
     else:
     #    log.info("Working dir existed.")
-        print "Error! Working dir - "+dirpath+" - existed."
+        print("Error! Working dir - "+dirpath+" - existed.")
         sys.exit(1)
     #endif
     return dirpath
@@ -297,13 +297,13 @@ class ICE(object):
         # file.
         #
         # Loop over the opt space names
-        psflistdel = {x: True for x in parsedsrcfiles.iterkeys()}
+        psflistdel = {x: True for x in parsedsrcfiles.keys()}
         spacenotused = {}
         for spacename in self.optuni.optspacenames():
 #            print "ops",spacename
             spacenotused[spacename] = True
             #Loop over the srccode regions and find matches
-            for k_psf, v_psf in parsedsrcfiles.iteritems():
+            for k_psf, v_psf in parsedsrcfiles.items():
 #                print "ops", v_psf
                 for creg in v_psf.annotated():
 #                    print "ops",creg.label

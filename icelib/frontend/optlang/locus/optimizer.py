@@ -284,7 +284,7 @@ def findScopeIdCheckBounds(expr_id, exprscope, func, cfg):
 # Check after a the search variable replaced by the results of a search.
 def checkBounds(searchnodes, cfg):
 
-    for key, value in searchnodes.iteritems():
+    for key, value in searchnodes.items():
         _, node, scope = value
 
         if isinstance(node, SearchPowerOfTwo):

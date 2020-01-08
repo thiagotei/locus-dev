@@ -12,10 +12,8 @@ ICE_CODEFILE_F, stringCodeType
 
 log = logging.getLogger("CodeRegionInterface")
 
-class CodeRegionInterface(object):
+class CodeRegionInterface(object, metaclass=ABCMeta):
     """This represents all the annotated code regions in the application optimization process"""
-
-    __metaclass__ = ABCMeta
     __index = 0
 
     LOOP = 0
