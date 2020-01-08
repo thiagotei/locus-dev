@@ -656,13 +656,12 @@ class DeadCodeElimination(object):
 
             # needs to fix the code in case all if blocks were removed and there is an else
             if len(n_if.ifblks) == 0:      
-                from types import NoneType
                 if n_if.elseblk is not None:
                     log.info("No ifblks, so else became a block outside of if.")
                     n_pa_if.replace(n_if, n_if.elseblk)
                 else:
                     log.info("The whole IfStmt replaced by None (all ifblks removed and no else).")
-                    n_pa_if.replace(n_if, Constant(NoneType, None))
+                    n_pa_if.replace(n_if, Constant(type(None), None))
                 #endif
             #endif
         #endfor

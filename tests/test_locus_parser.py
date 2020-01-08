@@ -664,6 +664,7 @@ CodeReg blah {
 
 locuselseiftest=r'''g_a = False;
 CodeReg blah {
+    None;
     a = 1;
     b = True;
     if (b && a > 1)  {

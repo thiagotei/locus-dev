@@ -415,8 +415,7 @@ class LocusTreeTransformer(Transformer):
         return locusast.Constant(bool, False)
 
     def none_stmt(self, v):
-        from types import NoneType
-        return locusast.Constant(NoneType, None)
+        return locusast.Constant(type(None), None)
 
     def searchdef(self, v):
         """The search def block scope is the global scope."""
