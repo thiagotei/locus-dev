@@ -24,7 +24,7 @@ else:
     #endif
 #endif
 
-required = open('requirements-py27.txt').read().splitlines()
+required = open('requirements-py35.txt').read().splitlines()
 required = [l.strip() for l in required
             if l.strip() and not l.strip().startswith('#')]
 
