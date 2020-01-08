@@ -291,7 +291,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
         metrictfn = getMetricFromResult(evalres['stdout'], 
                                      evalres['stderr'], 
                                      ctx.iceargs.tfunc)
-        if metrictmp is not None:
+        if metrictfn is not None:
             metric = metrictfn
         #endif
     #endif

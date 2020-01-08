@@ -8,7 +8,6 @@ import logging, sys, os
 import argparse, copy, time, math
 #import adddeps
 import opentuner
-from types import NoneType
 from datetime import datetime
 
 from opentuner.measurement import MeasurementInterface
