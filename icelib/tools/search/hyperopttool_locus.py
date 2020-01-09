@@ -20,7 +20,7 @@ from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block, OptSeqDef
-from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT
+from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
@@ -84,10 +84,10 @@ class HyperOptTool(AbstractSearchTool):
         spacesize = visitor.spacesizetmp
         #print "Final space size", spacesize
         dictid = {n.unqid:(p,n,s) for p,n,s in visitor.searchnodes}
-        #print visitor.hierpointer
-        #for k,v in visitor.hierpointer.iteritems():
-            #print str(k)+": ",v.pprint(sys.stdout)," --"
-            #print str(k)+": ",v
+        #print(visitor.hierpointer)
+        #for k,v in visitor.hierpointer.items():
+        #    print(str(k)+": ",v.pprint(sys.stdout)," --")
+        #    print str(k)+": ",v
         sample = hyperopt.pyll.stochastic.sample(visitor.hierpointer)
         if self.ctx.iceargs.equery:
             logice.info("Init seed: {}".format(visitor.inithierptr))
@@ -126,34 +126,34 @@ class HyperOptTool(AbstractSearchTool):
         # original state.
         self.ctx.revertsearch = {}
 
-        # Global scope added to the search space.
-        logice.debug("Starting name: {}".format(self.TOP_BLK_STR))
-        self.space[self.TOP_BLK_STR], dictid, initseed, topblkspacesize = self._buildSearchNodes(self.ctx.optuni.topblk)
-        self.ctx.searchnodes.update(dictid)
-        logice.info("Done name: {} space size: {}".format(self.TOP_BLK_STR,
-            topblkspacesize))
-        totalspace = topblkspacesize
-
-        # aggregate the seed from all ent
-        if self.ctx.iceargs.initseed:
-            self.__seedcfg[self.TOP_BLK_STR] = initseed
-        #endif
+        totalspace = 0
+        topblkspacesize = 0
 
         # Add each CodeReg to the search space.
-        for name, ent in self.ctx.optuni.items():
-            logice.debug("Starting name: {}".format(name))
+        for name, ent in itertools.chain(((self.TOP_BLK_STR, self.ctx.optuni.topblk),), 
+                                          self.ctx.optuni.items()):
+            logice.debug("Adding codereg {}{}{} to the space...".format(
+                bcolors.OKBLUE, name, bcolors.ENDC))
+
             #print name,":\n",ent
             self.space[name], dictid, initseed, spacesize = self._buildSearchNodes(ent)
             self.ctx.searchnodes.update(dictid)
-            logice.info("Done name: {} space size: {} (incl topblk: "
-                    "{})".format(name, spacesize, spacesize*topblkspacesize))
-            totalspace *= spacesize
+
+            if name == self.TOP_BLK_STR:
+                topblkspacesize = spacesize
+            #endif
+
+            logice.info("Done adding codereg {}{}{} to space. space size: {} (incl topblk: "
+                    "{})".format(bcolors.OKBLUE, name, bcolors.ENDC,
+                        spacesize, spacesize*topblkspacesize))
+            #totalspace *= spacesize
+            totalspace = totalspace * spacesize if totalspace > 0 else spacesize
 
             # Aggregate the seed from all ent
             if self.ctx.iceargs.initseed:
                 self.__seedcfg[name] = initseed
             #endif
-        #endfor 
+        #endfor
 
         if self.ctx.iceargs.initseed:
             # All keys must be strings to pass a point to hyperopt.
@@ -588,9 +588,9 @@ class GenericHierarchicalVisitor(NodeVisitor):
             raise NotImplementedError("Not implemented for this "
                     "type:"+str(type(node)))
         #endif
-        self.hierpointer[node.unqid] = newnode
-        self.inithierptr[node.unqid] = initvalue
-        self.searchndinit[node.unqid]= initvalue
+        self.hierpointer[str(node.unqid)] = newnode
+        self.inithierptr[str(node.unqid)] = initvalue
+        self.searchndinit[str(node.unqid)]= initvalue
         #print "hierpointer", id(self.hierpointer)
         #for k,v in self.hierpointer.iteritems():
         #    print k,")",v
