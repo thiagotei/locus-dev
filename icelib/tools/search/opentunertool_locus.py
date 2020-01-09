@@ -26,11 +26,12 @@ from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
-ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
+    ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
+    ICE_CLR_INITSEED, bcolors
 from icelib.util.exceptions import OptimizationError, BoundsException
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
-        BuildHandler, EvalHandler, CheckHandler, ResultHandler
+    BuildHandler, EvalHandler, CheckHandler, ResultHandler
 from icelib.tools.search.context.searchctxot import SearchCtxOT 
 
 import icelib.tools.search.searchbase as searchbase
@@ -264,7 +265,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             self.__seedcfg.append(initseedcfg)
             strseed = [str(k)+": "+str(initseedcfg[k]) for k in
                     sorted(initseedcfg, key=lambda x: int(x))]
-            logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
+            logice.info("{}Initial seed for the search:\n{}{}".format(
+                ICE_CLR_INITSEED, ", ".join(strseed), bcolors.ENDC))
         #endif
 
         # Check if there is anything to search!

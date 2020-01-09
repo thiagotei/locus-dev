@@ -20,7 +20,8 @@ from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block, OptSeqDef
-from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors
+from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors,\
+    ICE_TOP_BLK_STR, ICE_CLR_INITSEED
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
@@ -39,8 +40,6 @@ logice = logging.getLogger(__name__)
 
 class HyperOptTool(AbstractSearchTool):
     """Hyperopt driver to search the optimization space. """
-
-    TOP_BLK_STR = '_topblk_'
 
     def __init__(self, iceargs,
             searchctx=SearchCtxHY,
@@ -130,8 +129,7 @@ class HyperOptTool(AbstractSearchTool):
         topblkspacesize = 0
 
         # Add each CodeReg to the search space.
-        for name, ent in itertools.chain(((self.TOP_BLK_STR, self.ctx.optuni.topblk),), 
-                                          self.ctx.optuni.items()):
+        for name, ent in self.ctx.optuni.allspaces():
             logice.debug("Adding codereg {}{}{} to the space...".format(
                 bcolors.OKBLUE, name, bcolors.ENDC))
 
@@ -139,7 +137,7 @@ class HyperOptTool(AbstractSearchTool):
             self.space[name], dictid, initseed, spacesize = self._buildSearchNodes(ent)
             self.ctx.searchnodes.update(dictid)
 
-            if name == self.TOP_BLK_STR:
+            if name == ICE_TOP_BLK_STR:
                 topblkspacesize = spacesize
             #endif
 
@@ -167,7 +165,8 @@ class HyperOptTool(AbstractSearchTool):
             strseed = [str(k)+": "+str(self.__seedcfg[k]) for k in
                        sorted(self.__seedcfg, key=lambda x: int(x))]
             #logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
-            logice.info("Initial seed for the search:\n{}".format(strseed))
+            logice.info("{}Initial seed for the search:\n{}{}".format(
+                ICE_CLR_INITSEED, strseed, bcolors.ENDC))
         #endif
 
         logice.info("Total space size: {}".format(totalspace))

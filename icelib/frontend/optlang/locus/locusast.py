@@ -8,6 +8,7 @@ import itertools, logging, sys, copy, os
 
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.util.misc import getOptClass, getToolClass
+from icelib.util.constants import ICE_TOP_BLK_STR
 
 log = logging.getLogger("LocusAST")
 
@@ -44,6 +45,19 @@ class LocusAST(object):
 
     def iteritems(self):
         return self.functable.items()
+
+    # generator for everything including the topblk
+    def allspaces(self):
+        if self.topblk:
+            yield ICE_TOP_BLK_STR, self.topblk
+
+        for symname in self.functable:
+            if isinstance(self.functable[symname], CodeRegDef) or\
+               isinstance(self.functable[symname], OptSeqDef):
+                obj = self.functable[symname]
+                yield symname, obj
+        #endfor
+    #enddef
 
     def optspacenames(self):
         for symname in self.functable:
