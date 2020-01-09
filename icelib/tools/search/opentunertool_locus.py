@@ -148,7 +148,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         #info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
          #   self.ctx.searchnodes.iteritems()])
-        logice.info("end. Searchable nodes:\n%s", searchbase.prettyprintcfg(self.ctx.searchnodes))
+        logice.info("end buildind search nodes. Searchable nodes: {}".format(
+            "\n"+searchbase.prettyprintcfg(self.ctx.searchnodes, printempty=True) if
+            self.ctx.searchnodes else "None"))
 
         self.__manipulator = ConfigurationManipulator()
 
@@ -265,8 +267,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             self.__seedcfg.append(initseedcfg)
             strseed = [str(k)+": "+str(initseedcfg[k]) for k in
                     sorted(initseedcfg, key=lambda x: int(x))]
-            logice.info("{}Initial seed for the search:\n{}{}".format(
-                ICE_CLR_INITSEED, ", ".join(strseed), bcolors.ENDC))
+            logice.info("{}Initial seed for the search:{}{}".format(
+                ICE_CLR_INITSEED, "\n"+", ".join(strseed) if strseed else " None",
+                bcolors.ENDC))
         #endif
 
         # Check if there is anything to search!
