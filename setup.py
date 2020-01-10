@@ -1,11 +1,15 @@
 '''
 @author: thiago
 '''
-# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import re, os
+import re, os, sys, platform
 from setuptools import setup, find_packages
 
+#Requires python 3 from now
+if sys.version_info[0] < 3:
+    print("ATTENTION!! Python 3 required, this is Python {}.".format(platform.python_version()))
+    exit(1)
+#endif
 
 PKG = "icelib"
 VERSIONFILE = os.path.join(PKG, "_version.py")
