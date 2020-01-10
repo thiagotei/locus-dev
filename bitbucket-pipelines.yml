@@ -18,6 +18,19 @@ pipelines:
 #          - pip install -r requirements.txt
 #          - python ice-yaml-opentuner.py
   branches:
+    py3:
+      - step:
+         deployment: test
+         caches:
+           - pip
+         script:
+           - pip install virtualenv
+           - virtualenv ./env --python=/usr/bin/python3
+           - source ./env/bin/activate
+           - python3 setup.py install
+           - python3 tests/all_tests.py
+          #- pip install -r requirements.txt
+
     refact3.0:
       - step:
          deployment: test
