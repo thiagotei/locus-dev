@@ -281,13 +281,24 @@ class HyperOptTool(AbstractSearchTool):
             for k,v in dic.items():
                 #if isinstance(k, int) and isinstance(v, dict):
                 #logice.info("{}: {}".format(k,v))
+
+                # v can be a dict for an optspace (e.g., CodeReg, Optseq, topblk)
+                # or for an OrBlock.
                 if isinstance(v, dict):
-                    if isinstance(k, int):
-                        cfgint[k] = v[GenericHierarchicalVisitor.OR_IDX_STR]
+                    # This to assign the choice of an OrBlock node based on the
+                    # value of the OR_IDX_STR.
+                    if GenericHierarchicalVisitor.OR_IDX_STR in v:
+                        cfgint[int(k)] = v[GenericHierarchicalVisitor.OR_IDX_STR]
                     #endif
                     visit(v, cfgint)
-                elif isinstance(k, int):
-                    cfgint[k] = v
+                elif k != GenericHierarchicalVisitor.OR_IDX_STR:
+                    # (Thiago Teixeira Jan 10 15:06:21 2020) The code assumes that the keys are integers.
+                    # Hyperopt internal code do some sorting of the keys. On
+                    # OrBlocks the keys are string for or_blk_idx and integers.
+                    # Not a problem on Python 2, but python 3 does not allow
+                    # sorting integers ans strings, so I decided to make them
+                    # all strings. Here needs to convert them back to integers.
+                    cfgint[int(k)] = v
                 #endif
             #endfor
         #enddef
@@ -338,8 +349,8 @@ class HyperOptTool(AbstractSearchTool):
             self.alreadyexec[hashcfg] = varcfgid
         #endif
 
-        #print "cfgint",cfgint
-        #print "searchnodes",len(self.searchnodes), self.searchnodes
+        #print ("cfgint",cfgint)
+        #print ("searchnodes",len(self.ctx.searchnodes), self.ctx.searchnodes)
 
         # Create and prune a temporary search nodes 
         self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
