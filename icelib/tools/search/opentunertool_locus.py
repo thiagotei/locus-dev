@@ -363,12 +363,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         cfgint = {int(key):val for key, val in cfg.items()}
 
         logice.info("Final Summary bestid: {} otid: {} bestmetric: {} origmetric: {} "
-                "speedup: {} cfgexec: {} cfgstimeout: {} cfgsinvalid: {} config: "
+                "speedup: {} cfgexec: {} cfgstimeout: {} cfgerror: {} cfgsinvalid: {} config: "
                 "{}".format(
                     self.idsmap[cfgotid], cfgotid, metric,
                     self.ctx.origmetric,
                     None if self.ctx.origmetric is None or metric is None else self.ctx.origmetric/metric,
-                    self.ctx.cfgsexecuted, self.ctx.cfgstimeout, self.ctx.cfgsinvalid,
+                    self.ctx.cfgsexecuted, self.ctx.cfgstimeout,
+                    self.ctx.cfgserror, self.ctx.cfgsinvalid,
                     searchbase.prettyprintcfg(self.ctx.searchnodes, cfgint)))
 
         logice.info(cfgint)
@@ -470,10 +471,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             self.ctx.timing[searchbase.TIME_GEN].append(gencode_end - gencode_start)
 
         except OptimizationError as e:
+            self.ctx.cfgserror += 1
             return Result(state='ERROR',time=float('inf'))
 
         except Exception as e:
             # Code generation failed, go to next!
+            self.ctx.cfgserror += 1
             logice.exception(e)
             #logice.error(e)
 

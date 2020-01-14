@@ -15,7 +15,8 @@ from hyperopt.exceptions import AllTrialsFailed
 import hyperopt.pyll.stochastic
 
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser
-from icelib.util.exceptions import OptimizationError, StopAfterInterruption
+from icelib.util.exceptions import OptimizationError, StopAfterInterruption,\
+    BoundsException
 from icelib.util.cmds import Commands
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
@@ -265,13 +266,13 @@ class HyperOptTool(AbstractSearchTool):
             #endif
 
             logice.info("Final Summary bestid: {} bestmetric: {} origmetric: {} speedup: "
-                    "{} suggestedcfgs: {} cfgexec: {} cfgstimeout: {} cfgsinvalid: {} cfgrepeated: {} "
+                    "{} suggestedcfgs: {} cfgexec: {} cfgstimeout: {} cfgserror: {} cfgsinvalid: {} cfgrepeated: {} "
                     "bestconfig: {}".format(
                         best_tid, bestmetric,
                         self.ctx.origmetric,
                         None if self.ctx.origmetric is None or bestmetric is None else self.ctx.origmetric/bestmetric,
                         self.ctx.lastcfgid+1, self.ctx.cfgsexecuted,
-                        self.ctx.cfgstimeout,
+                        self.ctx.cfgstimeout, self.ctx.cfgserror,
                         self.ctx.cfgsinvalid, self.ctx.cfgsrepeated,
                         None if cfgint is None else searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
 
@@ -375,9 +376,9 @@ class HyperOptTool(AbstractSearchTool):
             # at "runtime".
             optimizer.checkBounds(self.ctx.searchnodesPr, cfgint)
 
-        except Exception as e:
+        except BoundsException as e:
             # Code generation failed, go to next!
-            self.ctx.cfgsinvalid += 1
+            self.ctx.incCfgsInv()
             #logice.exception(e)
             logice.warning(e)
             # Fixed What to return when experiment fail?
@@ -416,11 +417,13 @@ class HyperOptTool(AbstractSearchTool):
             self.ctx.timing[searchbase.TIME_GEN].append(gencode_end - gencode_start)
 
         except OptimizationError as e:
+            self.ctx.cfgserror += 1
             #return {'status': STATUS_FAIL}
             return {'loss':float("inf"), 'status': STATUS_FAIL}
             #return {'loss':float("inf"), 'status': STATUS_OK}
 
         except Exception as e:
+            self.ctx.cfgserror += 1
             # Code generation failed, go to next!
             logice.exception(e)
             #logice.error(e)
