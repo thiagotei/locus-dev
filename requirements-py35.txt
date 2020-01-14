@@ -1,7 +1,0 @@
-#opentuner==0.8.3 this version is not in pypi yet
-git+https://github.com/jansel/opentuner.git@0a2a0166880be54841acfc313fdf445147f9f050 # temporary until 0.8.3
-pycparser #==2.19
-hyperopt #==0.2.2
-lark-parser #==0.7.8
-#mysqlclient==1.3.13 # uncomment this if using Lore binary.
-

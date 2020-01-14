@@ -233,41 +233,48 @@ class HyperOptTool(AbstractSearchTool):
         except AllTrialsFailed:
             logice.warning("ALL trials failed!!!")
 
-        else:
-            #print type(best),best, 
-            #for t in trials.trials:
-            #    if 'vals' in t['misc']:
-            #        kv = t['misc']['vals']
-            #        newkv = {k: v for k, v in kv.iteritems() if v != []}
-            #        print t['tid'], t['result'], newkv
-
-            #print "best_trial", trials.best_trial
-            #inp = {k: (v[0] if type(v) is list else v) for k, v in trials.best_trial['misc']['vals'].iteritems() if v != []}
-            #print "best inp", inp
-            best_tid = trials.best_trial['tid']
-            cfgint = self.mytrials[best_tid]
-            #print "best cfgint", cfgint
-
-            # Create and prune a temporary search nodes 
-            self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
-            #print "best searchnodes_obj", cfgint
-
-            metric = trials.best_trial['result']['loss']
-            logice.info("Final Best Result id: {} metric: {} origmetric: {} speedup: "
-                    "{} total cfgs: {} cfgexec: {} cfgsinvalid: {} cfgrepeated: {} config: {}".format(
-                        best_tid, metric,
-                        None if self.ctx.origmetric is None else self.ctx.origmetric,
-                        None if self.ctx.origmetric is None else self.ctx.origmetric/metric,
-                        self.ctx.lastcfgid+1, self.ctx.cfgsexecuted, 
-                        self.ctx.cfgsinvalid, self.ctx.cfgsrepeated,
-                        searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
-
-            # Converts the final best result into self.optuni to be used later.
-            # For instance, on saving the best_<something>.locus file.
-            searchbase.convertDesiredResult(self.ctx.searchnodesPr, cfgint, self.ctx.revertsearch)
-            self.finalresult = self.ctx.optuni
-
         finally:
+            bestmetric = None
+            cfgint = None
+
+            if trials.best_trial is not None:
+                #print type(best),best, 
+                #for t in trials.trials:
+                #    if 'vals' in t['misc']:
+                #        kv = t['misc']['vals']
+                #        newkv = {k: v for k, v in kv.iteritems() if v != []}
+                #        print t['tid'], t['result'], newkv
+
+                #print "best_trial", trials.best_trial
+                #inp = {k: (v[0] if type(v) is list else v) for k, v in trials.best_trial['misc']['vals'].iteritems() if v != []}
+                #print "best inp", inp
+                best_tid = trials.best_trial['tid']
+                cfgint = self.mytrials[best_tid]
+                #print "best cfgint", cfgint
+
+                # Create and prune a temporary search nodes 
+                self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
+                #print "best searchnodes_obj", cfgint
+
+                bestmetric = trials.best_trial['result']['loss']
+
+                # Converts the final best result into self.optuni to be used later.
+                # For instance, on saving the best_<something>.locus file.
+                searchbase.convertDesiredResult(self.ctx.searchnodesPr, cfgint, self.ctx.revertsearch)
+                self.finalresult = self.ctx.optuni
+            #endif
+
+            logice.info("Final Summary bestid: {} bestmetric: {} origmetric: {} speedup: "
+                    "{} suggestedcfgs: {} cfgexec: {} cfgstimeout: {} cfgsinvalid: {} cfgrepeated: {} "
+                    "bestconfig: {}".format(
+                        best_tid, bestmetric,
+                        self.ctx.origmetric,
+                        None if self.ctx.origmetric is None or bestmetric is None else self.ctx.origmetric/bestmetric,
+                        self.ctx.lastcfgid+1, self.ctx.cfgsexecuted,
+                        self.ctx.cfgstimeout,
+                        self.ctx.cfgsinvalid, self.ctx.cfgsrepeated,
+                        None if cfgint is None else searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
+
             srch_end = time.time()
             self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
 
@@ -428,6 +435,9 @@ class HyperOptTool(AbstractSearchTool):
                 metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
                                                                   localbuildcmd, localruncmd,
                                                                   localcheckcmd, cfgint)
+
+                if evalstat == searchbase.EVAL_TIMEOUT:
+                    self.ctx.cfgstimeout += 1
             #endif
 
         finally:

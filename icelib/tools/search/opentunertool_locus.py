@@ -362,13 +362,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         cfgotid = best_result.configuration_id
         cfgint = {int(key):val for key, val in cfg.items()}
 
-        logice.info("Final Best Result id: {} otid: {} metric: {} origmetric: {} "
-                "speedup: {} cfgexec: {} cfgsinvalid: {} config: "
+        logice.info("Final Summary bestid: {} otid: {} bestmetric: {} origmetric: {} "
+                "speedup: {} cfgexec: {} cfgstimeout: {} cfgsinvalid: {} config: "
                 "{}".format(
                     self.idsmap[cfgotid], cfgotid, metric,
-                    None if self.ctx.origmetric is None else self.ctx.origmetric,
-                    None if self.ctx.origmetric is None else self.ctx.origmetric/metric,
-                    self.ctx.cfgsexecuted, self.ctx.cfgsinvalid,
+                    self.ctx.origmetric,
+                    None if self.ctx.origmetric is None or metric is None else self.ctx.origmetric/metric,
+                    self.ctx.cfgsexecuted, self.ctx.cfgstimeout, self.ctx.cfgsinvalid,
                     searchbase.prettyprintcfg(self.ctx.searchnodes, cfgint)))
 
         logice.info(cfgint)
@@ -485,6 +485,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
                                                               localbuildcmd, localruncmd,
                                                               localcheckcmd, cfgint)
+
+                if evalstat == searchbase.EVAL_TIMEOUT:
+                    self.ctx.cfgstimeout += 1
             #endif
 
         finally:
