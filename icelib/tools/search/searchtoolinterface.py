@@ -27,6 +27,11 @@ argparser.add_argument('--exprec',
                         required=False, default=False, action='store_true',
                         help='[Experimental] Expand the recursion on the Locus Language.')
 
+argparser.add_argument('--saveexprec',
+                        required=False, default=False, action='store_true',
+                        help='[Experimental] Save the expanded recursion in '
+                        'Locus format. Requires use of --exprec.')
+
 log = logging.getLogger("AbstractSearchTool")
 
 class AbstractSearchTool(AbstractTool, metaclass=ABCMeta):

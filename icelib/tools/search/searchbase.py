@@ -547,11 +547,11 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
                 # Replace the function call.
                 fcpar.replace(fcnode, node)
 
-                if iceargs.debug:
+                if iceargs.debug or iceargs.saveexprec:
                     exprecfile = iceargs.rundirpath+"/"+"expandedrec.locus"
-                    log.debug("Generating expanded recursion in {}!"+\
-                              "^^^^^".format(exprecfile))
+                    log.debug("Generating expanded recursion in {} ...".format(exprecfile))
                     GenLocus.searchmode(optuni, exprecfile)
+                    log.info("Generated expanded recursion in {} .".format(exprecfile))
                 #endif
             #endif
         #endfor
