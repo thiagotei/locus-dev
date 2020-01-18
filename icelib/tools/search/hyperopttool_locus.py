@@ -63,6 +63,9 @@ argparser.add_argument('--hypmixdsc', default=None, type=str,
                              " Probabilities must add to 1. "+\
                              " Requires the use of --hypalg mix ."+\
                              " Example: .1:rand:.5:anneal:.4:tpe")
+argparser.add_argument('--hypalgcheck', default=True, action='store_true',
+                      help='Some mix combinations are not working. '
+                            'This makes sure they are not being used.')
 
 logice = logging.getLogger(__name__)
 
@@ -109,21 +112,23 @@ class HyperOptTool(AbstractSearchTool):
             elif algo == ICE_HYPALGO_ANNEAL:
                 return anneal.suggest
             else:
-                raise RuntimeError("Hyperopt search algorithm option {} not "
+                raise ValueError("Hyperopt search algorithm option {} not "
                         "available.".format(algo))
         #enddef
 
+        self.hypalg = None
+
         # Check in mix case
-        if iceargs.hypalg == ICE_HYPALGO_MIX 
+        if iceargs.hypalg == ICE_HYPALGO_MIX:
             if iceargs.hypmixdsc is None:
                 logice.error("To use Hyperopt mix needs to pass --hypmixdsc!")
-                return None
+                raise ValueError("Argument --hypmixdsc required!")
             else:
-                lst = iceargs.hypmix.split(":")
+                lst = iceargs.hypmixdsc.split(":")
                 if len(lst) % 2 != 0:
                     logice.error("Requires a pair of values. one number and one"
                             "valid name for each option of the mix.")
-                    return None
+                    raise ValueError("Incorrect format for --hypmixdsc!")
                 #endif
 
                 # must add to 1.0
@@ -146,31 +151,52 @@ class HyperOptTool(AbstractSearchTool):
                 if totalprob != 1.0:
                     logice.error("Total probability for mix algorithm search "
                             "selection is {}. Must be 1.0!".format(totalprob))
-                    return None
+                    raise ValueError("Mix probability must total 1.0. Current "
+                                     "total {}.".format(totalprob))
                 #endif
 
-                # Not workign configs. Dont know why. issue #603 on github
-                notcfgs = [[ICE_HYPALGO_RND,ICE_HYPALGO_ATPE,ICE_HYPALGO_ANNEAL],
-                            ICE_HYPALGO_RND, ICE_HYPALGO_ATPE, ICE_HYPALGO_TPE]]
-                for nc in notcfgs:
-                    match = True
-                    for pr, al in psugg:
-                        if al not in nc:
-                            match = False
-                            break
+                if iceargs.hypalgcheck:
+                    # Not workign configs. Dont know why. issue #603 on github
+                    notcfgs = [[gethypalgo(ICE_HYPALGO_RND),
+                                gethypalgo(ICE_HYPALGO_ATPE),
+                                gethypalgo(ICE_HYPALGO_ANNEAL)],
+                               [gethypalgo(ICE_HYPALGO_RND), 
+                                gethypalgo(ICE_HYPALGO_ATPE), 
+                                gethypalgo(ICE_HYPALGO_TPE)]]
+
+                    for nc in notcfgs:
+                        infonc = [al.__module__ for al in nc]
+                        logice.debug("checking {}".format(infonc))
+
+                        if len(nc) != len(psugg):
+                            continue
+                        #endif
+
+                        match = True
+                        for pr, al in psugg:
+                            if al not in nc:
+                                match = False
+                                break
+                        #endfor
+
+                        if match:
+                            logice.error("This mix selection {} is known to not work. "
+                                         "Try another one, or disable checking.".format(infonc))
+                            raise RuntimeError("Mix selected {} known to have issues. "
+                                    "Try another one, or disable checking.".format(infonc))
+                        #endif
                     #endfor
-                    if match:
-                        logice.error("This mix selection {} is known to not work."
-                                     "Try another one.")
-                        return None
-                    #endif
                 #endfor
 
-                mixsug=partial(mix.suggest, p_suggest=psugg,)
+                self.hypalg = partial(mix.suggest, p_suggest=psugg,)
+                infopsugg = [(pr, al.__module__)for pr, al in psugg]
+                logice.debug("Hyperopt search algorithm selected {} p_suggest = {} ".format(
+                    mix.suggest.__module__,
+                    infopsugg))
             #endif
-            self.hypalgo = mixsug
         else:
-            self.hypalgo = gethypalgo(iceargs.hypalg)
+            self.hypalg = gethypalgo(iceargs.hypalg)
+            logice.debug("Hyperopt search algorithm selected {}".format(self.hypalg.__module__))
         #endif
     #enddef
 
@@ -314,14 +340,25 @@ class HyperOptTool(AbstractSearchTool):
             trials = Trials()
         #endif
 
+        # If it is hyperopt.mix it is inside a partial obj
+        if isinstance(self.hypalg, partial):
+            # these are fields of partial obj
+            algodesc = self.hypalg.func.__module__
+            infopsugg = [ "("+str(pr)+", "+al.__module__+")"
+                    for pr, al in self.hypalg.keywords['p_suggest']]
+            algodesc += " ["+", ".join(infopsugg)+"]"
+        else:
+            algodesc = self.hypalg.__module__
+
+        logice.info("Search algorithm {}".format(algodesc))
+
         try:
 
             with self.ctx.resulthandler(self.ctx) as rh:
                 self.ctx.reshandobj = rh
                 best = fmin(self.objective,
                             self.space,
-                            #algo=tpe.suggest,
-                            algo=self.hypalg,
+                            algo=self.hypalg,#algo=tpe.suggest,
                             max_evals=self.ctx.ntests,
                             trials=trials,
                             points_to_evaluate=pnts_to_eval,
@@ -367,9 +404,11 @@ class HyperOptTool(AbstractSearchTool):
                 self.finalresult = self.ctx.optuni
             #endif
 
-            logice.info("Final Summary bestid: {} bestmetric: {} origmetric: {} speedup: "
+            
+            logice.info("Final Summary algo: {} bestid: {} bestmetric: {} origmetric: {} speedup: "
                     "{} suggestedcfgs: {} cfgexec: {} cfgstimeout: {} cfgserror: {} cfgsinvalid: {} cfgrepeated: {} "
                     "bestconfig: {}".format(
+                        algodesc,
                         best_tid, bestmetric,
                         self.ctx.origmetric,
                         None if self.ctx.origmetric is None or bestmetric is None else self.ctx.origmetric/bestmetric,
