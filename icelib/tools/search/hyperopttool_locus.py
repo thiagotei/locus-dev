@@ -8,8 +8,10 @@ import logging, sys, os
 import argparse, copy, time, math
 import itertools
 from datetime import datetime
+from functools import partial
 
-from hyperopt import fmin, tpe, hp, STATUS_OK, STATUS_FAIL, Trials
+from hyperopt import fmin, atpe, anneal, rand, mix, tpe, hp,\
+    STATUS_OK, STATUS_FAIL, Trials
 from hyperopt.fmin import generate_trials_to_calculate
 from hyperopt.exceptions import AllTrialsFailed
 import hyperopt.pyll.stochastic
@@ -34,8 +36,33 @@ import icelib.tools.search.searchbase as searchbase
 import icelib.tools.search.misc.loreprj as loreprj
 import icelib.frontend.optlang.locus.optimizer as optimizer
 
+ICE_HYPALGO_TPE = "tpe" #tpe
+ICE_HYPALGO_ATPE = "atpe" #atpe
+ICE_HYPALGO_RND = "rand" #rand
+ICE_HYPALGO_MIX = "mix" #mix
+ICE_HYPALGO_ANNEAL = "anneal" #anneal
+
+
 argparser = argparse.ArgumentParser(add_help=False,
                                     parents=[absstparser])
+argparser.add_argument('--hypalg',
+                        required=False, default=ICE_HYPALGO_TPE,
+                        choices=[ICE_HYPALGO_TPE,
+                                ICE_HYPALGO_ATPE,
+                                ICE_HYPALGO_RND,
+                                ICE_HYPALGO_MIX,
+                                ICE_HYPALGO_ANNEAL],
+                        help="Hyperopt: algorithm to conduct the"+\
+                        "search. "+ICE_HYPALGO_MIX+" requires --hypmixdsc.")
+argparser.add_argument('--hypmixdsc', default=None, type=str,
+                        help="Hyperopt: for combination of search algorithms"+\
+                             " using mix needs to"+\
+                             " define the probability of each selection."+\
+                             " Some combinations are not working (e.g.,"+\
+                             " rand+atpe+anneal and rand+atpe+tpe)."+\
+                             " Probabilities must add to 1. "+\
+                             " Requires the use of --hypalg mix ."+\
+                             " Example: .1:rand:.5:anneal:.4:tpe")
 
 logice = logging.getLogger(__name__)
 
@@ -71,6 +98,80 @@ class HyperOptTool(AbstractSearchTool):
         # Initial configuration
         self.__seedcfg = {}
         self.finalresult = None
+
+        def gethypalgo(algo):
+            if algo == ICE_HYPALGO_RND:
+                return rand.suggest
+            elif algo == ICE_HYPALGO_TPE:
+                return tpe.suggest
+            elif algo == ICE_HYPALGO_ATPE:
+                return atpe.suggest
+            elif algo == ICE_HYPALGO_ANNEAL:
+                return anneal.suggest
+            else:
+                raise RuntimeError("Hyperopt search algorithm option {} not "
+                        "available.".format(algo))
+        #enddef
+
+        # Check in mix case
+        if iceargs.hypalg == ICE_HYPALGO_MIX 
+            if iceargs.hypmixdsc is None:
+                logice.error("To use Hyperopt mix needs to pass --hypmixdsc!")
+                return None
+            else:
+                lst = iceargs.hypmix.split(":")
+                if len(lst) % 2 != 0:
+                    logice.error("Requires a pair of values. one number and one"
+                            "valid name for each option of the mix.")
+                    return None
+                #endif
+
+                # must add to 1.0
+                totalprob = 0.0 
+
+                # this list contains tuples of the algo and probility
+                # [(.1, rand.suggest),
+                #  (.2, anneal.suggest),
+                #  (.4, tpe.suggest),
+                #  (.3, atpe.suggest),]
+                psugg = []
+
+                # traverse list two by two
+                it = iter(lst)
+                for v, n in zip(it,it):
+                    totalprob += float(v)
+                    psugg.append((float(v), gethypalgo(n)))
+                #endif
+
+                if totalprob != 1.0:
+                    logice.error("Total probability for mix algorithm search "
+                            "selection is {}. Must be 1.0!".format(totalprob))
+                    return None
+                #endif
+
+                # Not workign configs. Dont know why. issue #603 on github
+                notcfgs = [[ICE_HYPALGO_RND,ICE_HYPALGO_ATPE,ICE_HYPALGO_ANNEAL],
+                            ICE_HYPALGO_RND, ICE_HYPALGO_ATPE, ICE_HYPALGO_TPE]]
+                for nc in notcfgs:
+                    match = True
+                    for pr, al in psugg:
+                        if al not in nc:
+                            match = False
+                            break
+                    #endfor
+                    if match:
+                        logice.error("This mix selection {} is known to not work."
+                                     "Try another one.")
+                        return None
+                    #endif
+                #endfor
+
+                mixsug=partial(mix.suggest, p_suggest=psugg,)
+            #endif
+            self.hypalgo = mixsug
+        else:
+            self.hypalgo = gethypalgo(iceargs.hypalg)
+        #endif
     #enddef
 
     def _buildSearchNodes(self, ent):
@@ -219,7 +320,8 @@ class HyperOptTool(AbstractSearchTool):
                 self.ctx.reshandobj = rh
                 best = fmin(self.objective,
                             self.space,
-                            algo=tpe.suggest,
+                            #algo=tpe.suggest,
+                            algo=self.hypalg,
                             max_evals=self.ctx.ntests,
                             trials=trials,
                             points_to_evaluate=pnts_to_eval,
