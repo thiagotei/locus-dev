@@ -344,11 +344,11 @@ class HyperOptTool(AbstractSearchTool):
         if isinstance(self.hypalg, partial):
             # these are fields of partial obj
             algodesc = self.hypalg.func.__module__
-            infopsugg = [ "("+str(pr)+", "+al.__module__+")"
+            infopsugg = [ ""+str(pr)+":"+al.__module__+""
                     for pr, al in self.hypalg.keywords['p_suggest']]
-            algodesc += " ["+", ".join(infopsugg)+"]"
+            algodesc += " "+":".join(infopsugg)+""
         else:
-            algodesc = self.hypalg.__module__
+            algodesc = self.hypalg.__module__+" None"
 
         logice.info("Search algorithm {}".format(algodesc))
 
@@ -404,7 +404,6 @@ class HyperOptTool(AbstractSearchTool):
                 self.finalresult = self.ctx.optuni
             #endif
 
-            
             logice.info("Final Summary algo: {} bestid: {} bestmetric: {} origmetric: {} speedup: "
                     "{} suggestedcfgs: {} cfgexec: {} cfgstimeout: {} cfgserror: {} cfgsinvalid: {} cfgrepeated: {} "
                     "bestconfig: {}".format(
