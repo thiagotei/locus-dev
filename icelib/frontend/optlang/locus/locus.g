@@ -97,7 +97,7 @@ rangeexpr: expr ".." expr [".." expr]
          | "len" "(" test ")" -> len_call
          | "str" "(" test ")" -> str_call
          | "int" "(" test ")" -> intconv_call
-         | "getenv" "(" test ")" -> getenv_call
+         | "getenv" "(" test [ "," ["default" "="] test ] ")" -> getenv_call
          | molecule "." NAME -> getattr
          | atom
 ?atom: "(" test (("," test)+ [","] | ",") ")" -> tuple

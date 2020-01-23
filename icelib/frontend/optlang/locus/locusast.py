@@ -555,15 +555,42 @@ class IntConvCall(StrCall):
 class GetEnvCall(StrCall):
     _PRINTNAME = "getenv"
 
+    def __init__(self, inp, defval=None):
+        super(GetEnvCall, self).__init__(inp)
+        self.defval = defval
+
+    def __iter__(self):
+        if self.inp is not None:
+            yield self.inp
+        if self.defval is not None:
+            yield self.defval
+
+    def children(self):
+        nodelist = []
+        if self.inp is not None: nodelist.append(("inp", self.inp))
+        if self.defval is not None: nodelist.append(("defval", self.defval))
+        return tuple(nodelist)
+
     def execute(self, scope):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
 
         #print "GetEnvCall: before", type(ret), ret, str(ret), type(str(ret)), type(str(ret.value))
-        ret = os.getenv(str(ret.value), default=str(type(None)))
+        retfn = os.getenv(str(ret.value), default=None)
+        if retfn is None and self.defval is None:
+            ret = Constant(str, str(None))
+
+        elif retfn is None and self.defval is not None:
+            ret = self.defval
+        else:
+            ret = Constant(str, retfn)
+        #endif
+
         #print "GetEnvCall:", type(ret), ret
-        return Constant(str, ret)
+        return ret
+    #enddef
+#endclass
 
 class SeqCall(LocusNode):
 

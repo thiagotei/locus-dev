@@ -647,18 +647,35 @@ class Test_locus_parser(unittest.TestCase):
         interpreter(ent)
         key = 'l_a'
         topscope = locustree.topblk.scope
+        #print(topscope)
         scopecheck = {key: modlocusast.Constant(str, keyval),
-                      'l_b': modlocusast.Constant(int, int(keyval))}
-        #print topscope[key]
-        self.assertEqual(scopecheck[key], topscope[key])
+                      'l_b': modlocusast.Constant(int, int(keyval)),
+                      'l_c': modlocusast.Constant(int, 14),
+                      'l_d': modlocusast.Constant(int, 14),
+                      'l_e': modlocusast.Constant(int, 17),
+                      'l_f': modlocusast.Constant(int, 17),
+                      'l_g': modlocusast.Constant(int, str(None))}
+        #print(topscope[key])
+        #self.assertEqual(scopecheck[key], topscope[key])
+        self.assertDictEqual(scopecheck, topscope.table)
         os.environ.pop('ICELOCUS_TEST')
     #enddef
 
 locusgetenvtest=r'''l_a = 10;
 l_b = 22;
+l_c = 3821;
+l_d = 1728;
+l_e = 9999;
+l_f = 8888;
+l_g = "ops";
 CodeReg blah {
     l_a = getenv("ICELOCUS_TEST");
     l_b = int(l_a);
+    l_c = getenv("ICELOCUS_VAR_DO_NOT_EXIST", default=14);
+    l_d = int(l_c);
+    l_e = getenv("ICELOCUS_VAR_DO_NOT_EXIST_2", 17);
+    l_f = int(l_e);
+    l_g = getenv("ICELOCUS_VAR_DO_NOT_EXIST_3");
 }
 '''
 

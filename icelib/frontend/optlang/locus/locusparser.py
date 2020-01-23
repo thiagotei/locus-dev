@@ -174,7 +174,11 @@ class LocusTreeTransformer(Transformer):
         return locusast.StrCall(v[0])
 
     def getenv_call(self, v):
-        return locusast.GetEnvCall(v[0])
+        #print("Getenv", v)
+        defval = None
+        if len(v) > 1:
+            defval = v[1]
+        return locusast.GetEnvCall(v[0], defval)
 
     def intconv_call(self, v):
         return locusast.IntConvCall(v[0])
