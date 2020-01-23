@@ -283,8 +283,15 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     evalres = ctx.evalhand.run(evalcmd, timeout)
     ctx.timing[TIME_RUN].append(evalres['time'])
 
-    # get metric
     metric = float("inf")
+
+    # timed out? not need to continue
+    if evalres['timeout'] == True:
+        retstatus = EVAL_TIMEOUT
+        return metric, retstatus
+    #endif
+
+    # get metric
     if evalres['stdout'] is not None and\
        evalres['stderr'] is not None and\
        ctx.iceargs.tfunc is not None:
@@ -303,6 +310,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
         ctx.metricmin = metric
     #endif
 
+    retstatus = EVAL_ERROR
     evalretcode = evalres['returncode']
     chkres = None
     if chkcmd is not None and \
@@ -312,11 +320,15 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
         ctx.timing[TIME_CHK].append(chkres['time'])
         retstatus = EVAL_OK
 
-    elif evalretcode is not None and evalretcode != 0:
-        retstatus = EVAL_ERROR
+    elif chkcmd is None and \
+         evalretcode is not None \
+         evalretcode == 0:
+        retstatus = EVAL_OK
 
-    else:
-        retstatus = EVAL_TIMEOUT
+    elif evalcode is None or \
+         evalretcode is not None and \
+         evalretcode != 0:
+        retstatus = EVAL_ERROR
     #endif
 
     ctx.reshandobj.run(cfg, bldres, evalres, chkres, 
