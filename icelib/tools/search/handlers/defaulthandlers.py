@@ -33,7 +33,7 @@ class DefaultHandler(object):
 
         elif timedout:
             log.info("{} command timed out elapsed: {} retcode: {}".format(
-                cls.INFO, elapsed, retcode)
+                cls.INFO, elapsed, retcode))
 
         else:
             log.info("{} command outcome elapsed: {} retcode: {}\nstdout:\n{}{}stderr:{}{}".format(

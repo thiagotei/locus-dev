@@ -362,7 +362,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         cfgotid = best_result.configuration_id
         cfgint = {int(key):val for key, val in cfg.items()}
 
-        logice.info("Final Summary bestid: {} otid: {} bestmetric: {} origmetric: {} "
+        logice.info("Final Summary algo: opentuner None bestid: {} otid: {} bestmetric: {} origmetric: {} "
                 "speedup: {} cfgexec: {} cfgstimeout: {} cfgerror: {} cfgsinvalid: {} config: "
                 "{}".format(
                     self.idsmap[cfgotid], cfgotid, metric,

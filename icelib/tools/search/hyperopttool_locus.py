@@ -10,8 +10,16 @@ import itertools
 from datetime import datetime
 from functools import partial
 
-from hyperopt import fmin, atpe, anneal, rand, mix, tpe, hp,\
+from hyperopt import fmin, anneal, rand, mix, tpe, hp,\
     STATUS_OK, STATUS_FAIL, Trials
+
+try:
+    from hyperopt import atpe # atpe not working properly
+except ImportError as e:
+    atpeavail = False
+else:
+    atpeavail = True
+
 from hyperopt.fmin import generate_trials_to_calculate
 from hyperopt.exceptions import AllTrialsFailed
 import hyperopt.pyll.stochastic
@@ -108,7 +116,16 @@ class HyperOptTool(AbstractSearchTool):
             elif algo == ICE_HYPALGO_TPE:
                 return tpe.suggest
             elif algo == ICE_HYPALGO_ATPE:
-                return atpe.suggest
+                if atpeavail:
+                    sug = atpe.suggest
+                else:
+                    sug = None
+                    logice.error("Hyperopt ATPE module could not be imported!")
+                    raise RuntimeError("Hyperopt ATPE module could not be "
+                            "imported! Installing scikit-learn and lightgbm "
+                            "should solve the issue.")
+                #endif
+                return sug
             elif algo == ICE_HYPALGO_ANNEAL:
                 return anneal.suggest
             else:
@@ -117,6 +134,9 @@ class HyperOptTool(AbstractSearchTool):
         #enddef
 
         self.hypalg = None
+
+        logice.debug("iceargs hypalg: {} hypmixdsc: {}".format(iceargs.hypalg,
+            iceargs.hypmixdsc))
 
         # Check in mix case
         if iceargs.hypalg == ICE_HYPALGO_MIX:
@@ -352,6 +372,8 @@ class HyperOptTool(AbstractSearchTool):
 
         logice.info("Search algorithm {}".format(algodesc))
 
+        trialfailmsgdone = False
+
         try:
 
             with self.ctx.resulthandler(self.ctx) as rh:
@@ -371,37 +393,48 @@ class HyperOptTool(AbstractSearchTool):
             logice.info("Shutdown requested...exiting")
 
         except AllTrialsFailed:
-            logice.warning("ALL trials failed!!!")
+            logice.warning("####")
+            logice.warning("### ALL trials failed!!!")
+            logice.warning("####")
+            trialfailmsgdone = True
 
         finally:
             bestmetric = None
             cfgint = None
+            best_tid = None
 
-            if trials.best_trial is not None:
-                #print type(best),best, 
-                #for t in trials.trials:
-                #    if 'vals' in t['misc']:
-                #        kv = t['misc']['vals']
-                #        newkv = {k: v for k, v in kv.iteritems() if v != []}
-                #        print t['tid'], t['result'], newkv
+            try:
+                if trials.best_trial is not None:
+                    #print type(best),best, 
+                    #for t in trials.trials:
+                    #    if 'vals' in t['misc']:
+                    #        kv = t['misc']['vals']
+                    #        newkv = {k: v for k, v in kv.iteritems() if v != []}
+                    #        print t['tid'], t['result'], newkv
 
-                #print "best_trial", trials.best_trial
-                #inp = {k: (v[0] if type(v) is list else v) for k, v in trials.best_trial['misc']['vals'].iteritems() if v != []}
-                #print "best inp", inp
-                best_tid = trials.best_trial['tid']
-                cfgint = self.mytrials[best_tid]
-                #print "best cfgint", cfgint
+                    #print "best_trial", trials.best_trial
+                    #inp = {k: (v[0] if type(v) is list else v) for k, v in trials.best_trial['misc']['vals'].iteritems() if v != []}
+                    #print "best inp", inp
+                    best_tid = trials.best_trial['tid']
+                    cfgint = self.mytrials[best_tid]
+                    #print "best cfgint", cfgint
 
-                # Create and prune a temporary search nodes 
-                self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
-                #print "best searchnodes_obj", cfgint
+                    # Create and prune a temporary search nodes 
+                    self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
+                    #print "best searchnodes_obj", cfgint
 
-                bestmetric = trials.best_trial['result']['loss']
+                    bestmetric = trials.best_trial['result']['loss']
 
-                # Converts the final best result into self.optuni to be used later.
-                # For instance, on saving the best_<something>.locus file.
-                searchbase.convertDesiredResult(self.ctx.searchnodesPr, cfgint, self.ctx.revertsearch)
-                self.finalresult = self.ctx.optuni
+                    # Converts the final best result into self.optuni to be used later.
+                    # For instance, on saving the best_<something>.locus file.
+                    searchbase.convertDesiredResult(self.ctx.searchnodesPr, cfgint, self.ctx.revertsearch)
+                    self.finalresult = self.ctx.optuni
+                #endif
+            except AllTrialsFailed:
+                if not trialfailmsgdone:
+                    logice.warning("####")
+                    logice.warning("### ALL trials failed!!!")
+                    logice.warning("####")
             #endif
 
             logice.info("Final Summary algo: {} bestid: {} bestmetric: {} origmetric: {} speedup: "

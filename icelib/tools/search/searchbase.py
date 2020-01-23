@@ -321,11 +321,11 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
         retstatus = EVAL_OK
 
     elif chkcmd is None and \
-         evalretcode is not None \
+         evalretcode is not None and \
          evalretcode == 0:
         retstatus = EVAL_OK
 
-    elif evalcode is None or \
+    elif evalretcode is None or \
          evalretcode is not None and \
          evalretcode != 0:
         retstatus = EVAL_ERROR
