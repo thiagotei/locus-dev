@@ -12,7 +12,7 @@ Installation
 
 1. Download the source code: `git clone git@bitbucket.org:xpacc-dev/ice.git <ice path>`
 2. Install the virtual environment tool: `pip install virtualenv`
-3. Create a Virtual Environment: `virtualenv /home/<user>/python-envs/env --python=python2.7`
+3. Create a Virtual Environment (Locus versions >=1.4 are Python3): `virtualenv /home/<user>/python-envs/env --python=python3`
 4. Activate the Virtual Environment:  `source /home/<user>/python-envs/env/bin/activate`
 5. Go to ice source: `cd <ice path>`
 7. Install ice in the environment: `python setup.py install`
