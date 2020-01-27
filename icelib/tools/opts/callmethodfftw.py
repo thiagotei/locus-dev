@@ -125,17 +125,18 @@ fftw_destroy_vrank_info(inf{1});
 
     # Creates a CT plan.
     class ProlDftCt(BaseFftw):
-        _CODESTR = r"""ctditinfo *inf{1} = fftw_mkplan_ctdit_prol(sW{0}, pbl{0}, ego);
-const problem *pbl{1} = (const problem *) inf{1}->cld_prb;
-if(!inf{1}) {{fprintf(stderr, "CT inf is not applicable.\n" ); exit(1);}}
-plan *cldw{0} = ((const ct_solver *) sW{0})->mkcldw((const ct_solver*)sW{0},
-           inf{1}->r, inf{1}->m * inf{1}->d[0].os, inf{1}->m * inf{1}->d[0].os,
-           inf{1}->m, inf{1}->d[0].os,
-           inf{1}->v, inf{1}->ovs, inf{1}->ovs,
-           0, inf{1}->m,
-           inf{1}->p->ro, inf{1}->p->io, ego);
-if(!cldw{0}) {{fprintf(stderr, "No cldw{0} plan!\n"); exit(1);}}
-"""
+        _CODESTR = r"""/* ProlDftCt code here {0} */"""
+#        _CODESTR = r"""ctditinfo *inf{1} = fftw_mkplan_ctdit_prol(sW{0}, pbl{0}, ego);
+#const problem *pbl{1} = (const problem *) inf{1}->cld_prb;
+#if(!inf{1}) {{fprintf(stderr, "CT inf is not applicable.\n" ); exit(1);}}
+#plan *cldw{0} = ((const ct_solver *) sW{0})->mkcldw((const ct_solver*)sW{0},
+#           inf{1}->r, inf{1}->m * inf{1}->d[0].os, inf{1}->m * inf{1}->d[0].os,
+#           inf{1}->m, inf{1}->d[0].os,
+#           inf{1}->v, inf{1}->ovs, inf{1}->ovs,
+#           0, inf{1}->m,
+#           inf{1}->p->ro, inf{1}->p->io, ego);
+#if(!cldw{0}) {{fprintf(stderr, "No cldw{0} plan!\n"); exit(1);}}
+#"""
     #endclass
 
     # Finish the creation of a CT plan.
@@ -145,6 +146,27 @@ if(!cld{0}) {{fprintf(stderr, "CT {0} plan is null!\n"); exit(1);}}
 fftw_destroy_ctdit_info(inf{1});
 """
     #endclass
+
+    # Just the indirect before solver.
+    class ProlIndirect(BaseFftw):
+        _CODESTR = r"""solver *sindir{0} = fftw_findSolver(ego,"fftw_dft_indirect_register", 0);
+if(!sindir{0}) {fprintf(stderr, "Solver sindir{0} not found!"); exit(1);}
+indinfo *iinf{1} = fftw_alloc_indir_info();
+if(!iinf{1}) {fprintf(stderr, "indirect {1} solver not applicable!\n"); exit(1);}
+const problem *pbl{1} = (const problem *) iinf{1}->cldcpy_prb;
+"""
+
+    class MiddleIndirect(BaseFftw):
+        _CODESTR = r"""plan *tmpcldcpy{0} = cld{1};
+const problem *pbl{1} = (const problem *) iinf{1}->cld_prb;
+"""
+    #endclass
+
+    class EpilIndirect(BaseFftw):
+        _CODESTR = r"""plan cld{0} = fftw_mkplan_indir_epil(sindir{0}, tmpcldcpy{0}, cld{1});
+if(!cld{0}){fprintf(stderr, "Indirect {0} plan is null!\n"); exit(1);}
+fftw_destroy_indir_info(iinf{1});
+"""
 
     # Codelets base class for codelets (T for dftw, N for dft)
     class BaseCodelets(BaseFftw):
@@ -163,7 +185,7 @@ fftw_destroy_ctdit_info(inf{1});
         _SOLVER_VAR = "s"
         _CODESTR = r"""solver *{4}{0} = fftw_findSolver(ego, "{2}{3}", 0);
 if(!{4}{0}){{fprintf(stderr, "Solver {4}{0} not found!\n"); exit(1);}}
-plan *cld{0} = s{0}->adt->mkplan(s{0}, pbl{0}, ego);
+plan *cld{0} = s{0}->adt->mkplan({4}{0}, pbl{0}, ego);
 if(!cld{0}){{fprintf(stderr, "CLD cld{0} mkplan failed!\n"); exit(1);}}
 """
 #        @classmethod
@@ -177,6 +199,47 @@ if(!cld{0}){{fprintf(stderr, "CLD cld{0} mkplan failed!\n"); exit(1);}}
         _SOLVER_VAR = "sW"
         _CODESTR = r"""solver *{4}{0} = fftw_findSolver(ego, "{2}{3}", 0);
 if(!{4}{0}){{fprintf(stderr, "Solver {4}{0} not found!\n"); exit(1);}}
+ctditinfo *inf{1} = fftw_mkplan_ctdit_prol(sW{0}, pbl{0}, ego);
+if(!inf{1}) {{fprintf(stderr, "CT inf {1} is not applicable.\n" ); exit(1);}}
+const problem *pbl{1} = (const problem *) inf{1}->cld_prb;
+plan *cldw{0} = ((const ct_solver *) {4}{0})->mkcldw((const ct_solver*) {4}{0},
+           inf{1}->r, inf{1}->m * inf{1}->d[0].os, inf{1}->m * inf{1}->d[0].os,
+           inf{1}->m, inf{1}->d[0].os,
+           inf{1}->v, inf{1}->ovs, inf{1}->ovs,
+           0, inf{1}->m,
+           inf{1}->p->ro, inf{1}->p->io, ego);
+if(!cldw{0}) {{fprintf(stderr, "No cldw{0} plan!\n"); exit(1);}}
+"""
+    #endclass
+
+    # Dftw-genericbuf only showed up on fft length >= 512K elements.
+    # there are 7x5 dftw-genericbuf kernels. look at dftw-genericbuf source.
+    class ProlWGenBuf(BaseCldwCodelets):
+        _CODELET_SUFIX = ""
+        _CODELET_NAME  = "fftw_ct_generic_register"
+        _SOLVER_VAR = "sGenW"
+        _CODESTR = r"""solver *{4}{0} = fftw_findSolver(ego, "{2}{3}", 0);
+if(!{4}{0}){{fprintf(stderr, "Solver {4}{0} not found!\n"); exit(1);}}
+ctditinfo *inf{1} = fftw_mkplan_ctdit_prol({4}{0}, pbl{0}, ego);
+if(!inf{1}) {{fprintf(stderr, "CT inf{1} is not applicable.\n" ); exit(1);}}
+const problem *pbl{1} = (const problem *) inf{1}->cld_prb;
+wgenbufinfo *infgb{0} = fftw_mkcldw_wgenbuf_prol((const ct_solver*){4}{0},
+           inf{1}->r, inf{1}->m * inf{1}->d[0].os, inf{1}->m * inf{1}->d[0].os,
+           inf{1}->m, inf{1}->d[0].os,
+           inf{1}->v, inf{1}->ovs, inf{1}->ovs,
+           0, inf{1}->m,
+           inf{1}->p->ro, inf{1}->p->io, ego);
+if(!infgb{0}) {{fprintf(stderr, "No infgb{0} plan!\n"); exit(1);}}
+"""
+    #endclass
+
+    class EpilWGenBuf(BaseCldwCodelets):
+        _CODELET_SUFIX = ""
+        _CODELET_NAME  = "fftw_ct_generic_register"
+        _SOLVER_VAR = "sGenW"
+        _CODESTR = r"""plan *cldw{0} = fftw_mkcldw_wgenbuf_epil((const ct_solver *) sW{0}, cld{1}, infgb{0});
+if(!cldw{0}) {fprintf(stderr, "dftw-genericbuf {0} plan is null!\n"); exit(1);}
+fftw_destroy_wgenbuf_info(infgb{0});
 """
     #endclass
 
