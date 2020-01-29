@@ -138,7 +138,7 @@ fftw_destroy_vrank_info(inf{1});
     # Finish the creation of a CT plan.
     class EpilDftCt(BaseFftw):
         _CODESTR = r"""plan *cld{1} = fftw_mkplan_ctdit_epil(sW{1}, cldw{1}, cld{2}, inf{1});
-if(!cld{1}) {{fprintf(stderr, "CT {1} plan is null!\n"); exit(1);}}
+if(!cld{1}) {{fprintf(stderr, "CT cld{1} plan is null!\n"); exit(1);}}
 fftw_destroy_ctdit_info(inf{1});
 /* EpilDftCt code {1}  */
 """
@@ -199,7 +199,7 @@ if(!cld{1}){{fprintf(stderr, "CLD cld{1} mkplan failed!\n"); exit(1);}}
 
     class BaseCldwCodelets(BaseCodelets):
         _SOLVER_VAR = "sW"
-        _CODESTR = r"""solver *{5}{1} = fftw_findSolver(ego, "{3}{4}", 0);
+        _CODESTR = r"""solver *{5}{1} = fftw_findSolver(ego, "{3}{4}", {6});
 if(!{5}{1}){{fprintf(stderr, "Solver {5}{1} not found!\n"); exit(1);}}
 ctditinfo *inf{1} = fftw_mkplan_ctdit_prol(sW{1}, pbl{0}, ego);
 if(!inf{1}) {{fprintf(stderr, "CT inf{1} is not applicable.\n" ); exit(1);}}
@@ -222,7 +222,7 @@ if(!cldw{1}) {{fprintf(stderr, "No cldw{1} plan!\n"); exit(1);}}
         _CODELET_NAME  = "fftw_ct_genericbuf_register"
         _SOLVER_VAR = "sW" #"sGenW"
         _CODESTR = r"""/* ProlWGenBuf {1}  */
-solver *{5}{1} = fftw_findSolver(ego, "{3}{4}", 0);
+solver *{5}{1} = fftw_findSolver(ego, "{3}{4}", {6});
 if(!{5}{1}){{fprintf(stderr, "Solver {5}{1} not found!\n"); exit(1);}}
 ctditinfo *inf{1} = fftw_mkplan_ctdit_prol({5}{1}, pbl{0}, ego);
 if(!inf{1}) {{fprintf(stderr, "CT inf{1} is not applicable.\n" ); exit(1);}}
@@ -245,6 +245,7 @@ const problem *pbl{1} = infgb{1}->cld_prb;
 if(!cldw{1}) {{fprintf(stderr, "dftw-genericbuf {1} plan is null!\n"); exit(1);}}
 fftw_destroy_wgenbuf_info(infgb{1});
 /* EpilWGenBuf {1}  */
+pbl{1} = inf{1}->cld_prb; //This cld of the ct needs the data from ctditinf.
 """
     #endclass
 
