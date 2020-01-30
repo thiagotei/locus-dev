@@ -39,7 +39,7 @@ class CallMethodFftw(AbstractOptTool):
                 buffername = params.get('buffer')
                 curid = params.get('idarg')
                 childid = params.get('childid')
-                parid = params.get('parid')
+                parid = params.get('paridarg')
                 #beginv = params.get('begin')
                 #endv = params.get('end')
             except KeyError as e:
@@ -76,6 +76,7 @@ class CallMethodFftw(AbstractOptTool):
             raise NotLegalOptimizationError("Optimization not implemented!",std,error,retcode)
     #endclass
 
+    ##########################
     # Creates the plan, 1st to be called.
     class ProlApiplan(BaseFftw):
         _CODESTR = r"""pldesc[flagidx] = "LOCUS";
@@ -107,6 +108,7 @@ if(!ego){{fprintf(stderr, "Error creating planner!\n");exit(1);}};
         _CODESTR = r"""fftw_plan theplan = fftw_mkapiplan_locus_epil(sign, ego, cld{2}, pbl{1});
 """
     #endclass
+    ##########################
 
     ##########################
     # Creates a VT plan
@@ -128,6 +130,7 @@ fftw_destroy_vrank_info(inf{1});
     #endclass
     ##########################
 
+    ##########################
     # Creates a CT plan.
     class ProlDftCt(BaseFftw):
         _CODESTR = r"""/* ProlDftCt code {1} */
@@ -143,7 +146,9 @@ fftw_destroy_ctdit_info(inf{1});
 /* EpilDftCt code {1}  */
 """
     #endclass
+    ##########################
 
+    ##########################
     # Just the indirect before solver.
     class ProlIndirect(BaseFftw):
         _CODESTR = r"""/* ProlIndirect code {1}  */
@@ -167,14 +172,14 @@ if(!cld{1}){{fprintf(stderr, "Indirect {1} plan is null!\n"); exit(1);}}
 fftw_destroy_indir_info(iinf{1});
 /* EpilIndirect code {1} */
 """
+    #endclass
+    ##########################
 
     # Codelets base class for codelets (T for dftw, N for dft)
     class BaseCodelets(BaseFftw):
         _CODELET_SUFIX = "_avx"
         _CODELET_INDEX = "0"
-        #_CODESTR = """solver {5}{1} = fftw_findSolver(\"{3}{4}\", 0);
-#if(!{5}{1}){{fprintf(stderr, "Solver {5}{1} not found"); exit(1);}}
-#"""
+
         @classmethod
         def createstr(cls, parid, curid, childid):
             return cls._CODESTR.format(str(parid), str(curid), str(childid),
@@ -215,6 +220,7 @@ if(!cldw{1}) {{fprintf(stderr, "No cldw{1} plan!\n"); exit(1);}}
 """
     #endclass
 
+    ##########################
     # Dftw-genericbuf only showed up on fft length >= 512K elements.
     # there are 7x5 dftw-genericbuf kernels. look at dftw-genericbuf source.
     class ProlWGenBuf(BaseCldwCodelets):
@@ -248,6 +254,7 @@ fftw_destroy_wgenbuf_info(infgb{1});
 pbl{1} = inf{1}->cld_prb; //This cld of the ct needs the data from ctditinf.
 """
     #endclass
+    ##########################
 
     # T Codelets
     class T1fv_2(BaseCldwCodelets):
@@ -291,6 +298,9 @@ pbl{1} = inf{1}->cld_prb; //This cld of the ct needs the data from ctditinf.
 
     class T3fv_32(BaseCldwCodelets):
         _CODELET_NAME = "fftw_codelet_t3fv_32" #+BaseCodelets._CODELET_SUFIX;
+
+    class T3fv_32_Buf(T3fv_32):
+        _CODELET_INDEX = "1"
 
     class T1fv_64(BaseCldwCodelets):
         _CODELET_NAME = "fftw_codelet_t1fv_64"
