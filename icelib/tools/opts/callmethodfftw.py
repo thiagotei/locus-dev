@@ -202,6 +202,7 @@ if(!cld{1}){{fprintf(stderr, "CLD cld{1} mkplan failed!\n"); exit(1);}}
 #        #enddef
     #endclass
 
+    # DIT (Decimation in time)
     class BaseCldwCodelets(BaseCodelets):
         _SOLVER_VAR = "sW"
         _CODESTR = r"""solver *{5}{1} = fftw_findSolver(ego, "{3}{4}", {6});
@@ -209,7 +210,6 @@ if(!{5}{1}){{fprintf(stderr, "Solver {5}{1} not found!\n"); exit(1);}}
 ctditinfo *inf{1} = fftw_mkplan_ctdit_prol(sW{1}, pbl{0}, ego);
 if(!inf{1}) {{fprintf(stderr, "CT inf{1} is not applicable.\n" ); exit(1);}}
 const problem *pbl{1} = (const problem *) inf{1}->cld_prb;
-//pbl{2} = (const problem *) inf{1}->cld_prb;
 plan *cldw{1} = ((const ct_solver *) {5}{1})->mkcldw((const ct_solver*) {5}{1},
            inf{1}->r, inf{1}->m * inf{1}->d[0].os, inf{1}->m * inf{1}->d[0].os,
            inf{1}->m, inf{1}->d[0].os,
@@ -219,6 +219,26 @@ plan *cldw{1} = ((const ct_solver *) {5}{1})->mkcldw((const ct_solver*) {5}{1},
 if(!cldw{1}) {{fprintf(stderr, "No cldw{1} plan!\n"); exit(1);}}
 """
     #endclass
+
+
+    # DIF (Decimation in frequency)
+    class BaseCldwCodeletsDIF(BaseCodelets):
+        _SOLVER_VAR = "sW"
+        _CODESTR = r"""solver *{5}{1} = fftw_findSolver(ego, "{3}{4}", {6});
+if(!{5}{1}){{fprintf(stderr, "Solver {5}{1} not found!\n"); exit(1);}}
+ctditinfo *inf{1} = fftw_mkplan_ctdit_prol(sW{1}, pbl{0}, ego);
+if(!inf{1}) {{fprintf(stderr, "CT inf{1} is not applicable.\n" ); exit(1);}}
+const problem *pbl{1} = (const problem *) inf{1}->cld_prb;
+plan *cldw{1} = ((const ct_solver *) {5}{1})->mkcldw((const ct_solver*) {5}{1},
+           inf{1}->r, inf{1}->m * inf{1}->d[0].is, inf{1}->cors,
+           inf{1}->m, inf{1}->d[0].is,
+           inf{1}->v, inf{1}->ivs, inf{1}->covs,
+           0, inf{1}->m,
+           inf{1}->p->ri, inf{1}->p->ii, ego);
+if(!cldw{1}) {{fprintf(stderr, "No cldw{1} plan!\n"); exit(1);}}
+"""
+    #endclass
+
 
     ##########################
     # Dftw-genericbuf only showed up on fft length >= 512K elements.
@@ -307,6 +327,10 @@ pbl{1} = inf{1}->cld_prb; //This cld of the ct needs the data from ctditinf.
 
     class T2fv_64(BaseCldwCodelets):
         _CODELET_NAME = "fftw_codelet_t2fv_64"
+
+    # Q Codelets
+    class Q1fv_8(BaseCldwCodeletsDIF):
+        _CODELET_NAME = "fftw_codelet_q1fv_8"
 
     # N Codelets
     class N1fv_2(BaseCldCodelets):
