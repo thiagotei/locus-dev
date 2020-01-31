@@ -77,6 +77,13 @@ class CallMethodFftw(AbstractOptTool):
     #endclass
 
     ##########################
+    # hints on writing code generator for solvers:
+    # variable pbl -> lhs = {1}; rhs = {0};
+    #          cld -> lhs = {1}; rhs = {2};
+    #          cldw -> lhs = {1}; rhs = {1};
+
+
+    ##########################
     # Creates the plan, 1st to be called.
     class ProlApiplan(BaseFftw):
         _CODESTR = r"""pldesc[flagidx] = "LOCUS";
