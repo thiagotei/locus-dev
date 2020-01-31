@@ -117,6 +117,7 @@ if(!ego){{fprintf(stderr, "Error creating planner!\n");exit(1);}};
 solver *s{1} = fftw_findSolver(ego, "fftw_dft_vrank_geq1_register", 0);
 if(!s{1}) {{fprintf(stderr, "Solver s{1} not found!\n");exit(1);}}
 vrankinfo *inf{1} = fftw_mkplan_vrankgeq1_prol(s{1}, pbl{0}, ego);
+if(!inf{1}) {{fprintf(stderr, "vrankinfo inf{1} not applicable!\n"); exit(1);}}
 const problem * pbl{1} = inf{1}->cld_prb;
 """
     #endclass
@@ -149,27 +150,26 @@ fftw_destroy_ctdit_info(inf{1});
     ##########################
 
     ##########################
-    # Just the indirect before solver.
+    # Indirect before solver (idx 0; after solver is idx 1).
     class ProlIndirect(BaseFftw):
         _CODESTR = r"""/* ProlIndirect code {1}  */
-solver *sindir{1} = fftw_findSolver(ego,"fftw_dft_indirect_register", 0);
-if(!sindir{1}) {{fprintf(stderr, "Solver sindir{1} not found!"); exit(1);}}
-indinfo *iinf{1} = fftw_alloc_indir_info();
-if(!iinf{1}) {{fprintf(stderr, "indirect {2} solver not applicable!\n"); exit(1);}}
-const problem *pbl{1} = (const problem *) iinf{1}->cldcpy_prb;
+solver *s{1} = fftw_findSolver(ego,"fftw_dft_indirect_register", 0);
+if(!s{1}) {{fprintf(stderr, "Solver s{1} not found!"); exit(1);}}
+indinfo *inf{1} = fftw_mkplan_indir_prol(s{1}, pbl{0}, ego);
+if(!inf{1}) {{fprintf(stderr, "indirect inf{1} solver not applicable!\n"); exit(1);}}
+const problem *pbl{1} = (const problem *) inf{1}->cld_prb;
 """
 
     class MiddleIndirect(BaseFftw):
-        _CODESTR = r"""plan *tmpcldcpy{1} = cld{2};
-//const problem *pbl{2} = (const problem *) iinf{1}->cld_prb;
-pbl{1} = (const problem *) iinf{1}->cld_prb;
+        _CODESTR = r"""plan *tmpcld{1} = cld{2};
+pbl{1} = (const problem *) inf{1}->cldcpy_prb;
 """
     #endclass
 
     class EpilIndirect(BaseFftw):
-        _CODESTR = r"""plan cld{1} = fftw_mkplan_indir_epil(sindir{1}, tmpcldcpy{1}, cld{2});
-if(!cld{1}){{fprintf(stderr, "Indirect {1} plan is null!\n"); exit(1);}}
-fftw_destroy_indir_info(iinf{1});
+        _CODESTR = r"""plan *cld{1} = fftw_mkplan_indir_epil(s{1}, cld{2}, tmpcld{1});
+if(!cld{1}){{fprintf(stderr, "Indirect cld{1} plan is null!\n"); exit(1);}}
+fftw_destroy_indir_info(inf{1});
 /* EpilIndirect code {1} */
 """
     #endclass
@@ -239,6 +239,25 @@ if(!cldw{1}) {{fprintf(stderr, "No cldw{1} plan!\n"); exit(1);}}
 """
     #endclass
 
+    ##########################
+    # DFT R2HC rdft-rank0-tiled
+    class ProlR2HC(BaseFftw):
+        _CODESTR = r"""/* ProlR2HC {1} */
+solver *s{1} = fftw_findSolver(ego, "fftw_dft_r2hc_register", 0);
+if(!s{1}) {{fprintf(stderr, "Solver s{1} not found!\n"); exit(1);}}
+r2hcinfo *inf{1} = fftw_mkplan_r2hc_prol(s{1}, pbl{0}, ego);
+if(!inf{1}) {{fprintf(stderr, "r2hcinfo inf{1} not applicable!\n"); exit(1);}}
+const problem *pbl{1} = inf{1}->cld_prb;
+"""
+    #endclass
+
+    class EpilR2HC(BaseFftw):
+        _CODESTR = r"""plan *cld{1} = fftw_mkplan_r2hc_epil(s{1}, cld{2}, inf{1});
+fftw_destroy_r2hc_info(inf{1});
+/* EpilR2HC {1} */
+"""
+    #endclass
+    ##########################
 
     ##########################
     # Dftw-genericbuf only showed up on fft length >= 512K elements.
@@ -331,6 +350,12 @@ pbl{1} = inf{1}->cld_prb; //This cld of the ct needs the data from ctditinf.
     # Q Codelets
     class Q1fv_8(BaseCldwCodeletsDIF):
         _CODELET_NAME = "fftw_codelet_q1fv_8"
+
+    # RDFT rank0 Codelets
+    class Rdft_rank0_tiled(BaseCldCodelets):
+        _CODELET_NAME = "fftw_rdft_rank0_register"
+        _CODELET_INDEX = "4"
+        _CODELET_SUFIX = ""
 
     # N Codelets
     class N1fv_2(BaseCldCodelets):
