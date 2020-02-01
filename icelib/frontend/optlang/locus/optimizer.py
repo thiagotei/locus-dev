@@ -459,8 +459,30 @@ def findScopeIdNew(expr_id, exprscope):
 
                                         # is it a else block?
                                         if vno == vpar.elseblk:
-                                            validass = True
-                                            break
+                                            # Needs to check whether all
+                                            # the ifblks are false so the else
+                                            # is valid.
+                                            for cond, ifblk in vpar.ifblks:
+                                                # Using the right scope? Not
+                                                # sure. If fix here change the
+                                                # other one below as well.
+                                                rescond = cond.execute(scope)
+                                                # if any of the if is true, then
+                                                # the else is not valid
+                                                if rescond:
+                                                    validass = False
+                                                    break
+                                                #endif
+                                            #endfor
+
+                                            # Found any of the if was true,
+                                            # the else is not executed and
+                                            # the assignment node that child of
+                                            # this else will never be executed,
+                                            # so break the pathnodes loop as
+                                            # well.
+                                            if not validass:
+                                                break
                                         else:
                                             # get the list of blks since it is a
                                             # tuple
@@ -476,7 +498,9 @@ def findScopeIdNew(expr_id, exprscope):
                                             #endtry
                                             cond, ifblk = vpar.ifblks[idx]
 
-                                            #Which scope to use? This one may lack information.
+                                            #Which scope to use? This one may
+                                            #lack information. Maybe invoke
+                                            #findScopeIdNew with its own scope.
                                             rescond = cond.execute(scope)
                                             if not rescond:
                                                 #log.debug("cond not valid!")
@@ -668,6 +692,64 @@ class DeadCodeElimination(object):
     #endef
 
 ##########################################
+
+
+class DeadCodeEliminationRobust(object):
+    """This tries to be more robust by trying to deal with multiple definitions. """
+
+    def __init__(self, astnode):
+        self.astnode = astnode
+
+    def execute(self):
+        # Find IfStmts
+        visitor = GenericVisitorWScope(IfStmt)
+        visitor.visit(self.astnode)
+
+        # Go though the ifs and remove the ones that are
+        # resolved as False in the IfStmt.cond
+        # Doing it in reverse, so the inner if are removed first,
+        # and hopefully avoiding issues.
+        for n_pa_if, n_if, n_if_scope in visitor.values[::-1]:
+
+            # loop through the ifblks, and if they are not true
+            # remove them.
+            delifblks = []
+            for i, cond, ifblk in enumerate(n_if.ifblks):
+                #rescond = cond.execute(n_if_scope)
+                rescond = findScopeIdNew(cond, n_if_scope)
+                if not rescond:
+                    delifblks.append(i)
+                #endif
+            #endfor
+
+            # if there is an else and all ifblks were removed
+            # replace the ifblk and put elseblk and child of the
+            # parente blk.
+            if n_if.elseblk is not None and \
+                len(delifblks) == len(n_if.ifblks):
+
+                # get the position of the ifstmt in its
+                # parent block.
+                try:
+                    idx = n_pa_if.index(n_if)
+                except Exception as e:
+                    log.error("If block should be in parent block! Weird!")
+                    raise
+                #endtry
+
+                # lift the else block to that position.
+                n_pa_if.replace(n_if, n_if.elseblk)
+            else:
+                # remove false blocks
+                for idx in delifblks:
+                    del n_if.ifblk[idx]
+            #endif
+        #endfor
+    #enddef
+
+
+#endclass
+
 ##########################################
 
 # Def Use chain
