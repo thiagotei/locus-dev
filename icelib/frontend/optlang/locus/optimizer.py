@@ -397,7 +397,7 @@ def getListPerm(permnode, scope):
 # Different than findScopeIdPerm because it checks the current scope before looking for assignments.
 
 def findScopeIdNew(expr_id, exprscope):
-    #print "findScopeIdNew start:", expr_id
+    #log.info("findScopeIdNew start: ({}) {} {}".format(expr_id.unqid, expr_id, type(expr_id)))
     scope = exprscope
     ressubexpr = None
     if isinstance(expr_id, ID):
@@ -406,19 +406,22 @@ def findScopeIdNew(expr_id, exprscope):
         #print "dictid/varname:", varname
         #get the last write on idval
         while scope is not None:
-            #print "scope...", id(scope), scope
+            #print("scope...", id(scope), scope)
+            #log.info("scope... {} {}".format(id(scope), scope))
             if varname in scope and scope[varname] is not None:
-                #print "Found",varname,"on scope..."
+                #print("Found",varname,"on scope...")
+                #log.info("Found {} on scope...".format(varname))
                 ressubexpr = scope[varname]
                 break
 
             elif scope.node:
-                #print "Looking for assgn...",varname, expr_id.unqid
+                #print("Looking for assgn...",varname, expr_id.unqid)
+                #log.info("Looking for assgn... {} {} ".format(varname, expr_id.unqid))
                 visitor = GenericVisitorCond(AssignStmt, None,
                         cond=lambda n: True if n.lvalue.name == varname else False)
                 #print "Node ", scope.node 
                 visitor.visit(scope.node)
-                #print "  findScopeIdNew Cond val:",varname, visitor.values
+                #print("  findScopeIdNew Cond val:",varname, visitor.values)
                 if visitor.values:
                     # Get the lastest assign, acess the second member which is
                     # the assignment object. First is the parent.
@@ -438,8 +441,7 @@ def findScopeIdNew(expr_id, exprscope):
 
                         # goes throgh all the assignemtns
                         for par, node in revass:
-                            #log.debug("rev assign {} {} ".format(node.unqid,
-                            #    node))
+                            #log.info("rev assign {} {} ".format(node.unqid, node))
 
                             #checks if it happens before the use
                             if node.unqid < expr_id.unqid:
@@ -457,32 +459,48 @@ def findScopeIdNew(expr_id, exprscope):
                                         #find the node in ifstmt list or else
                                         #idx = vpar.ifblks.index(vno)
 
+                                        #log.info("Ahhhhh {}".format(vpar.unqid))
+                                        #tmpscope = scope
+                                        #while tmpscope is not None:
+                                        #    log.info("BUGGGG "
+                                        #            "{}".format(tmpscope.node.unqid))
+                                        #    if tmpscope.node.unqid == vpar.unqid:
+                                        #        log.info("Found the node that "
+                                        #                "scope represents!!!!")
+                                        #        break
+                                        #    tmpscope = tmpscope.parent
+                                        ##endwhile
+                                        tmpscope = scope
+
                                         # is it a else block?
                                         if vno == vpar.elseblk:
+                                            validass = True
+                                            break
+
                                             # Needs to check whether all
                                             # the ifblks are false so the else
                                             # is valid.
-                                            for cond, ifblk in vpar.ifblks:
-                                                # Using the right scope? Not
-                                                # sure. If fix here change the
-                                                # other one below as well.
-                                                rescond = cond.execute(scope)
-                                                # if any of the if is true, then
-                                                # the else is not valid
-                                                if rescond:
-                                                    validass = False
-                                                    break
-                                                #endif
-                                            #endfor
-
-                                            # Found any of the if was true,
-                                            # the else is not executed and
-                                            # the assignment node that child of
-                                            # this else will never be executed,
-                                            # so break the pathnodes loop as
-                                            # well.
-                                            if not validass:
-                                                break
+#                                            for cond, ifblk in vpar.ifblks:
+#                                                # Using the right scope? Not
+#                                                # sure. If fix here change the
+#                                                # other one below as well.
+#                                                rescond = cond.execute(scope)
+#                                                # if any of the if is true, then
+#                                                # the else is not valid
+#                                                if rescond:
+#                                                    validass = False
+#                                                    break
+#                                                #endif
+#                                            #endfor
+#
+#                                            # Found any of the if was true,
+#                                            # the else is not executed and
+#                                            # the assignment node that child of
+#                                            # this else will never be executed,
+#                                            # so break the pathnodes loop as
+#                                            # well.
+#                                            if not validass:
+#                                                break
                                         else:
                                             # get the list of blks since it is a
                                             # tuple
@@ -501,7 +519,11 @@ def findScopeIdNew(expr_id, exprscope):
                                             #Which scope to use? This one may
                                             #lack information. Maybe invoke
                                             #findScopeIdNew with its own scope.
-                                            rescond = cond.execute(scope)
+                                            rescond = cond.execute(tmpscope)
+
+                                            #
+                                            #rescond = findScopeIdNew(cond,
+                                            #        tmpscope)
                                             if not rescond:
                                                 #log.debug("cond not valid!")
                                                 #if any conditional is not valid, stop
@@ -513,6 +535,7 @@ def findScopeIdNew(expr_id, exprscope):
                                 #endfor
                                 if validass:
                                     value = node.rvalue
+                                    #break
                                 #endif
                             #endif
                         #endfor
@@ -694,13 +717,17 @@ class DeadCodeElimination(object):
 ##########################################
 
 
-class DeadCodeEliminationRobust(object):
-    """This tries to be more robust by trying to deal with multiple definitions. """
+class DeadCodeEliminationConsts(object):
+    """ Assumes that Constant Propagation and Constant folding before.
+        Only eliminates IfStmts in which conditions have only constant values.
+    """
 
     def __init__(self, astnode):
         self.astnode = astnode
 
     def execute(self):
+        ndelim = 0
+
         # Find IfStmts
         visitor = GenericVisitorWScope(IfStmt)
         visitor.visit(self.astnode)
@@ -710,15 +737,27 @@ class DeadCodeEliminationRobust(object):
         # Doing it in reverse, so the inner if are removed first,
         # and hopefully avoiding issues.
         for n_pa_if, n_if, n_if_scope in visitor.values[::-1]:
+            loopevaled = 0
+
+            #log.info("Checking ({}) if blks: {} else: {}...".format(n_if.unqid,
+            #    len(n_if.ifblks), "Yes" if n_if.elseblk is not None else "No"))
 
             # loop through the ifblks, and if they are not true
             # remove them.
             delifblks = []
-            for i, cond, ifblk in enumerate(n_if.ifblks):
-                #rescond = cond.execute(n_if_scope)
-                rescond = findScopeIdNew(cond, n_if_scope)
-                if not rescond:
-                    delifblks.append(i)
+            trueblks = []
+            for i, (cond, ifblk) in enumerate(n_if.ifblks):
+                if exprHasOnlyConsts(cond):
+                    rescond = cond.execute(n_if_scope)
+                    #log.info("  {}) cond: {} res: {}".format(i, cond, rescond))
+                    if rescond:
+                        trueblks.append(i)
+                    else:
+                        delifblks.append(i)
+                    #endif
+                    loopevaled += 1
+                #else:
+                #    log.info("  {}) cond: {} res: {}".format(i, cond, "Undefined"))
                 #endif
             #endfor
 
@@ -728,27 +767,406 @@ class DeadCodeEliminationRobust(object):
             if n_if.elseblk is not None and \
                 len(delifblks) == len(n_if.ifblks):
 
-                # get the position of the ifstmt in its
-                # parent block.
-                try:
-                    idx = n_pa_if.index(n_if)
-                except Exception as e:
-                    log.error("If block should be in parent block! Weird!")
-                    raise
-                #endtry
+                #log.info("  else, delall {}".format(len(delifblks)))
 
                 # lift the else block to that position.
                 n_pa_if.replace(n_if, n_if.elseblk)
+                ndelim += len(delifblks)
+
+            elif len(delifblks) == len(n_if.ifblks):
+                #log.info("  NOelse, delall {}".format(len(delifblks)))
+
+                # no else and remove all ifs
+                n_pa_if.remove(n_if)
+                ndelim += len(delifblks)
+
             else:
+                #log.info("  lopevaled: {} - trueblks {}: {} | del some {}: {}".format(
+                #            loopevaled, len(trueblks), trueblks, len(delifblks), delifblks))
+
+                # also remove else!
+                # all loops must have been evaluated, otherwise
+                # else might have happen. at his point, at least
+                # one ifblk will stay.
+                if loopevaled == len(n_if.ifblks):
+                    n_if.elseblk = None
+
+                # if there are more than one ifblks evaluated as true,
+                # only the first one must stay.
+                # remove the delblks and the unnecessary trueblks
+                delmost = sorted(delifblks+trueblks[1:])
+
                 # remove false blocks
-                for idx in delifblks:
-                    del n_if.ifblk[idx]
+                #for idx in delifblks[::-1]:
+                for idx in delmost[::-1]:
+                    del n_if.ifblks[idx]
+                    ndelim += 1
+                #endfor
             #endif
         #endfor
+        log.info("Dead code elimination: {} eliminations.".format(ndelim))
+        return ndelim
+    #enddef
+#endclass
+
+class ConstantPropagation():
+    _ASS_UNDEF = 0
+    _ASS_TRUE  = 1
+    _ASS_FALSE = 2
+
+    def __init__(self, root, topscp=None):
+        self.root = root
+        self.topscp = topscp
     #enddef
 
+    def execute(self):
+        ntotalrepls = 0
+        nrepls = 1
+        while nrepls != 0:
+            nrepls = 0
+            repllist = []
 
+            #####
+            # Go through all lhs of the assignments. Two cases: ID and Expr
+            visAss = GenericVisitorCond(AssignStmt, None,
+                    cond=lambda n: True if not isinstance(n.rvalue, Constant) else
+                    False)
+            #       # cond=lambda n: True if n.lvalue.name == n_id.name else False)
+            visAss.visit(self.root)
+
+            # For each if
+            for n_pa_ass, n_ass in visAss.values:
+                if isinstance(n_ass.rvalue, BinaryOp):
+                    visIDs = GenericVisitor(ID)
+                    visIDs.visit(n_ass.rvalue)
+
+                    for n_pa_id, n_id in visIDs.values:
+                        #log.info("Begin expr ass: {} id: {} ...".format(n_ass, n_id))
+                        validDef, nDefs = ConstantPropagation.findPreviousAssignments(n_id,
+                            self.root)
+                        repllist.append((n_pa_id, n_id, validDef, nDefs))
+                        #log.info("End expr ass: {} id: {} validDef: {} nAss: "
+                        #    "{}".format(n_ass, n_id, validDef, nDefs))
+                    #endfor
+
+                elif isinstance(n_ass.rvalue, ID):
+                    #log.info("Begin id ass: {} id: {} ...".format(n_ass, n_ass.rvalue))
+                    validDef, nDefs = ConstantPropagation.findPreviousAssignments(n_ass.rvalue,
+                            self.root)
+                    repllist.append((n_ass, n_ass.rvalue, validDef, nDefs))
+                    #log.info("End id ass: {} id: {} validDef: {} nAss: "
+                    #        "{}".format(n_ass, n_ass.rvalue, validDef, nDefs))
+
+                else:
+                    log.warning("the {} type not covered for "
+                            "now!!".format(type(n_ass.rvalue)))
+            #endfor
+            #####
+
+            #####
+            # Go through the ifs
+            visIfs = GenericVisitorWScope(IfStmt)
+            visIfs.visit(self.root)
+
+            # For each if
+            for n_pa_if, n_if, n_if_scope in visIfs.values:
+
+                # get all IDs on the if conds
+                for cond, _ in n_if.ifblks:
+                    visIDs = GenericVisitor(ID)
+                    visIDs.visit(cond)
+
+                    # go through each id in cond expr
+                    for n_pa_id, n_id in visIDs.values:
+                        #log.info("Begin if cond: {} id: {} ({}) {} ...".format(cond,
+                        #    n_id.name, self.root.unqid, type(self.root)))
+                        validDef, nAss = ConstantPropagation.findPreviousAssignments(n_id, self.root)
+                        repllist.append((n_pa_id, n_id, validDef, nDefs))
+                        #log.info("End if cond: {} id: {} validDef: {} nAss: "
+                        #        "{}".format(cond, n_id.name, validDef, nAss))
+                    #endfor
+                #endfor
+            #endfor
+            #####
+
+            #####
+            # Replace all the constants...
+            for n_pa, n_id, validDef, nDefs in repllist:
+                if validDef is None and nDefs == 0:
+                    # check the topblock/topscope
+                    if n_id.name in self.topscp:
+                        # replace
+                        val = self.topscp[n_id.name]
+                        if isinstance(val, Constant):
+                            n_pa.replace(n_id, val)
+                        else:
+                            n_pa.replace(n_id, Constant(type(val), val))
+                        #endif
+                        #log.info("Replaced {} with {} {} from "
+                        #        "topscope.".format(n_id.name, val, type(val)))
+                        nrepls += 1
+                    else:
+                        errmsg = "Var definition for "+n_id.name+" not "+\
+                                "found!"
+                        log.warning(errmsg)
+                        # could not find any definition of the variable
+                        #raise RuntimeError(errmsg)
+                    #endif
+
+                elif validDef is not None and isinstance(validDef, Constant):
+                    # only propagate constants for now
+                    # replace
+                    n_pa.replace(n_id, validDef)
+                    #log.info("Replaced {} with {}.".format(n_id.name, validDef))
+                    nrepls += 1
+                else:
+                    #log.info("Valid assignment for {} NOT found or constant!".format(n_id.name))
+                    continue
+                #endif
+            #endfor
+            ntotalrepls += nrepls
+            log.info("Constant propagation: {} {} propagations.".format(ntotalrepls,
+                nrepls))
+
+            # Running only once for now!
+            break
+        #endwhile
+
+        return ntotalrepls
+    #enddef
+
+    # Look for all assignments starting at root node.
+    # Return only the ones that heppens before the id, that are also
+    # verified to be executed (all ifs in the path are true). 
+    # Return also the number of previous assignments, if the number is 0
+    # then the topscope is checked.
+    @classmethod
+    def findPreviousAssignments(cls, _id, root):
+        #log.info("finding for {} ...".format(_id.name))
+        visAss = GenericVisitorCond(AssignStmt, None,
+                cond=lambda n: True if n.lvalue.name == _id.name else
+                False)
+               # cond=lambda n: True if n.lvalue.name == n_id.name else False)
+        visAss.visit(root)
+
+        res = None
+        # this is used to check topscope in case no assignments were found.
+        nass = 0  #len(visAss.values)
+        for n_pa_ass, n_ass in visAss.values[::-1]:
+            #log.info("A def ({}) {} for ({}) {}".format(n_ass.unqid, n_ass, _id.unqid, _id.name))
+
+            # assuming it happens later
+            if n_ass.unqid < _id.unqid:
+                nass += 1
+                #log.info("Possible def {} for {}".format(n_ass, _id.name))
+
+                # all the ifs on the path must be verifiable. Otherwise I consider
+                # inconclusive and stop.
+                # if there are no ifs, get the latest assingment that happens
+                # before.
+                vispath = NodePathVisitor(n_ass)
+                vispath.visit(root)
+
+                resAss = cls.checkPathNodes(vispath.pathnodes)
+
+                #log.info("Conclusion: def {} for {} status: {} len(pathnodes) {}".format(
+                #            n_ass, _id.name, cls.strAssStatus(resAss),
+                #            len(vispath.pathnodes)))
+
+                # the first statment found stop (reversed list)
+                #if validass:
+                if resAss == cls._ASS_TRUE:
+                    res = n_ass.rvalue
+                    break
+                #elif undefined:
+                elif resAss == cls._ASS_UNDEF:
+                    res = None
+                    break
+                #endif
+            #endif id less value
+        #endfor
+        return res, nass
+    #enddef
+
+    @classmethod
+    def checkPathNodes(cls, pathnodes):
+        # If there are no path nodes, get this definition as the one
+        if pathnodes:
+            resAss = cls._ASS_FALSE
+            noneifstmt = True
+
+            # go through the path of the current
+            for vpar, vno, vscp in pathnodes:
+                if isinstance(vpar, IfStmt):
+                    noneifstmt = False
+
+                    # is it in the else block?
+                    if vno == vpar.elseblk:
+                        validass = True
+
+                        # Needs to check whether all
+                        # the ifblks are false so the else
+                        # is valid.
+                        for cond, ifblk in vpar.ifblks:
+                            # Only execute if expr has only
+                            # constants.
+                            rescond = True # in case it cannot verify interrupt!
+                            if exprHasOnlyConsts(cond):
+                                rescond = cond.execute(scope)
+
+                                # if any of the if is true, then
+                                # the else is not valid
+                                if rescond:
+                                    #validass = False
+                                    resAss = cls._ASS_FALSE
+                                    break
+                                #endif
+                            else:
+                                #undefined = True
+                                resAss = cls._ASS_UNDEF
+                                break
+
+                            #endif
+
+                        #endfor
+
+                        # Found any of the if was true,
+                        # the else is not executed and
+                        # the assignment node that child of
+                        # this else will never be executed,
+                        # so break the pathnodes loop as
+                        # well. Breaking below not necessary anymore
+                        #if not validass:
+                        #    break
+
+                    else:
+                        foundblk = False
+                        # all the ifs before must be false
+                        # the if where the stmt is must be true
+                        for cond, ifblk in vpar.ifblks:
+                            #log.info("cond {}".format(cond))
+                            if exprHasOnlyConsts(cond):
+                                # Only execute if expr has only
+                                # constants.
+                                rescond = cond.execute(None)
+
+                                #log.info("ifblk: {}".format(ifblk))
+                                #log.info("vno: {}".format(vno))
+                                if ifblk == vno:
+                                    #log.info("the ifblk executing cond: {} rescond: {}".format(cond, rescond))
+
+                                    # this must be true
+                                    if rescond:
+                                        #log.debug("cond not valid!")
+                                        #if any conditional is not valid, stop
+                                        #validass = True
+                                        resAss = cls._ASS_TRUE
+                                    else:
+                                        #validass = False
+                                        resAss = cls._ASS_FALSE
+                                    #endif
+
+                                    foundblk = True
+                                    break
+                                else:
+                                    #log.info("other ifblk executing cond: {} rescond: {}".format(cond, rescond))
+
+                                    # this must be false
+                                    if rescond:
+                                        #log.debug("cond not valid!")
+                                        #if any conditional is not valid, stop
+                                        #validass = False
+                                        resAss = cls._ASS_FALSE
+                                        break
+                                    #endif
+                                #endif which blk
+
+                            else:
+                                #log.info("executing cond: {} rescond: {}".format(cond, "Undef"))
+                                #log.info("cond {} not executable".format(cond))
+                                # cannot verify if so stop
+                                #validass = False
+                                #undefined = True
+                                resAss = cls._ASS_UNDEF
+                                break
+                            #endif
+                        #endfor
+
+                    #if undefined do not look for any assingment
+                    # break pathnode loop 
+                    #if not validass or undefined:
+                    if resAss == cls._ASS_FALSE or \
+                        resAss == cls._ASS_UNDEF:
+                        break
+                    #endif
+                #endif instance IfStmt
+            #endfor pathnodes
+
+            # if the path no ifs are encountered the assignment is valid
+            if noneifstmt:
+                resAss = cls._ASS_TRUE
+            #endif
+        else:
+            # no pathnodes, so this stmt in the beginning is the one
+            #validass = True
+            #undefined = False
+            resAss = cls._ASS_TRUE
+        #endif if any pathnodes
+
+        return resAss
+    #enddef
+
+    @classmethod
+    def strAssStatus(cls, resAss):
+        if resAss == cls._ASS_TRUE:
+            return "True"
+        elif resAss == cls._ASS_FALSE:
+            return "False"
+        elif resAss == cls._ASS_UNDEF:
+            return "Undefined"
+        else:
+            return "?????"
+    #enddef
 #endclass
+
+class ConstantFolding():
+
+    def __init__(self, root):
+        self.root = root
+
+    def execute(self):
+        visExpr = GenericVisitor(BinaryOp)
+        visExpr.visit(self.root)
+        ncfold = 0
+        for n_pa, n_expr in visExpr.values:
+            #log.info("Trying expr {} ...".format(n_expr))
+            if exprHasOnlyConsts(n_expr):
+                # skipping the conds from ifstmts for now
+                if not isinstance(n_pa, IfStmt):
+                    val = n_expr.execute(None)
+                    n_pa.replace(n_expr, val)
+                    #log.info("Folded expr {} -> {}".format(n_expr, val))
+                    ncfold += 1
+                #endif
+            #endif
+        #endfor
+
+        log.info("Constant folding: {} foldings.".format(ncfold))
+        return ncfold
+    #enddef
+#enddef
+
+# return True if the expression has only constants.
+# If True it can be calculated without scope.
+def exprHasOnlyConsts(expr):
+    visId = GenericVisitor(ID)
+    visId.visit(expr)
+
+    if len(visId.values) > 0:
+        return False
+    else:
+        return True
+#enddef
 
 ##########################################
 

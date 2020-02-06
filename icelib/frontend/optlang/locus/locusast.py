@@ -296,6 +296,11 @@ class LocusNode(object):
     def unqid(self):
         return self._unqid
 
+    # CAREFUL using this!!!
+    @staticmethod
+    def resetidcounter():
+        LocusNode.__idcounter = 0
+
     @unqid.setter
     def unqid(self, v):
         self._unqid = v
@@ -417,7 +422,7 @@ class Constant(LocusNode):
 
     def __lt__(self, other):
         if not isinstance(other, Constant):
-            raise RuntimeError("Constant lt types. {} {} + "
+            raise RuntimeError("Constant lt types. {} {} > "
                     "{}".format(self, type(self),type(other)))
         return Constant(self.type, self.value < other.value)
 
