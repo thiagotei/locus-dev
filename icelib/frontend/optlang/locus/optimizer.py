@@ -397,7 +397,7 @@ def getListPerm(permnode, scope):
 # Different than findScopeIdPerm because it checks the current scope before looking for assignments.
 
 def findScopeIdNew(expr_id, exprscope):
-    #log.info("findScopeIdNew start: ({}) {} {}".format(expr_id.unqid, expr_id, type(expr_id)))
+    log.info("findScopeIdNew start: ({}) {} {}".format(expr_id.unqid, expr_id, type(expr_id)))
     scope = exprscope
     ressubexpr = None
     if isinstance(expr_id, ID):
@@ -407,16 +407,16 @@ def findScopeIdNew(expr_id, exprscope):
         #get the last write on idval
         while scope is not None:
             #print("scope...", id(scope), scope)
-            #log.info("scope... {} {}".format(id(scope), scope))
+            log.info("scope... {} {}".format(id(scope), scope))
             if varname in scope and scope[varname] is not None:
                 #print("Found",varname,"on scope...")
-                #log.info("Found {} on scope...".format(varname))
+                log.info("Found {} on scope...".format(varname))
                 ressubexpr = scope[varname]
                 break
 
             elif scope.node:
                 #print("Looking for assgn...",varname, expr_id.unqid)
-                #log.info("Looking for assgn... {} {} ".format(varname, expr_id.unqid))
+                log.info("Looking for assgn... {} {} ".format(varname, expr_id.unqid))
                 visitor = GenericVisitorCond(AssignStmt, None,
                         cond=lambda n: True if n.lvalue.name == varname else False)
                 #print "Node ", scope.node 
@@ -519,6 +519,7 @@ def findScopeIdNew(expr_id, exprscope):
                                             #Which scope to use? This one may
                                             #lack information. Maybe invoke
                                             #findScopeIdNew with its own scope.
+                                            log.info("scope: {} ".format(tmpscope))
                                             rescond = cond.execute(tmpscope)
 
                                             #
@@ -819,12 +820,19 @@ class ConstantPropagation():
         self.topscp = topscp
     #enddef
 
-    def execute(self):
+    def execute(self, limitExpr=None, limitIf=None):
         ntotalrepls = 0
         nrepls = 1
+        ncheckedExpr = 0
+        ncheckedIf = 0
+        reachlimitExpr = False
+        reachlimitIf = False
+
         while nrepls != 0:
             nrepls = 0
             repllist = []
+
+            #log.info("Step 1 Being...")
 
             #####
             # Go through all lhs of the assignments. Two cases: ID and Expr
@@ -834,8 +842,14 @@ class ConstantPropagation():
             #       # cond=lambda n: True if n.lvalue.name == n_id.name else False)
             visAss.visit(self.root)
 
+            #log.info("  assignments {}".format(len(visAss.values)))
+
             # For each if
             for n_pa_ass, n_ass in visAss.values:
+                if limitExpr is not None and ncheckedExpr > limitExpr:
+                    reachlimitExpr = True
+                    break
+
                 if isinstance(n_ass.rvalue, BinaryOp):
                     visIDs = GenericVisitor(ID)
                     visIDs.visit(n_ass.rvalue)
@@ -845,7 +859,8 @@ class ConstantPropagation():
                         validDef, nDefs = ConstantPropagation.findPreviousAssignments(n_id,
                             self.root)
                         repllist.append((n_pa_id, n_id, validDef, nDefs))
-                        #log.info("End expr ass: {} id: {} validDef: {} nAss: "
+                        ncheckedExpr += 1
+                        #log.info("End expr ass: {} id: {} validDef: {} nDefs: "
                         #    "{}".format(n_ass, n_id, validDef, nDefs))
                     #endfor
 
@@ -854,7 +869,8 @@ class ConstantPropagation():
                     validDef, nDefs = ConstantPropagation.findPreviousAssignments(n_ass.rvalue,
                             self.root)
                     repllist.append((n_ass, n_ass.rvalue, validDef, nDefs))
-                    #log.info("End id ass: {} id: {} validDef: {} nAss: "
+                    ncheckedExpr += 1
+                    #log.info("End id ass: {} id: {} validDef: {} nDefs: "
                     #        "{}".format(n_ass, n_ass.rvalue, validDef, nDefs))
 
                 else:
@@ -862,7 +878,9 @@ class ConstantPropagation():
                             "now!!".format(type(n_ass.rvalue)))
             #endfor
             #####
+            #log.info("Step 1 End")
 
+            #log.info("Step 2 Begin...")
             #####
             # Go through the ifs
             visIfs = GenericVisitorWScope(IfStmt)
@@ -870,6 +888,9 @@ class ConstantPropagation():
 
             # For each if
             for n_pa_if, n_if, n_if_scope in visIfs.values:
+                if limitIf is not None and ncheckedIf > limitIf:
+                    reachlimitIf = True
+                    break
 
                 # get all IDs on the if conds
                 for cond, _ in n_if.ifblks:
@@ -880,18 +901,23 @@ class ConstantPropagation():
                     for n_pa_id, n_id in visIDs.values:
                         #log.info("Begin if cond: {} id: {} ({}) {} ...".format(cond,
                         #    n_id.name, self.root.unqid, type(self.root)))
-                        validDef, nAss = ConstantPropagation.findPreviousAssignments(n_id, self.root)
+                        validDef, nDefs = ConstantPropagation.findPreviousAssignments(n_id, self.root)
                         repllist.append((n_pa_id, n_id, validDef, nDefs))
-                        #log.info("End if cond: {} id: {} validDef: {} nAss: "
-                        #        "{}".format(cond, n_id.name, validDef, nAss))
+                        #log.info("End if cond: {} id: {} validDef: {} nDefs: "
+                        #        "{}".format(cond, n_id.name, validDef, nDefs))
+                        ncheckedIf += 1
                     #endfor
                 #endfor
             #endfor
             #####
+            #log.info("Step 2 End")
 
+            #log.info("Step 3 Begin...")
             #####
             # Replace all the constants...
             for n_pa, n_id, validDef, nDefs in repllist:
+                #log.info("n_id: {} validDef: {} nDefs: {} n_pa: {}". format(n_id,
+                #    validDef, nDefs, type(n_pa)))
                 if validDef is None and nDefs == 0:
                     # check the topblock/topscope
                     if n_id.name in self.topscp:
@@ -916,23 +942,33 @@ class ConstantPropagation():
                 elif validDef is not None and isinstance(validDef, Constant):
                     # only propagate constants for now
                     # replace
-                    n_pa.replace(n_id, validDef)
-                    #log.info("Replaced {} with {}.".format(n_id.name, validDef))
-                    nrepls += 1
+                    if n_pa is not None:
+                        n_pa.replace(n_id, validDef)
+                        nrepls += 1
+                        #log.info("Replaced {} with {}.".format(n_id.name, validDef))
+                    else:
+                        # problem with if(balh) because it is not an expression and
+                        # has no parent :(
+                        log.warning("Parent of {} is None. Not "
+                                " replaced!!!".format(n_id.name))
+                    #endif
                 else:
                     #log.info("Valid assignment for {} NOT found or constant!".format(n_id.name))
                     continue
                 #endif
             #endfor
+            #log.info("Step 3 End")
+
             ntotalrepls += nrepls
-            log.info("Constant propagation: {} {} propagations.".format(ntotalrepls,
-                nrepls))
+            log.info("Constant propagation: {} {} propagations. LimitExpr: {} "
+                    "reached limitexpr: {} LimitIf: {} reached limitIf: {}".format(ntotalrepls,
+                nrepls, limitExpr, reachlimitExpr, limitIf, reachlimitIf))
 
             # Running only once for now!
             break
         #endwhile
 
-        return ntotalrepls
+        return ntotalrepls, reachlimitExpr, reachlimitIf
     #enddef
 
     # Look for all assignments starting at root node.
@@ -985,11 +1021,13 @@ class ConstantPropagation():
                 #endif
             #endif id less value
         #endfor
+        #log.info("ending for {}".format(_id.name))
         return res, nass
     #enddef
 
     @classmethod
     def checkPathNodes(cls, pathnodes):
+        #log.info("beginning...".format())
         # If there are no path nodes, get this definition as the one
         if pathnodes:
             resAss = cls._ASS_FALSE
@@ -1113,6 +1151,7 @@ class ConstantPropagation():
             resAss = cls._ASS_TRUE
         #endif if any pathnodes
 
+        #log.info("ended".format())
         return resAss
     #enddef
 

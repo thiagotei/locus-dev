@@ -527,12 +527,12 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
                 #print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
 
                 #print orblk #.show()
-                #print "Interior:"
-                #print orblk
+                #print ("Interior:")
+                #print (orblk)
                 #orblk.show()
-                #print "Leaf:"
+                #print("Leaf:")
                 #orblkleaf.show()
-                #print orblkleaf
+                #print (orblkleaf)
 
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
                 # For each recursive calls on the same block.
@@ -596,7 +596,9 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
 
     ttlncprop, ttlncfold, ttldcodel = 0, 0, 0
 
-    applyOpt = False
+    applyOpt = True
+    limitExpr = 50
+    limitIf = 50
 
     if applyOpt:
         for sp in optuni.optspaces():
@@ -604,7 +606,8 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
             npass = 0
             while True:
                 cprop = ConstantPropagation(sp, optuni.topblk.scope)
-                ncprop = cprop.execute()
+                ncprop, reachlimitExpr, reachlimitIf = cprop.execute(limitExpr,
+                        limitIf)
 
                 cfold = ConstantFolding(sp)
                 ncfold = cfold.execute()
@@ -617,8 +620,14 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
                 ttldcodel += ndcodel
 
                 npass += 1
-                if (ncprop == 0 and ncfold == 0 and ndcodel == 0):
+                if ncprop == 0 and ncfold == 0 and ndcodel == 0 and \
+                        not reachlimitExpr and not reachlimitIf:
                     break
+
+                if reachlimitExpr and ncprop == 0:
+                    limitExpr += 50
+                if reachlimitIf and ncprop == 0:
+                    limitIf += 50
             #endwhile
             log.info("Done cprop: {} cfold: {} dcodel: {} in {} steps.".format(
                 ttlncprop, ttlncfold, ttldcodel, npass))
