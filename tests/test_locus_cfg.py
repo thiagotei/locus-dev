@@ -32,9 +32,8 @@ class Test_locus_cfg(unittest.TestCase):
         ent = locustree['fftw']
         #ent.show()
         root = LocusCFG.ast2cfg(ent.body)
-        print("OPA AHH!")
-        #LocusCFG.print(root)
-        LocusCFG.traverse(root, LocusCFG.printFunc)
+        LocusCFG.print(root)
+        LocusCFG.drawcfg(root)
         self.assertTrue(True)
 
     #enddef

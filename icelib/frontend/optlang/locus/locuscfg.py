@@ -26,43 +26,23 @@ class LocusCFG():
         Ast2CfgVisitor.setInedgesTgt(vis.outedges, exitnode)
 
         # fix the ifs that do not receive the else arrow
-
+        cls.fixEmptyFalsePtr(vis.root, exitnode)
 
         return vis.root
 
     @classmethod
     def print(cls, root):
-        printed = {} 
-        visit = [root]
-        while visit:
-            node = visit[0]
-            del visit[0]
-            if node.unqid not in printed:
-                print("Node ",CFGBB.strType(node.type)," ",node.unqid,":")
-                printed[node.unqid] = True
-                for i in node.instrs:
-                    print("  inst: ", str(i))
-                if node.true is not None:
-                    print("  True: ",node.true.unqid)
-                    visit.append(node.true)
-                if node.false is not None:
-                    print("  False: ", node.false.unqid)
-                    visit.append(node.false)
+        def printFunc(node):
+            print("Node ",CFGBB.strType(node.type)," ",node.unqid,":")
+            for i in node.instrs:
+                print("  inst: ", str(i))
+            if node.true is not None:
+                print("  True: ",node.true.unqid)
+            if node.false is not None:
+                print("  False: ", node.false.unqid)
 
-            else:
-                print("Node ",node.unqid, " already printed!")
-
+        LocusCFG.traverse(root, printFunc)
     #enddef
-
-    @staticmethod
-    def printFunc(node):
-        print("Node ",CFGBB.strType(node.type)," ",node.unqid,":")
-        for i in node.instrs:
-            print("  inst: ", str(i))
-        if node.true is not None:
-            print("  True: ",node.true.unqid)
-        if node.false is not None:
-            print("  False: ", node.false.unqid)
 
     @classmethod
     def traverse(cls, root, func):
@@ -80,6 +60,35 @@ class LocusCFG():
                 func(node)
             #endif
         #endwhile
+    #enddef
+
+    @classmethod
+    def fixEmptyFalsePtr(cls, root, exit):
+        """Loops without an else in some cases end without
+           the false pointer set. This set them to the exit node.
+        """
+        def chgCond(node):
+            if node.type == CFGBB.COND:
+                node.false = exit
+
+        cls.traverse(root, chgCond)
+    #enddef
+
+    @classmethod
+    def drawcfg(cls, root):
+        from pydot import Dot, Edge
+        title = "Locus CFG"
+        g = Dot(graph_type='digraph', label=title, labelloc='t')
+
+        def genedge(node):
+            if node.true is not None:
+                g.add_edge(Edge(str(node.unqid), str(node.true.unqid)))
+            if node.false is not None:
+                g.add_edge(Edge(str(node.unqid), str(node.false.unqid)))
+
+        cls.traverse(root, genedge)
+
+        g.write_png('opa.png')
     #enddef
 
 class CFGBB():

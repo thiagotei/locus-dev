@@ -17,3 +17,9 @@ lark-parser
 #scikit-learn
 ##
 
+##
+# For gen fig with cfg
+#pydot
+#graphviz
+##
+
