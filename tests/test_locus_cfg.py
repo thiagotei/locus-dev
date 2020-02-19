@@ -25,15 +25,20 @@ log = logging.getLogger(__name__)
 
 class Test_locus_cfg(unittest.TestCase):
 
-    def test_cfg_creation(self):
+    def test_ast2cfg(self):
         lp = LocusParser()
         locustree = lp.parse(locusfftwex, False)
         locustree.createscope()
         ent = locustree['fftw']
         #ent.show()
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.print(root)
-        LocusCFG.drawcfg(root)
+        #LocusCFG.print(root)
+        LocusCFG.drawcfg(root, "locusfftwex")
+
+        locustree = lp.parse(locusfftwex1, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "locusfftwex1")
         self.assertTrue(True)
 
     #enddef

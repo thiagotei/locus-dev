@@ -75,20 +75,77 @@ class LocusCFG():
     #enddef
 
     @classmethod
-    def drawcfg(cls, root):
-        from pydot import Dot, Edge
-        title = "Locus CFG"
+    def drawcfg(cls, root, title="LocusCFG"):
+        from pydot import Dot, Edge, Node
         g = Dot(graph_type='digraph', label=title, labelloc='t')
+        g.set_node_defaults(shape="box", nojustify="true")
+        dictnodes = {}
+
+        def inst2str(node, mlinejust="\l"):
+            ret = ""
+            if node.isentry() or node.isexit():
+                return CFGBB.strType(node.type)
+
+            if node.iscond():
+                ret += "if "
+
+            for i in node.instrs:
+                ret += str(i)
+                ret += ";" if not node.iscond() else ""
+                ret += mlinejust
+                #break
+            #
+            return ret
+        ##
 
         def genedge(node):
+            #if node.isentry():
+            # Nodes
+            if node.unqid not in dictnodes:
+                nodeid = str(node.unqid)
+                nodestr = inst2str(node) 
+                dictnodes[node.unqid] = nodeid  #Node(shape='box')
+                g.add_node(Node(nodeid, label=nodestr))
+
             if node.true is not None:
-                g.add_edge(Edge(str(node.unqid), str(node.true.unqid)))
+                if node.true.unqid not in dictnodes:
+                    nodeid = str(node.true.unqid)
+                    nodestr = inst2str(node.true)
+                    dictnodes[node.true.unqid] = nodeid
+                    g.add_node(Node(nodeid, label=nodestr))
+
             if node.false is not None:
-                g.add_edge(Edge(str(node.unqid), str(node.false.unqid)))
+                if node.false.unqid not in dictnodes:
+                    nodeid = str(node.false.unqid)
+                    nodestr = inst2str(node.false)
+                    dictnodes[node.false.unqid] = nodeid
+                    g.add_node(Node(nodeid, label=nodestr))
+
+            #Edges
+            if node.iscond():
+                if node.true is not None:
+                    g.add_edge(Edge(dictnodes[node.unqid],
+                        dictnodes[node.true.unqid],
+                        color='green'))
+                    #print(node.unqid,"->",node.true.unqid)
+                if node.false is not None:
+                    g.add_edge(Edge(dictnodes[node.unqid],
+                        dictnodes[node.false.unqid],
+                        color='red'))
+                    #print(node.unqid,"->",node.false.unqid)
+            else:
+                if node.true is not None:
+                    g.add_edge(Edge(dictnodes[node.unqid],
+                        dictnodes[node.true.unqid],
+                        color='blue'))
+                    #print(node.unqid,"->",node.true.unqid)
+            #endif
 
         cls.traverse(root, genedge)
+        #print("dictnodes: ", dictnodes)
 
-        g.write_png('opa.png')
+        g.write_png(title.replace(' ','_')+'.png')
+        #g.write_dot('opa.dot')
     #enddef
 
 class CFGBB():
@@ -110,15 +167,24 @@ class CFGBB():
         self.type = _type
     #enddef
 
-    @staticmethod
-    def strType(ty):
-        if ty == CFGBB.REG:
+    def iscond(self):
+        return self.type == self.COND
+
+    def isentry(self):
+        return self.type == self.ENTRY
+
+    def isexit(self):
+        return self.type == self.EXIT
+
+    @classmethod
+    def strType(cls, ty):
+        if ty == cls.REG:
             return "Reg"
-        elif ty == CFGBB.COND:
+        elif ty == cls.COND:
             return "Cond"
-        elif ty == CFGBB.ENTRY:
+        elif ty == cls.ENTRY:
             return "Entry"
-        elif ty == CFGBB.EXIT:
+        elif ty == cls.EXIT:
             return "Exit"
         else:
             return "Unknown"
@@ -155,9 +221,9 @@ class Ast2CfgVisitor(NodeVisitor):
             first = True
             afterif = False
             for i, c in enumerate(node):
-                print(self.spaces*" ","Block/ Children: ", i)
+                #print(self.spaces*" ","Block/ Children: ", i)
                 if isinstance(c, IfStmt):
-                    print(self.spaces*" ","Block/IfStmt before")
+                    #print(self.spaces*" ","Block/IfStmt before")
                     self.inedges = [(self.parbb,'true')]
                     afterif = True
 
@@ -166,11 +232,11 @@ class Ast2CfgVisitor(NodeVisitor):
                     self.outedges = []
 
                 elif first or afterif:
-                    print(self.spaces*" ","Block/ first ", first, " afterif ",afterif )
+                    #print(self.spaces*" ","Block/ first ", first, " afterif ",afterif )
                     newnd = CFGBB()
 
-                    print(self.spaces*" ","Block/ indges [", "; ".join([str(i.unqid)+", "+x for
-                        i,x in self.inedges]),"]" )
+                    #print(self.spaces*" ","Block/ indges [", "; ".join([str(i.unqid)+", "+x for
+                        #i,x in self.inedges]),"]" )
 
                     Ast2CfgVisitor.setInedgesTgt(self.inedges, newnd)
 
@@ -191,8 +257,8 @@ class Ast2CfgVisitor(NodeVisitor):
             #endfor
 
             self.outedges += [(self.parbb, "true")]
-            print(self.spaces*" ","Block/ outedges  [", "; ".join([str(i.unqid)+", "+x for
-                    i,x in self.outedges]),"]" )
+            #print(self.spaces*" ","Block/ outedges  [", "; ".join([str(i.unqid)+", "+x for
+            #        i,x in self.outedges]),"]" )
 
         elif isinstance(node, IfStmt):
             first = False
@@ -200,7 +266,7 @@ class Ast2CfgVisitor(NodeVisitor):
             for cond, blk in node.ifblks:
                 newcondnd = CFGBB(_type=CFGBB.COND)
                 newcondnd.instrs = [cond]
-                print(self.spaces*" ","IfStmt/ newcond ", newcondnd.unqid, " ", str(cond))
+                #print(self.spaces*" ","IfStmt/ newcond ", newcondnd.unqid, " ", str(cond))
                 #newblknd = CFGBB()
 
                 Ast2CfgVisitor.setInedgesTgt(self.inedges, newcondnd)
@@ -223,7 +289,7 @@ class Ast2CfgVisitor(NodeVisitor):
             # if there is an else block the
             # the edge of the last cond false goes to else.
             if node.elseblk is not None:
-                print(self.spaces*" ","IfStmt/ else ")
+                #print(self.spaces*" ","IfStmt/ else ")
 
                 Ast2CfgVisitor.setInedgesTgt(self.inedges, node.elseblk)
 
@@ -233,8 +299,8 @@ class Ast2CfgVisitor(NodeVisitor):
                 self.inedges = []
             #endif
             self.outedges += self.inedges
-            print(self.spaces*" ","IfStmt/ outedges  [", "; ".join([str(i.unqid)+", "+x for
-                    i,x in self.outedges]),"]" )
+            #print(self.spaces*" ","IfStmt/ outedges  [", "; ".join([str(i.unqid)+", "+x for
+            #        i,x in self.outedges]),"]" )
 
         elif isinstance(node, (AssignStmt, PrintStmt)):
             self.parbb.instrs.append(node)
