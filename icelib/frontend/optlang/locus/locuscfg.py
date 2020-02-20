@@ -2,7 +2,7 @@
 
 @author: thiago
 '''
-import logging
+import logging, sys
 
 from .locusast import Block, IfStmt, AssignStmt, PrintStmt
 from .nodevisitor import NodeVisitor
@@ -97,17 +97,17 @@ class LocusCFG():
     ##
 
     @classmethod
-    def print(cls, root):
-        def printFunc(node):
-            print("Node ",CFGBB.strType(node.type)," ",node.unqid,":")
+    def write(cls, root, buf=sys.stdout):
+        def writeFunc(node):
+            buf.write("Node "+CFGBB.strType(node.type)+" "+str(node.unqid)+":\n")
             for i in node.instrs:
-                print("  inst ",i.unqid,": ", str(i))
+                buf.write("  inst "+str(i.unqid)+": "+str(i)+"\n")
             if node.true is not None:
-                print("  True: ",node.true.unqid)
+                buf.write("  True: "+str(node.true.unqid)+"\n")
             if node.false is not None:
-                print("  False: ", node.false.unqid)
+                buf.write("  False: "+str(node.false.unqid)+"\n")
 
-        LocusCFG.traverse(root, printFunc)
+        LocusCFG.traverse(root, writeFunc)
     #enddef
 
     @classmethod

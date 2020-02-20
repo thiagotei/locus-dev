@@ -33,14 +33,14 @@ class Test_locus_cfg(unittest.TestCase):
         ent = locustree['fftw']
         #ent.show()
         root = LocusCFG.ast2cfg(ent.body)
-        #LocusCFG.print(root)
+        #LocusCFG.write(root)
         #LocusCFG.drawcfg(root, "locusfftwex")
 
         locustree = lp.parse(locusfftwex1, False)
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
         #LocusCFG.drawcfg(root, "locusfftwex1")
-        #LocusCFG.print(root)
+        #LocusCFG.write(root)
         self.assertTrue(True)
     ###
 
@@ -50,8 +50,9 @@ class Test_locus_cfg(unittest.TestCase):
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
         LocusCFG.drawcfg(root, "locusfftwex")
+        #LocusCFG.write(root)
         ReachingDefs.exec(root)
-        #ReachingDefs.print(root)
+        #ReachingDefs.write(root)
         self.assertTrue(True)
     ###
 
@@ -66,7 +67,7 @@ OptSeq fftw() {
     if (n > 0) {
         newid = id + "1";
         newvecrnk = vecrnk + 1;
-    } 
+    }
     print "recdft id: "+id+" newid: "+newid;
     if (vecrnk > 0) {
         newid = id + "2";
