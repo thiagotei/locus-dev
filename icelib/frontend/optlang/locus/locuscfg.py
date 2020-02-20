@@ -31,11 +31,77 @@ class LocusCFG():
         return vis.root
 
     @classmethod
+    def predecessors(cls, entry):
+        """ Receive a cfg entry node an return a dictionary of 
+            (a list of) predecessors per node.
+        """
+        pred = {}
+        def getpred(node):
+            if node.true is not None:
+                idx = node.true.unqid
+                if idx not in pred:
+                    pred[idx] = []
+                pred[idx].append(node)
+
+            if node.false is not None:
+                idx = node.false.unqid
+                if idx not in pred:
+                    pred[idx] = []
+                pred[idx].append(node)
+        ##
+
+        cls.traverse(entry, getpred)
+        return pred
+    ##
+
+    @classmethod
+    def getdefs(cls, entry):
+        """Return dict of definitions per variable of the whole
+           program.
+        """
+        alldefs = {}
+
+        def findassgnt(node):
+            for inst in node.instrs:
+                if isinstance(inst, AssignStmt):
+                    varname = inst.lvalue.name
+                    if varname not in alldefs:
+                        alldefs[varname] = []
+                    #
+                    alldefs[varname].append(inst.unqid)
+                    #
+                #
+            #
+        ##
+
+        cls.traverse(entry, findassgnt)
+
+        return alldefs
+    ##
+
+    @classmethod
+    def listfycfg(cls, root):
+        """ Receive a cfg entry node and return a list of of cfg bbs.
+        """
+        bblist = []
+        bbdict = {}
+
+        def dictfy(node):
+            if node.unqid not in bbdict:
+                bbdict[node.unqid] = node
+        ##
+        cls.traverse(root, dictfy)
+        #print("dict: ",bbdict)
+        bblist = [v for k,v in sorted(bbdict.items())]
+        return bblist
+    ##
+
+    @classmethod
     def print(cls, root):
         def printFunc(node):
             print("Node ",CFGBB.strType(node.type)," ",node.unqid,":")
             for i in node.instrs:
-                print("  inst: ", str(i))
+                print("  inst ",i.unqid,": ", str(i))
             if node.true is not None:
                 print("  True: ",node.true.unqid)
             if node.false is not None:
@@ -64,13 +130,13 @@ class LocusCFG():
 
     @classmethod
     def fixEmptyFalsePtr(cls, root, exit):
-        """Loops without an else in some cases end without
+        """ifs without an else in some cases end without
            the false pointer set. This set them to the exit node.
         """
         def chgCond(node):
-            if node.type == CFGBB.COND:
+            if node.iscond() and node.false is None:
                 node.false = exit
-
+        ##
         cls.traverse(root, chgCond)
     #enddef
 
@@ -86,17 +152,19 @@ class LocusCFG():
             if node.isentry() or node.isexit():
                 return CFGBB.strType(node.type)
 
-            if node.iscond():
-                ret += "if "
+            ret += str(node.unqid)+") "
 
             for i in node.instrs:
-                ret += str(i)
-                ret += ";" if not node.iscond() else ""
+                if node.iscond():
+                    ret += str(i.unqid)+". if "+str(i)
+                else:
+                    ret += str(i.unqid)+". "+str(i)+";"
+                #
                 ret += mlinejust
                 #break
-            #
+            ##
             return ret
-        ##
+        ###
 
         def genedge(node):
             #if node.isentry():
@@ -236,7 +304,7 @@ class Ast2CfgVisitor(NodeVisitor):
                     newnd = CFGBB()
 
                     #print(self.spaces*" ","Block/ indges [", "; ".join([str(i.unqid)+", "+x for
-                        #i,x in self.inedges]),"]" )
+                    #    i,x in self.inedges]),"] -> ",newnd.unqid )
 
                     Ast2CfgVisitor.setInedgesTgt(self.inedges, newnd)
 
@@ -267,7 +335,6 @@ class Ast2CfgVisitor(NodeVisitor):
                 newcondnd = CFGBB(_type=CFGBB.COND)
                 newcondnd.instrs = [cond]
                 #print(self.spaces*" ","IfStmt/ newcond ", newcondnd.unqid, " ", str(cond))
-                #newblknd = CFGBB()
 
                 Ast2CfgVisitor.setInedgesTgt(self.inedges, newcondnd)
 

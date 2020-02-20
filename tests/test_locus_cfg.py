@@ -14,6 +14,7 @@ if '..' not in sys.path:
 
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locuscfg import LocusCFG
+from icelib.frontend.optlang.locus.dataflowopts import ReachingDefs
 from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
         OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor, GenericVisitorWScope
 from icelib.backend.interpreter import interpreter,topblkinterpreter
@@ -33,15 +34,27 @@ class Test_locus_cfg(unittest.TestCase):
         #ent.show()
         root = LocusCFG.ast2cfg(ent.body)
         #LocusCFG.print(root)
-        LocusCFG.drawcfg(root, "locusfftwex")
+        #LocusCFG.drawcfg(root, "locusfftwex")
 
         locustree = lp.parse(locusfftwex1, False)
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.drawcfg(root, "locusfftwex1")
+        #LocusCFG.drawcfg(root, "locusfftwex1")
+        #LocusCFG.print(root)
         self.assertTrue(True)
+    ###
 
-    #enddef
+    def test_reachdef(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusfftwex, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "locusfftwex")
+        ReachingDefs.exec(root)
+        #ReachingDefs.print(root)
+        self.assertTrue(True)
+    ###
+
 #endclass
 
 locusfftwex1=r'''
