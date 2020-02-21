@@ -302,9 +302,46 @@ class DeadCodeElim():
         pass
 
     @classmethod
-    def exec(cls):
-        pass
+    def exec(cls, root, bblst=None):
+        """ Changes the structure of the CFG.
+            Conditionals nodes are removed if they are constant booleans.
+            Needs another optimizations to be effective.
+        """
+        deaths = 0
+        if bblst is None:
+            bblst = LocusCFG.listfycfg(root)
+        #
 
+        for bb in bblst:
+            #print("[Begin] bb ", bb)
+            # try to find nodes that point to conditional nodes
+            if not bb.iscond():
+                # points to a cond node?
+                while True:
+                    tgt = bb.true
+                    #print("=> tgt", tgt, type(tgt))
+                            #tgt.iscond())#,isinstance(tgt.stmts[0], Constant))
+                    # if target is cond and a constant
+                    if tgt is not None and\
+                            tgt.iscond() and\
+                            isinstance(tgt.stmts[0], Constant):
+                        #print("   ", tgt.stmts[0])
+                        if tgt.stmts[0]:
+                            bb.true = tgt.true
+                            #print("   T changed bb.true => ", bb.true.unqid)
+                        else:
+                            bb.true = tgt.false
+                            #print("   F changed bb.true => ", bb.true.unqid)
+                        #
+                        deaths += 1
+                    else:
+                        break
+                    #
+                ## end while
+            #
+            #print("[End] bb ", bb)
+        ##
+        return deaths
     ###
 ####
 

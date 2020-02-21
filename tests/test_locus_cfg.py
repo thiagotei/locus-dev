@@ -15,7 +15,7 @@ if '..' not in sys.path:
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locuscfg import LocusCFG
 from icelib.frontend.optlang.locus.dataflowopts import ReachingDefs,\
-        ConstantProp, ConstantFold
+        ConstantProp, ConstantFold, DeadCodeElim
 from icelib.backend.interpreter import interpreter, topblkinterpreter
 #from icelib.util.misc import Capturing
 #import icelib.frontend.optlang.locus.locusast as modlocusast
@@ -136,11 +136,58 @@ class Test_locus_cfg(unittest.TestCase):
         self.assertEqual(folds, 5)
     ###
 
-    def test_deadcode(self):
-        pass
+    def test_deadcode_A(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusfftwex, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        #LocusCFG.drawcfg(root, "locusfftwex")
+        #LocusCFG.write(root)
+
+        ReachingDefs.exec(root)
+        #ReachingDefs.write(root)
+        #LocusCFG.drawcfg(root, "locusfftwex start")
+
+        props = ConstantProp.exec(root)
+        #LocusCFG.drawcfg(root, "locusfftwex constprop")
+        self.assertEqual(props, 7)
+
+        folds = ConstantFold.exec(root)
+        #LocusCFG.drawcfg(root, "test_deadcode locusfftwex_cp_cf")
+        self.assertEqual(folds, 5)
+
+        deaths = DeadCodeElim.exec(root)
+        #LocusCFG.drawcfg(root, "test_deadcode locusfftwex_cp_cf_dce")
+        self.assertEqual(deaths, 2)
+    ###
+
+    def test_deadcode_B(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusfftwex1, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        #LocusCFG.drawcfg(root, "locusfftwex")
+        #LocusCFG.write(root)
+
+        ReachingDefs.exec(root)
+        #ReachingDefs.write(root)
+        #LocusCFG.drawcfg(root, "locusfftwex start")
+
+        props = ConstantProp.exec(root)
+        #LocusCFG.drawcfg(root, "locusfftwex constprop")
+        self.assertEqual(props, 8)
+
+        folds = ConstantFold.exec(root)
+        #LocusCFG.drawcfg(root, "test_deadcodeB locusfftwex1_cp_cf")
+        self.assertEqual(folds, 10)
+
+        deaths = DeadCodeElim.exec(root)
+        #LocusCFG.drawcfg(root, "test_deadcodeB locusfftwex1_cp_cf_dce")
+        self.assertEqual(deaths, 2)
     ###
 
     def test_multiopts(self):
+
         pass
     ###
 
