@@ -4,9 +4,11 @@
 '''
 import logging, sys
 
-from .locusast import ID, Block, IfStmt, AssignStmt, PrintStmt, Constant
+from .locusast import ID, Block, IfStmt, AssignStmt, PrintStmt, \
+        Constant, BinaryOp
 from .locusvisitor import GenericVisitor
 from .locuscfg import LocusCFG, CFGBB
+from .optimizer import exprHasOnlyConsts
 
 log = logging.getLogger("DataflowOpts")
 
@@ -155,7 +157,7 @@ class ReachingDefs():
             for i, inst in enumerate(node.stmts):
                 buf.write("  in: {"+", ".join([str(x.unqid) for x in
                     node.stmtsIN[i]])+"}\n")
-                #buf.write("  dictin: "+str(node.dictsIN[i])+"\n")
+                buf.write("  dictin: "+str(node.dictsIN[i])+"\n")
                 buf.write("  inst "+ str(inst.unqid)+": "+str(inst)+"\n")
                 buf.write("  ==\n")
             ##
@@ -187,7 +189,7 @@ class ConstantProp():
         replcnt = 0
 
         # create a list of blocks
-        if not bblst:
+        if bblst is None:
             bblst = LocusCFG.listfycfg(root)
         #
 
@@ -195,9 +197,13 @@ class ConstantProp():
         for bb in bblst:
             # got through statements
             for stmt, IN in zip(bb.stmts, bb.dictsIN):
-                # is there IDs in statement's rhs?
                 visIDs = GenericVisitor(ID)
-                visIDs.visit(stmt)
+                if isinstance(stmt, AssignStmt):
+                    # is there IDs in statement's rhs?
+                    visIDs.visit(stmt.rvalue)
+                else:
+                    visIDs.visit(stmt)
+                #
 
                 # go throught the ids of current stmt
                 for n_pa_id, n_id in visIDs.values:
@@ -211,7 +217,7 @@ class ConstantProp():
                         # value of their RHS.
                         for defn in IN[n_id.name]:
                             rval = defn.rvalue
-                            #print("stmt: ",stmt," defn: ",defn, "rval: ", rval)
+                            #print("bb ",bb.unqid," stmt: ",stmt, " id: ",n_id.name," defn: ",defn, " rval: ", rval)
                             # get the 1st rhs
                             if val is None:
                                 val = rval
@@ -220,11 +226,11 @@ class ConstantProp():
                                     val != rval:
                                 replace = False
                                 #print("break?!",isinstance(rval, Constant),
-                                #        type(rval),val!=rval)
+                                #        rval,type(rval), val, type(val),val!=rval)
                                 break
                             #
 
-                            val = defn
+                            val = rval
                         ##
 
                         # do they have same value? 
@@ -234,12 +240,71 @@ class ConstantProp():
                             n_pa_id.replace(n_id, rval)
                             replcnt += 1
                         #
-                    ##
+                    #
                 ##
-
             ##
         ##
         return replcnt
     ###
 
+class ConstantFold():
+
+    def __init__():
+        pass
+    ###
+
+    @classmethod
+    def exec(cls, root, bblst=None):
+        """  Folds binary expressions that have all const
+        """
+        # create a list of blocks
+        if bblst is None:
+            bblst = LocusCFG.listfycfg(root)
+        #
+
+        nfolds = 0
+        for bb in bblst:
+            for i, stmt in enumerate(bb.stmts):
+                visExpr = GenericVisitor(BinaryOp)
+                visExpr.visit(stmt)
+
+                #
+                # Do it in reverse because children expressions 
+                # should be solved first
+                #
+                for n_pa, n_expr in reversed(visExpr.values):
+                    #print(type(n_pa),n_expr, type(n_expr))
+                    if exprHasOnlyConsts(n_expr):
+                        #if not isinstance(n_pa, IfStmt):
+                        val = n_expr.execute(None)
+                        #print("ConstantFold: ",val, type(val))
+                        if n_pa is not None:
+                            n_pa.replace(n_expr, val)
+                        else:
+                            # replace expresion,
+                            # the ast that the cfg came from
+                            # is no longer valid
+                            bb.stmts[i] = val
+                        #
+                        nfolds += 1
+                    #
+                ##
+            #
+        ##
+
+        return nfolds
+    ###
 #endclass
+
+class DeadCodeElim():
+
+    def __init__(self):
+        pass
+
+    @classmethod
+    def exec(cls):
+        pass
+
+    ###
+####
+

@@ -15,7 +15,7 @@ if '..' not in sys.path:
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locuscfg import LocusCFG
 from icelib.frontend.optlang.locus.dataflowopts import ReachingDefs,\
-        ConstantProp
+        ConstantProp, ConstantFold
 from icelib.backend.interpreter import interpreter, topblkinterpreter
 #from icelib.util.misc import Capturing
 #import icelib.frontend.optlang.locus.locusast as modlocusast
@@ -48,7 +48,7 @@ class Test_locus_cfg(unittest.TestCase):
         locustree = lp.parse(locusfftwex, False)
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.drawcfg(root, "locusfftwex")
+        LocusCFG.drawcfg(root, "locusfftwexDBG")
         #LocusCFG.write(root)
         ReachingDefs.exec(root)
         #ReachingDefs.write(root)
@@ -58,9 +58,11 @@ class Test_locus_cfg(unittest.TestCase):
         # before the exit node
         #
         bbdict = LocusCFG.dictfycfg(root)
+        #ReachingDefs.write(root)
         answerND13 = {x.unqid for x in bbdict[13].stmtsIN[0]}
-        correctND13 = {33, 65, 68, 5, 38, 8, 43, 11, 14, 48, 54, 22, 27, 60}
+        correctND13 = {3, 9, 25, 66, 20, 36, 41, 12, 63, 6, 46, 31, 58, 52}
         self.assertEqual(correctND13, answerND13)
+        #self.assertEqual(14, len(bbdict[13].stmtsIN[0]))
     ###
 
     def test_constprop(self):
@@ -68,23 +70,70 @@ class Test_locus_cfg(unittest.TestCase):
         locustree = lp.parse(locusfftwex1, False)
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
-        #LocusCFG.drawcfg(root, "locusfftwex BEF")
-
-        #LocusCFG.drawcfg(root, "locusfftwex")
+        LocusCFG.drawcfg(root, "locusfftwex1 BEF")
         #LocusCFG.write(root)
 
         ReachingDefs.exec(root)
         #ReachingDefs.write(root)
 
         props = ConstantProp.exec(root)
-        #LocusCFG.drawcfg(root, "locusfftwex AFT")
+        LocusCFG.drawcfg(root, "locusfftwex1 AFT")
         #print("props ",props)
-
         self.assertEqual(props, 8)
+
+        locustree = lp.parse(locusfftwex, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "locusfftwex BEF")
+        #LocusCFG.write(root)
+
+        ReachingDefs.exec(root)
+        #ReachingDefs.write(root)
+
+        props = ConstantProp.exec(root)
+        LocusCFG.drawcfg(root, "locusfftwex AFT")
+        #print("props ",props)
+        self.assertEqual(props, 7)
     ###
 
     def test_constfold(self):
-        pass
+        lp = LocusParser()
+        locustree = lp.parse(locusfftwex1, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        #LocusCFG.drawcfg(root, "locusfftwex")
+        #LocusCFG.write(root)
+
+        ReachingDefs.exec(root)
+        #LocusCFG.drawcfg(root, "locusfftwex1 start")
+        #ReachingDefs.write(root)
+
+        props = ConstantProp.exec(root)
+        #LocusCFG.drawcfg(root, "locusfftwex1 constprop")
+        self.assertEqual(props, 8)
+
+        folds = ConstantFold.exec(root)
+        #LocusCFG.drawcfg(root, "locusfftwex1 constprop constfold")
+        self.assertEqual(folds, 10)
+
+        lp = LocusParser()
+        locustree = lp.parse(locusfftwex, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        #LocusCFG.drawcfg(root, "locusfftwex")
+        #LocusCFG.write(root)
+
+        ReachingDefs.exec(root)
+        #ReachingDefs.write(root)
+        #LocusCFG.drawcfg(root, "locusfftwex start")
+
+        props = ConstantProp.exec(root)
+        #LocusCFG.drawcfg(root, "locusfftwex constprop")
+        self.assertEqual(props, 7)
+
+        folds = ConstantFold.exec(root)
+        #LocusCFG.drawcfg(root, "locusfftwex constprop constfold")
+        self.assertEqual(folds, 5)
     ###
 
     def test_deadcode(self):
@@ -92,6 +141,7 @@ class Test_locus_cfg(unittest.TestCase):
     ###
 
     def test_multiopts(self):
+        pass
     ###
 
 #endclass

@@ -29,6 +29,7 @@ class LocusParser(AbstractOptLang):
         log.debug("Start")
         self.locusparser = None
         self.locustree = None
+        locusast.LocusNode.resetidcounter()
         try:
             path = os.path.abspath(__file__)
             dir_path = os.path.dirname(path)

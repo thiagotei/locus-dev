@@ -403,10 +403,10 @@ class Constant(LocusNode):
     def __eq__(self, other):
         if not isinstance(other, Constant):
             return False
-        return self.value == other.value
+        return Constant(self.type, self.value == other.value)
 
     def __ne__(self, other):
-        return not self == other
+        return Constant(self.type, not self == other)
 
     def __le__(self, other):
         if not isinstance(other, Constant):

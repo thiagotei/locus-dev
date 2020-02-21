@@ -247,6 +247,10 @@ class CFGBB():
     def isexit(self):
         return self.type == self.EXIT
 
+    @staticmethod
+    def resetid():
+        CFGBB.__id = 0
+
     @classmethod
     def strType(cls, ty):
         if ty == cls.REG:
@@ -285,6 +289,7 @@ class Ast2CfgVisitor(NodeVisitor):
         #self.values = []
 #        self.parent = par
 #        self.astnode = [Block, IfStmt] #leadnodes
+        CFGBB.resetid()
         self.root = CFGBB(_type=CFGBB.ENTRY) 
         self.parbb = self.root #par
         self.inedges = [(self.root,"true")] 
