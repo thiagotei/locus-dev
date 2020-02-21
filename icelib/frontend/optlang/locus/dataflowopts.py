@@ -197,6 +197,7 @@ class ConstantProp():
         for bb in bblst:
             # got through statements
             for stmt, IN in zip(bb.stmts, bb.dictsIN):
+                #print("stmt: ", stmt.unqid)
                 visIDs = GenericVisitor(ID)
                 if isinstance(stmt, AssignStmt):
                     # is there IDs in statement's rhs?
@@ -206,7 +207,7 @@ class ConstantProp():
                 #
 
                 # go throught the ids of current stmt
-                for n_pa_id, n_id in visIDs.values:
+                for n_pa_id, n_id in reversed(visIDs.values):
                     # get the reaching defs for the id
                     if n_id.name in IN:
                         val = None
@@ -237,7 +238,16 @@ class ConstantProp():
                         # yes, replace! no, forget it
                         if replace:
                             #print("Replace! ", n_id," -> " ,  rval)
-                            n_pa_id.replace(n_id, rval)
+                            #
+                            # In the logic here when parent node is None,
+                            # I assume the replacement is the whole rhs of the
+                            # assignment.
+                            #
+                            if n_pa_id is not None:
+                                n_pa_id.replace(n_id, rval)
+                            else:
+                                stmt.rvalue = rval
+                            #
                             replcnt += 1
                         #
                     #

@@ -187,6 +187,49 @@ class Test_locus_cfg(unittest.TestCase):
     ###
 
     def test_multiopts(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusfftwex, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "orig_test_multiopts locusfftwex_cp_cf_dce")
+        #LocusCFG.write(root)
+
+        rescheck = [[7,5,2],[4,3,2],[3,4,1],[0,0,0]]
+        res = []
+
+        it = -1
+        while True:
+            it += 1
+            ReachingDefs.exec(root)
+            #ReachingDefs.write(root)
+            #LocusCFG.drawcfg(root, "locusfftwex start")
+
+            props = ConstantProp.exec(root)
+            #LocusCFG.drawcfg(root, "locusfftwex constprop")
+            #self.assertEqual(props, 7)
+
+            folds = ConstantFold.exec(root)
+            #LocusCFG.drawcfg(root, "test_multiopts locusfftwex_cp_cf")
+            #self.assertEqual(folds, 5)
+
+            deaths = DeadCodeElim.exec(root)
+            LocusCFG.drawcfg(root, str(it)+"_test_multiopts locusfftwex_cp_cf_dce")
+
+            #self.assertEqual(deaths, 2)
+            res.append([props, folds, deaths])
+
+            #print("props: ", props, "folds: ", folds, "deaths: ", deaths)
+
+            if props == 0 and folds == 0 and deaths == 0:
+                break
+            #
+        ##
+        # check results for each iteration
+        self.assertEqual(res, rescheck)
+
+        # check number of iterations
+        self.assertEqual(it, 3)
+    ###
 
         pass
     ###

@@ -727,6 +727,9 @@ class PrintStmt(LocusNode):
         ret = "print "+str(self.inp)
         return ret
 
+    def replace(self, old, new):
+        self.inp = new
+
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
         buf.write(lead + str(self))
