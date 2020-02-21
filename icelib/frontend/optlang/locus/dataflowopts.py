@@ -15,15 +15,17 @@ class ReachingDefs():
         pass
 
     @classmethod
-    def exec(cls, root):
+    def exec(cls, root, bblst=None, preds=None, alldefs=None):
         """Input is the entry node of cfg.
            Saves IN for each instruction on each basic block.
            Saves OUT for each block.
         """
 
         # create a list of blocks
-        bblst = LocusCFG.listfycfg(root)
-        #print(bblst)
+        if bblst is None:
+            bblst = LocusCFG.listfycfg(root)
+        #
+
         if not bblst:
             log.warning("CFG basic block list is empty.")
             return None
@@ -43,8 +45,11 @@ class ReachingDefs():
             OUT[bb.unqid] = set()
         ##
 
-        preds = LocusCFG.predecessors(entrynd)
-        alldefs = LocusCFG.getdefs(entrynd)
+        if preds is None:
+            preds = LocusCFG.predecessors(entrynd)
+
+        if alldefs is None:
+            alldefs = LocusCFG.getdefs(entrynd)
 
         changed = True # changes in OUT
         while changed:
@@ -95,10 +100,10 @@ class ReachingDefs():
                 varname = inst.lvalue.name
 
                 # calc gen_i
-                gen_i.add(inst.unqid)
+                gen_i.add(inst)
 
                 # calc kill_i
-                kill_i = set(alldefs[varname])
+                kill_i = set(alldefs[varname].values())
             #
 
             instOUT = gen_i | (curIN - kill_i)
@@ -117,7 +122,8 @@ class ReachingDefs():
         def writeFunc(node):
             buf.write("Node "+CFGBB.strType(node.type)+" "+str(node.unqid)+":\n")
             for i, inst in enumerate(node.instrs):
-                buf.write("  in: "+str(node.instrsIN[i])+"\n")
+                buf.write("  in: {"+", ".join([str(x.unqid) for x in
+                    node.instrsIN[i]])+"}\n")
                 buf.write("  inst "+ str(inst.unqid)+": "+str(inst)+"\n")
                 buf.write("  ==\n")
             ##
@@ -130,4 +136,39 @@ class ReachingDefs():
 
         LocusCFG.traverse(root, writeFunc)
     #enddef
+#endclass
+
+class ConstantProp():
+
+    def __init__():
+        pass
+
+    @classmethod
+    def exec(cls, root, bblst=None, alldefs=None):
+        """Expect CFG with reaching definitions on each statement for each bb node.
+           Return CFG with constants replacing a variable as long as all the reching definitions
+           for a variable were defined by the same constant value.
+           Useful apply constant folding along with constant propagation.
+           This does not change the structure of the CFG.
+        """
+
+        # create a list of blocks
+        if bblst is None:
+            bblst = LocusCFG.listfycfg(root)
+        #
+
+        if alldefs is None:
+            alldefs = LocusCFG.getdefs(root)
+        #
+
+        # go through basic blocks
+        for bb in bblst:
+            # got through instructions
+            for inst, IN in zip(bb.instrs, bb.instrsIN):
+
+                 pass
+            ##
+        ##
+    ###
+
 #endclass

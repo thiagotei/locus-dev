@@ -14,10 +14,9 @@ if '..' not in sys.path:
 
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locuscfg import LocusCFG
-from icelib.frontend.optlang.locus.dataflowopts import ReachingDefs
-from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
-        OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor, GenericVisitorWScope
-from icelib.backend.interpreter import interpreter,topblkinterpreter
+from icelib.frontend.optlang.locus.dataflowopts import ReachingDefs,\
+        ConstantProp
+from icelib.backend.interpreter import interpreter, topblkinterpreter
 #from icelib.util.misc import Capturing
 #import icelib.frontend.optlang.locus.locusast as modlocusast
 #import icelib.frontend.optlang.locus.optimizer as optimizer
@@ -53,6 +52,31 @@ class Test_locus_cfg(unittest.TestCase):
         #LocusCFG.write(root)
         ReachingDefs.exec(root)
         #ReachingDefs.write(root)
+
+        #
+        # Compare the reaching definitions of the 1st instruction of the last node 
+        # before the exit node
+        #
+        bbdict = LocusCFG.dictfycfg(root)
+        answerND13 = {x.unqid for x in bbdict[13].instrsIN[0]}
+        correctND13 = {33, 65, 68, 5, 38, 8, 43, 11, 14, 48, 54, 22, 27, 60}
+        self.assertEqual(correctND13, answerND13)
+    ###
+
+    def test_constprop(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusfftwex1, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+
+        #LocusCFG.drawcfg(root, "locusfftwex")
+        #LocusCFG.write(root)
+
+        ReachingDefs.exec(root)
+        #ReachingDefs.write(root)
+
+        ConstantProp.exec(root)
+
         self.assertTrue(True)
     ###
 

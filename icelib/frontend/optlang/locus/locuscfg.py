@@ -61,29 +61,30 @@ class LocusCFG():
         """
         alldefs = {}
 
-        def findassgnt(node):
+        def findassigns(node):
             for inst in node.instrs:
                 if isinstance(inst, AssignStmt):
                     varname = inst.lvalue.name
                     if varname not in alldefs:
-                        alldefs[varname] = []
+                        #alldefs[varname] = []
+                        alldefs[varname] = {}
                     #
-                    alldefs[varname].append(inst.unqid)
+                    #alldefs[varname].append(inst)
+                    alldefs[varname][inst.unqid] = inst
                     #
                 #
             #
         ##
 
-        cls.traverse(entry, findassgnt)
+        cls.traverse(entry, findassigns)
 
         return alldefs
     ##
 
     @classmethod
-    def listfycfg(cls, root):
-        """ Receive a cfg entry node and return a list of of cfg bbs.
+    def dictfycfg(cls, root):
+        """ Receive a cfg entry node and return a dict of of cfg bbs.
         """
-        bblist = []
         bbdict = {}
 
         def dictfy(node):
@@ -91,21 +92,23 @@ class LocusCFG():
                 bbdict[node.unqid] = node
         ##
         cls.traverse(root, dictfy)
-        #print("dict: ",bbdict)
+        return bbdict
+    ###
+
+    @classmethod
+    def listfycfg(cls, root):
+        """ Receive a cfg entry node and return a list of of cfg bbs.
+        """
+        bbdict = cls.dictfycfg(root)
+
         bblist = [v for k,v in sorted(bbdict.items())]
         return bblist
-    ##
+    ###
 
     @classmethod
     def write(cls, root, buf=sys.stdout):
         def writeFunc(node):
-            buf.write("Node "+CFGBB.strType(node.type)+" "+str(node.unqid)+":\n")
-            for i in node.instrs:
-                buf.write("  inst "+str(i.unqid)+": "+str(i)+"\n")
-            if node.true is not None:
-                buf.write("  True: "+str(node.true.unqid)+"\n")
-            if node.false is not None:
-                buf.write("  False: "+str(node.false.unqid)+"\n")
+            buf.write(str(node))
 
         LocusCFG.traverse(root, writeFunc)
     #enddef
@@ -257,6 +260,16 @@ class CFGBB():
         else:
             return "Unknown"
 
+    def __str__(self):
+        ret = "Node "+self.strType(self.type)+" "+str(self.unqid)+":\n"
+        for i in self.instrs:
+            ret += "  inst "+str(i.unqid)+": "+str(i)+"\n"
+        if self.true is not None:
+            ret += "  true: "+str(self.true.unqid)+"\n"
+        if self.false is not None:
+            ret += "  false: "+str(self.false.unqid)+"\n"
+        return ret
+    ###
 #endclass
 
 #class CFGOrBB(CFGBB):
