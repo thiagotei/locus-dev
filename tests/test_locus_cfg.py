@@ -58,7 +58,7 @@ class Test_locus_cfg(unittest.TestCase):
         # before the exit node
         #
         bbdict = LocusCFG.dictfycfg(root)
-        answerND13 = {x.unqid for x in bbdict[13].instrsIN[0]}
+        answerND13 = {x.unqid for x in bbdict[13].stmtsIN[0]}
         correctND13 = {33, 65, 68, 5, 38, 8, 43, 11, 14, 48, 54, 22, 27, 60}
         self.assertEqual(correctND13, answerND13)
     ###
@@ -68,6 +68,7 @@ class Test_locus_cfg(unittest.TestCase):
         locustree = lp.parse(locusfftwex1, False)
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
+        #LocusCFG.drawcfg(root, "locusfftwex BEF")
 
         #LocusCFG.drawcfg(root, "locusfftwex")
         #LocusCFG.write(root)
@@ -75,9 +76,22 @@ class Test_locus_cfg(unittest.TestCase):
         ReachingDefs.exec(root)
         #ReachingDefs.write(root)
 
-        ConstantProp.exec(root)
+        props = ConstantProp.exec(root)
+        #LocusCFG.drawcfg(root, "locusfftwex AFT")
+        #print("props ",props)
 
-        self.assertTrue(True)
+        self.assertEqual(props, 8)
+    ###
+
+    def test_constfold(self):
+        pass
+    ###
+
+    def test_deadcode(self):
+        pass
+    ###
+
+    def test_multiopts(self):
     ###
 
 #endclass

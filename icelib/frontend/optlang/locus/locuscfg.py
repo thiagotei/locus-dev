@@ -62,7 +62,7 @@ class LocusCFG():
         alldefs = {}
 
         def findassigns(node):
-            for inst in node.instrs:
+            for inst in node.stmts:
                 if isinstance(inst, AssignStmt):
                     varname = inst.lvalue.name
                     if varname not in alldefs:
@@ -157,7 +157,7 @@ class LocusCFG():
 
             ret += str(node.unqid)+") "
 
-            for i in node.instrs:
+            for i in node.stmts:
                 if node.iscond():
                     ret += str(i.unqid)+". if "+str(i)
                 else:
@@ -228,13 +228,13 @@ class CFGBB():
     __id = 0
     def __init__(self, true=None,
                         false=None,
-                        instrs=None,
+                        stmts=None,
                         _type=REG):
         self.unqid = CFGBB.__id
         CFGBB.__id += 1
         self.true = true
         self.false = false
-        self.instrs = instrs or []
+        self.stmts = stmts or []
         self.type = _type
     #enddef
 
@@ -262,8 +262,8 @@ class CFGBB():
 
     def __str__(self):
         ret = "Node "+self.strType(self.type)+" "+str(self.unqid)+":\n"
-        for i in self.instrs:
-            ret += "  inst "+str(i.unqid)+": "+str(i)+"\n"
+        for i in self.stmts:
+            ret += "  stmt "+str(i.unqid)+": "+str(i)+"\n"
         if self.true is not None:
             ret += "  true: "+str(self.true.unqid)+"\n"
         if self.false is not None:
@@ -346,7 +346,7 @@ class Ast2CfgVisitor(NodeVisitor):
 
             for cond, blk in node.ifblks:
                 newcondnd = CFGBB(_type=CFGBB.COND)
-                newcondnd.instrs = [cond]
+                newcondnd.stmts = [cond]
                 #print(self.spaces*" ","IfStmt/ newcond ", newcondnd.unqid, " ", str(cond))
 
                 Ast2CfgVisitor.setInedgesTgt(self.inedges, newcondnd)
@@ -383,7 +383,7 @@ class Ast2CfgVisitor(NodeVisitor):
             #        i,x in self.outedges]),"]" )
 
         elif isinstance(node, (AssignStmt, PrintStmt)):
-            self.parbb.instrs.append(node)
+            self.parbb.stmts.append(node)
 
         else:
             log.warning("Found a type {} not coverted".format(type(node)))
