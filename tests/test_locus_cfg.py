@@ -25,10 +25,10 @@ log = logging.getLogger(__name__)
 
 class Test_locus_cfg(unittest.TestCase):
 
-    def basecall(self):
+    def basecall(self, lvl=logging.CRITICAL):
         logging.basicConfig(level=logging.CRITICAL)
-        logging.root.setLevel(logging.DEBUG)
-        log.setLevel(logging.DEBUG)
+        logging.root.setLevel(lvl)
+        log.setLevel(lvl)
     ###
 
     def test_ast2cfg(self):
@@ -50,6 +50,7 @@ class Test_locus_cfg(unittest.TestCase):
     ###
 
     def test_ast2cfg_B(self):
+        #self.basecall(logging.DEBUG)
         self.basecall()
         lp = LocusParser()
         locustree = lp.parse(locusfftwex2, False)
@@ -244,6 +245,7 @@ class Test_locus_cfg(unittest.TestCase):
     ###
 
     def test_orblk1(self):
+        self.basecall()
         lp = LocusParser()
         locustree = lp.parse(locusORblk1, False)
         ent = locustree['ortst']

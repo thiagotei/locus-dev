@@ -51,17 +51,12 @@ class LocusCFG():
         """
         pred = {}
         def getpred(node):
-            if node.true is not None:
-                idx = node.true.unqid
+            for e, desc in node.edges:
+                idx = e.unqid
                 if idx not in pred:
                     pred[idx] = []
                 pred[idx].append(node)
-
-            if node.false is not None:
-                idx = node.false.unqid
-                if idx not in pred:
-                    pred[idx] = []
-                pred[idx].append(node)
+            ##
         ##
 
         cls.traverse(entry, getpred)
@@ -137,10 +132,6 @@ class LocusCFG():
             if node.unqid not in visited:
                 #print("type(node)", node.unqid, type(node), node)
                 visited[node.unqid] = True
-                #if node.true is not None:
-                #    visit.append(node.true)
-                #if node.false is not None:
-                #    visit.append(node.false)
                 for e, desc in node.edges:
                     visit.append(e)
                 func(node)
@@ -296,6 +287,19 @@ class CFGBB():
         else:
             return "Unknown"
 
+    @classmethod
+    def getAEdge(cls, edges, desc):
+        ret = None
+        for e, d in edges:
+            if d == desc:
+                ret = e,d
+                break
+            #
+        ##
+
+        return ret
+    ###
+
     def __str__(self):
         ret = "Node "+self.strType(self.type)+" "+str(self.unqid)+":\n"
         for i in self.stmts:
@@ -304,10 +308,6 @@ class CFGBB():
         for e, desc in self.edges:
             ret += "  "+desc+": "+str(e.unqid)+"\n"
 
-        #if self.true is not None:
-        #    ret += "  true: "+str(self.true.unqid)+"\n"
-        #if self.false is not None:
-        #    ret += "  false: "+str(self.false.unqid)+"\n"
         return ret
     ###
 #endclass
@@ -347,7 +347,6 @@ class Ast2CfgVisitor(NodeVisitor):
                 print(self.spaces*" ","Block/ Children: ", i)
                 if isinstance(c, (IfStmt, OrBlock)):
                     print(self.spaces*" ","Block/IfStmt before")
-                    #self.inedges = set([(self.parbb,'true')])
                     #self.inedges.add((self.parbb,'true'))
                     afterif = True
 
@@ -364,9 +363,9 @@ class Ast2CfgVisitor(NodeVisitor):
 
                     Ast2CfgVisitor.setInedgesTgt(self.inedges, newnd)
 
-                    self.indedges = set()
-                    #self.inedges = set([(self.parbb,'true')])
                     self.parbb = newnd
+                    #self.indedges = set()
+                    self.inedges = set([(self.parbb,'true')])
                     first = False
                     afterif = False
                 ##
@@ -376,7 +375,7 @@ class Ast2CfgVisitor(NodeVisitor):
                 if isinstance(c, (IfStmt, OrBlock)):
                     # make the outedges -> indedges
                     self.inedges = self.outedges
-                    log.debug(self.spaces*"="+" if ifstmt orblk inedges "+
+                    log.debug(self.spaces*" "+" if ifstmt orblk inedges "+
                             self.stredges(self.inedges))
                     #restore outedges
                     self.outedges = oldoutedges
@@ -386,6 +385,7 @@ class Ast2CfgVisitor(NodeVisitor):
             #endfor
 
             self.outedges.add((self.parbb, "true"))
+            self.outedges.update(self.inedges)
             print(self.spaces*" ","Block/ outedges ",
                     self.stredges(self.outedges))
 
