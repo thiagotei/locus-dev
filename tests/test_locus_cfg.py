@@ -225,7 +225,107 @@ class Test_locus_cfg(unittest.TestCase):
         pass
     ###
 
+    def test_orblk1(self):
+        lp = LocusParser()
+        #locustree = lp.parse(locusORblk2, False)
+        #ent = locustree['ortst']
+        locustree = lp.parse(locusfftwex1, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "test_orblk1 locus")
+        LocusCFG.write(root)
+    ###
 #endclass
+
+locusORblk2=r'''
+OptSeq ortst() {
+    n = 1024;
+    {
+        print "A Block";
+    } OR {
+        print "B Block";
+    } OR {
+        print "C Block";
+    }
+    print "Final";
+}
+'''
+
+locusORblk1=r'''
+OptSeq ortst() {
+    n = 1024;
+    {
+        newr = 4;
+        newm = n / newr;
+        if (newm > 1) {
+            indirUsed = False;
+
+            if (newm >= threshindir) {
+                id = newid;
+                newid = id + "3";
+                indirUsed = True;
+            }
+
+            print "recdft id: "+id+" newid: "+newid;
+
+            if (indirUsed == True) {
+                print "IndirEpilogue Used!";
+
+            }
+        }
+
+    } OR {
+        newr = 8;
+        newm = n / newr;
+        if (newm > 1) {
+            indirUsed = False;
+
+            if (newm >= threshindir) {
+                id = newid;
+                newid = id + "3";
+                indirUsed = True;
+            }
+
+            print "recdft id: "+id+" newid: "+newid;
+
+            if (indirUsed == True) {
+                print "IndirEpilogue Used!";
+
+            }
+        } elif newm == 0 {
+            print "Ahhhh elif newm == 0";
+        } else {
+            print "Ahhhh else Cammon!";
+        }
+
+    } OR {
+        newr = 2;
+        newm = n / newr;
+        if (newm > 1) {
+            indirUsed = False;
+
+            if (newm >= threshindir) {
+                id = newid;
+                newid = id + "3";
+                indirUsed = True;
+            }
+
+            print "recdft id: "+id+" newid: "+newid;
+
+            if (indirUsed == True) {
+                print "IndirEpilogue Used!";
+            }
+        } else {
+            print "First else Eita";
+        }
+    }
+    if n == 1024 {
+        print "Finished!!";
+    } else {
+        print "Also Finished!!";
+    }
+}
+'''
 
 locusfftwex1=r'''
 OptSeq fftw() {
