@@ -25,6 +25,12 @@ log = logging.getLogger(__name__)
 
 class Test_locus_cfg(unittest.TestCase):
 
+    def basecall(self):
+        logging.basicConfig(level=logging.CRITICAL)
+        logging.root.setLevel(logging.DEBUG)
+        log.setLevel(logging.DEBUG)
+    ###
+
     def test_ast2cfg(self):
         lp = LocusParser()
         locustree = lp.parse(locusfftwex, False)
@@ -41,6 +47,18 @@ class Test_locus_cfg(unittest.TestCase):
         #LocusCFG.drawcfg(root, "locusfftwex1")
         #LocusCFG.write(root)
         self.assertTrue(True)
+    ###
+
+    def test_ast2cfg_B(self):
+        self.basecall()
+        lp = LocusParser()
+        locustree = lp.parse(locusfftwex2, False)
+        locustree.createscope()
+        ent = locustree['fftw']
+        #ent.show()
+        root = LocusCFG.ast2cfg(ent.body)
+        #LocusCFG.write(root)
+        LocusCFG.drawcfg(root, "test ast2cfg B")
     ###
 
     def test_reachdef(self):
@@ -227,10 +245,10 @@ class Test_locus_cfg(unittest.TestCase):
 
     def test_orblk1(self):
         lp = LocusParser()
-        #locustree = lp.parse(locusORblk2, False)
-        #ent = locustree['ortst']
-        locustree = lp.parse(locusfftwex1, False)
-        ent = locustree['fftw']
+        locustree = lp.parse(locusORblk1, False)
+        ent = locustree['ortst']
+        #locustree = lp.parse(locusfftwex1, False)
+        #ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
         LocusCFG.drawcfg(root, "test_orblk1 locus")
         LocusCFG.write(root)
@@ -327,6 +345,30 @@ OptSeq ortst() {
 }
 '''
 
+locusfftwex2=r'''
+OptSeq fftw() {
+    threshindir = 32;
+    n = 128;
+    id = "t";
+    vecrnk = 0;
+    if (n > 0) {
+        newid = id + "1";
+        newvecrnk = vecrnk + 1;
+    }
+    print "recdft id: "+id+" newid: "+newid;
+    if (vecrnk > 0) {
+        newid = id + "2";
+        newvecrnk = vecrnk + 2;
+    } else {
+        print "First else Eita";
+    }
+    if n == 1024 {
+        print "Finished!!";
+    } else {
+        print "Also Finished!!";
+    }
+}
+'''
 locusfftwex1=r'''
 OptSeq fftw() {
     threshindir = 32;
