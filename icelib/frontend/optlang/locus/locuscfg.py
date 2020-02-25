@@ -344,9 +344,9 @@ class Ast2CfgVisitor(NodeVisitor):
             first = True
             afterif = False
             for i, c in enumerate(node):
-                print(self.spaces*" ","Block/ Children: ", i)
+                log.debug(self.spaces*" "+"Block/ Children: "+str(i))
                 if isinstance(c, (IfStmt, OrBlock)):
-                    print(self.spaces*" ","Block/IfStmt before")
+                    log.debug(self.spaces*" "+"Block/IfStmt before")
                     #self.inedges.add((self.parbb,'true'))
                     afterif = True
 
@@ -355,7 +355,7 @@ class Ast2CfgVisitor(NodeVisitor):
                     self.outedges = set()
 
                 elif first or afterif:
-                    print(self.spaces*" ","Block/ first ", first, " afterif ",afterif )
+                    log.debug(self.spaces*" "+"Block/ first "+str(first)+" afterif "+str(afterif))
                     newnd = CFGBB()
 
                     #print(self.spaces*" ","Block/ indges [", "; ".join([str(i.unqid)+", "+x for
@@ -386,7 +386,7 @@ class Ast2CfgVisitor(NodeVisitor):
 
             self.outedges.add((self.parbb, "true"))
             self.outedges.update(self.inedges)
-            print(self.spaces*" ","Block/ outedges ",
+            log.debug(self.spaces*" "+"Block/ outedges "+
                     self.stredges(self.outedges))
 
         elif isinstance(node, IfStmt):
@@ -424,18 +424,17 @@ class Ast2CfgVisitor(NodeVisitor):
             #endif
 
             self.outedges.update(self.inedges)
-            print(self.spaces*" ","IfStmt/ outedges  [", "; ".join([str(i.unqid)+", "+x for
-                    i,x in self.outedges]),"]" )
+            log.debug(self.spaces*" "+"IfStmt/ outedges "+self.stredges(self.outedges))
 
         elif isinstance(node, OrBlock):
             newBB = CFGBB(_type=CFGBB.ORBLK)
             Ast2CfgVisitor.setInedgesTgt(self.inedges, newBB)
             newedge = (newBB,'orblkpar')
 
-            print(self.spaces*" ","OrBlock:")
+            log.debug(self.spaces*" "+"OrBlock:")
             for blk in node:
                 self.inedges = set([newedge])
-                print(self.spaces*" ","Children:")
+                log.debug(self.spaces*" "+"Children:")
                 self.visit(blk)
                 self.outedges.update(self.inedges)
             ##
