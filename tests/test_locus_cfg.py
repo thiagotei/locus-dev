@@ -221,6 +221,7 @@ class Test_locus_cfg(unittest.TestCase):
         self.assertEqual(it, 3)
     ###
 
+    def test_cfgtoast(self):
         pass
     ###
 

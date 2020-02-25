@@ -29,6 +29,19 @@ class LocusCFG():
         cls.fixEmptyFalsePtr(vis.root, exitnode)
 
         return vis.root
+    ##
+
+    @classmethod
+    def cfg2ast(cls, entry):
+        """ Convert back the cfg to the ast format.
+            Receives a reference to the entry node.
+        """
+        # traverse for each reg nod create a block
+        # for each if create an IfStmt
+        # for each or block an OrBlock
+        pass
+        cls.traverse(entry,)
+    ##
 
     @classmethod
     def predecessors(cls, entry):
