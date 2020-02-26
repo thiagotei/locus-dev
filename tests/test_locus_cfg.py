@@ -59,7 +59,8 @@ class Test_locus_cfg(unittest.TestCase):
         #ent.show()
         root = LocusCFG.ast2cfg(ent.body)
         #LocusCFG.write(root)
-        LocusCFG.drawcfg(root, "test ast2cfg B")
+        #LocusCFG.drawcfg(root, "test ast2cfg B")
+        self.assertTrue(True)
     ###
 
     def test_reachdef(self):
@@ -67,7 +68,7 @@ class Test_locus_cfg(unittest.TestCase):
         locustree = lp.parse(locusfftwex, False)
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.drawcfg(root, "locusfftwexDBG")
+        #LocusCFG.drawcfg(root, "locusfftwexDBG")
         #LocusCFG.write(root)
         ReachingDefs.exec(root)
         #ReachingDefs.write(root)
@@ -89,28 +90,28 @@ class Test_locus_cfg(unittest.TestCase):
         locustree = lp.parse(locusfftwex1, False)
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.drawcfg(root, "locusfftwex1 BEF")
+        #LocusCFG.drawcfg(root, "locusfftwex1 BEF")
         #LocusCFG.write(root)
 
         ReachingDefs.exec(root)
         #ReachingDefs.write(root)
 
         props = ConstantProp.exec(root)
-        LocusCFG.drawcfg(root, "locusfftwex1 AFT")
+        #LocusCFG.drawcfg(root, "locusfftwex1 AFT")
         #print("props ",props)
         self.assertEqual(props, 8)
 
         locustree = lp.parse(locusfftwex, False)
         ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.drawcfg(root, "locusfftwex BEF")
+        #LocusCFG.drawcfg(root, "locusfftwex BEF")
         #LocusCFG.write(root)
 
         ReachingDefs.exec(root)
         #ReachingDefs.write(root)
 
         props = ConstantProp.exec(root)
-        LocusCFG.drawcfg(root, "locusfftwex AFT")
+        #LocusCFG.drawcfg(root, "locusfftwex AFT")
         #print("props ",props)
         self.assertEqual(props, 7)
     ###
@@ -252,9 +253,67 @@ class Test_locus_cfg(unittest.TestCase):
         #locustree = lp.parse(locusfftwex1, False)
         #ent = locustree['fftw']
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.drawcfg(root, "test_orblk1 locus")
-        LocusCFG.write(root)
+        #LocusCFG.drawcfg(root, "test_orblk1 locus")
+        #LocusCFG.write(root)
     ###
+
+    def test_orblk_reachdef(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusORblk1, False)
+        ent = locustree['ortst']
+        root = LocusCFG.ast2cfg(ent.body)
+        #LocusCFG.drawcfg(root, "test_orblk_reachdef locus")
+        #LocusCFG.write(root)
+        ReachingDefs.exec(root)
+        #ReachingDefs.write(root)
+
+        #
+        # Compare the reaching definitions of the 1st instruction of the last node 
+        # before the exit node
+        #
+        bbdict = LocusCFG.dictfycfg(root)
+        #ReachingDefs.write(root)
+        answerND16 = {x.unqid for x in bbdict[16].stmtsIN[0]}
+        correctND16 = {82, 74, 62, 68, 79, 3, 6, 57}
+        self.assertEqual(correctND16, answerND16)
+    ###
+
+    def test_orblk_multiopts(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusORblk1, False)
+        ent = locustree['ortst']
+        root = LocusCFG.ast2cfg(ent.body)
+        #LocusCFG.drawcfg(root, "orig_test_or_multiopts cp_cf_dce")
+        #LocusCFG.write(root)
+
+        #rescheck = [[7,5,2],[4,3,2],[3,4,1],[0,0,0]]
+        rescheck = [[10,4,10],[7,7,7],[3,3,3],[0,0,0]]
+        res = []
+
+        it = -1
+        while True:
+            it += 1
+            ReachingDefs.exec(root)
+            props = ConstantProp.exec(root)
+            folds = ConstantFold.exec(root)
+            deaths = DeadCodeElim.exec(root)
+
+            #LocusCFG.drawcfg(root, str(it)+"_test_or_multiopts cp_cf_dce")
+
+            res.append([props, folds, deaths])
+            #print("it: ",it, "props: ", props, "folds: ", folds, "deaths: ", deaths)
+
+            if props == 0 and folds == 0 and deaths == 0:
+                break
+            #
+        ##
+        # check results for each iteration
+        self.assertEqual(res, rescheck)
+
+        # check number of iterations
+        self.assertEqual(it, len(rescheck)-1)
+    ###
+
 #endclass
 
 locusORblk2=r'''
@@ -274,6 +333,7 @@ OptSeq ortst() {
 locusORblk1=r'''
 OptSeq ortst() {
     n = 1024;
+    threshindir = 256;
     {
         newr = 4;
         newm = n / newr;

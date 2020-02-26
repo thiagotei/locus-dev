@@ -161,12 +161,11 @@ class ReachingDefs():
                 buf.write("  inst "+ str(inst.unqid)+": "+str(inst)+"\n")
                 buf.write("  ==\n")
             ##
-            if node.true is not None:
-                buf.write("  True: "+str(node.true.unqid)+"\n")
-            #
-            if node.false is not None:
-                buf.write("  False: "+ str(node.false.unqid)+"\n")
-            #
+
+            for e, desc in node.edges:
+                buf.write("  "+desc+": "+str(e.unqid)+"\n")
+            ##
+        ###
 
         LocusCFG.traverse(root, writeFunc)
     #enddef
@@ -325,57 +324,57 @@ class DeadCodeElim():
         for bb in bblst:
             #print("[Begin] bb ", bb)
             # try to find nodes that point to conditional nodes
-            if not bb.iscond():
-                updates = []
+            updates = []
 
-                # points to a cond node?
-                for e_desc in bb.edges:
-                    oldedge = e_desc
-                    newedge = None
+            # points to a cond node?
+            for e_desc in bb.edges:
+                oldedge = e_desc
+                newedge = None
 
-                    while True:
-                        #tgt = bb.true
-                        tgt, desc = e_desc
-                        #if desc == "true":
-                        #    tgt = e
-                        #else:
-                        #    break
-                        #
-
-                        #print("=> tgt", tgt, type(tgt))
-                                #tgt.iscond())#,isinstance(tgt.stmts[0], Constant))
-                        # if target is cond and a constant
-                        if tgt is not None and\
-                                tgt.iscond() and\
-                                isinstance(tgt.stmts[0], Constant):
-                            #print("   ", tgt.stmts[0])
-                            if tgt.stmts[0]:
-                                #bb.true = tgt.true
-                                newedge = CFGBB.getAEdge(tgt.edges, "true")
-                                #print("   T changed bb.true => ", bb.true.unqid)
-                            else:
-                                #bb.true = tgt.false
-                                newedge = CFGBB.getAEdge(tgt.edges, "false")
-                                #print("   F changed bb.true => ", bb.true.unqid)
-                            #
-                            deaths += 1
-                        else:
-                            break
-                        #
-                        e_desc = newedge
-                    ## end while
-
-                    if newedge is not None:
-                        updates.append((oldedge, newedge))
+                while True:
+                    #tgt = bb.true
+                    tgt, desc = e_desc
+                    #if desc == "true":
+                    #    tgt = e
+                    #else:
+                    #    break
                     #
-                ## end for edges
 
-                # remove old edges and add the new ones
-                for old, new in updates:
-                    bb.edges.remove(old)
-                    bb.edges.add(new)
-                ##
-            #
+                    #print("=> tgt", tgt, type(tgt))
+                            #tgt.iscond())#,isinstance(tgt.stmts[0], Constant))
+                    # if target is cond and a constant
+                    if tgt is not None and\
+                            tgt.iscond() and\
+                            isinstance(tgt.stmts[0], Constant):
+                        #print("   ", tgt.stmts[0])
+                        if tgt.stmts[0]:
+                            #bb.true = tgt.true
+                            newedge = CFGBB.getAEdge(tgt.edges, "true")
+                            #print("   T changed bb.true => ", bb.true.unqid)
+                        else:
+                            #bb.true = tgt.false
+                            newedge = CFGBB.getAEdge(tgt.edges, "false")
+                            #print("   F changed bb.true => ", bb.true.unqid)
+                        #
+                        deaths += 1
+                    else:
+                        break
+                    #
+                    e_desc = newedge
+                ## end while
+
+                if newedge is not None:
+                    oe, odesc = oldedge
+                    ne, ndesc = newedge
+                    updates.append((oldedge, (ne,odesc)))
+                #
+            ## end for edges
+
+            # remove old edges and add the new ones
+            for old, new in updates:
+                bb.edges.remove(old)
+                bb.edges.add(new)
+            ##
             #print("[End] bb ", bb)
         ##
         return deaths
