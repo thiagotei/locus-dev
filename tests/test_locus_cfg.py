@@ -287,7 +287,7 @@ class Test_locus_cfg(unittest.TestCase):
         #LocusCFG.write(root)
 
         #rescheck = [[7,5,2],[4,3,2],[3,4,1],[0,0,0]]
-        rescheck = [[10,4,10],[7,7,7],[3,3,3],[0,0,0]]
+        rescheck = [[10,4,1],[7,7,7],[3,3,3],[0,0,0]]
         res = []
 
         it = -1
@@ -312,6 +312,12 @@ class Test_locus_cfg(unittest.TestCase):
 
         # check number of iterations
         self.assertEqual(it, len(rescheck)-1)
+
+        bbdict = LocusCFG.dictfycfg(root)
+        #ReachingDefs.write(root)
+        answerND8 = {x.unqid for x in bbdict[8].stmtsIN[0]}
+        correctND8 = {31, 34, 14, 26, 6, 9, 3}
+        self.assertEqual(correctND8, answerND8)
     ###
 
 #endclass

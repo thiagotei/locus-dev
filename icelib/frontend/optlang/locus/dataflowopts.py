@@ -306,6 +306,68 @@ class ConstantFold():
 #endclass
 
 class DeadCodeElim():
+    def __init__(self):
+        pass
+
+    @classmethod
+    def exec(cls, root, bblst=None, preds=None):
+        """ Changes the structure of the CFG.
+            Conditionals nodes are removed if they are constant booleans.
+            Needs another optimizations to be effective.
+
+            Reimplement this. get the predecessors, go throuhg the list. remove nodes. start again.
+        """
+        deaths = 0
+
+        if bblst is None:
+            bblst = LocusCFG.listfycfg(root)
+        #
+
+        if preds is None:
+            preds = LocusCFG.predecessors(root)
+        #
+       
+        for tgt in bblst:
+            if tgt.iscond() and\
+                isinstance(tgt.stmts[0], Constant):
+
+                # if it is true modify all edges of predecessors
+                # to the true edge, otherwise do to false edge      
+                if tgt.stmts[0]:
+                    newedge = CFGBB.getAEdge(tgt.edges, "true")
+                else:
+                    newedge = CFGBB.getAEdge(tgt.edges, "false")
+                #
+
+                deaths += 1
+
+                # goes through all predecessors
+                for p in preds[tgt.unqid]:
+                    updates = []
+
+                    # goes through all predecessors edges
+                    for e, desc in p.edges:
+                        
+                        # edge point to the node to be removed?
+                        if e == tgt: 
+                            ne, ndesc = newedge
+                            updates.append(((e, desc), (ne, desc)))
+                        #
+                    ## edges
+
+                    #log.debug("Cutting edges: "+len(updates))
+                    for old, new in updates:
+                        p.edges.remove(old)
+                        p.edges.add(new)
+                    ##
+                ## preds
+            #
+        ## bblst
+        return deaths
+    ###
+####
+
+class DeadCodeElimOld():
 
     def __init__(self):
         pass
@@ -315,6 +377,8 @@ class DeadCodeElim():
         """ Changes the structure of the CFG.
             Conditionals nodes are removed if they are constant booleans.
             Needs another optimizations to be effective.
+
+            Reimplement this. get the predecessors, go throuhg the list. remove nodes. start again.
         """
         deaths = 0
         if bblst is None:
