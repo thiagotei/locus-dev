@@ -19,7 +19,8 @@ from icelib.frontend.optlang.locus.dataflowopts import ReachingDefs,\
 from icelib.backend.interpreter import interpreter, topblkinterpreter
 #from icelib.util.misc import Capturing
 #import icelib.frontend.optlang.locus.locusast as modlocusast
-#import icelib.frontend.optlang.locus.optimizer as optimizer
+import icelib.frontend.optlang.locus.optimizer as optimizer
+from icelib.backend.genlocus import GenLocus
 
 log = logging.getLogger(__name__)
 
@@ -241,10 +242,6 @@ class Test_locus_cfg(unittest.TestCase):
         self.assertEqual(it, 3)
     ###
 
-    def test_cfgtoast(self):
-        pass
-    ###
-
     def test_orblk1(self):
         self.basecall()
         lp = LocusParser()
@@ -320,6 +317,48 @@ class Test_locus_cfg(unittest.TestCase):
         self.assertEqual(correctND8, answerND8)
     ###
 
+    def test_combineastcfg_transf(self):
+        """ Avoid making any structural change on the CFG (e.g., dead code elimination),
+            so it still usable in the AST level.
+            It avoids the implementation of CFG2AST operatio, which I found it dificult.
+            What is necessary on CFG is Reaching Definitions.
+            The idea here is to ReachDef, ConstProp, ConstFold on CFG but dead code elimination on
+            AST level.
+        """
+        lp = LocusParser()
+        locustree = lp.parse(locusORblk1, False)
+        ent = locustree['ortst']
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "orig_combineastcfg cp_cf_dce")
+
+        it = -1
+        while True:
+            it += 1
+            ReachingDefs.exec(root)
+            props = ConstantProp.exec(root)
+            folds = ConstantFold.exec(root)
+            #deaths = DeadCodeElim.exec(root)
+            dcec = optimizer.DeadCodeEliminationConsts(ent.body)
+            deaths = dcec.execute() 
+            #deaths = 0
+
+            GenLocus.searchmode(locustree, str(it)+"_omg.locus")
+            #LocusCFG.drawcfg(root, str(it)+"_combineastcfg cp_cf_dce")
+
+            #res.append([props, folds, deaths])
+            print("it: ",it, "props: ", props, "folds: ", folds, "deaths: ", deaths)
+
+            if props == 0 and folds == 0 and deaths == 0:
+                break
+            #
+            if it == 3:
+                print("JUST cut off!")
+                break
+
+            root = LocusCFG.ast2cfg(ent.body)
+        ##
+
+    ###
 #endclass
 
 locusORblk2=r'''

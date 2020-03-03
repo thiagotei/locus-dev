@@ -33,16 +33,107 @@ class LocusCFG():
     ##
 
     @classmethod
-    def cfg2ast(cls, entry):
+    def cfg2ast(cls, entry, bblst=None, preds=None):
         """ Convert back the cfg to the ast format.
             Receives a reference to the entry node.
+            HARD TO IMPLEMENT
+            needs something to else to know which parent
+            to add a block of code when it has mutilple parents.
+            Maybe a dominator tree...
         """
+        pass
+        # single predecessort:
+            # is an if?
+                # true or false arrow?
+                    # -plug in true or false part of the if
+            # is a regular
+                # put in a list of the previous block
+        # multiple predecessors:
+            # new blokc or push it into the parent block
+                
         # traverse for each reg nod create a block
         # for each if create an IfStmt
         # for each or block an OrBlock
-        pass
-        cls.traverse(entry,)
-    ##
+        #pass
+        #cls.traverse(entry,)
+
+        if bblst is None:
+            bblst = LocusCFG.listfycfg(entry)
+        #
+
+        if preds is None:
+            preds = LocusCFG.predecessors(entry)
+        #
+
+        for k in preds:
+            res = ""
+            for v in preds[k]:
+                res += str(v.unqid)+" " 
+            print(str(k)+":"+res)
+
+        # Has the nodes done and where to insert the info from sucessor nodes.
+        ndready = {}
+
+        # Has the nodes done, but which the predecessors are not done yet. Has what to
+        # to insert on predecessor as soon as they are ready.
+        ndnotready = {}
+
+        # do it for the entry node
+#        ndready[entry.unqid] = (entry, Block())
+#        for bb in bblst:
+#            if not bb.isentry() or not bb.isexit():
+#                if bb.iscond():
+#                    newanode = IfStmt()
+#                elif bb.isorblk():
+#                    newanode = OrBlock() 
+#                else:
+#                    newanode = Block()
+#                    for st in bb.stmts:
+#                        newanode.stmts.append(st)
+#                    #
+#                #
+#
+#                ptradd = (bb, newanode)
+#                #this node is ready
+#                ndready[bb.unqid] = ptradd
+#
+#                # check if its dependencies are done
+#                if len(preds[bb.unqid]) == 1:
+#                    p = preds[bb.unqid][0]
+#                    if p.unqid in ndready:
+#                        _, astnd = ndready[p.unqid]
+#                        if p.iscond():
+#                            for pe, pdesc in p.edges:
+#                                if pe == bb:
+#                                    if pdesc == "true":
+#                                        astnd.ifblks.append((p.stmt[0],newanode))
+#                                    #else:
+#                                #
+#                            ##
+#                        elif p.isorblk():
+#                            p.block.append(newanode) 
+#                        else:
+#                            p.stmts.append(newanode) 
+#                        #
+#                        #this done
+#                        ndready[bb.unqid] = (bb, newanode) 
+#                    else:
+#                        if p not in ndnotready:
+#                            ndnotready[e.unqid] = [] 
+#                        #
+#
+#                        ndnotready[p.unqid].append(ptradd) 
+#                    #
+#                #else:
+#
+#                #
+#
+#                # check if anyone dependes on this
+#
+#            #
+#        ##
+#
+#    ##
 
     @classmethod
     def predecessors(cls, entry):
