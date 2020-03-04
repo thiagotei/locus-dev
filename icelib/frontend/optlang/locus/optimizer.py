@@ -733,6 +733,10 @@ class DeadCodeEliminationConsts(object):
         visitor = GenericVisitorWScope(IfStmt)
         visitor.visit(self.astnode)
 
+        # List for loops that are completely removed.
+        # So do it later to not disrupt the iterator
+        lastrm = []
+        
         # Go though the ifs and remove the ones that are
         # resolved as False in the IfStmt.cond
         # Doing it in reverse, so the inner if are removed first,
@@ -750,7 +754,7 @@ class DeadCodeEliminationConsts(object):
             for i, (cond, ifblk) in enumerate(n_if.ifblks):
                 if exprHasOnlyConsts(cond):
                     rescond = cond.execute(n_if_scope)
-                    #log.info("  {}) cond: {} res: {}".format(i, cond, rescond))
+                    log.info("  {}) cond: {} res: {}".format(i, cond, rescond))
                     if rescond:
                         trueblks.append(i)
                     else:
@@ -803,8 +807,29 @@ class DeadCodeEliminationConsts(object):
                     del n_if.ifblks[idx]
                     ndelim += 1
                 #endfor
+                
+                # Remove the if and put only the block
+                # for the 1st true cond.
+                if len(trueblks) > 0:
+                    fcond, fblock = n_if.ifblks[0]
+                    lastrm.append((n_pa_if, n_if, fblock))
+                #n_pa_if.replace(n_if, fblock)
+                #for stmt in fblock:
+                #    n_pa_if.insertAfter(n_if,stmt)
+                #
+                #n_pa_if.remove(n_if)
             #endif
         #endfor
+
+        for n_pa_if, n_if, fblock in lastrm:
+            n_pa_if.replace(n_if, fblock)
+       #     for stmt in fblock:
+       #         n_pa_if.insertAfter(n_if, stmt)
+       #     ##
+       #     n_pa_if.remove(n_if)
+            ndelim += 1
+        ##
+
         log.info("Dead code elimination: {} eliminations.".format(ndelim))
         return ndelim
     #enddef

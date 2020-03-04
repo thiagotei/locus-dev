@@ -330,6 +330,7 @@ class Test_locus_cfg(unittest.TestCase):
         ent = locustree['ortst']
         root = LocusCFG.ast2cfg(ent.body)
         LocusCFG.drawcfg(root, "orig_combineastcfg cp_cf_dce")
+        #GenLocus.searchmode(locustree, "orig_omg.locus")
 
         it = -1
         while True:
@@ -337,13 +338,13 @@ class Test_locus_cfg(unittest.TestCase):
             ReachingDefs.exec(root)
             props = ConstantProp.exec(root)
             folds = ConstantFold.exec(root)
+            LocusCFG.drawcfg(root, str(it)+"_combineastcfg cp_cf_dce")
             #deaths = DeadCodeElim.exec(root)
             dcec = optimizer.DeadCodeEliminationConsts(ent.body)
             deaths = dcec.execute() 
             #deaths = 0
 
             GenLocus.searchmode(locustree, str(it)+"_omg.locus")
-            #LocusCFG.drawcfg(root, str(it)+"_combineastcfg cp_cf_dce")
 
             #res.append([props, folds, deaths])
             print("it: ",it, "props: ", props, "folds: ", folds, "deaths: ", deaths)
@@ -387,7 +388,7 @@ OptSeq ortst() {
 
             if (newm >= threshindir) {
                 id = newid;
-                newid = id + "3";
+                newid = id + "4";
                 indirUsed = True;
             }
 
@@ -407,7 +408,7 @@ OptSeq ortst() {
 
             if (newm >= threshindir) {
                 id = newid;
-                newid = id + "3";
+                newid = id + "8";
                 indirUsed = True;
             }
 
@@ -431,7 +432,7 @@ OptSeq ortst() {
 
             if (newm >= threshindir) {
                 id = newid;
-                newid = id + "3";
+                newid = id + "2";
                 indirUsed = True;
             }
 
