@@ -332,6 +332,9 @@ class Test_locus_cfg(unittest.TestCase):
         LocusCFG.drawcfg(root, "orig_combineastcfg cp_cf_dce")
         #GenLocus.searchmode(locustree, "orig_omg.locus")
 
+        rescheck = [[10,4,1],[7,7,7],[3,3,3],[0,0,0]]
+        res = []
+
         it = -1
         while True:
             it += 1
@@ -339,25 +342,26 @@ class Test_locus_cfg(unittest.TestCase):
             props = ConstantProp.exec(root)
             folds = ConstantFold.exec(root)
             LocusCFG.drawcfg(root, str(it)+"_combineastcfg cp_cf_dce")
-            #deaths = DeadCodeElim.exec(root)
             dcec = optimizer.DeadCodeEliminationConsts(ent.body)
             deaths = dcec.execute() 
-            #deaths = 0
 
             GenLocus.searchmode(locustree, str(it)+"_omg.locus")
 
-            #res.append([props, folds, deaths])
-            print("it: ",it, "props: ", props, "folds: ", folds, "deaths: ", deaths)
+            res.append([props, folds, deaths])
+            #print("it: ",it, "props: ", props, "folds: ", folds, "deaths: ", deaths)
 
             if props == 0 and folds == 0 and deaths == 0:
                 break
             #
-            if it == 3:
-                print("JUST cut off!")
-                break
-
             root = LocusCFG.ast2cfg(ent.body)
         ##
+
+        # check results for each iteration
+        self.assertEqual(res, rescheck)
+
+        # check number of iterations
+        self.assertEqual(it, len(rescheck)-1)
+
 
     ###
 #endclass

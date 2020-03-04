@@ -809,7 +809,7 @@ class DeadCodeEliminationConsts(object):
                 #endfor
                 
                 # Remove the if and put only the block
-                # for the 1st true cond.
+                # for the 1st true cond, if there is any
                 if len(trueblks) > 0:
                     fcond, fblock = n_if.ifblks[0]
                     lastrm.append((n_pa_if, n_if, fblock))
@@ -823,10 +823,10 @@ class DeadCodeEliminationConsts(object):
 
         for n_pa_if, n_if, fblock in lastrm:
             n_pa_if.replace(n_if, fblock)
-       #     for stmt in fblock:
-       #         n_pa_if.insertAfter(n_if, stmt)
+            #for stmt in fblock:
+            #    n_pa_if.insertAfter(n_if, stmt)
        #     ##
-       #     n_pa_if.remove(n_if)
+            #n_pa_if.remove(n_if)
             ndelim += 1
         ##
 
