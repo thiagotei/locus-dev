@@ -8,7 +8,7 @@ from .locusast import ID, Block, IfStmt, AssignStmt, PrintStmt, \
         Constant, BinaryOp
 from .locusvisitor import GenericVisitor
 from .locuscfg import LocusCFG, CFGBB
-from .optimizer import exprHasOnlyConsts
+from .optimizer import exprHasOnlyConsts, DeadCodeEliminationConsts
 
 log = logging.getLogger("DataflowOpts")
 
@@ -18,10 +18,12 @@ class ReachingDefs():
         pass
 
     @classmethod
-    def exec(cls, root, bblst=None, preds=None, alldefs=None):
+    def exec(cls, root, bblst=None, preds=None, alldefs=None, entryout=None):
         """Input is the entry node of cfg.
            Saves IN for each instruction on each basic block.
            Saves OUT for each block.
+           The entryout is the OUT set of previous procedure. It can be used
+           to pass the OUT of the topblk.
         """
 
         # create a list of blocks
@@ -47,6 +49,10 @@ class ReachingDefs():
         for bb in bblst:
             OUT[bb.unqid] = set()
         ##
+
+        if entryout is not None:
+            OUT[entrynd.unqid] = entryout
+        #
 
         if preds is None:
             preds = LocusCFG.predecessors(entrynd)
@@ -365,6 +371,30 @@ class DeadCodeElim():
         ## bblst
         return deaths
     ###
+####
+
+def combinedCfgAstOpts(astbody, entryOUT=None):
+    """ Do some opts in CFG level and some on AST.
+        The ones that change the structute of the program
+        is always done in AST.
+    """
+
+    it = 0
+    while True:
+        entry = LocusCFG.ast2cfg(astbody)
+        ReachingDefs.exec(entry, entryout=entryOUT)
+        props = ConstantProp.exec(entry)
+        folds = ConstantFold.exec(entry)
+        dcec = DeadCodeEliminationConsts(astbody)
+        deaths = dcec.execute()
+        
+        if props == 0 and folds == 0 and deaths == 0:
+            break
+        #
+
+        it += 1
+    ##
+    return props,folds,deaths
 ####
 
 class DeadCodeElimOld():

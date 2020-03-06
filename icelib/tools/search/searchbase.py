@@ -21,6 +21,7 @@ from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
 from .expandrec import recCheckPrintStack, checkIfs, allArgsEqual,\
      replaceVarsOtherCalls, replaceVars, argsAssignStmts
+from .expandrecIter import createOPTRecursionTree 
 
 log = logging.getLogger(__name__)
 
@@ -930,7 +931,8 @@ def expandRecursion(optuni, iceargs):
     recursions = findRecursions(optseqslist)
     if recursions: 
         log.info("recursions len {}".format(len(recursions)))
-        createRecursionTree(optuni, recursions, iceargs)
+        #createRecursionTree(optuni, recursions, iceargs)
+        createOPTRecursionTree(optuni, recursions, iceargs)
         # remove the optseq from the optuni 
         log.info("Removing recursive Optseq from the opt space...")
         for rec in recursions:

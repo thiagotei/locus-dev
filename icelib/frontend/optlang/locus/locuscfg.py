@@ -4,6 +4,7 @@
 '''
 import logging, sys
 
+import icelib.frontend.optlang.locus.optimizer as optimizer
 from .locusast import Block, IfStmt, AssignStmt, PrintStmt,\
         OrBlock
 from .nodevisitor import NodeVisitor
@@ -206,6 +207,22 @@ class LocusCFG():
     ###
 
     @classmethod
+    def findStmts(cls, root, typenode, cond):
+        res = [] 
+        def getstuff(node):
+            for stmt, IN in zip(node.stmts, node.stmtsIN):
+                if isinstance(stmt, typenode) and code(stmt): 
+                    info = (node.unqid, stmt, IN)
+                    res.append(info)
+                #
+            ##
+        ##
+
+        cls.traverse(root, getstuff)
+        return res 
+    ###
+
+    @classmethod
     def write(cls, root, buf=sys.stdout):
         def writeFunc(node):
             buf.write(str(node))
@@ -402,11 +419,6 @@ class CFGBB():
         return ret
     ###
 #endclass
-
-#class CFGOrBB(CFGBB):
-
-#    def __init__(self, bbs=[]):
-#        self,
 
 # Ast2CfgVisitor 
 class Ast2CfgVisitor(NodeVisitor):

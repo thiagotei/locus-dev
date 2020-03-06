@@ -1256,7 +1256,7 @@ def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
                 #print "processCallArgList before",id(newscope),newscope
                 newscope[farg.id.name] = evalarg 
                 #print "processCallArgList after",id(newscope),newscope
-                sys.stdout.flush()
+                #sys.stdout.flush()
                 #print "adding to scope",farg.id.name," = ",newscope[farg.id.name]
             else:
                 raise RuntimeError("Number of arguments "
