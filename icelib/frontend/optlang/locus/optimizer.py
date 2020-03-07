@@ -754,7 +754,7 @@ class DeadCodeEliminationConsts(object):
             for i, (cond, ifblk) in enumerate(n_if.ifblks):
                 if exprHasOnlyConsts(cond):
                     rescond = cond.execute(n_if_scope)
-                    log.info("  {}) cond: {} res: {}".format(i, cond, rescond))
+                    log.debug("  {}) cond: {} res: {}".format(i, cond, rescond))
                     if rescond:
                         trueblks.append(i)
                     else:
@@ -830,7 +830,7 @@ class DeadCodeEliminationConsts(object):
             ndelim += 1
         ##
 
-        log.info("Dead code elimination: {} eliminations.".format(ndelim))
+        log.debug("Dead code elimination: {} eliminations.".format(ndelim))
         return ndelim
     #enddef
 #endclass

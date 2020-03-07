@@ -5,7 +5,7 @@
 import logging, sys
 
 from .locusast import ID, Block, IfStmt, AssignStmt, PrintStmt, \
-        Constant, BinaryOp
+        Constant, BinaryOp, LocusNode, FuncCall
 from .locusvisitor import GenericVisitor
 from .locuscfg import LocusCFG, CFGBB
 from .optimizer import exprHasOnlyConsts, DeadCodeEliminationConsts
@@ -202,17 +202,40 @@ class ConstantProp():
         for bb in bblst:
             # got through statements
             for stmt, IN in zip(bb.stmts, bb.dictsIN):
-                #print("stmt: ", stmt.unqid)
+                #print("stmt: ", stmt.unqid, type(stmt))
                 visIDs = GenericVisitor(ID)
+                idlist = []
                 if isinstance(stmt, AssignStmt):
                     # is there IDs in statement's rhs?
                     visIDs.visit(stmt.rvalue)
+                    idlist = visIDs.values
+
+                elif isinstance(stmt, FuncCall):
+                    # despite constant prop, the id never goes away of an argument
+                    # in current implementation. So this runs forever :(
+                    # fix is to remove the ID vars where id is on id field of an argument.
+                    #stmt.show()
+                    for arg in stmt.arglist:
+                        if arg.expr is not None:
+                            visIDs.visit(arg.expr)
+                            #print(">>"+" ".join([str(p)+"_"+str(a.unqid) for p,a in  visIDs.values]))
+                            # when parent of node from visitor is none, it is arg
+                            idlist += [(arg, chi) if par is None else (par, chi) for par, chi in visIDs.values]
+                            #print(">>"+" ".join([str(p.unqid)+"_"+str(a.unqid) for p,a in idlist]))
+                            visIDs.values=[]
+                        elif arg.id is not None:
+                            idlist.append((arg, arg.id))              
+                        #
+                    ##
+                    #print(" ".join([str(p.unqid)+"_"+str(a.unqid) for p,a in  idlist]))
+
                 else:
                     visIDs.visit(stmt)
+                    idlist = visIDs.values
                 #
 
                 # go throught the ids of current stmt
-                for n_pa_id, n_id in reversed(visIDs.values):
+                for n_pa_id, n_id in reversed(idlist):
                     # get the reaching defs for the id
                     if n_id.name in IN:
                         val = None
@@ -373,28 +396,46 @@ class DeadCodeElim():
     ###
 ####
 
-def combinedCfgAstOpts(astbody, entryOUT=None):
+def combinedCfgAstOpts(astbody, entryout=None):
     """ Do some opts in CFG level and some on AST.
         The ones that change the structute of the program
         is always done in AST.
     """
 
+    if not isinstance(astbody, LocusNode):
+        raise ValueError("Expecting an AST node but got ", type(astbody))
+    #
+
+    totprops = 0
+    totfolds = 0
+    totdeaths= 0
     it = 0
+
     while True:
+        #print("[combinedCfgAstOpts] ", it," Before code:")
+        #print(astbody)
         entry = LocusCFG.ast2cfg(astbody)
-        ReachingDefs.exec(entry, entryout=entryOUT)
+        ReachingDefs.exec(entry, entryout=entryout)
         props = ConstantProp.exec(entry)
         folds = ConstantFold.exec(entry)
+        #LocusCFG.drawcfg(entry, str(it)+"_combinedCfgAstOpts cp_cf_dce")  
         dcec = DeadCodeEliminationConsts(astbody)
         deaths = dcec.execute()
+        #print("[combinedCfgAstOpts] ", it," After code:")
+        #print(astbody)
+        log.info("it: "+str(it)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))  
         
+        totprops += props
+        totfolds += folds
+        totdeaths += deaths
+
         if props == 0 and folds == 0 and deaths == 0:
             break
         #
 
         it += 1
     ##
-    return props,folds,deaths
+    return totprops, totfolds, totdeaths 
 ####
 
 class DeadCodeElimOld():

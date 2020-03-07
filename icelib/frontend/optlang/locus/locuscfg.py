@@ -6,7 +6,7 @@ import logging, sys
 
 import icelib.frontend.optlang.locus.optimizer as optimizer
 from .locusast import Block, IfStmt, AssignStmt, PrintStmt,\
-        OrBlock
+        OrBlock, FuncCall
 from .nodevisitor import NodeVisitor
 #from .locusvisitor import GenericVisitor
 
@@ -165,12 +165,11 @@ class LocusCFG():
         def findassigns(node):
             for inst in node.stmts:
                 if isinstance(inst, AssignStmt):
+                    #print("[getdefs] ",inst.unqid, inst)
                     varname = inst.lvalue.name
                     if varname not in alldefs:
-                        #alldefs[varname] = []
                         alldefs[varname] = {}
                     #
-                    #alldefs[varname].append(inst)
                     alldefs[varname][inst.unqid] = inst
                     #
                 #
@@ -211,7 +210,7 @@ class LocusCFG():
         res = [] 
         def getstuff(node):
             for stmt, IN in zip(node.stmts, node.stmtsIN):
-                if isinstance(stmt, typenode) and code(stmt): 
+                if isinstance(stmt, typenode) and cond(stmt): 
                     info = (node.unqid, stmt, IN)
                     res.append(info)
                 #
@@ -545,12 +544,12 @@ class Ast2CfgVisitor(NodeVisitor):
             if newedge in self.outedges:
                 self.outedges.remove(newedge)
             #
-        elif isinstance(node, (AssignStmt, PrintStmt)):
+        elif isinstance(node, (AssignStmt, PrintStmt, FuncCall)):
             self.parbb.stmts.append(node)
             #print(self.spaces*" ","stmt: ", node)
 
         else:
-            log.warning("Found a type {} not coverted".format(type(node)))
+            log.warning("Found a type {} not covered".format(type(node)))
             return
             #for c in node:
             #    self.visit(c)

@@ -1381,7 +1381,7 @@ class BinaryOp(LocusNode):
 #        if not isinstance(self.left, Constant) and\
 #            not isinstance(self.left, ID):
         le = self.left.execute(scope)
-        log.info("le before lookup {} {} {} {}".format(le, self.op, self.right, type(le)))
+        #log.info("le before lookup {} {} {} {}".format(le, self.op, self.right, type(le)))
         if isinstance(self.left, ID):
             le = _lookupID(self.left, scope)
             #print "le after lookup", type(le)
