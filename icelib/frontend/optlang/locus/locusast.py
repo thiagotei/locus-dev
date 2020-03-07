@@ -983,7 +983,22 @@ class Argument(LocusNode):
             yield self.expr
 
     def replace(self, old, new):
-        self.expr = new
+        # This is very messy. Assuming replacements of 
+        # arguments are for function calls, I complicated
+        # too much when implemented the grammar parsing of this :(
+        if self.id is not None and \
+                self.expr is not None:
+            self.expr = new
+        elif self.id is not None:
+            if isinstance(new, ID):
+                self.id = new
+            else:
+                self.id = None
+                self.expr = new
+        else:
+            self.expr = new
+        #
+    ###
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset

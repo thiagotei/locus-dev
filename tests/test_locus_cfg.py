@@ -15,7 +15,7 @@ if '..' not in sys.path:
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.locus.locuscfg import LocusCFG
 from icelib.frontend.optlang.locus.dataflowopts import ReachingDefs,\
-        ConstantProp, ConstantFold, DeadCodeElim
+        ConstantProp, ConstantFold, DeadCodeElim, combinedCfgAstOpts
 from icelib.backend.interpreter import interpreter, topblkinterpreter
 #from icelib.util.misc import Capturing
 #import icelib.frontend.optlang.locus.locusast as modlocusast
@@ -329,7 +329,7 @@ class Test_locus_cfg(unittest.TestCase):
         locustree = lp.parse(locusORblk1, False)
         ent = locustree['ortst']
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.drawcfg(root, "orig_combineastcfg cp_cf_dce")
+        #LocusCFG.drawcfg(root, "orig_combineastcfg cp_cf_dce")
         #GenLocus.searchmode(locustree, "orig_omg.locus")
 
         rescheck = [[10,4,1],[7,7,7],[3,3,3],[0,0,0]]
@@ -341,11 +341,11 @@ class Test_locus_cfg(unittest.TestCase):
             ReachingDefs.exec(root)
             props = ConstantProp.exec(root)
             folds = ConstantFold.exec(root)
-            LocusCFG.drawcfg(root, str(it)+"_combineastcfg cp_cf_dce")
+            #LocusCFG.drawcfg(root, str(it)+"_combineastcfg cp_cf_dce")
             dcec = optimizer.DeadCodeEliminationConsts(ent.body)
             deaths = dcec.execute() 
 
-            GenLocus.searchmode(locustree, str(it)+"_omg.locus")
+            #GenLocus.searchmode(locustree, str(it)+"_omg.locus")
 
             res.append([props, folds, deaths])
             #print("it: ",it, "props: ", props, "folds: ", folds, "deaths: ", deaths)
@@ -361,8 +361,19 @@ class Test_locus_cfg(unittest.TestCase):
 
         # check number of iterations
         self.assertEqual(it, len(rescheck)-1)
+    ###
 
+    def test_combineastcfg_problemA(self):
+        self.basecall(logging.DEBUG)
+        lp = LocusParser()
+        locustree = lp.parse(problematicB, False)
+        ent = locustree['fftw']
 
+        #props, folds, deaths = combinedCfgAstOpts(ent.body)
+        #print(f"props: {props} folds: {folds} deaths: {deaths}")
+
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "orig_problematicA cp_cf_dce")
     ###
 #endclass
 
@@ -538,7 +549,80 @@ OptSeq fftw() {
 }
 '''
 
+problematicB=r'''
+OptSeq fftw()
+{
+  CallMethodFftw.ProlDftCt (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+  {
+    {
+      CallMethodFftw.T1fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+    }
+    OR
+    {
+      CallMethodFftw.T2fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+    }
+    OR
+    {
+      CallMethodFftw.T3fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+    }
+  }
+  recdft(16, 4, 64, 2, "_t1", "_t12", 2);
+  CallMethodFftw.EpilDftCt (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+}
+'''
 
+problematicA=r'''
+OptSeq fftw()
+{
+  nsuf = 1;
+  id = "_t1";
+  parid = "_t";
+  vecrnk = 1;
+  prevn = 256;
+  r = 4;
+  n = 64;
+  {
+    {
+      newnum = 2;
+      {
+	newid = "_t12";
+	newvecrnk = 2;
+	oldid = "_t1";
+	oldparid = "_t";
+	newr = 4;
+	newm = 16;
+	{
+	  CallMethodFftw.ProlDftCt (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+	  #{
+	    {
+	      CallMethodFftw.T1fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+	    }
+	    OR
+	    {
+	      CallMethodFftw.T2fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+	    }
+	    OR
+	    {
+	      CallMethodFftw.T3fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+	    }
+	  #}
+	  recdft(16, 4, 64, 2, "_t1", "_t12", 2);
+	  CallMethodFftw.EpilDftCt (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+	}
+      }
+    }
+    OR
+    {
+      newid = "_t12";
+      oldid = "_t1";
+      oldparid = "_t";
+      {
+	CallMethodFftw.N1fv_64 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+      }
+    }
+  }
+}
+'''
 
 if __name__ == "__main__":
     unittest.main()

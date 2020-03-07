@@ -237,6 +237,8 @@ class ConstantProp():
 
                 # go throught the ids of current stmt
                 for n_pa_id, n_id in reversed(idlist):
+                    #log.debug(f"{n_pa_id} {n_id} - {type(n_pa_id)} {type(n_id)}")
+
                     # get the reaching defs for the id
                     if n_id.name in IN:
                         val = None

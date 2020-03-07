@@ -231,6 +231,10 @@ class LocusCFG():
 
     @classmethod
     def traverse(cls, root, func):
+        if not isinstance(root, CFGBB):
+            raise ValueError("Expecting an CFG BB node but got ", type(root))
+        #
+
         visited = {} 
         visit = [root]
         while visit:
@@ -446,7 +450,7 @@ class Ast2CfgVisitor(NodeVisitor):
             first = True
             afterif = False
             for i, c in enumerate(node):
-                log.debug(self.spaces*" "+"Block/ Children: "+str(i))
+                log.debug(self.spaces*" "+"Block/ Children["+str(i)+"]: "+str(c.unqid))
                 if isinstance(c, (IfStmt, OrBlock)):
                     log.debug(self.spaces*" "+"Block/IfStmt before")
                     #self.inedges.add((self.parbb,'true'))
