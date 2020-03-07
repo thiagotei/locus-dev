@@ -967,7 +967,8 @@ class Argument(LocusNode):
 
     def __str__(self):
         if self.id and (self.expr or 
-            self.expr == Constant(int, 0)):
+            self.expr == Constant(int, 0) or
+            self.expr == Constant(str, "")):
             ret = str(self.id)+"="+str(self.expr)
         elif self.id:
             ret = str(self.id)
