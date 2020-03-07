@@ -5,7 +5,8 @@
 import logging, sys
 
 from .locusast import ID, Block, IfStmt, AssignStmt, PrintStmt, \
-        Constant, BinaryOp, LocusNode, FuncCall
+        Constant, BinaryOp, LocusNode, FuncCall, IntConvCall, LenCall, \
+        StrCall
 from .locusvisitor import GenericVisitor
 from .locuscfg import LocusCFG, CFGBB
 from .optimizer import exprHasOnlyConsts, DeadCodeEliminationConsts
@@ -322,6 +323,21 @@ class ConstantFold():
                             # replace expresion,
                             # the ast that the cfg came from
                             # is no longer valid
+                            bb.stmts[i] = val
+                        #
+                        nfolds += 1
+                    #
+                ##
+
+                # built-in functions that input is constant are also folded
+                visBuiltin = GenericVisitor((IntConvCall, StrCall, LenCall))
+                visBuiltin.visit(stmt)
+                for n_pa, n_bltin in reversed(visBuiltin.values):
+                    if exprHasOnlyConsts(n_bltin.inp): 
+                        val = n_bltin.execute(None)
+                        if n_pa is not None:
+                            n_pa.replace(n_bltin, val)
+                        else:
                             bb.stmts[i] = val
                         #
                         nfolds += 1
