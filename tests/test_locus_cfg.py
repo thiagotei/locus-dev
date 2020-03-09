@@ -364,7 +364,7 @@ class Test_locus_cfg(unittest.TestCase):
     ###
 
     def test_combineastcfg_problemA(self):
-        self.basecall(logging.DEBUG)
+        #self.basecall(logging.DEBUG)
         lp = LocusParser()
         locustree = lp.parse(problematicB, False)
         ent = locustree['fftw']
@@ -373,7 +373,7 @@ class Test_locus_cfg(unittest.TestCase):
         #print(f"props: {props} folds: {folds} deaths: {deaths}")
 
         root = LocusCFG.ast2cfg(ent.body)
-        LocusCFG.drawcfg(root, "orig_problematicA cp_cf_dce")
+        #LocusCFG.drawcfg(root, "orig_problematicA cp_cf_dce")
     ###
 #endclass
 
