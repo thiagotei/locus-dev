@@ -284,8 +284,8 @@ class LocusCFG():
             ret = ""
             if node.isentry() or node.isexit():
                 return CFGBB.strType(node.type)
-            elif node.isorblk():
-                return str(node.unqid)+") "+CFGBB.strType(node.type)
+            elif node.isorblk() or node.isblk():
+                return str(node.unqid)+") "+str(node.xinfo)+". "+CFGBB.strType(node.type)
             #
 
             ret += str(node.unqid)+") "
@@ -353,10 +353,14 @@ class CFGBB():
     REG = 2
     COND = 3
     ORBLK = 4
+    ENDORBLK = 5
+    BLK = 6
+    ENDBLK = 7
     __id = 0
     def __init__(self, 
                 edges=None,
                 stmts=None,
+                xinfo="",
                 _type=REG):
         self.unqid = CFGBB.__id
         CFGBB.__id += 1
@@ -364,6 +368,7 @@ class CFGBB():
         #self.false = false
         self.edges = edges or set()
         self.stmts = stmts or []
+        self.xinfo = xinfo
         self.type = _type
     #enddef
 
@@ -377,7 +382,12 @@ class CFGBB():
         return self.type == self.EXIT
 
     def isorblk(self):
-        return self.type == self.ORBLK
+        return self.type == self.ORBLK or\
+                self.type == self.ENDORBLK
+
+    def isblk(self):
+        return self.type == self.BLK or\
+                self.type == self.ENDBLK
 
     @staticmethod
     def resetid():
@@ -395,6 +405,12 @@ class CFGBB():
             return "Exit"
         elif ty == cls.ORBLK:
             return "OrBlk"
+        elif ty == cls.ENDORBLK:
+            return "EndOrBlk"
+        elif ty == cls.BLK:
+            return "Block"
+        elif ty == cls.ENDBLK:
+            return "EndBlock"
         else:
             return "Unknown"
 
@@ -447,12 +463,17 @@ class Ast2CfgVisitor(NodeVisitor):
             #for edg in self.inedges:
             #    edg = self.parbb
             #
+            
+            blkbg = CFGBB(_type=CFGBB.BLK, xinfo=node.unqid) 
+            Ast2CfgVisitor.setInedgesTgt(self.inedges, blkbg)
+            self.inedges = set([(blkbg,'block')])
+            
             first = True
             afterif = False
             for i, c in enumerate(node):
                 log.debug(self.spaces*" "+"Block/ Children["+str(i)+"]: "+str(c.unqid))
-                if isinstance(c, (IfStmt, OrBlock)):
-                    log.debug(self.spaces*" "+"Block/IfStmt before")
+                if isinstance(c, (IfStmt, OrBlock, Block)):
+                    log.debug(self.spaces*" "+"Block/IfStmt or Blks before")
                     #self.inedges.add((self.parbb,'true'))
                     afterif = True
 
@@ -478,22 +499,33 @@ class Ast2CfgVisitor(NodeVisitor):
 
                 self.visit(c)
 
-                if isinstance(c, (IfStmt, OrBlock)):
+                if isinstance(c, (IfStmt, OrBlock, Block)):
                     # make the outedges -> indedges
                     self.inedges = self.outedges
-                    log.debug(self.spaces*" "+" if ifstmt orblk inedges "+
+                    log.debug(self.spaces*" "+" if ifstmt orblk blk inedges "+
                             self.stredges(self.inedges))
                     #restore outedges
                     self.outedges = oldoutedges
-                    log.debug(self.spaces*" "+ " if ifstmt orblk outedges "+
+                    log.debug(self.spaces*" "+ " if ifstmt orblk blk outedges "+
                             self.stredges(self.outedges))
                 #
             #endfor
 
-            self.outedges.add((self.parbb, "true"))
-            self.outedges.update(self.inedges)
+            #self.outedges.add((self.parbb, "true"))
+            #self.outedges.update(self.inedges)
             log.debug(self.spaces*" "+"Block/ outedges "+
                     self.stredges(self.outedges))
+
+            blkend = CFGBB(_type=CFGBB.ENDBLK, xinfo=node.unqid) 
+            Ast2CfgVisitor.setInedgesTgt(self.inedges, blkend)
+            self.inedges = set()
+            #self.outedges = set([(blkend,'block')])
+            self.outedges.add((blkend,'block'))
+            #self.parbb = CFGBB()
+            #Ast2CfgVisitor.setInedgesTgt([(blkend,'')], self.parbb)
+            #self.inedges = set()
+            #self.outedges = set([(self.parbb,'')])
+             
 
         elif isinstance(node, IfStmt):
             first = False
@@ -533,7 +565,7 @@ class Ast2CfgVisitor(NodeVisitor):
             log.debug(self.spaces*" "+"IfStmt/ outedges "+self.stredges(self.outedges))
 
         elif isinstance(node, OrBlock):
-            newBB = CFGBB(_type=CFGBB.ORBLK)
+            newBB = CFGBB(_type=CFGBB.ORBLK, xinfo=node.unqid)
             Ast2CfgVisitor.setInedgesTgt(self.inedges, newBB)
             newedge = (newBB,'orblkpar')
 
@@ -542,15 +574,21 @@ class Ast2CfgVisitor(NodeVisitor):
                 self.inedges = set([newedge])
                 log.debug(self.spaces*" "+"Children:")
                 self.visit(blk)
-                self.outedges.update(self.inedges)
+                #self.outedges.update(self.inedges)
             ##
 
             if newedge in self.outedges:
                 self.outedges.remove(newedge)
             #
+
+            newBB = CFGBB(_type=CFGBB.ENDORBLK, xinfo=node.unqid)
+            Ast2CfgVisitor.setInedgesTgt(self.outedges, newBB)
+            self.inedges = set()
+            self.outedges = set([(newBB,'orblkend')])
+
         elif isinstance(node, (AssignStmt, PrintStmt, FuncCall)):
             self.parbb.stmts.append(node)
-            #print(self.spaces*" ","stmt: ", node)
+            log.debug(self.spaces*" "+"stmt: "+str(node))
 
         else:
             log.warning("Found a type {} not covered".format(type(node)))

@@ -366,14 +366,20 @@ class Test_locus_cfg(unittest.TestCase):
     def test_combineastcfg_problemA(self):
         self.basecall(logging.DEBUG)
         lp = LocusParser()
-        locustree = lp.parse(problematicB, False)
+        locustree = lp.parse(problematicA, False)
         ent = locustree['fftw']
-
-        #props, folds, deaths = combinedCfgAstOpts(ent.body)
-        #print(f"props: {props} folds: {folds} deaths: {deaths}")
-
         root = LocusCFG.ast2cfg(ent.body)
         LocusCFG.drawcfg(root, "orig_problematicA cp_cf_dce")
+        
+        locustree = lp.parse(problematicB, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "orig_problematicB cp_cf_dce")
+
+        locustree = lp.parse(problematicC, False)
+        ent = locustree['fftw']
+        root = LocusCFG.ast2cfg(ent.body)
+        LocusCFG.drawcfg(root, "orig_problematicC cp_cf_dce")
     ###
 #endclass
 
@@ -549,6 +555,20 @@ OptSeq fftw() {
 }
 '''
 
+problematicC=r'''
+OptSeq fftw()
+{
+  CallMethodFftw.ProlDftCt (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+  {
+    {
+      CallMethodFftw.T3fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+    }
+  }
+  recdft(16, 4, 64, 2, "_t1", "_t12", 2);
+  CallMethodFftw.EpilDftCt (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
+}
+'''
+
 problematicB=r'''
 OptSeq fftw()
 {
@@ -593,7 +613,7 @@ OptSeq fftw()
 	newm = 16;
 	{
 	  CallMethodFftw.ProlDftCt (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
-	  #{
+	  {
 	    {
 	      CallMethodFftw.T1fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
 	    }
@@ -605,7 +625,7 @@ OptSeq fftw()
 	    {
 	      CallMethodFftw.T3fv_4 (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
 	    }
-	  #}
+	  }
 	  recdft(16, 4, 64, 2, "_t1", "_t12", 2);
 	  CallMethodFftw.EpilDftCt (paridarg="_t", idarg="_t1", childid="_t12", buffer="fftreplacement.txt");
 	}
