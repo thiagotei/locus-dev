@@ -441,7 +441,7 @@ def combinedCfgAstOpts(astbody, entryout=None):
         deaths = dcec.execute()
         #print("[combinedCfgAstOpts] ", it," After code:")
         #print(astbody)
-        log.info("it: "+str(it)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))  
+        log.debug("it: "+str(it)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))  
         
         totprops += props
         totfolds += folds

@@ -8,7 +8,7 @@ from datetime import datetime
 import icelib.frontend.optlang.locus.locuscfg as lcfg
 import icelib.frontend.optlang.locus.dataflowopts as dfw
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, \
-        GenericVisitorUpdateId, GenericVisitorCond
+        GenericVisitorUpdateId, GenericVisitorCond, SpecialNodePathVisitorCond
 from icelib.frontend.optlang.locus.locusast import LocusNode, OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
@@ -106,9 +106,11 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     #
                 ##
 
+                #interbody.show()
+
                 it = 0
 
-                lcfg.LocusCFG.drawcfg(mainentry, iceargs.rundirpath+"/"+str(it)+"_exprec") 
+                #lcfg.LocusCFG.drawcfg(mainentry, iceargs.rundirpath+"/"+str(it)+"_exprec") 
 
                 anycalls = True if len(callstmts) > 0 else False
     
@@ -173,13 +175,13 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                         tmpentry = lcfg.LocusCFG.ast2cfg(tmpnextbody)
                         dfw.ReachingDefs.exec(tmpentry, entryout=topblkOUT)
 
-                        lcfg.LocusCFG.drawcfg(tmpentry, iceargs.rundirpath+"/"+str(it)+"_exprec") 
+                        #lcfg.LocusCFG.drawcfg(tmpentry, iceargs.rundirpath+"/"+str(it)+"_exprec") 
 
                         # find recursive calls that are still in the code
                         cfgtmpnextcalls = lcfg.LocusCFG.findStmts(tmpentry, FuncCall, 
                             lambda s: True if s.name.name == optseqname else False)
                         #nextcallstmts.append(tmpnextcalls)
-                        log.info(f'cfgtmpnextcalls: {cfgtmpnextcalls}')
+                        #log.info(f'cfgtmpnextcalls: {cfgtmpnextcalls}')
 
                         # find the node in the AST along with parent.
                         # replace the call with created body
@@ -217,6 +219,23 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
         visitor = GenericVisitorUpdateId()
         visitor.visit(sp)
         log.info("Reset nodes id: {} id: {}".format(name, sp.unqid))
+    #endfor
+
+    if iceargs.debug or iceargs.saveexprec:
+        exprecfile = iceargs.rundirpath+"/"+"bef_expandedrec.locus"
+        log.debug("Generating expanded recursion before in {} ...".format(exprecfile))
+        GenLocus.searchmode(optuni, exprecfile)
+        log.info("Generated expanded recursion before in {} .".format(exprecfile))
+    #endif
+
+    # Remove all the OR Blocks that has RecursionStopped FuncCall
+    # This is a way to prune the way for useless cases 
+    for name, sp in sorted(splst, key=lambda tup: tup[0]):
+        visitor = SpecialNodePathVisitorCond(tgtnodetype=FuncCall, 
+                               parenttype=OrBlock, 
+                               cond=lambda s: True if s.name.name == "RecursionStopped" else False)
+        visitor.visit(sp)
+        log.info(f"Prunning OrBlocks from id: {name} found: {len(visitor.values)} {visitor.values}")
     #endfor
 
     # Recalculate the scope. not sure is the correct place if there are multiple

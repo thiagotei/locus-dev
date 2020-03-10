@@ -228,4 +228,44 @@ class NodePathVisitor(NodeVisitor):
     #enddef
 #endclass
 
+class SpecialNodePathVisitorCond(NodeVisitor):
+    """ Looks for nodes of a given type and a cond.
+        Return the imediate parent for a given type, and its parent
+        in case you want to remove it.
+    """
 
+    def __init__(self, tgtnodetype=None, parenttype=None, cond=None):
+        self.tgtty = tgtnodetype
+        self.party = parenttype
+        self.cond = cond
+        ###
+        self.parent = None
+        self.immpar = (None, None)
+        self.values = []
+    ###
+
+    def generic_visit(self, node):
+        
+        oldimmpar = self.immpar
+        
+        if isinstance(node, self.tgtty) and \
+                self.cond is not None and \
+                self.cond(node):
+            self.values.append(self.immpar + (node,))
+        #
+
+        if isinstance(node, self.party):
+            # save the parent
+            self.immpar = (self.parent, node) 
+        #
+
+        oldparent = self.parent
+        self.parent = node
+        for c in node:
+            self.visit(c)
+        ##
+
+        self.parent = oldparent
+        self.immpar = oldimmpar
+    ###
+####
