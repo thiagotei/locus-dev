@@ -8,10 +8,10 @@ from datetime import datetime
 import icelib.frontend.optlang.locus.locuscfg as lcfg
 import icelib.frontend.optlang.locus.dataflowopts as dfw
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, \
-        GenericVisitorUpdateId, GenericVisitorCond, SpecialNodePathVisitorCond
+        GenericVisitorUpdateId, GenericVisitorCond, NodePathVisitorCond
 from icelib.frontend.optlang.locus.locusast import LocusNode, OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
-    Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
+    Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList, Block,\
     Scope, Argument, OptSeqDef, CodeRegDef, _assignID, _lookupID
 from icelib.backend.genlocus import GenLocus
 #from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
@@ -22,25 +22,18 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
     log.info("Start")
 
     funccalls = [] # all funccalls excepts the ones that represent recursion.
-    #selfcalls = {} # recursive calls inside the function definition
-    #ifstmts = {}
 
-    # find all func calls
+    # find all func calls that are not recursive
     for ent in optuni.entities():
-        senodes = IfStmt, FuncCall 
+        #senodes = IfStmt, FuncCall 
+        senodes = FuncCall 
         visitor = GenericVisitorWScope(senodes)
         visitor.visit(ent)
         # Remove the recursion calls
-        nonselfcalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
-                if isinstance(fcnode, FuncCall) and ent.id.name != fcnode.name.name]
-        #secalls = [(fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
-        #        if isinstance(fcnode, FuncCall) and ent.id.name == fcnode.name.name]
-        #ifnodes = [(stpar, stmt, stscop) for stpar, stmt, stscop in visitor.values
-        #        if isinstance(stmt, IfStmt)]
-        #print nonselfcalls, visitor.values
+        nonselfcalls = [(ent, fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
+                if ent.id.name != fcnode.name.name]
+                #if isinstance(fcnode, FuncCall) and ent.id.name != fcnode.name.name]
         funccalls.extend(nonselfcalls)
-        #selfcalls[ent] = secalls
-        #ifstmts[ent] = ifnodes
     #endfor
 
     #optuni.topblk.execute(optuni.topblk.scope, inplace=True)
@@ -68,20 +61,25 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
         topblkOUT = nd.OUT
     #print("Exit nd IN: ", exitnd.stmtsIN[0]) 
 
-    rectress = []
+    # saves entities were expanded because they called an recursive optseq
+    entsexpanded = []
+
+    # loop over recursive optseqs
     for ts in recoptseqs:
         #print ts.args
         optseqname = ts.id.name
 
         interbody = copy.deepcopy(ts.body) 
 
-        for fcpar, fcnode, fcscop in funccalls:
+        for callerent, fcpar, fcnode, fcscop in funccalls:
             fcallname = fcnode.name.name
             # Is this fuction on the recursion list?
             if fcallname == optseqname:
                 #ts.show()
-                log.info("executing {} args: {}".format(optseqname, fcnode.arglist))
+                log.info("expanding {} at {} args: {}".format(ent.id.name, optseqname, fcnode.arglist))
                 #fcpar.show()
+
+                entsexpanded.append(callerent)
 
                 # get params for the 1st call of the recursive OptSeq in the CodeSeq.
                 # Needs to analyze it first.
@@ -117,7 +115,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                 while anycalls:
                     it += 1
 
-                    log.info(f"it: {it}")
+                    log.info(f"it {it} ...")
 
                     nextcallstmts = []
                     for bbid, stmt, IN, parstmt in callstmts:
@@ -206,9 +204,11 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     ##
                     callstmts = nextcallstmts
                     anycalls = True if len(callstmts) > 0 else False
+
+                    log.info(f"it {it} done.")
                 ##
             #
-        ##
+        ## for funccalls
     ##
 
     # After so much change reset the node unqid. 
@@ -228,14 +228,73 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
         log.info("Generated expanded recursion before in {} .".format(exprecfile))
     #endif
 
-    # Remove all the OR Blocks that has RecursionStopped FuncCall
+    # Remove all the OR Blocks that has RecursionStopped FuncCall.
+    # Only on expanded recursive calls
     # This is a way to prune the way for useless cases 
     for name, sp in sorted(splst, key=lambda tup: tup[0]):
-        visitor = SpecialNodePathVisitorCond(tgtnodetype=FuncCall, 
-                               parenttype=OrBlock, 
-                               cond=lambda s: True if s.name.name == "RecursionStopped" else False)
-        visitor.visit(sp)
-        log.info(f"Prunning OrBlocks from id: {name} found: {len(visitor.values)} {visitor.values}")
+        if sp in entsexpanded:
+            visitor = NodePathVisitorCond(cond=lambda s: 
+                    True if isinstance(s, FuncCall) and s.name.name == "RecursionStopped" else False)
+            visitor.visit(sp)
+
+            blkrem = 0
+
+            # goes through all the funccalls called RecursionStopped
+            for node, path in reversed(visitor.allpathnodes):
+                parorblknd = None
+                orblknd = None
+                blknd = None
+                #log.info(f"{node.unqid} {type(node)}: {path}")
+
+                # find the immediate orblock parent
+                for i, (path_par, path_nd, _) in enumerate(reversed(path)):
+                    #log.info(f"{path_par.unqid} {type(path_par)} | {path_nd.unqid} {type(path_nd)}")
+                    if isinstance(path_nd, OrBlock):
+                        parorblknd = path_par
+                        orblknd = path_nd
+                        break    
+                    elif isinstance(path_nd, Block):
+                        blknd = path_nd
+                    #
+                ##
+
+                # remove the block from the Orblock
+                if parorblknd is not None and \
+                        orblknd is not None and \
+                        blknd is not None:
+                    orblknd.remove(blknd)
+                    log.info(f"removed 1 block {blknd.unqid} from {orblknd.unqid}")
+                    blkrem += 1
+
+                else:
+                    log.warning("nothing remove. Weird.")
+                #
+            ##
+
+            # Look for and remove empty orblocks
+            vis2 = GenericVisitorCond(OrBlock,
+                cond=lambda s: True if len(s) <= 1 else False)
+            vis2.visit(sp)
+
+            orbklrem = 0
+
+            for par, nd in vis2.values:
+                # if len is 0 removed the whole orblock.
+                # if len is 1 replace the orblock by its single child.
+                if len(nd) == 0:
+                    par.remove(nd)
+                    orbklrem += 1
+                elif len(nd) == 1:
+                    par.replace(nd, nd[0])
+                    orbklrem += 1
+                else:
+                    log.warning("It was not supposed to reach here!")
+                #
+            ##
+            #sp.show()
+
+            log.info(f"Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} blocks removed: {blkrem} orblks removed: {orbklrem}")
+        #
     #endfor
 
     # Recalculate the scope. not sure is the correct place if there are multiple
