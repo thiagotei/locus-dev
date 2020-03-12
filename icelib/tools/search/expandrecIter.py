@@ -233,67 +233,85 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
     # This is a way to prune the way for useless cases 
     for name, sp in sorted(splst, key=lambda tup: tup[0]):
         if sp in entsexpanded:
-            visitor = NodePathVisitorCond(cond=lambda s: 
-                    True if isinstance(s, FuncCall) and s.name.name == "RecursionStopped" else False)
-            visitor.visit(sp)
 
-            blkrem = 0
+            tltorbklrem = 0
+            tltblkrem = 0
+            keepcleaning = True
 
-            # goes through all the funccalls called RecursionStopped
-            for node, path in reversed(visitor.allpathnodes):
-                parorblknd = None
-                orblknd = None
-                blknd = None
-                #log.info(f"{node.unqid} {type(node)}: {path}")
+            while keepcleaning:
+                orbklrem = 0
+                blkrem = 0
 
-                # find the immediate orblock parent
-                for i, (path_par, path_nd, _) in enumerate(reversed(path)):
-                    #log.info(f"{path_par.unqid} {type(path_par)} | {path_nd.unqid} {type(path_nd)}")
-                    if isinstance(path_nd, OrBlock):
-                        parorblknd = path_par
-                        orblknd = path_nd
-                        break    
-                    elif isinstance(path_nd, Block):
-                        blknd = path_nd
+                visitor = NodePathVisitorCond(cond=lambda s: 
+                        True if isinstance(s, FuncCall) and s.name.name == "RecursionStopped" else False)
+                visitor.visit(sp)
+
+                #
+                # goes through all the funccalls called RecursionStopped
+                #
+                for node, path in reversed(visitor.allpathnodes):
+                    parorblknd = None
+                    orblknd = None
+                    blknd = None
+                    #log.info(f"{node.unqid} {type(node)}: {path}")
+
+                    # find the immediate orblock parent
+                    for i, (path_par, path_nd, _) in enumerate(reversed(path)):
+                        #log.info(f"{path_par.unqid} {type(path_par)} | {path_nd.unqid} {type(path_nd)}")
+                        if isinstance(path_nd, OrBlock):
+                            parorblknd = path_par
+                            orblknd = path_nd
+                            break    
+                        elif isinstance(path_nd, Block):
+                            blknd = path_nd
+                        #
+                    ##
+
+                    # remove the block from the Orblock
+                    if parorblknd is not None and \
+                            orblknd is not None and \
+                            blknd is not None:
+                        orblknd.remove(blknd)
+                        log.debug(f"removed 1 block {blknd.unqid} from {orblknd.unqid}")
+                        blkrem += 1
+
+                    else:
+                        log.warning("nothing remove. Weird.")
                     #
                 ##
 
-                # remove the block from the Orblock
-                if parorblknd is not None and \
-                        orblknd is not None and \
-                        blknd is not None:
-                    orblknd.remove(blknd)
-                    log.info(f"removed 1 block {blknd.unqid} from {orblknd.unqid}")
-                    blkrem += 1
-
-                else:
-                    log.warning("nothing remove. Weird.")
                 #
-            ##
-
-            # Look for and remove empty orblocks
-            vis2 = GenericVisitorCond(OrBlock,
-                cond=lambda s: True if len(s) <= 1 else False)
-            vis2.visit(sp)
-
-            orbklrem = 0
-
-            for par, nd in vis2.values:
-                # if len is 0 removed the whole orblock.
-                # if len is 1 replace the orblock by its single child.
-                if len(nd) == 0:
-                    par.remove(nd)
-                    orbklrem += 1
-                elif len(nd) == 1:
-                    par.replace(nd, nd[0])
-                    orbklrem += 1
-                else:
-                    log.warning("It was not supposed to reach here!")
+                # Look for and remove empty orblocks
                 #
-            ##
-            #sp.show()
+                vis2 = GenericVisitorCond(OrBlock,
+                    cond=lambda s: True if len(s) <= 1 else False)
+                vis2.visit(sp)
 
-            log.info(f"Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} blocks removed: {blkrem} orblks removed: {orbklrem}")
+                for par, nd in vis2.values:
+                    # if len is 0 removed the whole orblock.
+                    # if len is 1 replace the orblock by its single child.
+                    if len(nd) == 0:
+                        #par.remove(nd)
+                        par.replace(nd, FuncCall(ID("RecursionStopped")))
+                        orbklrem += 1
+                    elif len(nd) == 1:
+                        par.replace(nd, nd[0])
+                        orbklrem += 1
+                    else:
+                        log.warning("It was not supposed to reach here!")
+                    #
+                ##
+                #sp.show()
+                
+                tltorbklrem += orbklrem
+                tltblkrem += blkrem
+        
+                log.info(f"Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} blocks removed: {blkrem} orblks removed: {orbklrem}")
+                if blkrem == 0 and orbklrem == 0: 
+                    keepcleaning = False
+                #break
+            ##
+            log.info(f"Final Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} blocks removed: {tltblkrem} orblks removed: {tltorbklrem}")
         #
     #endfor
 
