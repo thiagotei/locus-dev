@@ -92,7 +92,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                 # Find on graph the call and the reaching definitions of the calls
                 cfgcallstmts = lcfg.LocusCFG.findStmts(mainentry, FuncCall, 
                         lambda s: True if s == fcnode else False)
-                              
+
                 # looking for the parent call
                 # add the AST parent of funccalls to the structure
                 callstmts = []
@@ -111,12 +111,13 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                 #lcfg.LocusCFG.drawcfg(mainentry, iceargs.rundirpath+"/"+str(it)+"_exprec") 
 
                 anycalls = True if len(callstmts) > 0 else False
-    
+
                 while anycalls:
                     it += 1
 
                     log.info(f"it {it} ...")
 
+                    callit = 0
                     nextcallstmts = []
                     for bbid, stmt, IN, parstmt in callstmts:
                         tmpnextbody = copy.deepcopy(interbody) 
@@ -131,7 +132,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                             else:
                                 raise RuntimeError("Expecting Formal as Argument type, received ",type(farg))
                             #
-                            
+
                             actarg = stmt.arglist[i]
                             if isinstance(actarg, Argument):
                                 if actarg.id is not None and \
@@ -165,8 +166,8 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
 
                         # Optimize and prune the code
                         props, folds, deaths = dfw.combinedCfgAstOpts(tmpnextbody, entryout=topblkOUT)
-                        log.info("it: "+str(it)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))
-                        
+                        log.info("it: "+str(it)+" call: "+str(callit)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))
+
                         # Recreate the cfg again because the ast might have changed
                         # and structural changes only in AST, to reflect in the CFG
                         # needs to create it again
@@ -188,7 +189,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                             cond=lambda s: True if s.name.name == optseqname else False)
                                 #cond=lambda s: True if s == stmt else False)
                         vis.visit(tmpnextbody)
-                        
+
                         # looking for the parent call
                         # add the AST parent of funccalls to the structure
                         for nextbbid, nextstmt, nextIN in cfgtmpnextcalls:
@@ -201,6 +202,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                         ##
 
                         parstmt.replace(stmt, tmpnextbody)
+                        callit += 1
                     ##
                     callstmts = nextcallstmts
                     anycalls = True if len(callstmts) > 0 else False
@@ -302,10 +304,10 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     #
                 ##
                 #sp.show()
-                
+
                 tltorbklrem += orbklrem
                 tltblkrem += blkrem
-        
+
                 log.info(f"Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} blocks removed: {blkrem} orblks removed: {orbklrem}")
                 if blkrem == 0 and orbklrem == 0: 
                     keepcleaning = False
