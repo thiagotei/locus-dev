@@ -1427,15 +1427,26 @@ class BinaryOp(LocusNode):
             ret = le % ri
         elif self.op == BinaryOp.AND:
             # And cannot be overloaded in Constant class so i need to do this.
-            cle = le.value if isinstance(le, Constant) else le
-            cri = ri.value if isinstance(ri, Constant) else ri
-            ret = cle and cri
-            #print "ret WTF",ret, type(ret)
+            #cle = le.value if isinstance(le, Constant) else le
+            #cri = ri.value if isinstance(ri, Constant) else ri
+            #ret = cle and cri
+            if isinstance(le, Constant) and isinstance (ri, Constant):
+                rettmp = le.value and ri.value
+                ret = Constant(type(rettmp), rettmp)
+            else:
+                raise RuntimeError(f"{le} {type(le)} BinaryOp.AND {ri} {type(ri)} currently not allowed!")
+            #
         elif self.op == BinaryOp.OR:
-            cle = le.value if isinstance(le, Constant) else le
-            cri = ri.value if isinstance(ri, Constant) else ri
-            ret = cle or cri
-            #print "ret @@@ WTF",ret, type(ret)
+            # OR cannot be overloaded in Constant class so i need to do this.
+            #cle = le.value if isinstance(le, Constant) else le
+            #cri = ri.value if isinstance(ri, Constant) else ri
+            #ret = cle or cri
+            if isinstance(le, Constant) and isinstance (ri, Constant):
+                rettmp = le.value or ri.value
+                ret = Constant(type(rettmp), rettmp)
+            else:
+                raise RuntimeError(f"{le} {type(le)} BinaryOp.OR {ri} {type(ri)} currently not allowed!")
+            #
         elif self.op == BinaryOp.EQ:
             ret = le == ri
         elif self.op == BinaryOp.NE:
@@ -1930,6 +1941,12 @@ class Block(LocusNode):
         #endfor
 
         return ret
+
+    def __len__(self):
+        return len(self.stmts)
+
+    def __getitem__(self, index):
+        return self.blocks[index]
 
     def __iter__(self):
         for child in self.stmts:

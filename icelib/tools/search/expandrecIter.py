@@ -155,7 +155,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                             #
                             #print("rhs:")
                             #rhs.show()
-                            argstmt = AssignStmt(AssignStmt.EQUAL, lhs, rhs)                  
+                            argstmt = AssignStmt(AssignStmt.EQUAL, lhs, rhs)
                             tmpnextbody.stmts.insert(0, argstmt)
                         ##
                         #print(tmpnextbody)
@@ -202,6 +202,9 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                         ##
 
                         parstmt.replace(stmt, tmpnextbody)
+                        if len(tmpnextbody) == 0:
+                            log.info(f">>>> <<<<< empty block {len(tmpnextbody)}"
+                                    f"Replace by an RecursionStopped() automatically?")
                         callit += 1
                     ##
                     callstmts = nextcallstmts
@@ -308,12 +311,14 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                 tltorbklrem += orbklrem
                 tltblkrem += blkrem
 
-                log.info(f"Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} blocks removed: {blkrem} orblks removed: {orbklrem}")
+                log.info(f"Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} "
+                         f"blocks removed: {blkrem} orblks removed: {orbklrem}")
                 if blkrem == 0 and orbklrem == 0: 
                     keepcleaning = False
                 #break
             ##
-            log.info(f"Final Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} blocks removed: {tltblkrem} orblks removed: {tltorbklrem}")
+            log.info(f"Final Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} "
+                     f"blocks removed: {tltblkrem} orblks removed: {tltorbklrem}")
         #
     #endfor
 

@@ -26,6 +26,7 @@ class GenericVisitor(NodeVisitor):
 
         oldparent = self.parent
         self.parent = node
+        #log.info(f"id: {node.unqid} type: {type(node)}")
         for c in node:
             self.visit(c)
         self.parent = oldparent
