@@ -26,6 +26,7 @@ class GenericVisitor(NodeVisitor):
 
         oldparent = self.parent
         self.parent = node
+        #log.info(f"id: {node.unqid} type: {type(node)}")
         for c in node:
             self.visit(c)
         self.parent = oldparent
@@ -228,4 +229,48 @@ class NodePathVisitor(NodeVisitor):
     #enddef
 #endclass
 
+class NodePathVisitorCond(NodeVisitor):
+    """ More generic version of the visitor above.
+    """
+    def __init__(self, cond=None):
+        #print "NodeVisitor", id(tgtnode),tgtnode   
+        self.allpathnodes = []
+        self.pathnodes = []
+        #self.pathscop  = []
+        self.parent = None
+        self.cond = cond
+        self.parentscope = None
+        self.found = False
 
+    def generic_visit(self, node):
+        #print "generic_visit", id(node),type(node)
+        if self.cond(node):
+            self.allpathnodes.append((node, list(self.pathnodes)))
+            #self.found = True
+            #print "Found node", node, self.tgtnode
+            #return
+
+        if hasattr(node, 'scope'):
+            self.parentscope = node.scope
+
+        # Add this node to the path.
+        self.pathnodes.append((self.parent, node, self.parentscope))
+
+        oldparent = self.parent
+        oldparentscope = self.parentscope
+        self.parent = node
+        for c in node:
+            self.visit(c)
+            #if self.found:
+            #    break
+
+        # After visitng children not found, remove it.
+        #if not self.found:
+            #print "removing..."
+        self.pathnodes.pop()
+        #endif
+
+        self.parent = oldparent
+        self.parentscope = oldparentscope
+    #enddef
+#endclass

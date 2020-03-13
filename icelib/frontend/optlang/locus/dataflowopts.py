@@ -225,7 +225,7 @@ class ConstantProp():
                             #print(">>"+" ".join([str(p.unqid)+"_"+str(a.unqid) for p,a in idlist]))
                             visIDs.values=[]
                         elif arg.id is not None:
-                            idlist.append((arg, arg.id))              
+                            idlist.append((arg, arg.id))
                         #
                     ##
                     #print(" ".join([str(p.unqid)+"_"+str(a.unqid) for p,a in  idlist]))
@@ -373,7 +373,7 @@ class DeadCodeElim():
         if preds is None:
             preds = LocusCFG.predecessors(root)
         #
-       
+
         for tgt in bblst:
             if tgt.iscond() and\
                 isinstance(tgt.stmts[0], Constant):
@@ -394,7 +394,7 @@ class DeadCodeElim():
 
                     # goes through all predecessors edges
                     for e, desc in p.edges:
-                        
+
                         # edge point to the node to be removed?
                         if e == tgt: 
                             ne, ndesc = newedge
@@ -430,8 +430,7 @@ def combinedCfgAstOpts(astbody, entryout=None):
     it = 0
 
     while True:
-        #print("[combinedCfgAstOpts] ", it," Before code:")
-        #print(astbody)
+        #log.info(f"[combinedCfgAstOpts] {it} Before code:\n{astbody}")
         entry = LocusCFG.ast2cfg(astbody)
         ReachingDefs.exec(entry, entryout=entryout)
         props = ConstantProp.exec(entry)
@@ -439,10 +438,9 @@ def combinedCfgAstOpts(astbody, entryout=None):
         #LocusCFG.drawcfg(entry, str(it)+"_combinedCfgAstOpts cp_cf_dce")  
         dcec = DeadCodeEliminationConsts(astbody)
         deaths = dcec.execute()
-        #print("[combinedCfgAstOpts] ", it," After code:")
-        #print(astbody)
-        log.info("it: "+str(it)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))  
-        
+        #log.info(f"[combinedCfgAstOpts] {it} After code:\n{astbody}")
+        log.debug("it: "+str(it)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))
+
         totprops += props
         totfolds += folds
         totdeaths += deaths
