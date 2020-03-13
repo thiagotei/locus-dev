@@ -243,6 +243,10 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
             tltblkrem = 0
             keepcleaning = True
 
+            # This is to avoid trying to remove the same block
+            # more than once.
+            blksremoved = {}
+
             while keepcleaning:
                 orbklrem = 0
                 blkrem = 0
@@ -266,7 +270,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                         if isinstance(path_nd, OrBlock):
                             parorblknd = path_par
                             orblknd = path_nd
-                            break    
+                            break
                         elif isinstance(path_nd, Block):
                             blknd = path_nd
                         #
@@ -276,9 +280,16 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     if parorblknd is not None and \
                             orblknd is not None and \
                             blknd is not None:
-                        orblknd.remove(blknd)
-                        log.debug(f"removed 1 block {blknd.unqid} from {orblknd.unqid}")
-                        blkrem += 1
+                        # check whether the block has been removed already
+                        if blknd.unqid not in blksremoved:
+                            orblknd.remove(blknd)
+                            blksremoved[blknd.unqid] = True
+                            log.debug(f"removed 1 block {blknd.unqid} from {orblknd.unqid}")
+                            blkrem += 1
+                        else:
+                            log.debug(f"block {blknd.unqid} from {orblknd.unqid} "
+                                      f"was ALREADY removed.")
+                        #
 
                     else:
                         log.warning("nothing remove. Weird.")
