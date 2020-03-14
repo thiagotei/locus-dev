@@ -77,6 +77,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
             if fcallname == optseqname:
                 #ts.show()
                 log.info("expanding {} at {} args: {}".format(ent.id.name, optseqname, fcnode.arglist))
+                exp_start = time.time()
                 #fcpar.show()
 
                 entsexpanded.append(callerent)
@@ -166,7 +167,9 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
 
                         # Optimize and prune the code
                         props, folds, deaths = dfw.combinedCfgAstOpts(tmpnextbody, entryout=topblkOUT)
-                        log.info("it: "+str(it)+" call: "+str(callit)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))
+
+                        if callit % 100 == 0:
+                            log.info("it: "+str(it)+" call: "+str(callit)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))
 
                         # Recreate the cfg again because the ast might have changed
                         # and structural changes only in AST, to reflect in the CFG
@@ -202,16 +205,16 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                         ##
 
                         parstmt.replace(stmt, tmpnextbody)
-                        if len(tmpnextbody) == 0:
-                            log.info(f">>>> <<<<< empty block {len(tmpnextbody)}"
-                                    f"Replace by an RecursionStopped() automatically?")
                         callit += 1
                     ##
                     callstmts = nextcallstmts
                     anycalls = True if len(callstmts) > 0 else False
 
-                    log.info(f"it {it} done.")
+                    log.info(f"it {it} done. Worked on {callit} calls.")
                 ##
+                exp_end = time.time()
+                log.info("Expansion of {} at {} finished. duration: {:.2f} sec".format(ent.id.name,
+                    optseqname, exp_end - exp_start))
             #
         ## for funccalls
     ##
@@ -238,6 +241,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
     # This is a way to prune the way for useless cases 
     for name, sp in sorted(splst, key=lambda tup: tup[0]):
         if sp in entsexpanded:
+            prune_start = time.time()
 
             tltorbklrem = 0
             tltblkrem = 0
@@ -328,8 +332,10 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     keepcleaning = False
                 #break
             ##
+            prune_end = time.time()
             log.info(f"Final Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} "
-                     f"blocks removed: {tltblkrem} orblks removed: {tltorbklrem}")
+                     f"blocks removed: {tltblkrem} orblks removed: {tltorbklrem} "
+                     f"duration: {prune_end - prune_start:.2f} sec")
         #
     #endfor
 
