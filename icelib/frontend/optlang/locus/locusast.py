@@ -400,6 +400,9 @@ class Constant(LocusNode):
     def __int__(self):
         return int(self.value)
 
+    def __float__(self):
+        return float(self.value)
+
     def __eq__(self, other):
         if not isinstance(other, Constant):
             return False
@@ -549,13 +552,18 @@ class LenCall(StrCall):
 
 class IntConvCall(StrCall):
     _PRINTNAME = "int"
+    _TYPE = int
 
     def execute(self, scope):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
-        #print "IntConvCall: before", type(ret), ret
-        return Constant(int, int(ret))
+        #print("IntConvCall: before", type(ret), ret)
+        return Constant(self._TYPE, self._TYPE(ret))
+
+class FloatConvCall(IntConvCall):
+    _PRINTNAME = "int"
+    _TYPE = float
 
 class GetEnvCall(StrCall):
     _PRINTNAME = "getenv"
@@ -1339,7 +1347,8 @@ class BinaryOp(LocusNode):
     ADD = "+"
     SUB = "-"
     MUL = "*"
-    DIV = "/"
+    TRUEDIV = "/"
+    FLOORDIV = "//"
     MOD = "%"
     AND = "&&"
     OR  = "||"
@@ -1421,8 +1430,10 @@ class BinaryOp(LocusNode):
             ret = le - ri
         elif self.op == BinaryOp.MUL:
             ret = le * ri
-        elif self.op == BinaryOp.DIV:
+        elif self.op == BinaryOp.TRUEDIV:
             ret = le / ri
+        elif self.op == BinaryOp.FLOORDIV:
+            ret = le // ri
         elif self.op == BinaryOp.MOD:
             ret = le % ri
         elif self.op == BinaryOp.AND:

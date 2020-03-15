@@ -213,7 +213,7 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     log.info(f"it {it} done. Worked on {callit} calls.")
                 ##
                 exp_end = time.time()
-                log.info("Expansion of {} at {} finished. duration: {:.2f} sec".format(ent.id.name,
+                log.info("Expansion of {} at {} finished. ({:.2f} sec)".format(ent.id.name,
                     optseqname, exp_end - exp_start))
             #
         ## for funccalls
@@ -326,16 +326,16 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                 tltorbklrem += orbklrem
                 tltblkrem += blkrem
 
-                log.info(f"Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} "
-                         f"blocks removed: {blkrem} orblks removed: {orbklrem}")
+                log.info(f"Pruned blocks: {blkrem} orblks: {orbklrem} "
+                        f"id: {name} calls found: {len(visitor.allpathnodes)}")
                 if blkrem == 0 and orbklrem == 0: 
                     keepcleaning = False
                 #break
             ##
             prune_end = time.time()
-            log.info(f"Final Pruned Blocks id: {name} found: {len(visitor.allpathnodes)} "
-                     f"blocks removed: {tltblkrem} orblks removed: {tltorbklrem} "
-                     f"duration: {prune_end - prune_start:.2f} sec")
+            log.info(f"Final Pruning blocks: {tltblkrem} orblks: {tltorbklrem} "
+                     f"id: {name} calls found: {len(visitor.allpathnodes)} "
+                     f"({prune_end - prune_start:.2f} sec)")
         #
     #endfor
 
