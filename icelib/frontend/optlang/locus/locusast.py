@@ -1963,6 +1963,9 @@ class Block(LocusNode):
         for child in self.stmts:
             yield child
 
+    def append(self, new):
+        self.stmts.append(new)
+
     def insertBefore(self, mark, new):
         markidx = _myindexmethod(mark, self.stmts)
         self.stmts.insert(markidx, new)

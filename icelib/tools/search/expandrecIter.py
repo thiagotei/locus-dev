@@ -2,7 +2,7 @@
 @author: thiago
 '''
 
-import logging, sys, os, time, math, copy
+import logging, sys, os, time, math, copy, random
 from datetime import datetime
 
 import icelib.frontend.optlang.locus.locuscfg as lcfg
@@ -37,6 +37,8 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
     #endfor
 
     #optuni.topblk.execute(optuni.topblk.scope, inplace=True)
+
+    log.info(f"Approximate recursion expansion by {iceargs.approxexprec}%.")
 
     #
     # optimize the topblk before anything else
@@ -121,88 +123,99 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     callit = 0
                     nextcallstmts = []
                     for bbid, stmt, IN, parstmt in callstmts:
-                        tmpnextbody = copy.deepcopy(interbody) 
 
-                        # add actual arguments to the beginning of the body
-                        for i, farg in enumerate(ts.args.args): 
-                            if isinstance(farg, Argument):
-                                # i'd say that all the formal arguments are only id
-                                lhs = copy.deepcopy(farg.id)
-                                #print("lhs:")
-                                #lhs.show()
-                            else:
-                                raise RuntimeError("Expecting Formal as Argument type, received ",type(farg))
-                            #
+                        # Approximate recursion expansion by choosing to run it
+                        # or not.
+                        if random.randint(1,100) <= iceargs.approxexprec:
+                            tmpnextbody = copy.deepcopy(interbody) 
 
-                            actarg = stmt.arglist[i]
-                            if isinstance(actarg, Argument):
-                                if actarg.id is not None and \
-                                        actarg.expr is not None:
-                                    if actarg.id.name != lhs.name:
-                                        raise RuntimeError(f"Caught on order of parameters! ARG RHS: {actarg.id.name} != {lhs.name} ?")
+                            # add actual arguments to the beginning of the body
+                            for i, farg in enumerate(ts.args.args): 
+                                if isinstance(farg, Argument):
+                                    # i'd say that all the formal arguments are only id
+                                    lhs = copy.deepcopy(farg.id)
+                                    #print("lhs:")
+                                    #lhs.show()
+                                else:
+                                    raise RuntimeError("Expecting Formal as Argument type, received ",type(farg))
+                                #
+
+                                actarg = stmt.arglist[i]
+                                if isinstance(actarg, Argument):
+                                    if actarg.id is not None and \
+                                            actarg.expr is not None:
+                                        if actarg.id.name != lhs.name:
+                                            raise RuntimeError(f"Caught on order of parameters! ARG RHS: {actarg.id.name} != {lhs.name} ?")
+                                        #
+
+                                        rhs = copy.deepcopy(actarg.expr)  
+
+                                    elif actarg.expr is not None:
+                                        rhs = copy.deepcopy(actarg.expr)  
+
+                                    elif actarg.id is not None: 
+                                        rhs = copy.deepcopy(actarg.id)  
                                     #
 
-                                    rhs = copy.deepcopy(actarg.expr)  
-
-                                elif actarg.expr is not None:
-                                    rhs = copy.deepcopy(actarg.expr)  
-
-                                elif actarg.id is not None: 
-                                    rhs = copy.deepcopy(actarg.id)  
+                                else:
+                                    raise RuntimeError("Expecting Actual as Argument type, received ",type(actarg))
                                 #
-
-                            else:
-                                raise RuntimeError("Expecting Actual as Argument type, received ",type(actarg))
-                            #
-                            #print("rhs:")
-                            #rhs.show()
-                            argstmt = AssignStmt(AssignStmt.EQUAL, lhs, rhs)
-                            tmpnextbody.stmts.insert(0, argstmt)
-                        ##
-                        #print(tmpnextbody)
-
-                        #tmpentry = lcfg.LocusCFG.ast2cfg(tmpnextbody)
-
-                        #lcfg.LocusCFG.drawcfg(tmpentry, iceargs.rundirpath+"/"+str(it)+"_bef_exprec") 
-
-                        # Optimize and prune the code
-                        props, folds, deaths = dfw.combinedCfgAstOpts(tmpnextbody, entryout=topblkOUT)
-
-                        if callit % 100 == 0:
-                            log.info("it: "+str(it)+" call: "+str(callit)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))
-
-                        # Recreate the cfg again because the ast might have changed
-                        # and structural changes only in AST, to reflect in the CFG
-                        # needs to create it again
-                        tmpentry = lcfg.LocusCFG.ast2cfg(tmpnextbody)
-                        dfw.ReachingDefs.exec(tmpentry, entryout=topblkOUT)
-
-                        #lcfg.LocusCFG.drawcfg(tmpentry, iceargs.rundirpath+"/"+str(it)+"_exprec") 
-
-                        # find recursive calls that are still in the code
-                        cfgtmpnextcalls = lcfg.LocusCFG.findStmts(tmpentry, FuncCall, 
-                            lambda s: True if s.name.name == optseqname else False)
-                        #nextcallstmts.append(tmpnextcalls)
-                        #log.info(f'cfgtmpnextcalls: {cfgtmpnextcalls}')
-
-                        # find the node in the AST along with parent.
-                        # replace the call with created body
-                        vis = GenericVisitorCond(FuncCall,
-                                #cond=lambda s: True)
-                            cond=lambda s: True if s.name.name == optseqname else False)
-                                #cond=lambda s: True if s == stmt else False)
-                        vis.visit(tmpnextbody)
-
-                        # looking for the parent call
-                        # add the AST parent of funccalls to the structure
-                        for nextbbid, nextstmt, nextIN in cfgtmpnextcalls:
-                            for otherpar, otherstmt in vis.values: 
-                                if nextstmt == otherstmt:
-                                    nextcallstmts.append((nextbbid, nextstmt, nextIN, otherpar))
-                                    break
-                                #
+                                #print("rhs:")
+                                #rhs.show()
+                                argstmt = AssignStmt(AssignStmt.EQUAL, lhs, rhs)
+                                tmpnextbody.stmts.insert(0, argstmt)
                             ##
-                        ##
+                            #print(tmpnextbody)
+
+                            #tmpentry = lcfg.LocusCFG.ast2cfg(tmpnextbody)
+
+                            #lcfg.LocusCFG.drawcfg(tmpentry, iceargs.rundirpath+"/"+str(it)+"_bef_exprec") 
+
+                            # Optimize and prune the code
+                            props, folds, deaths = dfw.combinedCfgAstOpts(tmpnextbody, entryout=topblkOUT)
+
+                            if callit % 100 == 0:
+                                log.info("it: "+str(it)+" call: "+str(callit)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))
+
+                            # Recreate the cfg again because the ast might have changed
+                            # and structural changes only in AST, to reflect in the CFG
+                            # needs to create it again
+                            tmpentry = lcfg.LocusCFG.ast2cfg(tmpnextbody)
+                            dfw.ReachingDefs.exec(tmpentry, entryout=topblkOUT)
+
+                            #lcfg.LocusCFG.drawcfg(tmpentry, iceargs.rundirpath+"/"+str(it)+"_exprec") 
+
+                            # find recursive calls that are still in the code
+                            cfgtmpnextcalls = lcfg.LocusCFG.findStmts(tmpentry, FuncCall, 
+                                lambda s: True if s.name.name == optseqname else False)
+                            #nextcallstmts.append(tmpnextcalls)
+                            #log.info(f'cfgtmpnextcalls: {cfgtmpnextcalls}')
+
+                            # find the node in the AST along with parent.
+                            # replace the call with created body
+                            vis = GenericVisitorCond(FuncCall,
+                                    #cond=lambda s: True)
+                                cond=lambda s: True if s.name.name == optseqname else False)
+                                    #cond=lambda s: True if s == stmt else False)
+                            vis.visit(tmpnextbody)
+
+                            # looking for the parent call
+                            # add the AST parent of funccalls to the structure
+                            for nextbbid, nextstmt, nextIN in cfgtmpnextcalls:
+                                for otherpar, otherstmt in vis.values: 
+                                    if nextstmt == otherstmt:
+                                        nextcallstmts.append((nextbbid, nextstmt, nextIN, otherpar))
+                                        break
+                                    #
+                                ##
+                            ##
+                        else:
+                            newstmts = [FuncCall(ID("RecursionStopped")),
+                                        AssignStmt(AssignStmt.EQUAL,
+                                                ID("APPROX"),
+                                                Constant(bool, True))]
+                            tmpnextbody = Block(newstmts)
+                        #
 
                         parstmt.replace(stmt, tmpnextbody)
                         callit += 1
