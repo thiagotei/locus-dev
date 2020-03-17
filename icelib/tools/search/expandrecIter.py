@@ -110,6 +110,8 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                 #interbody.show()
 
                 it = 0
+                tltcallsit = 0
+                tltskippedcalls = 0
 
                 #lcfg.LocusCFG.drawcfg(mainentry, iceargs.rundirpath+"/"+str(it)+"_exprec") 
 
@@ -121,12 +123,22 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     log.info(f"it {it} ...")
 
                     callit = 0
+                    skipedcalls = 0
                     nextcallstmts = []
                     for bbid, stmt, IN, parstmt in callstmts:
 
                         # Approximate recursion expansion by choosing to run it
                         # or not.
-                        if random.randint(1,100) <= iceargs.approxexprec:
+                        if callit > 0 and random.randint(1,100) > iceargs.approxexprec:
+                            # skipe the first call 
+                            newstmts = [FuncCall(ID("RecursionStopped")),
+                                        AssignStmt(AssignStmt.EQUAL,
+                                                ID("APPROX"),
+                                                Constant(bool, True))]
+                            tmpnextbody = Block(newstmts)
+                            skipedcalls += 1
+
+                        else:
                             tmpnextbody = copy.deepcopy(interbody) 
 
                             # add actual arguments to the beginning of the body
@@ -209,12 +221,6 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                                     #
                                 ##
                             ##
-                        else:
-                            newstmts = [FuncCall(ID("RecursionStopped")),
-                                        AssignStmt(AssignStmt.EQUAL,
-                                                ID("APPROX"),
-                                                Constant(bool, True))]
-                            tmpnextbody = Block(newstmts)
                         #
 
                         parstmt.replace(stmt, tmpnextbody)
@@ -222,12 +228,18 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     ##
                     callstmts = nextcallstmts
                     anycalls = True if len(callstmts) > 0 else False
+                    tltcallsit += callit
+                    tltskippedcalls += skipedcalls
 
-                    log.info(f"it {it} done. Worked on {callit} calls.")
+                    log.info(f"it {it} done. Worked on {callit - skipedcalls}/{callit} calls.")
                 ##
                 exp_end = time.time()
-                log.info("Expansion of {} at {} finished. ({:.2f} sec)".format(ent.id.name,
-                    optseqname, exp_end - exp_start))
+                log.info("Expansion of {} at {} finished. "
+                        "{}/{} total calls. ({:.2f} sec)".format(
+                        ent.id.name, optseqname,
+                        tltcallsit-tltskippedcalls,
+                        tltcallsit,
+                        exp_end - exp_start))
             #
         ## for funccalls
     ##
