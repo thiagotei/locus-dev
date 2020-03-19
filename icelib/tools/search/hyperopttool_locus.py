@@ -235,11 +235,12 @@ class HyperOptTool(AbstractSearchTool):
         #for k,v in visitor.hierpointer.items():
         #    print(str(k)+": ",v.pprint(sys.stdout)," --")
         #    print str(k)+": ",v
-        sample = hyperopt.pyll.stochastic.sample(visitor.hierpointer)
-        if self.ctx.iceargs.equery:
-            logice.info("Init seed: {}".format(visitor.inithierptr))
-        #endif
+        #sample = hyperopt.pyll.stochastic.sample(visitor.hierpointer)
         #logice.info("Sample:    {}".format(sample))
+
+        if self.ctx.iceargs.initseed:
+            logice.debug("Init seed: {}".format(visitor.inithierptr))
+        #endif
 
         initseed = visitor.searchndinit #visitor.inithierptr
         #initseed = sample
