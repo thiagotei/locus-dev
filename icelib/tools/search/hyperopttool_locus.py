@@ -702,7 +702,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
             optlst = [False, True]
             newnode = hp.choice(str(node.unqid), optlst)
             # get True index
-            initvalue = optlst.index[node.initv]
+            initvalue = optlst.index(node.initv)
 
         elif type(node) is OrStmt:
             nblks = len(node.stmts)
@@ -721,6 +721,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
                         " Incorrect!".format(node.unqid, lcmin, lcmax))
                 raise ValueError
             #endif
+            #FIXME step is no being used!
             newnode = hp.quniform(str(node.unqid), lcmin, lcmax, 1)
             dimlen = lcmax - lcmin + 1
             #print "update spacesize", dimlen,type(node)

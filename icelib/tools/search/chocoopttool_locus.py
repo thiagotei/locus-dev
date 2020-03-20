@@ -6,6 +6,8 @@ import logging, sys, os
 import argparse, copy, time, math
 from datetime import datetime
 
+import chocolate as choco
+
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
@@ -14,9 +16,12 @@ from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
 from icelib.tools.search.context.searchctxhy import SearchCtxHY
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors,\
     ICE_TOP_BLK_STR, ICE_CLR_INITSEED
+from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block, OptSeqDef
+
+import icelib.frontend.optlang.locus.optimizer as optimizer
 import icelib.tools.search.searchbase as searchbase
 
 
@@ -160,13 +165,21 @@ class ChocoOptTool(AbstractSearchTool):
 
             with self.ctx.resulthandler(self.ctx) as rh:
                 self.ctx.reshandobj = rh
-                best = fmin(self.objective,
-                            self.space,
-                            algo=self.hypalg,#algo=tpe.suggest,
-                            max_evals=self.ctx.ntests,
-                            trials=trials,
-                            points_to_evaluate=pnts_to_eval,
-                            show_progressbar=False)
+#                best = fmin(self.objective,
+#                            self.space,
+#                            algo=self.hypalg,#algo=tpe.suggest,
+#                            max_evals=self.ctx.ntests,
+#                            trials=trials,
+#                            points_to_evaluate=pnts_to_eval,
+#                            show_progressbar=False)
+                algo = self.chalgo
+                for i in range(self.ctx.ntests):
+                    token, params = algo.next()
+
+                    metric = self.objective(params)
+
+                    algo.update(token, metric['loss'])
+                ##
             #endwith
         except StopAfterInterruption as e:
             logice.info("Search interrupted using stop-after value!")
@@ -283,3 +296,232 @@ class ChocoOptTool(AbstractSearchTool):
         return {'loss': metric, 'status': STATUS_OK}
     ###
 ####
+
+class GenericHierarchicalVisitor(NodeVisitor):
+    """Generate a dict for search variables. Hierarchical by OR statements. it
+    must be traversed in posorder."""
+
+    def __init__(self, astnode=None):
+        self.astnode = astnode
+        self.hierpointer = {} # output, hierarquical representation of the space
+        self.orlst = []
+        self.searchnodes = [] # output, info about each search node
+
+        # searchndinit has all the search nodes in the same dict.
+        # Diffently than hierpointer, which prunes the init space based on
+        # the initial ORblocks. I just learned that hyperopt requires all the inital
+        # search variables, not onlyt the pruned ones ad I initally thougt. (Teixeira 17 Oct 2019)
+        self.searchndinit = {} 
+        self.parent = None
+        self.parentscope = None
+        self.spacesizetmp = 1 # ouput, size of hierarquical space
+
+        # initseed variables
+        self.inithierptr = {}
+        self.initorlst = []
+    #enddef
+
+    def update(self, node, parentscope):
+        #print type(node),"  updating..."
+        #print "Before",self.hierspace,"hierpointer", id(self.hierpointer)
+        nscope = parentscope
+        newnode = None
+        dimlen = 1
+        if type(node) is OrBlock:
+            nblks = len(node.blocks)
+            newlst = {k: v for k,v in self.orlst} #self.orlst
+            #print "ids of blks",",".join([str(id(x)) for x in newlst])
+            #print "orlst:", newlst
+            newnode = newlst
+            initvalue = self.initorlst[node.initv]
+            #print node.unqid,node.initv,": OR initvalue", initvalue
+
+        elif type(node) is OptionalStmt:
+            optlst = [False, True]
+            newnode = choco.choice(optlst)
+            # get True index
+            initvalue = optlst.index(node.initv)
+
+        elif type(node) is OrStmt:
+            nblks = len(node.stmts)
+            newlst = list(range(nblks))
+            newnode = choco.choice(newlst)
+            self.spacesizetmp = len(newlst)
+            initvalue = node.initv
+
+        elif type(node) is SearchInteger:
+            #lcmin = node.rangeexpr.min.value
+            #lcmax = node.rangeexpr.max.value
+            lcmin = optimizer.calcFuncExprVal(node, nscope, min).value
+            lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
+            if lcmin > lcmax:
+                logice.warning("SearchInteger {} min: {} max: {}"
+                        " Incorrect!".format(node.unqid, lcmin, lcmax))
+                raise ValueError
+            #endif
+            #FIXME step not being used! check choco manual
+            newnode = choco.quantized_uniform(lcmin, lcmax, 1)
+            dimlen = lcmax - lcmin + 1
+            #print "update spacesize", dimlen,type(node)
+            self.spacesizetmp = dimlen
+
+            try:
+                initvalue = node.initv.value
+            except AttributeError as e:
+                initvalue = lcmin
+            #endtry
+
+        elif type(node) is SearchPowerOfTwo:
+            #lcmin = node.rangeexpr.min.value
+            #lcmax = node.rangeexpr.max.value
+            lcmin = optimizer.calcFuncExprVal(node, nscope, min).value
+            lcmax = optimizer.calcFuncExprVal(node, nscope, max).value
+            if lcmin > lcmax:
+                warning("SearchPowerOfTwo {} min: {} max: {}"
+                        " Incorrect!".format(node.unqid, lcmin, lcmax))
+                raise ValueError
+            #endif
+            choicelst = [int(math.pow(2,x)) for x in
+                    range(int(math.log(lcmin,2)),int(math.log(lcmax,2))+1)]
+            newnode = choco.choice(choicelst)
+            dimlen = len(choicelst)
+            #print "update spacesize", dimlen,type(node)
+            self.spacesizetmp = dimlen
+
+            try:
+                #index of the initvalue
+                initvalue = choicelst.index(node.initv.value)
+                #print "@@@ SearchPerm",initvalue
+            except AttributeError as e:
+                initvalue = choicelst.index(lcmin)
+                #print "@@@ SearchPerm Except",initvalue
+            #endtry
+
+        elif type(node) is SearchEnum:
+            dimlen = len(node.values)
+            newnode = choco.choice(list(range(dimlen)))
+            #print "update spacesize", dimlen,type(node)
+            self.spacesizetmp = dimlen
+            #index of the initvalue
+            initvalue = node.initv
+
+        elif type(node) is SearchPerm:
+            currlist = node.set
+            if isinstance(node.set, ID):
+                currlist = optimizer.getListPerm(node, nscope)
+            #print "View 2", currlist.values, type(currlist.values)
+            _li = [it.value for it in currlist.values]
+            choicelst = list(itertools.permutations(_li))
+            newnode = choco.choice(choicelst)
+            self.spacesizetmp = len(choicelst)
+
+            # Convert ListMaker type to regular list
+            _lh = tuple([it.value for it in node.initv.values])
+            # index of the initvalue
+            initvalue = choicelst.index(_lh)
+
+        else:
+            raise NotImplementedError("Not implemented for this "
+                    "type:"+str(type(node)))
+        #endif
+        self.hierpointer[str(node.unqid)] = newnode
+        self.inithierptr[str(node.unqid)] = initvalue
+        self.searchndinit[str(node.unqid)]= initvalue
+        #print "hierpointer", id(self.hierpointer)
+        #for k,v in self.hierpointer.iteritems():
+        #    print k,")",v
+        #print "==="
+    #enddef
+
+    # Do it in pos-order
+    def generic_visit(self, node):
+        #print "B gen_vis", node.unqid," : ", type(node), self.spacesizetmp #" = "#, node
+
+        if hasattr(node, 'scope'):
+            self.parentscope = node.scope
+
+        if isinstance(node, self.astnode):
+            self.searchnodes.append((self.parent, node, self.parentscope))
+
+        if type(node) is OrBlock:
+            oldorlst     = self.orlst
+            oldinitorlst = self.initorlst
+            oldpointer = self.hierpointer
+            oldinitptr = self.inithierptr
+            #print "oldpointer", id(oldpointer)
+            self.orlst     = []
+            self.initorlst = []
+        #endif
+
+        if type(node) is OrBlock or \
+            type(node) is Block:
+            #print "gen_vis", node.unqid, " : ", type(node)
+            childspacesize = []
+            #oldspacesizetmp = self.spacesizetmp
+            self.spacesizetmp = 1
+        #endif
+
+        oldparent = self.parent
+        oldparentscope = self.parentscope
+        self.parent = node
+        ind = 0
+        for c in node:
+            if type(node) is OrBlock:
+                self.hierpointer = {}
+                # track the index of each block in the orblk
+                #self.hierpointer[self.OR_IDX_STR] = ind
+                self.orlst.append((c.unqid, self.hierpointer))
+                #print "new hierpointer", id(self.hierpointer)
+
+                self.inithierptr = {}
+                ##self.inithierptr[self.OR_IDX_STR] = ind
+                self.initorlst.append(self.inithierptr)
+                ##print "new initptr", id(self.inithierptr)
+            #endif
+
+            self.visit(c)
+            if type(node) is OrBlock or \
+                type(node) is Block:
+                childspacesize.append(self.spacesizetmp)
+                self.spacesizetmp = 1
+            #endif
+
+            ind += 1
+        #endfor
+
+        self.parent = oldparent
+        self.parentscope = oldparentscope
+
+        if type(node) is OrBlock:
+            self.hierpointer = oldpointer
+            self.inithierptr = oldinitptr
+            #print "hierspace restablished",id(self.hierpointer)
+        #endif
+
+        if isinstance(node, self.astnode):
+            self.update(node, self.parentscope)
+        #endif
+
+        if type(node) is OrBlock:
+            # in hierarchical spaces it is a sum
+            total = 0
+            for v in childspacesize:
+                #print "OR child",v
+                total += v
+            self.spacesizetmp = total
+            #print "OR update spacesize", self.spacesizetmp
+        elif type(node) is Block:
+            total = 1
+            for v in childspacesize:
+                total *= v
+            self.spacesizetmp = total
+            #print "Block update", self.spacesizetmp
+        #endif
+
+        if type(node) is OrBlock:
+            self.orlst = oldorlst
+            self.initorlst = oldinitorlst
+        #endif
+        #print "END B gen_vis", node.unqid," : ", type(node), self.spacesizetmp #" = "#, node
+    #enddef
+#endclass
