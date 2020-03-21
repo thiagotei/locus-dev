@@ -125,11 +125,18 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
                     callit = 0
                     skipedcalls = 0
                     nextcallstmts = []
-                    for bbid, stmt, IN, parstmt in callstmts:
+
+                    log.debug(f"sample k: {math.ceil(len(callstmts)*(iceargs.approxexprec/100))}")
+                    samplecalls = random.sample(callstmts,
+                            math.ceil(len(callstmts)*(iceargs.approxexprec/100)))
+
+                    for cst in callstmts:
+                        bbid, stmt, IN, parstmt = cst
 
                         # Approximate recursion expansion by choosing to run it
                         # or not.
-                        if callit > 0 and random.randint(1,100) > iceargs.approxexprec:
+                        #if callit > 0 and random.randint(1,100) > iceargs.approxexprec:
+                        if cst not in samplecalls:
                             # skipe the first call 
                             newstmts = [FuncCall(ID("RecursionStopped")),
                                         AssignStmt(AssignStmt.EQUAL,
