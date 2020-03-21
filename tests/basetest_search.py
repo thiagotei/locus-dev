@@ -15,6 +15,7 @@ CodeReg test {
     f1 = integer(2 .. 10 .. 2);
     {
         f2 = poweroftwo(2 .. 16);
+        perm = permutation([20,21,22]);
         a = 10 + 5;
     } OR {
         a = 20 + 3;

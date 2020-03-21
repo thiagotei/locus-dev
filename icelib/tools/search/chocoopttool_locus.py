@@ -4,6 +4,7 @@
 '''
 import logging, sys, os
 import argparse, copy, time, math
+import itertools
 from datetime import datetime
 
 import chocolate as choco
@@ -94,7 +95,7 @@ class ChocoOptTool(AbstractSearchTool):
 
         # Hierarchical representation of the space. traverse the space
         # conditionally.
-        self.space = {}
+        self.space = [{'locus': 'all'}]
 
         # Search node dict has information of parent, scope for each search node.
         self.ctx.searchnodes = {}
@@ -112,7 +113,8 @@ class ChocoOptTool(AbstractSearchTool):
                 bcolors.OKBLUE, name, bcolors.ENDC))
 
             #print name,":\n",ent
-            self.space[name], dictid, initseed, spacesize = self._buildSearchNodes(ent)
+            tmpspace, dictid, initseed, spacesize = self._buildSearchNodes(ent)
+            self.space[0].update(tmpspace)
             self.ctx.searchnodes.update(dictid)
 
             if name == ICE_TOP_BLK_STR:
@@ -161,18 +163,13 @@ class ChocoOptTool(AbstractSearchTool):
 
         srch_start = time.time()
 
-        try:
+        conn = choco.SQLiteConnection("sqlite:///choco.db")
+        self.searchalgo = choco.Random(conn, self.space, clear_db=True)
 
+        try:
             with self.ctx.resulthandler(self.ctx) as rh:
                 self.ctx.reshandobj = rh
-#                best = fmin(self.objective,
-#                            self.space,
-#                            algo=self.hypalg,#algo=tpe.suggest,
-#                            max_evals=self.ctx.ntests,
-#                            trials=trials,
-#                            points_to_evaluate=pnts_to_eval,
-#                            show_progressbar=False)
-                algo = self.chalgo
+                algo = self.searchalgo
                 for i in range(self.ctx.ntests):
                     token, params = algo.next()
 
@@ -187,10 +184,29 @@ class ChocoOptTool(AbstractSearchTool):
         except KeyboardInterrupt as e:
             logice.info("Shutdown requested...exiting")
 
+        except StopIteration as e:
+            logice.info("####\n## Stopeed because all space's been "
+                    "traversed!\n####")
+
         finally:
             bestmetric = None
             cfgint = None
             best_tid = None
+
+            results = conn.results_as_dataframe()
+            bestmetric = results['_loss'].min()
+
+            logice.info("Final Summary algo: {} bestid: {} bestmetric: {} origmetric: {} speedup: "
+                    "{} suggestedcfgs: {} cfgexec: {} cfgstimeout: {} cfgserror: {} cfgsinvalid: {} cfgrepeated: {} "
+                    "bestconfig: {}".format(
+                        algodesc,
+                        best_tid, bestmetric,
+                        self.ctx.origmetric,
+                        None if self.ctx.origmetric is None or bestmetric is None else self.ctx.origmetric/bestmetric,
+                        self.ctx.lastcfgid+1, self.ctx.cfgsexecuted,
+                        self.ctx.cfgstimeout, self.ctx.cfgserror,
+                        self.ctx.cfgsinvalid, self.ctx.cfgsrepeated,
+                        None if cfgint is None else searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
 
             srch_end = time.time()
             self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
@@ -329,7 +345,7 @@ class GenericHierarchicalVisitor(NodeVisitor):
         dimlen = 1
         if type(node) is OrBlock:
             nblks = len(node.blocks)
-            newlst = {k: v for k,v in self.orlst} #self.orlst
+            newlst = {str(k): v for k,v in self.orlst} #self.orlst
             #print "ids of blks",",".join([str(id(x)) for x in newlst])
             #print "orlst:", newlst
             newnode = newlst
