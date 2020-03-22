@@ -198,13 +198,13 @@ class CallMethod(AbstractOptTool):
     class GemmNaiveIJK(BaseGemm):
         _CALLSTR = "naiveIJK"
 
-    class GemmNaiveIJK(BaseGemm):
+    class GemmNaiveIJKRegTile(BaseGemm):
         _CALLSTR = "naiveIJKRegTile"
 
     class GemmNaiveIKJ(BaseGemm):
         _CALLSTR = "naiveIKJ"
 
-    class GemmNaiveIKJ(BaseGemm):
+    class GemmNaiveIKJRegTile(BaseGemm):
         _CALLSTR = "naiveIKJRegTile"
 
     class CreateTmpArray(BaseGemm):
