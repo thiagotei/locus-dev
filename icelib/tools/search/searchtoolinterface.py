@@ -29,10 +29,10 @@ argparser.add_argument('--exprec',
 
 argparser.add_argument('--approxexprec',
                         required=False, default=100, type=int,
-                        choices=range(1,101),
-                        help="[Experimental] Approximate expansion of the "
-                        "recursion on the Locus language. Values (0,100] that "
-                        "represents the % of recursion calls expanded."
+                        choices=range(1,101), metavar='1-100',
+                        help="[Experimental] Approximate expansion of the "+
+                        "recursion on the Locus language. Integer values in the range [1,100] "+
+                        "represents the %% of recursion calls expanded. "+
                         "Requires --exprec.")
 
 argparser.add_argument('--saveexprec',
