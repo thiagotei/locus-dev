@@ -385,7 +385,7 @@ class Constant(LocusNode):
 
     def __str__(self):
         if self.type == str:
-            return str("\""+str(self.value)+"\"")
+            return "\""+str(self.value)+"\""
         else:
             return str(self.value)
 
@@ -441,6 +441,7 @@ class Constant(LocusNode):
         if not isinstance(other, Constant):
             raise RuntimeError("Constant add diff types. {} + "
                     "{}".format(type(self),type(other)))
+        #print("__add__",self.value, type(self.value),other.value, type(self.value))
         return Constant(self.type, self.value + other.value)
 
     def __sub__(self, other):
@@ -502,6 +503,7 @@ class Constant(LocusNode):
 
     def execute(self, scope):
 #        return self.type(self.value)
+        #print("Constant/execute", self, type(self))
         return self
 
     attr_names = ('type', 'value',)
@@ -537,6 +539,7 @@ class StrCall(LocusNode):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
+        #print("StrCall",ret)
         return Constant(str,str(ret))
 
     attr_names = ()
@@ -548,6 +551,7 @@ class LenCall(StrCall):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
+        #print("LenCall",ret)
         return Constant(int, len(ret))
 
 class IntConvCall(StrCall):
@@ -562,7 +566,7 @@ class IntConvCall(StrCall):
         return Constant(self._TYPE, self._TYPE(ret))
 
 class FloatConvCall(IntConvCall):
-    _PRINTNAME = "int"
+    _PRINTNAME = "float"
     _TYPE = float
 
 class GetEnvCall(StrCall):
@@ -1189,7 +1193,7 @@ class FuncCall(LocusNode):
 #                print self.srccode 
                 #log.info(f"classtype: {type(optobj)} {optobj.__class__.__name__} {optobj.__class__.__class__.__name__} {optobj.__module__} {type(optobj).__module__} {optobj.__class__.__bases__}")
                 stractparam = ", ".join([str(k)+"="+str(v) for k, v in actualparams.items()])
-                stroptobj= optobj.__module__.rsplit('.',1)[-1]+"."+optobj.__class__.__name__ #str(type(optobj))
+                stroptobj= optobj.__module__.rsplit('.',1)[-1]+"."+optobj.__class__.__qualname__ #str(type(optobj))
                 log.info("Calling opt "+str(LocusNode.optid)+
                         " "+stroptobj+" ("+stractparam+") .")
                 # 
@@ -1426,7 +1430,7 @@ class BinaryOp(LocusNode):
 #        else:
 #            ri = self.right
 
-        #print "le",type(le), le, self.op, "ri", type(ri), ri
+        #print("le",type(le), le, self.op, "ri", type(ri), ri)
         if self.op == BinaryOp.ADD:
             ret = le + ri
         elif self.op == BinaryOp.SUB:

@@ -41,20 +41,20 @@ class Test_search_choco(unittest.TestCase):
     ###
 
     def test_convonly(self):
-        args = self.basecall(lvl=logging.INFO)
+        args = self.basecall(lvl=logging.CRITICAL)#(lvl=logging.INFO)
         lp = LocusParser()
         locustree = lp.parse(baseS.locuscode1, False)
         optuner = ChocoOptTool(args)
         parsedsrcfiles = None
         coregorighashes = None
         optuner.convertOptUni(locustree, parsedsrcfiles, coregorighashes)
-        print(optuner.space)
+        #print(optuner.space)
         conn = choco.SQLiteConnection("sqlite:///choco.db")
         sampler = choco.Random(conn, optuner.space, clear_db=True)
         try:
-            for i in range(100):
+            for i in range(3):
                 token, params = sampler.next()
-                print(token, sorted(params.items()))
+                #print(token, sorted(params.items()))
 
 
 

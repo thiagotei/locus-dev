@@ -522,6 +522,7 @@ class Test_locus_parser(unittest.TestCase):
         topscope = locustree.topblk.scope
         #print "intscope",intscope
         key = "g_res";
+        #print(key,":",topscope[key])
         self.assertEqual(scopecheck[key], topscope[key])
 
     def test_tuple_assign(self):
@@ -680,7 +681,25 @@ class Test_locus_parser(unittest.TestCase):
         self.assertDictEqual(scopecheck, topscope.table)
         #print(topscope)
     ###
+
+    def test_stringescape(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusescape, False)
+        locustree.createscope()
+        topblkinterpreter(locustree.topblk)
+        #locustree.topblk.showCode()
+        topscope = locustree.topblk.scope
+        key = 'sedchange'
+        answerkey = modlocusast.Constant(str, r"val=2048; sed -e \"s/define M 256/define M ${val}/g\" -e \"s/define N 256/define N ${val}/g\" -e \"s/define K 256/define K ${val}/g\" globals.h > globals.tmp.h;")
+        #print(topscope[key], type(topscope[key]),'\n'+str(answerkey))
+        self.assertEqual(topscope[key], answerkey)
+    ###
 ####
+
+locusescape=r'''
+matshapestr="2048";
+sedchange = "val="+matshapestr+"; sed -e \"s/define M 256/define M ${val}/g\" -e \"s/define N 256/define N ${val}/g\" -e \"s/define K 256/define K ${val}/g\" globals.h > globals.tmp.h;";
+'''
 
 locustestdiv=r'''a = 1.0;
 b = 2.0;

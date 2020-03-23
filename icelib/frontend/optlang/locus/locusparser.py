@@ -146,7 +146,10 @@ class LocusTreeTransformer(Transformer):
     @inline_args
     def string(self, s):
         #log.debug("%s",s)
-        ret =  s[1:-1].replace('\\"', '"')
+        ret = s[1:-1] #s[1:-1].replace('\\"', '"')
+        #print(s, type(s), ret)
+        # Remove first and last quotes
+
         #print s.value,type(s.value), ret
         #return locusast.Constant(type(ret),ret)
         #return locusast.Constant(type(s.value),str(s.value))
