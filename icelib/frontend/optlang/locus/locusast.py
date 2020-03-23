@@ -1186,9 +1186,12 @@ class FuncCall(LocusNode):
 
                 optobj = optclass()
 #                print self.iceargs
-#                print self.srccode
+#                print self.srccode 
+                #log.info(f"classtype: {type(optobj)} {optobj.__class__.__name__} {optobj.__class__.__class__.__name__} {optobj.__module__} {type(optobj).__module__} {optobj.__class__.__bases__}")
+                stractparam = ", ".join([str(k)+"="+str(v) for k, v in actualparams.items()])
+                stroptobj= optobj.__module__.rsplit('.',1)[-1]+"."+optobj.__class__.__name__ #str(type(optobj))
                 log.info("Calling opt "+str(LocusNode.optid)+
-                        " "+str(type(optobj))+" .")
+                        " "+stroptobj+" ("+stractparam+") .")
                 # 
                 # This is just a workaround to execute queries on the code for arbitrary code
                 # using the optmization tools infra.

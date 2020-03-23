@@ -45,7 +45,7 @@ argparser.add_argument('--output','-o', default=ICE_OUTPUT_MODE_STDOUT,
                                     ICE_OUTPUT_MODE_SUFFIX],
                             help="resulting optimized files be printed to "
                             "stdout, inplace or to a new file with a suffix.")
-argparser.add_argument('--suffix','-u', default="_ice", type=str,
+argparser.add_argument('--suffix','-u', default=".ice", type=str,
                         help="results are output in file with the same name"
                         " plus a suffix given."
                         " The suffix are put before the last dot of the"
