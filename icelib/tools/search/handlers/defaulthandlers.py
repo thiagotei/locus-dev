@@ -77,8 +77,8 @@ class ResultHandler(object):
         elapsed = (datetime.now() - starttime).total_seconds()
 
         log.info("ElapsedSearch: {:7.1f} (sec) Variant result cfgid := {} cfgexec := {} check := {} time := {} speedup := {} cc := {} cfg := {} ".format(elapsed, 
-            self.ctx.lastcfgid,
-            self.ctx.cfgsexecuted,
+            "{:5d}".format(self.ctx.lastcfgid),
+            "{:5d}".format(self.ctx.cfgsexecuted),
             None if chkres is None else chkres['returncode'],
             "{:7.2f}".format(metric),
             None if self.ctx.origmetric is None else "{:7.2f}".format(self.ctx.origmetric/metric),
