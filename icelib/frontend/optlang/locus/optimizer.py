@@ -369,6 +369,12 @@ def findScopeIdPerm(expr_id, exprscope):
                 ressubexpr = findScopeIdPerm(cpvalue, scope)
             elif isinstance(cpvalue,Constant):
                 ressubexpr = cpvalue
+            elif isinstance(cpvalue, BinaryOp):
+                resleft  = findScopeIdPerm(cpvalue.left, scope)
+                #print "resleft = ",resleft
+                resright = findScopeIdPerm(cpvalue.right, scope)
+                #print "resright = ", resright
+                ressubexpr = cpvalue.execute(scope)
             else:
                 raise RuntimeError("What to do here? node value {}".format(type(cpvalue)))
 

@@ -1514,7 +1514,7 @@ class ListMaker(LocusNode):
         return True
 
     def __getitem__(self, i):
-        print("i: ",i," len: ",len(self.values))
+        #print("i: ",i," len: ",len(self.values))
         return self.values[i]
 
     def __setitem__(self, i, val):
