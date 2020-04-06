@@ -778,7 +778,12 @@ class GenericHierarchicalVisitor(NodeVisitor):
             self.spacesizetmp = len(choicelst)
 
             # Convert ListMaker type to regular list
-            _lh = tuple([it.value for it in node.initv.values])
+            if node.initv == node.set:
+                _lh = tuple(_li)
+            else:
+                _lh = tuple([it.value for it in node.initv.values])
+            #
+
             # index of the initvalue
             initvalue = choicelst.index(_lh)
 
