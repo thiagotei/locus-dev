@@ -7,7 +7,7 @@
 import logging, sys, os
 
 try:
-    from lark import Lark, inline_args, Transformer
+    from lark import Lark, inline_args, Transformer, lexer
     from lark.tree import pydot__tree_to_png
 except ImportError as e:
     print("You need to install lark-parser (I've used pip for it)!")
@@ -124,24 +124,37 @@ class LocusTreeTransformer(Transformer):
 #        print "coderegdef",v[0].value
         #log.debug("name: %s, block: %s",v[0].value,v[1])
         return locusast.CodeRegDef(locusast.ID(v[0].value),v[1])
+    ###
 
     def optseqdef(self, v):
-#        print "optseqdef", v[0].value
-        if len(v) == 2:
-        #    log.debug("name: %s, block: %s",*v)
-            ret = locusast.OptSeqDef(locusast.ID(v[0].value), v[1])
-        elif len(v) == 3:
-        #    log.debug("name: %s, args: %s, block: %s",*v)
-            ret = locusast.OptSeqDef(locusast.ID(v[0].value), v[2], v[1])
-#            # Go through the arglists and add to the scope
-#            for arg in v[1]:
-#                ret.scope[arg.id.name] = arg.expr
-        else:
-            raise ValueError("List with unexpected length.")
+        decor = None
+        name = None
+        arglist = None
+        blk = None
+        for it in v:
+            #print(f"item: {type(it)}")
+            if isinstance(it, locusast.Block):
+                blk = it
+            elif isinstance(it, locusast.ArgList):
+                arglist = it
+            elif isinstance(it, locusast.Decorator):
+                decor = it
+            elif isinstance(it, lexer.Token):
+                name = locusast.ID(it.value)
+            else:
+                raise ValueError("Type no expected on OptSeq parser: {}".format(type(it)))
+            #
+        ##
+        ret = locusast.OptSeqDef(_id=name, bl=blk, args=arglist, decor=decor)
         return ret
+    ###
 
     def optionalstmt(self, v):
         return locusast.OptionalStmt(*v)
+
+    def decor(self, v):
+        #print(f"{v}")
+        return locusast.Decorator(v[0].value)
 
     @inline_args
     def string(self, s):

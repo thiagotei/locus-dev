@@ -902,6 +902,36 @@ class OptionalStmt(LocusNode):
 
     attr_names = ()
 
+class Decorator(LocusNode):
+    """Decorators for the OptSeq."""
+    """Example: to expand recursion before search space creation."""
+
+    def __init__(self, name):
+        super(Decorator, self).__init__()
+        self.name = name
+
+    def __str__(self):
+        return "@"+str(self.name)
+
+    def __iter__(self):
+        return
+        yield
+
+    def __eq__(self, other):
+        if not isinstance(other, Decorator):
+            return False
+        return self.name == other.name
+
+    def __ne__(self, other):
+        return not self == other
+
+    def children(self):
+        nodelist = []
+        return tuple(nodelist)
+
+    attr_names = ('name',)
+####
+
 class ID(LocusNode):
 
     def __init__(self, name=None):
@@ -2173,11 +2203,12 @@ class CodeRegDef(LocusNode):
 
 class OptSeqDef(LocusNode):
 
-    def __init__(self, _id=None, bl=None, args=None):
+    def __init__(self, _id=None, bl=None, args=None, decor=None):
         super(OptSeqDef, self).__init__()
         self.id = _id
         self.args = args
         self.body = bl
+        self.decor = decor
         #self.scope = bl.scope
 
     @property
@@ -2189,7 +2220,10 @@ class OptSeqDef(LocusNode):
         self.body.scope = v
 
     def __str__(self):
-        ret = str(self.id)
+        ret = ""
+        if self.decor is not None:
+            ret += str(self.decor)
+        ret += str(self.id)
         if self.args is not None:
             ret += " " + str(self.args) 
         if self.body is not None:
@@ -2204,6 +2238,7 @@ class OptSeqDef(LocusNode):
 
     def children(self):
         nodelist = []
+        if self.decor is not None: nodelist.append(("decor", self.decor))
         if self.id is not None: nodelist.append(("id", self.id))
         if self.args is not None: nodelist.append(("args", self.args))
         if self.body is not None: nodelist.append(("body", self.body))
@@ -2211,6 +2246,8 @@ class OptSeqDef(LocusNode):
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
+        if self.decor is not None:
+            buf.write(lead + str(self.decor) + '\n')
         buf.write(lead + 'OptSeq ')
         self.id.showCode(buf)
         buf.write(' (')

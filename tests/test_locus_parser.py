@@ -694,7 +694,28 @@ class Test_locus_parser(unittest.TestCase):
         #print(topscope[key], type(topscope[key]),'\n'+str(answerkey))
         self.assertEqual(topscope[key], answerkey)
     ###
+
+    def test_optsetdecor(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusoptseqdecor, False)
+        locustree.createscope()
+        #locustree.show()
+        #locustree['ops1'].showCode()
+        #locustree['ops1'].show()
+        self.assertEqual(locustree['ops1'].decor, modlocusast.Decorator('exprec'))
+        self.assertEqual(locustree['ops2'].decor, None)
+    ###
 ####
+
+
+locusoptseqdecor=r'''
+@exprec OptSeq ops1 (x, b) {
+    return x + b;
+}
+OptSeq ops2 () {
+    return x + b;
+}
+'''
 
 locusescape=r'''
 matshapestr="2048";

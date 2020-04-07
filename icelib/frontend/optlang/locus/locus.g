@@ -18,7 +18,7 @@ checkcmdstmt: "checkcmd" "=" test
 
 maindef: "Main" NAME block
 coderegdef: "CodeReg" NAME block
-optseqdef: "OptSeq" NAME "(" [arglist] ")" block
+optseqdef: [decor] "OptSeq" NAME "(" [arglist] ")" block
 block: "{" subblock* "}"
 
 //?subblock: "{" subblock "}" ("OR" "{" block "}" )+ -> or_block
@@ -120,6 +120,7 @@ arglist: (argument ",")* (argument [","])
 argument: test | test "=" test
 initvalrg: "," "init" "=" expr
 initlistmk: "," "init" "=" listmaker
+decor: "@" NAME
 
 ?number: INT        -> int_number
       | HEX_NUMBER  -> hex_number
