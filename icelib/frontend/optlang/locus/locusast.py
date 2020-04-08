@@ -1696,6 +1696,7 @@ class AssignStmt(LocusNode):
                 right.append(rv.execute(scope))
 #            right = tuple(right)
         else:
+            #log.info(f"{self.rvalue} {self.rvalue.show()}\n")
             right = self.rvalue.execute(scope)
 
         if self.op != AssignStmt.EQUAL:
@@ -2356,7 +2357,17 @@ class SearchDef(LocusNode):
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
-        buf.write(lead + str(self))
+        buf.write(lead + 'Search')
+        buf.write(lead + '{\n')
+        buf.write(lead + '  ' + "measureorig: "+str(self.measureorig))
+        svars = [(self.prebuildcmd, "prebuildcmd:" ), (self.buildcmd, "buildcmd:" ), 
+                (self.runcmd, "runcmd:"), (self.runorig, "runorig:"), 
+                (self.buildorig, "buildorig:"), (self.checkcmd, "checkcmd:")]
+        for var, desc in svars:
+            if var is not None:
+                buf.write(lead + '  ' + desc + " " + str(var) + ";\n")
+        ##
+        buf.write(lead + '}\n')
 
     def execute(self, cmd):
         """After the execution it must return a string."""
