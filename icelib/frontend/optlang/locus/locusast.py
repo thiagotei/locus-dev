@@ -704,7 +704,7 @@ class GetItem(LocusNode):
         return tuple(nodelist)
 
     def __str__(self):
-        ret = str(self.id)+"[]"
+        ret = str(self.id)+"["+str(self.index)+"]"
         return ret
 
     def showCode(self, buf=sys.stdout, offset=0):
@@ -2359,13 +2359,13 @@ class SearchDef(LocusNode):
         lead = ' ' * offset
         buf.write(lead + 'Search')
         buf.write(lead + '{\n')
-        buf.write(lead + '  ' + "measureorig: "+str(self.measureorig))
-        svars = [(self.prebuildcmd, "prebuildcmd:" ), (self.buildcmd, "buildcmd:" ), 
-                (self.runcmd, "runcmd:"), (self.runorig, "runorig:"), 
-                (self.buildorig, "buildorig:"), (self.checkcmd, "checkcmd:")]
+        buf.write(lead + '  ' + "measureorig = "+str(self.measureorig) + ";\n")
+        svars = [(self.prebuildcmd, "prebuildcmd" ), (self.buildcmd, "buildcmd" ), 
+                (self.runcmd, "runcmd"), (self.runorig, "runorig"), 
+                (self.buildorig, "buildorig"), (self.checkcmd, "checkcmd")]
         for var, desc in svars:
             if var is not None:
-                buf.write(lead + '  ' + desc + " " + str(var) + ";\n")
+                buf.write(lead + '  ' + desc + " = " + str(var) + ";\n")
         ##
         buf.write(lead + '}\n')
 
