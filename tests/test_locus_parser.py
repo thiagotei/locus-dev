@@ -705,15 +705,62 @@ class Test_locus_parser(unittest.TestCase):
         self.assertEqual(locustree['ops1'].decor, modlocusast.Decorator('exprec'))
         self.assertEqual(locustree['ops2'].decor, None)
     ###
+
+    def test_emptylist(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusemptylist, False)
+        locustree.createscope()
+        topblkinterpreter(locustree.topblk)
+        topscope = locustree.topblk.scope
+        ent = locustree['ah']
+        interpreter(ent)
+        answer= {'b': modlocusast.Constant(int,1), 
+                'c': modlocusast.Constant(int,3), 
+                'o': modlocusast.Constant(int,4)}
+        #print(answer)
+        #print(topscope)
+        self.assertDictEqual(answer, topscope.table)
+    ###
 ####
 
 
 locusoptseqdecor=r'''
-@exprec OptSeq ops1 (x, b) {
+@exprec
+OptSeq ops1 (x, b) {
     return x + b;
 }
 OptSeq ops2 () {
     return x + b;
+}
+'''
+
+locusemptylist=r'''b=1000;
+c=2000;
+o=3000;
+OptSeq doit (anlst) {
+    anlst =  anlst + ["ops"];
+    #print "Optseq doit: "+str(anlst);
+    return anlst;
+}
+
+CodeReg ah {
+    newlst = [] + ["leaf"];
+    b = len(newlst);
+    lst = ["what"];
+    lstC = lst + ["va va", "be be"];
+    #print str(lstC);
+    c = len(lstC);
+    optlst = ["mah"];
+    optlst = optlst +["upa"];
+    {
+        optlst = optlst;
+        {
+            optlst = optlst + ["cow"];
+        }
+    }
+    optlst = doit(optlst);
+    #print "Codereg ah: "+str(optlst);
+    o = len(optlst);
 }
 '''
 
