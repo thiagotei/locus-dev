@@ -12,7 +12,7 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, \
 from icelib.frontend.optlang.locus.locusast import LocusNode, OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList, Block,\
-    Scope, Argument, OptSeqDef, CodeRegDef, _assignID, _lookupID
+    Scope, Argument, OptSeqDef, CodeRegDef
 from icelib.backend.genlocus import GenLocus
 #from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
 
@@ -381,6 +381,8 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
     log.info("Recreating the scope to account for all the changes...")
     optuni.createscope()
     log.info("Done scope.")
+
+    #optuni.showScope()
 
     if iceargs.debug or iceargs.saveexprec:
         exprecfile = iceargs.rundirpath+"/"+"aft_expandedrec.locus"

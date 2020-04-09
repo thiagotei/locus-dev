@@ -455,8 +455,6 @@ class LocusTreeTransformer(Transformer):
         v_proc = {x: v[0][x] for x in v[0] }
         #print "v_proc", v_proc
         se = locusast.SearchDef(**v_proc)
-        #se.scope = locusast.Scope()
-        se.scope = self.topblk.scope
         return se
 
     def search_block(self, v):
