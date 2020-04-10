@@ -755,8 +755,12 @@ class GenericHierarchicalVisitor(NodeVisitor):
                 initvalue = choicelst.index(node.initv.value)
                 #print "@@@ SearchPerm",initvalue
             except AttributeError as e:
-                initvalue = choicelst.index(lcmin)
-                #print "@@@ SearchPerm Except",initvalue
+                if lcmin in choicelst:
+                    initvalue = choicelst.index(lcmin)
+                else:
+                    raise ValueError("Could not find default value (min) {} in the options!".format(lcmin))
+                #
+                #print("@@@ SearchPerm Except",initvalue)
             #endtry
 
         elif type(node) is SearchEnum:
