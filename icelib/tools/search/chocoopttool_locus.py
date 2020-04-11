@@ -10,6 +10,8 @@ from datetime import datetime
 import chocolate as choco
 
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser
+from icelib.util.exceptions import OptimizationError, StopAfterInterruption,\
+    BoundsException
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
@@ -30,6 +32,9 @@ argparser = argparse.ArgumentParser(add_help=False,
                                     parents=[absstparser])
 
 logice = logging.getLogger(__name__)
+
+STATUS_FAIL = 0
+STATUS_OK = 1
 
 class ChocoOptTool(AbstractSearchTool):
     """Chocalate driver to navigate the optimization space. """
@@ -54,6 +59,16 @@ class ChocoOptTool(AbstractSearchTool):
         self.space = None
         # Initial configuration
         self.__seedcfg = {}
+
+        # metric saved by successful hashes, indexed by cfgid.
+        # decided to save this because the results are save in a 
+        # panda dataframe that if not deleted may contain info
+        # from multiple runs. 
+        # This contains only info of the this run.
+        self.trialsloss = {}
+
+        self.mintrial = (float("inf"), 0)
+
         self.finalresult = None
     ###
 
@@ -165,6 +180,9 @@ class ChocoOptTool(AbstractSearchTool):
 
         conn = choco.SQLiteConnection("sqlite:///choco.db")
         self.searchalgo = choco.Random(conn, self.space, clear_db=True)
+        algodesc = "choco.Random"
+
+        logice.debug(f"space: {self.space}")
 
         try:
             with self.ctx.resulthandler(self.ctx) as rh:
@@ -173,7 +191,8 @@ class ChocoOptTool(AbstractSearchTool):
                 for i in range(self.ctx.ntests):
                     token, params = algo.next()
 
-                    metric = self.objective(params)
+                    cfgid = token['_chocolate_id']
+                    metric = self.objective(cfgid, params)
 
                     algo.update(token, metric['loss'])
                 ##
@@ -192,21 +211,58 @@ class ChocoOptTool(AbstractSearchTool):
             bestmetric = None
             cfgint = None
             best_tid = None
+            choco_tid = None
 
-            results = conn.results_as_dataframe()
-            bestmetric = results['_loss'].min()
+            # Get the best from the database
+            reslist = conn.all_results()
+            if reslist:
+                print(f"reslist: {reslist}")
+                results = conn.results_as_dataframe()
+                #bestmetric = results['_loss'].min()
+                if '_loss' in results:
+                    minidx = results['_loss'].idxmin()
+                    print(f'results:\n{results}')
+                    logice.info(f"results= shape: {results.shape} minidx: {minidx} "
+                                f"{type(minidx)}")
+                    #minrow = results.iloc[minidx]
+                    minrow = results.loc[minidx]
+                    print(f"minrow: {minrow}")
+                    bestmetric_db = minrow['_loss']
+                    best_tid_db = minidx #minrow['_chocolate_id']
+                #
+            #
 
-            logice.info("Final Summary algo: {} bestid: {} bestmetric: {} origmetric: {} speedup: "
+            # Get the best from the this search
+            if self.mintrial[0] < float("inf"):
+                best_tid = self.mintrial[1]
+                choco_tid, bestmetric, cfgint = self.trialsloss[best_tid]
+
+                # Create and prune a temporary search nodes 
+                self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
+
+                # Converts the final best result into self.optuni to be used later.
+                # For instance, on saving the best_<something>.locus file.
+                searchbase.convertDesiredResult(self.ctx.searchnodesPr, cfgint, self.ctx.revertsearch)
+                self.finalresult = self.ctx.optuni
+            #
+
+            logice.info("Final Summary algo: {} bestid: {} chocoid: {} bestmetric: {} origmetric: {} speedup: "
                     "{} suggestedcfgs: {} cfgexec: {} cfgstimeout: {} cfgserror: {} cfgsinvalid: {} cfgrepeated: {} "
                     "bestconfig: {}".format(
                         algodesc,
-                        best_tid, bestmetric,
+                        best_tid,
+                        choco_tid, bestmetric,
                         self.ctx.origmetric,
                         None if self.ctx.origmetric is None or bestmetric is None else self.ctx.origmetric/bestmetric,
                         self.ctx.lastcfgid+1, self.ctx.cfgsexecuted,
                         self.ctx.cfgstimeout, self.ctx.cfgserror,
                         self.ctx.cfgsinvalid, self.ctx.cfgsrepeated,
                         None if cfgint is None else searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
+
+            logice.info(f"Summary from dataframe algo: {algodesc} "
+                    f"bestid: {best_tid} chocoid: {choco_tid} "
+                    f"bestid_db: {best_tid_db} bestmetric: {bestmetric} "
+                    f"bestmetric_db: {bestmetric_db}")
 
             srch_end = time.time()
             self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
@@ -215,7 +271,32 @@ class ChocoOptTool(AbstractSearchTool):
         ##endtry
     ###
 
-    def objective(self, inp):
+    def _createcfgint(self, inp):
+        print(f"inp: {inp}")
+        cfgint = {}
+        updatelist = []
+        for key, val in inp.items():
+            if key.startswith(GenericHierarchicalVisitor.OR_IDX_STR):
+                opakey = key.split(GenericHierarchicalVisitor.OR_IDX_STR)
+                #print(f"opakey: {opakey[1]}")
+                intkey = int(opakey[1])
+                updatelist.append((intkey, val))
+            elif key.isdigit():
+                cfgint[int(key)] = val
+            #
+        ##
+        for intkey, val in updatelist:
+            if intkey in cfgint:
+                cfgint[intkey] = val
+            else:
+                raise RuntimeError(f"This {intkey} should be found here! Weird!")
+            #
+        ##
+        print(f"cfgint: {cfgint}")
+        return cfgint
+    #enddef
+
+    def objective(self, cfgid, inp):
         logice.info("### start (search time {} (sec))".format(
             (datetime.now() - self.ctx.searchstarttime).total_seconds()))
 
@@ -225,6 +306,15 @@ class ChocoOptTool(AbstractSearchTool):
             raise StopAfterInterruption()
         #endif
 
+        self.ctx.lastcfgid += 1
+        varcfgid = self.ctx.lastcfgid
+
+        cfgint = self._createcfgint(inp)
+
+        self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
+
+        logice.info("@@@ cfg_id: {} choco_id: {} -> {}".format(varcfgid, cfgid,
+            searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
         try:
             # Check searchable variable found is between the range.
             # It is important if searchable variables depends on another
@@ -243,6 +333,7 @@ class ChocoOptTool(AbstractSearchTool):
         #end except
 
         searchobj = self.ctx.optuni.search
+        metric = float("inf")
 
         try:
             logice.debug("cfgint:\n{}".format(cfgint))
@@ -305,10 +396,24 @@ class ChocoOptTool(AbstractSearchTool):
             logice.debug("Returned the optuni to original state.")
         #end try
 
+        # Number of configurations executed
+        self.ctx.incCfgsExec()
+
         searchbase.variantEpilog(undoList, self.ctx.iceargs.output)
 
-        self.trialsloss[varcfgid] = metric
-        logice.info("end")
+        # Save this result
+        self.trialsloss[varcfgid] = (cfgid, metric, cfgint)
+
+        # Keeping the faster
+        if self.mintrial[0] > metric:
+            self.mintrial = (metric, varcfgid)
+        #
+
+        if metric == float("inf"):
+            metric = sys.float_info.max
+        #
+
+        logice.info(f"{metric} end")
         return {'loss': metric, 'status': STATUS_OK}
     ###
 ####
@@ -316,6 +421,8 @@ class ChocoOptTool(AbstractSearchTool):
 class GenericHierarchicalVisitor(NodeVisitor):
     """Generate a dict for search variables. Hierarchical by OR statements. it
     must be traversed in posorder."""
+
+    OR_IDX_STR = "orblkidx"
 
     def __init__(self, astnode=None):
         self.astnode = astnode
@@ -485,12 +592,12 @@ class GenericHierarchicalVisitor(NodeVisitor):
             if type(node) is OrBlock:
                 self.hierpointer = {}
                 # track the index of each block in the orblk
-                #self.hierpointer[self.OR_IDX_STR] = ind
+                self.hierpointer[self.OR_IDX_STR+str(node.unqid)] = ind
                 self.orlst.append((c.unqid, self.hierpointer))
                 #print "new hierpointer", id(self.hierpointer)
 
                 self.inithierptr = {}
-                ##self.inithierptr[self.OR_IDX_STR] = ind
+                self.inithierptr[self.OR_IDX_STR+str(node.unqid)] = ind
                 self.initorlst.append(self.inithierptr)
                 ##print "new initptr", id(self.inithierptr)
             #endif
