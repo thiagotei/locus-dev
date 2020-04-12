@@ -99,6 +99,13 @@ class ChocoOptTool(AbstractSearchTool):
         self.ctx.parsedsrcfiles = parsedsrcfiles
         self.ctx.orighashes = orighashes
 
+        if self.ctx.iceargs.initseed:
+            #TODO Looks like chocolate does not support running the initseed.
+            # So, the idea would be run the initseed and add it to the database.
+            raise ValueError("--initseed yet not implemented for chocolate tool. "
+                            "Remove --initseed and try again.")
+        #
+
         if self.ctx.iceargs.equery:
             loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
             log.info("Queries information collected and replaced.")
@@ -127,7 +134,6 @@ class ChocoOptTool(AbstractSearchTool):
             logice.debug("Adding codereg {}{}{} to the space...".format(
                 bcolors.OKBLUE, name, bcolors.ENDC))
 
-            #print name,":\n",ent
             tmpspace, dictid, initseed, spacesize = self._buildSearchNodes(ent)
             self.space[0].update(tmpspace)
             self.ctx.searchnodes.update(dictid)
@@ -216,7 +222,7 @@ class ChocoOptTool(AbstractSearchTool):
             # Get the best from the database
             reslist = conn.all_results()
             if reslist:
-                print(f"reslist: {reslist}")
+                #print(f"reslist: {reslist}")
                 results = conn.results_as_dataframe()
                 #bestmetric = results['_loss'].min()
                 if '_loss' in results:
@@ -226,7 +232,7 @@ class ChocoOptTool(AbstractSearchTool):
                                 f"{type(minidx)}")
                     #minrow = results.iloc[minidx]
                     minrow = results.loc[minidx]
-                    print(f"minrow: {minrow}")
+                    #print(f"minrow: {minrow}")
                     bestmetric_db = minrow['_loss']
                     best_tid_db = minidx #minrow['_chocolate_id']
                 #
@@ -272,7 +278,7 @@ class ChocoOptTool(AbstractSearchTool):
     ###
 
     def _createcfgint(self, inp):
-        print(f"inp: {inp}")
+        #print(f"inp: {inp}")
         cfgint = {}
         updatelist = []
         for key, val in inp.items():
@@ -292,7 +298,7 @@ class ChocoOptTool(AbstractSearchTool):
                 raise RuntimeError(f"This {intkey} should be found here! Weird!")
             #
         ##
-        print(f"cfgint: {cfgint}")
+        #print(f"cfgint: {cfgint}")
         return cfgint
     #enddef
 
