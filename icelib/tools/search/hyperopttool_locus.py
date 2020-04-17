@@ -320,7 +320,7 @@ class HyperOptTool(AbstractSearchTool):
 
         logice.info("Total space size: {}".format(totalspace))
 
-        if self.ctx.ntests > totalspace:
+        if self.ctx.ntests > totalspace or self.ctx.ntests == 0:
             self.ctx.ntests = max(totalspace, 1)
             logice.warning("Number of tests updated to {}.".format(self.ctx.ntests))
         #endif
