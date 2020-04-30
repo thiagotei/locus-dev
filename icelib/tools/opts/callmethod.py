@@ -354,3 +354,8 @@ class CallMethod(AbstractOptTool):
     class MtranspNaiveIJ(BaseMtransp):
         _CALLSTR = "naiveIJ"
 
+    class MtranspNaiveIJRegTileI4(BaseMtransp):
+        _CALLSTR = "naiveIJRegTileI4"
+
+    class MtranspNaiveIJRegTileI8(BaseMtransp):
+        _CALLSTR = "naiveIJRegTileI8"
