@@ -10,7 +10,7 @@ log = logging.getLogger("Pips")
 try:
     from pyps import *
 except ImportError as e:
-    print "You need to run Pips script (I've done . ~/MYPIPS/pipsrc.sh for it)!"
+    print("You need to run Pips script (I've done . ~/MYPIPS/pipsrc.sh for it)!")
     raise
 
 from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
@@ -69,7 +69,7 @@ class Pips(AbstractOptTool):
             # remove the tmp file input for rose
             os.remove(tmpfilename)
 
-        except Exception, e:
+        except Exception as e:
             log.error("Error removing tmp files. {}".format(e))
 
     #end removeTmpFiles
@@ -213,7 +213,7 @@ class Pips(AbstractOptTool):
 
                 #Different labels for Pips if the same
                 #code regions appears more than once in the same file
-                for cur in xrange(nlabels):
+                for cur in range(nlabels):
                     curlabel = Pips._initial_loop_mark+str(cur)
                     for fct in ws.all_functions:
                         log.debug("Function {}".format(fct))
@@ -335,8 +335,8 @@ class Pips(AbstractOptTool):
         def matrix(factors):
             n = len(factors)
             lmatrix = [[str(factors[i]) if j == i else 0
-                        for j in xrange(n)]
-                            for i in xrange(n)]
+                        for j in range(n)]
+                            for i in range(n)]
             a = [" ".join(map(str,row)) for row in lmatrix]
             a = ",".join(a)
             return a

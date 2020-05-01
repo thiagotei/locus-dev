@@ -27,12 +27,16 @@ argparser.add_argument('--exprec',
                         required=False, default=False, action='store_true',
                         help='[Experimental] Expand the recursion on the Locus Language.')
 
+argparser.add_argument('--saveexprec',
+                        required=False, default=False, action='store_true',
+                        help='[Experimental] Save the expanded recursion in '
+                        'Locus format. Requires use of --exprec.')
+
 log = logging.getLogger("AbstractSearchTool")
 
-class AbstractSearchTool(AbstractTool):
+class AbstractSearchTool(AbstractTool, metaclass=ABCMeta):
     """ This is a superclass to all optimization tools.
     """
-    __metaclass__ = ABCMeta
 
     def __init__(self, name):
         AbstractTool.__init__(self, name)

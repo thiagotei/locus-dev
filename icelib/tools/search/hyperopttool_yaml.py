@@ -10,12 +10,12 @@ import adddeps
 try:
     from hyperopt import hp, fmin, tpe, STATUS_OK as HP_STATUS_OK, STATUS_FAIL as \
                     HP_STATUS_FAIL, Trials
-except ImportError, e:
-    print "You need to install hyperopt (I've used pip for it)!"
+except ImportError as e:
+    print("You need to install hyperopt (I've used pip for it)!")
     raise
 
 from icelib.backend.codegen import CodeGen
-from searchtoolinterface import AbstractSearchTool
+from .searchtoolinterface import AbstractSearchTool
 from icelib.util.cmds import Commands
 from icelib.util.misc import getDefaultTiming, unwindBackup, getTimingFunc
 from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, \
@@ -93,7 +93,7 @@ class HyperOptTool(AbstractSearchTool):
                 # use of this optimization.
                 hyopparams = {}
                 # Going through the search params of current optimization
-                for p, v in opt.val.params.iteritems():
+                for p, v in opt.val.params.items():
                     logice.debug("sp {} = {} type {}".format(p,v,type(v)))
                     # Check if there is any search params
                     #TODO check if the attribute is a star, which means that the instruction 
@@ -152,7 +152,7 @@ class HyperOptTool(AbstractSearchTool):
         if self.optuni.search.buildoptions and 'params' in self.optuni.search.buildoptions:
             params_dict = self.optuni.search.buildoptions['params']
             # Iterate over the params
-            for key, val in params_dict.iteritems(): 
+            for key, val in params_dict.items(): 
                 if key in self.hyopspace:
                     #TODO raise and exception instead
                     logice.error("Code region has the name of a param!")
@@ -180,13 +180,13 @@ class HyperOptTool(AbstractSearchTool):
         # First level is the optimization and the 2nd the params of the
         # optimization.
         #
-        for key, val in cfg.iteritems():
+        for key, val in cfg.items():
 
             try:
                 info = self.otparamdict[key]['info']
                 optspacename = info['spacename']
                 indopt = info['indopt']
-            except KeyError, e:
+            except KeyError as e:
                 raise KeyError("Info field from otparamdict not correct.")
 
             if optspacename not in sortedcfg:
@@ -200,7 +200,7 @@ class HyperOptTool(AbstractSearchTool):
                 # dict means parameters searched. True means just execute this
                 # optimization.
                 if isinstance(val, dict):
-                    for kpar, vpar in val.iteritems():
+                    for kpar, vpar in val.items():
                         obj = self.otparamdict[key][kpar]
                         if vpar:
                             sortedcfg[optspacename][indopt][obj.paramname] = (obj, vpar)
@@ -281,7 +281,7 @@ class HyperOptTool(AbstractSearchTool):
 
             undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
                 self.iceargs, cfg_id)
-        except Exception, e:
+        except Exception as e:
             logice.exception("Error while converting and generating code. {}".format(e))
             # Code generation failed, go to next!
             # Fixed What to return to HyperOpt when experiment fail?
@@ -291,33 +291,33 @@ class HyperOptTool(AbstractSearchTool):
         tmpbuildcmd = self.optuni.search.buildcmd
 
         if self.optuni.search.buildcmd and \
-            self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+            self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
 
             logice.debug("buildcmd: {}".format(tmpbuildcmd))
             try:
                 stdout, stderr = Commands.callCmd(tmpbuildcmd)
 
-            except RuntimeError, e:
+            except RuntimeError as e:
                 logice.error("{}".format(e))
                 return {'status': HP_STATUS_FAIL}
 
-            except Exception, e:
+            except Exception as e:
                 logice.exception("{}".format(e))
                 return {'status': HP_STATUS_FAIL}
             else:
                 logice.debug("buildcmd stdout: {}\nstderr: {}".format(stdout, stderr))
 
         if self.optuni.search.runcmd and \
-                self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+                self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             logice.debug("runcmd: {}".format(tmpbuildcmd))
             try:
                 stdout, stderr = Commands.callCmd(self.optuni.search.runcmd)
 
-            except RuntimeError, e:
+            except RuntimeError as e:
                 logice.error("{}".format(e))
                 return {'status': HP_STATUS_FAIL}
 
-            except Exception, e:
+            except Exception as e:
                 logice.exception("{}".format(e))
                 return {'status': HP_STATUS_FAIL}
 

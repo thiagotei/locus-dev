@@ -59,7 +59,7 @@ class Test_locus_parser(unittest.TestCase):
         self.assertTrue(compret)
 
         compret = False
-        for symid, symrootA in checktree.iteritems():
+        for symid, symrootA in checktree.items():
 #            print "A:",symid,type(symrootA)
             if symid in locustree:
                 symrootB = locustree[symid]
@@ -138,14 +138,13 @@ class Test_locus_parser(unittest.TestCase):
         # since the __eq__ operator on Constant in overload and only compares the value, not
         # the node id. therefore I created a new index function to consider always the node id.
         # this test tries that.
-        from types import NoneType
 
         # Testing replace on Block
-        noneNode1 = modlocusast.Constant(NoneType, None)
+        noneNode1 = modlocusast.Constant(type(None), None)
         assA = modlocusast.AssignStmt(modlocusast.AssignStmt.EQUAL,
                 modlocusast.ID("a"),
                 modlocusast.SearchPowerOfTwo(modlocusast.RangeExpr(modlocusast.Constant(int,2),modlocusast.Constant(int,1024))))
-        noneNode2 = modlocusast.Constant(NoneType, None)
+        noneNode2 = modlocusast.Constant(type(None), None)
         blockA = modlocusast.Block([noneNode1, assA, noneNode2])
 
         func = modlocusast.FuncCall(modlocusast.ID("Pips.Tiling"),None)
@@ -406,7 +405,7 @@ class Test_locus_parser(unittest.TestCase):
         locustree = lp.parse(condvarExpr, False)
         locustree.createscope()
         self.searchnodes = {}
-        for name, ent in locustree.iteritems():
+        for name, ent in locustree.items():
             log.debug("name: %s",name)
             for ty in modlocusast.SearchPowerOfTwo,modlocusast.SearchEnum:
                 visitor = GenericVisitorWScope(ty)
@@ -448,7 +447,7 @@ class Test_locus_parser(unittest.TestCase):
 
         dictfound = {}
 
-        for key, value in self.searchnodes.iteritems():
+        for key, value in self.searchnodes.items():
             _, node, nscope = value
 #            print "=== start key:", key, node
             paramkey = str(node.unqid)
@@ -463,7 +462,7 @@ class Test_locus_parser(unittest.TestCase):
 #                print "* enum max"
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
             else:
-                print "test_locus_parser/test_max_usedef  Searchable type not recognized. "
+                print("test_locus_parser/test_max_usedef  Searchable type not recognized. ")
             #endif
 
             #print key,": _min", _min, type(_min) , " _max", _max, type(_max)
@@ -564,11 +563,11 @@ class Test_locus_parser(unittest.TestCase):
         blist = []
         clist = []
         dlist = []
-        for i in xrange(3,8):
+        for i in range(3,8):
             blist.append(modlocusast.Constant(int, i))
-        for i in xrange(3,11,2):
+        for i in range(3,11,2):
             clist.append(modlocusast.Constant(int, i))
-        for i in xrange(4,19,3):
+        for i in range(4,19,3):
             dlist.append(modlocusast.Constant(int, i))
         scopecheck = {"g_b": modlocusast.ListMaker(blist),
                       "g_c": modlocusast.ListMaker(clist),
@@ -648,23 +647,41 @@ class Test_locus_parser(unittest.TestCase):
         interpreter(ent)
         key = 'l_a'
         topscope = locustree.topblk.scope
+        #print(topscope)
         scopecheck = {key: modlocusast.Constant(str, keyval),
-                      'l_b': modlocusast.Constant(int, int(keyval))}
-        #print topscope[key]
-        self.assertEqual(scopecheck[key], topscope[key])
+                      'l_b': modlocusast.Constant(int, int(keyval)),
+                      'l_c': modlocusast.Constant(int, 14),
+                      'l_d': modlocusast.Constant(int, 14),
+                      'l_e': modlocusast.Constant(int, 17),
+                      'l_f': modlocusast.Constant(int, 17),
+                      'l_g': modlocusast.Constant(int, str(None))}
+        #print(topscope[key])
+        #self.assertEqual(scopecheck[key], topscope[key])
+        self.assertDictEqual(scopecheck, topscope.table)
         os.environ.pop('ICELOCUS_TEST')
     #enddef
 
 locusgetenvtest=r'''l_a = 10;
 l_b = 22;
+l_c = 3821;
+l_d = 1728;
+l_e = 9999;
+l_f = 8888;
+l_g = "ops";
 CodeReg blah {
     l_a = getenv("ICELOCUS_TEST");
     l_b = int(l_a);
+    l_c = getenv("ICELOCUS_VAR_DO_NOT_EXIST", default=14);
+    l_d = int(l_c);
+    l_e = getenv("ICELOCUS_VAR_DO_NOT_EXIST_2", 17);
+    l_f = int(l_e);
+    l_g = getenv("ICELOCUS_VAR_DO_NOT_EXIST_3");
 }
 '''
 
 locuselseiftest=r'''g_a = False;
 CodeReg blah {
+    None;
     a = 1;
     b = True;
     if (b && a > 1)  {

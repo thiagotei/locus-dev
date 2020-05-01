@@ -72,7 +72,7 @@ class YamlParser(AbstractOptLang):
 
 #        print self.__optmization_map
         optuni = OptUniverse(self.__keywords_map, se)
-        for kseq, vseq in self.__optmization_map.iteritems():
+        for kseq, vseq in self.__optmization_map.items():
 #            if kseq in self.__keywords_map:
 #                continue
 
@@ -86,7 +86,7 @@ class YamlParser(AbstractOptLang):
 
                 for opt in vseq:
 #                    print 'opt ', opt
-                    currkey = opt.keys()[0]
+                    currkey = list(opt.keys())[0]
                     paramdict = opt[currkey]
 
                     # Loading the tool module (eg. RoseUiuc, Pips)$
@@ -103,14 +103,14 @@ class YamlParser(AbstractOptLang):
                     searchparamstype = optclass.getSearchTypes() # Types for the search
 
                     # Go through optimizations parameters.
-                    for p, v in paramdict.iteritems():
+                    for p, v in paramdict.items():
                         log.debug("{} {} - {} - {}".format(p, v,\
                             searchparamsspec,\
                             searchparamstype))
                         # Check if the fixed param type are correct. 
                         if p in paramtypes:
                             #if paramtypes[p] is list:
-                            if type(v) <> paramtypes[p]:
+                            if type(v) != paramtypes[p]:
                                 log.error("In {} optimization: {} value of" 
                                         " param: {}, {} is incorrect. Should "
                                         "be {} instead of {}.".format(kseq,currkey, p,v,
@@ -207,7 +207,7 @@ class YamlParser(AbstractOptLang):
             #ret = {'min' : inp, 'max': inp, 'step': 1}
             ret = (inp, inp, 1)
         else:
-            list_range = string.split(inp, "..")
+            list_range = inp.split("..")
             if len(list_range) == 2:
                 #list_values = range(int(list_range[0]),int(list_range[1])+1)
                 #ret = {'min' : int(list_range[0]), 'max': int(list_range[1]), 'step': 1}
@@ -226,17 +226,17 @@ class YamlParser(AbstractOptLang):
         if not self.__optmization_map:
             raise RuntimeError("No map on the Yaml")
 
-        print self.__optmization_map
+        print(self.__optmization_map)
         optuni = OptUniverse(self.__keywords_map)
-        for kseq, vseq in self.__optmization_map.iteritems():
-            print "&&& Yaml parses"
+        for kseq, vseq in self.__optmization_map.items():
+            print("&&& Yaml parses")
             if kseq in self.__keywords_map:
                 continue
 
             depth = 0
 
             if vseq is not None:
-                print 'vseq ', vseq
+                print('vseq ', vseq)
                 # Level 0 (seq)
                 optsp = OptSpace(kseq)
 
@@ -247,7 +247,7 @@ class YamlParser(AbstractOptLang):
 
                     # Each element of the list of conditionals is dictionary that should have 
                     # only one element.
-                    print 'cond ',cond
+                    print('cond ',cond)
                     #kcond, vcond = cond.items()[0]
                     optcond = OptNodeCond(cond)
                     optsp.addOptNode(optcond)
@@ -255,7 +255,7 @@ class YamlParser(AbstractOptLang):
                 
                     for opt in vcond:
 #                        print opt
-                        currkey = opt.keys()[0]
+                        currkey = list(opt.keys())[0]
                         nd = OptNode(OptTool(currkey,opt[currkey]))
                         optsp.addOptNode(nd)
                    # endfor vcond

@@ -6,9 +6,9 @@ This module is based on the pycparser by Eli Bendersky.
 
 import itertools, logging, sys, copy, os
 
-from types import NoneType
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.util.misc import getOptClass, getToolClass
+from icelib.util.constants import ICE_TOP_BLK_STR
 
 log = logging.getLogger("LocusAST")
 
@@ -40,8 +40,24 @@ class LocusAST(object):
         #del self.symtable[key]
         del self.functable[key]
 
+    def items(self):
+        return self.iteritems()
+
     def iteritems(self):
-        return self.functable.iteritems()
+        return self.functable.items()
+
+    # generator for everything including the topblk
+    def allspaces(self):
+        if self.topblk:
+            yield ICE_TOP_BLK_STR, self.topblk
+
+        for symname in self.functable:
+            if isinstance(self.functable[symname], CodeRegDef) or\
+               isinstance(self.functable[symname], OptSeqDef):
+                obj = self.functable[symname]
+                yield symname, obj
+        #endfor
+    #enddef
 
     def optspacenames(self):
         for symname in self.functable:
@@ -199,7 +215,7 @@ def compareLocusASTs(ast1, ast2):
     otfields = ast2.children()
     if len(sefields) != len(otfields):
         return False
-    for s, o in itertools.izip(sefields, otfields):
+    for s, o in zip(sefields, otfields):
         if type(s) != type(o):
             return False
         if not compareLocusASTs(s[1], o[1]):
@@ -433,9 +449,18 @@ class Constant(LocusNode):
 
     def __div__(self, other):
         if not isinstance(other, Constant):
-            raise RuntimeError("Constant div types. {} + "
+            raise RuntimeError("Constant true div types. {} + "
                     "{}".format(type(self),type(other)))
         return Constant(self.type, self.value /  other.value)
+
+    def __truediv__(self, other):
+        return self.__div__(other)
+
+    def __floordiv__(self, other):
+        if not isinstance(other, Constant):
+            raise RuntimeError("Constant floor div types. {} + "
+                    "{}".format(type(self),type(other)))
+        return Constant(self.type, self.value // other.value)
 
     def __mod__(self, other):
         if not isinstance(other, Constant):
@@ -452,9 +477,9 @@ class Constant(LocusNode):
     def __invert__(self):
         return Constant(self.type, ~ self.value)
 
-    def __nonzero__(self):# Python3 change to __bool__
+    def __bool__(self):# Python3 change to __bool__
         try:
-            v = self.value.__nonzero__()
+            v = self.value.__bool__()
         except AttributeError as e:
             try:
                 v = len(self.value) > 0
@@ -530,15 +555,42 @@ class IntConvCall(StrCall):
 class GetEnvCall(StrCall):
     _PRINTNAME = "getenv"
 
+    def __init__(self, inp, defval=None):
+        super(GetEnvCall, self).__init__(inp)
+        self.defval = defval
+
+    def __iter__(self):
+        if self.inp is not None:
+            yield self.inp
+        if self.defval is not None:
+            yield self.defval
+
+    def children(self):
+        nodelist = []
+        if self.inp is not None: nodelist.append(("inp", self.inp))
+        if self.defval is not None: nodelist.append(("defval", self.defval))
+        return tuple(nodelist)
+
     def execute(self, scope):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
 
         #print "GetEnvCall: before", type(ret), ret, str(ret), type(str(ret)), type(str(ret.value))
-        ret = os.getenv(str(ret.value), default=str(NoneType))
+        retfn = os.getenv(str(ret.value), default=None)
+        if retfn is None and self.defval is None:
+            ret = Constant(str, str(None))
+
+        elif retfn is None and self.defval is not None:
+            ret = self.defval
+        else:
+            ret = Constant(str, retfn)
+        #endif
+
         #print "GetEnvCall:", type(ret), ret
-        return Constant(str, ret)
+        return ret
+    #enddef
+#endclass
 
 class SeqCall(LocusNode):
 
@@ -602,7 +654,7 @@ class SeqCall(LocusNode):
 
         #print type(retmin.value), "What:",type(retmax.value), type(retst.value)
         retseq = []
-        for i in xrange(retmin.value, retmax.value, retst.value):
+        for i in range(retmin.value, retmax.value, retst.value):
             retseq.append(Constant(type(i),i))
 
         return ListMaker(retseq)
@@ -678,7 +730,7 @@ class PrintStmt(LocusNode):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
-        print ret
+        print(ret)
 
     attr_names = ()
 
@@ -988,7 +1040,7 @@ class ArgList(LocusNode):
 
     def __str__(self):
         if self.args:
-            a = map(str,self.args)
+            a = list(map(str,self.args))
             ret = ", ".join(a)
         else:
             ret = ""
@@ -1397,7 +1449,7 @@ class ListMaker(LocusNode):
         if len(self) != len(other):
             return False
 
-        for v, o in itertools.izip(self, other):
+        for v, o in zip(self, other):
             if v != o:
                 return False
         return True
@@ -1569,7 +1621,7 @@ class AssignStmt(LocusNode):
                 raise RuntimeError("Tuple's lenght in assignment incompatible! >>> {} = {} <<<".format(",".join(map(str,left)),
                     ",".join(map(str,right))))
             else:
-                for l, r in itertools.izip(left, right):
+                for l, r in zip(left, right):
                     #print "assign tuple",l,r
                     if isinstance(r, ID):
                         r = _lookupID(r, scope)
@@ -1602,7 +1654,7 @@ class ForStmt(LocusNode):
         nodelist = []
         if self.init is not None: nodelist.append(("init", self.init))
         if self.cond is not None: nodelist.append(("cond", self.cond))
-        if self.next is not None: nodelist.append(("next", self.next))
+        if self.__next__ is not None: nodelist.append(("next", self.__next__))
         if self.body is not None: nodelist.append(("body", self.body))
         return tuple(nodelist)
 
@@ -1616,7 +1668,7 @@ class ForStmt(LocusNode):
         if self.cond is not None:
             ret += " "+str(self.cond)
         ret += ";"
-        if self.next is not None:
+        if self.__next__ is not None:
             ret += " "+str(self.next)
         ret += ") "
         if self.body is not None:
@@ -1644,7 +1696,7 @@ class ForStmt(LocusNode):
         if self.cond is not None:
             self.cond.showCode(buf)
         buf.write(';')
-        if self.next is not None:
+        if self.__next__ is not None:
             self.next.showCode(buf)
         buf.write(')\n')
         if self.body is not None:
@@ -2142,14 +2194,14 @@ class Scope(object):
     def __str__(self):
 #        return str(self.table)
         ret = [str(key+": "+str(var)) if isinstance(var, Constant) else
-                str(key+": "+str(type(var))) for key,var in self.iteritems()]
+                str(key+": "+str(type(var))) for key,var in self.items()]
         return ", ".join(ret)
 
     def items(self):
         return self.iteritems()
 
     def iteritems(self):
-        for name, obj in self.table.iteritems():
+        for name, obj in self.table.items():
             yield name, obj
 
     def customCopy(self):

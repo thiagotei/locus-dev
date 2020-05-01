@@ -9,7 +9,7 @@ def getTimingMatMul(std, error):
         result = 'N/A'
         if m and len(m) >= 4:
             result = float(m[3])
-    except Exception,e:
+    except Exception as e:
         sys.stderr.write("[getTimingMatMul] Error {}.\n".format(e))
 
     return result

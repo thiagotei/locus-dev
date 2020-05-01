@@ -27,7 +27,7 @@ class CodeRegionAnnot(CRI):
 
     def __str__(self):
         ret = "===\n"
-        for key, var in self.__dict__.iteritems():
+        for key, var in self.__dict__.items():
             ret = ret + str(key) + ": " + str(var) + "\n"
         return ret
 
@@ -104,11 +104,11 @@ class Annot(object):
         if other is None:
             log.error("the other is None.")
             return False
-        if self.label <> other.label:
+        if self.label != other.label:
             log.warning("annot id different! {} vs "
                     "{}".format(self.label,other.label))
             res = False
-        if self.type <> other.type:
+        if self.type != other.type:
             log.warning("annot type different! {} vs "
                     "{}".format(Annot.getTypeStr(self.type),Annot.getTypeStr(other.type)))
             res = False
@@ -127,7 +127,7 @@ class Annot(object):
         trail = " " #"\n"
         lead = "" #"\t"
         ret = trail
-        for key, var in self.__dict__.iteritems():
+        for key, var in self.__dict__.items():
             vartmp = var
             if key == "type":
                 if self.type == CodeRegionAnnot.LOOP:

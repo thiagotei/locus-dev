@@ -30,7 +30,7 @@ class NoSearchTool(object):
 
         # go through codseqs, and optseqs as well
         # go to all enum, powertwo, ...
-        for name, ent in newoptuni.iteritems():
+        for name, ent in newoptuni.items():
             NoSearchTool.getSingleSequenceEnt(ent)
 
         log.debug("End")

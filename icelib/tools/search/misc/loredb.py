@@ -34,7 +34,7 @@ def select_compilers():
     def find_versions(vendor):
         _, versions = cursor.execute(query, (vendor,)), cursor.fetchall()
         return [x for (x,) in versions]
-    return dict(zip(vendors, map(find_versions, vendors)))
+    return dict(list(zip(vendors, list(map(find_versions, vendors)))))
 
 def select_loops(benchmark = None):
     global cursor
@@ -75,13 +75,13 @@ def select_mutation_info(lid, mid):
     fmt   = lambda x : x if not (x is None or x == "NULL") else None
     query = "SELECT %s FROM mutations WHERE id = %%s AND mutation_number=%%s" % (", ".join(mutations))
     _, mutation = cursor.execute(query, (lid, mid)), cursor.fetchone()
-    return None if (mutation is None) else dict(zip(mutations, [fmt(x) for x in mutation]))
+    return None if (mutation is None) else dict(list(zip(mutations, [fmt(x) for x in mutation])))
 
 def select_static_features(lid):
     global cursor
     query = "SELECT %s FROM loops WHERE table_ptr = %%s" % (", ".join(static_features))
     _, features = cursor.execute(query, (lid,)), cursor.fetchone()
-    return None if (features is None) else dict(zip(static_features, [int(x) for x in features]))
+    return None if (features is None) else dict(list(zip(static_features, [int(x) for x in features])))
 
 # compiler is a tuple of (vendor, version)
 def select_runtime(lid, mid, compiler, conf = "base"):
@@ -142,7 +142,7 @@ def insert_mutation(lid, transformations, order, valid=True):
 
 def insert_execution(lid, mid, compiler, cpu, times, vect_tweak = "", pluto = False):
     args   = ", ".join(times)
-    values = ", ".join(map(str, times.values()))
+    values = ", ".join(map(str, list(times.values())))
     query  = """INSERT INTO executions(id, mutation_number, compiler_vendor, compiler_version, cpu_model, vectorization_tweak, pluto, %s)
                 VALUES (%%s, %%s, %%s, %%s, %%s, %%s, %d, %s)""" % (args, int(pluto), values)
     #return cursor.execute(query, (lid, mid, list(compiler), cpu, vect_tweak))

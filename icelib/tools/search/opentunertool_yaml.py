@@ -21,7 +21,7 @@ from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
 unwindBackup, getTimingFunc
-from searchtoolinterface import AbstractSearchTool
+from .searchtoolinterface import AbstractSearchTool
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 
@@ -97,7 +97,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 toolname = optclass.getToolName()
 
                 # Going through the search params
-                for p, v in opt.val.params.iteritems():
+                for p, v in opt.val.params.items():
                     logice.debug("sp {} = {} type {}".format(p,v,type(v)))
                     # Check if there is any search params
                     #TODO check if the attribute is a star, which means that the instruction 
@@ -147,7 +147,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         if self.optuni.search.buildoptions and 'params' in self.optuni.search.buildoptions:
             params_dict = self.optuni.search.buildoptions['params']
             # Iterate over the params
-            for key, val in params_dict.iteritems(): 
+            for key, val in params_dict.items(): 
                 self.__manipulator.add_parameter(IntegerParameter(key,val['min'],val['max']))
 
         # Check if there is anything to search!
@@ -178,7 +178,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         sortedcfg = {}
         # Put cfg in a dict ordered by space and position
-        for key, val in cfg.iteritems():
+        for key, val in cfg.items():
             obj = self.otparamdict[key]
             if obj.optspacename not in sortedcfg:
                 sortedcfg[obj.optspacename] = {}
@@ -216,7 +216,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         from opentuner.tuningrunmain import TuningRunMain
         self.parsedsrcfiles = parsedsrcfiles
 
-        if self.optuni.search.prebuildcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+        if self.optuni.search.prebuildcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             prebuildres = self.call_program(self.optuni.search.prebuildcmd)
             assert prebuildres['returncode'] == 0
 
@@ -242,7 +242,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             undoList = CodeGen.genCode(self.parsedsrcfiles, cfgoptuni,\
                 self.iceargs, cfg_id)
-        except Exception, e:
+        except Exception as e:
             # Code generation failed, go to next!
             logice.exception(e)
             # Fixed What to return to OpenTuner when experiment fail?
@@ -252,7 +252,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         tmpbuildcmd = self.optuni.search.buildcmd
 
         if self.optuni.search.buildcmd and \
-            self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+            self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
 
 # TODO  Needs to find the compiler first. Either allow one single compiler, or do one search for each compiler, or 
 # make opentuner select a compiler.
@@ -283,7 +283,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             assert build_result['returncode'] == 0
         #endif
 
-        if self.optuni.search.runcmd and self.iceargs.output <> ICE_OUTPUT_MODE_STDOUT:
+        if self.optuni.search.runcmd and self.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             runresult = self.call_program(self.optuni.search.runcmd)
             if runresult['returncode']:
                 logice.debug("stdout: {}\nstderr: "
@@ -329,7 +329,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             paramtup = ()
             # get the non-search params ordered in a tuple as
             # info to carry out transformations.
-            for p in sorted(paramspec.iterkeys()):
+            for p in sorted(paramspec.keys()):
                 if p in node_params:
                     paramtup = paramtup + (node_params[p],)
         except KeyError as e:

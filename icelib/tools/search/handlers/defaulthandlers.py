@@ -24,11 +24,16 @@ class DefaultHandler(object):
         stdout = "N/A" if retdic['stdout'] is None else retdic['stdout']
         stderr = "N/A" if retdic['stderr'] is None else retdic['stderr']
         elapsed = retdic['time']
+        timedout = retdic['timeout']
 
         if _raise_ and retcode is not None and retcode:
             log.error("{} retcode: {}\nstdout:\n{}\nstderr:\n{}".format(
                 cls.INFO, retcode, stdout[-limstd:], stderr[-limerr:]))
             raise RuntimeError("Problem running {} cmd!".format(cls.INFO))
+
+        elif timedout:
+            log.info("{} command timed out elapsed: {} retcode: {}".format(
+                cls.INFO, elapsed, retcode))
 
         else:
             log.info("{} command outcome elapsed: {} retcode: {}\nstdout:\n{}{}stderr:{}{}".format(

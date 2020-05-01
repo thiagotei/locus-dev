@@ -8,7 +8,6 @@ import logging, sys, os
 import argparse, copy, time, math
 #import adddeps
 import opentuner
-from types import NoneType
 from datetime import datetime
 
 from opentuner.measurement import MeasurementInterface
@@ -25,13 +24,14 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
 from icelib.tools.toolinterface import AbstractTool
 from icelib.tools.opts.opttoolinterface import AbstractOptTool
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
-from searchtoolinterface import AbstractSearchTool, argparser as absstparser 
+from .searchtoolinterface import AbstractSearchTool, argparser as absstparser 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
-ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
+    ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
+    ICE_CLR_INITSEED, bcolors
 from icelib.util.exceptions import OptimizationError, BoundsException
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
-        BuildHandler, EvalHandler, CheckHandler, ResultHandler
+    BuildHandler, EvalHandler, CheckHandler, ResultHandler
 from icelib.tools.search.context.searchctxot import SearchCtxOT 
 
 import icelib.tools.search.searchbase as searchbase
@@ -141,14 +141,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         OpenTunerTool._buildSearchNodes(self.ctx.optuni.topblk, self.ctx.searchnodes)
 
         # Add each CodeReg to the search space.
-        for name, ent in self.ctx.optuni.iteritems():
+        for name, ent in self.ctx.optuni.items():
             logice.debug("name: %s",name)
             OpenTunerTool._buildSearchNodes(ent, self.ctx.searchnodes)
         #endfor optuni
 
         #info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
          #   self.ctx.searchnodes.iteritems()])
-        logice.info("end. Searchable nodes:\n%s", searchbase.prettyprintcfg(self.ctx.searchnodes))
+        logice.info("end buildind search nodes. Searchable nodes: {}".format(
+            "\n"+searchbase.prettyprintcfg(self.ctx.searchnodes, printempty=True) if
+            self.ctx.searchnodes else "None"))
 
         self.__manipulator = ConfigurationManipulator()
 
@@ -157,14 +159,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         initseedcfg = {}
 
-        for key, value in self.ctx.searchnodes.iteritems():
+        for key, value in self.ctx.searchnodes.items():
             p, node, nscope = value
             paramkey = str(node.unqid)
             logice.debug("search vars: {} {}".format(paramkey, type(node)))
 
             if type(node) is OrBlock:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
-                    range(len(node.blocks))))
+                    list(range(len(node.blocks)))))
                 initvalue = node.initv
 
             elif type(node) is OptionalStmt:
@@ -173,13 +175,13 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
             elif type(node) is OrStmt:
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
-                    range(len(node.stmts))))
+                    list(range(len(node.stmts)))))
                 initvalue = node.initv
 
             elif type(node) is SearchEnum:
                 #print "###Param###",node.values, type(node.values)
                 self.__manipulator.add_parameter(EnumParameter(paramkey,
-                    range(len(node.values))))
+                    list(range(len(node.values)))))
                 initvalue = node.initv
 
             elif type(node) is SearchPerm:
@@ -265,7 +267,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             self.__seedcfg.append(initseedcfg)
             strseed = [str(k)+": "+str(initseedcfg[k]) for k in
                     sorted(initseedcfg, key=lambda x: int(x))]
-            logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
+            logice.info("{}Initial seed for the search:{}{}".format(
+                ICE_CLR_INITSEED, "\n"+", ".join(strseed) if strseed else " None",
+                bcolors.ENDC))
         #endif
 
         # Check if there is anything to search!
@@ -356,15 +360,16 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         metric = best_result.time
         cfg    = configuration.data
         cfgotid = best_result.configuration_id
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
+        cfgint = {int(key):val for key, val in cfg.items()}
 
-        logice.info("Final Best Result id: {} otid: {} metric: {} origmetric: {} "
-                "speedup: {} cfgexec: {} cfgsinvalid: {} config: "
+        logice.info("Final Summary algo: opentuner None bestid: {} otid: {} bestmetric: {} origmetric: {} "
+                "speedup: {} cfgexec: {} cfgstimeout: {} cfgerror: {} cfgsinvalid: {} config: "
                 "{}".format(
                     self.idsmap[cfgotid], cfgotid, metric,
-                    None if self.ctx.origmetric is None else self.ctx.origmetric,
-                    None if self.ctx.origmetric is None else self.ctx.origmetric/metric,
-                    self.ctx.cfgsexecuted, self.ctx.cfgsinvalid,
+                    self.ctx.origmetric,
+                    None if self.ctx.origmetric is None or metric is None else self.ctx.origmetric/metric,
+                    self.ctx.cfgsexecuted, self.ctx.cfgstimeout,
+                    self.ctx.cfgserror, self.ctx.cfgsinvalid,
                     searchbase.prettyprintcfg(self.ctx.searchnodes, cfgint)))
 
         logice.info(cfgint)
@@ -388,7 +393,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.idsmap[cfg_idot] = varcfgid
 
         # change back the key of the cfg to integer
-        cfgint = {int(key):val for key, val in cfg.iteritems()}
+        cfgint = {int(key):val for key, val in cfg.items()}
 
         searchobj = self.ctx.optuni.search
 
@@ -411,7 +416,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 OpenTunerTool._buildSearchNodes(self.ctx.optuni.topblk, searchnodes_aux)
 
                 # Add each CodeReg to the search space.
-                for name, ent in self.ctx.optuni.iteritems():
+                for name, ent in self.ctx.optuni.items():
                     logice.debug("name: %s",name)
                     OpenTunerTool._buildSearchNodes(ent, searchnodes_aux)
                     #ent.show()
@@ -466,10 +471,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             self.ctx.timing[searchbase.TIME_GEN].append(gencode_end - gencode_start)
 
         except OptimizationError as e:
+            self.ctx.cfgserror += 1
             return Result(state='ERROR',time=float('inf'))
 
         except Exception as e:
             # Code generation failed, go to next!
+            self.ctx.cfgserror += 1
             logice.exception(e)
             #logice.error(e)
 
@@ -481,6 +488,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
                                                               localbuildcmd, localruncmd,
                                                               localcheckcmd, cfgint)
+
+                if evalstat == searchbase.EVAL_TIMEOUT:
+                    self.ctx.cfgstimeout += 1
             #endif
 
         finally:

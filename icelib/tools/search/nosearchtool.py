@@ -26,7 +26,7 @@ class NoSearchTool(object):
 #            space.name = "Teste123"+space.name
 #            log.debug(space)
             for opt in space.traverse():
-                for p, v in opt.val.params.iteritems():
+                for p, v in opt.val.params.items():
 #                    log.debug("{}: {} && {}".format(opt.val.name,p,v))
                     if type(v) == PowerOfTwo:
                         opt.val.params[p] = v.min

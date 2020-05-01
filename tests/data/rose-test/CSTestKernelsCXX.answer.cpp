@@ -67,7 +67,6 @@ int ICEUnrollCxxTestKernel(int &result)
 //sum = 0;
     }
   }
-  
 #pragma @ICE endloop
   result = multiply[2][2];
   return 0;
@@ -129,6 +128,7 @@ int ICEInterchangeCxxTestKernel(int &result)
       }
     }
   }
+  
 #pragma @ICE endloop
   result = multiply[2][2];
   return 0;

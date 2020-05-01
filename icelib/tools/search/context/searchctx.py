@@ -55,6 +55,10 @@ class SearchCTX(object):
         self.cfgsinvalid  = 0
         # Unique id for each suggested variant
         self.lastcfgid    = -1
+        # Total cfgs that timed out
+        self.cfgstimeout = 0
+        # Total cfgs that had error on gen code
+        self.cfgserror = 0
     #enddef
 
     def incCfgsInv(self):

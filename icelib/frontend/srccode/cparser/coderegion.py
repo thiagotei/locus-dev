@@ -34,7 +34,7 @@ class CodeRegion(CodeRegionInterface):
         prolog = '\t'
         ret = []
         #ret.append("CodeRegion:\n")
-        for key, var in self.__dict__.iteritems():
+        for key, var in self.__dict__.items():
             if key == 'type':
                 var = CodeRegion.typeString(var)
             ret.append(prolog + str(key) + ": " + str(var) + epilog)

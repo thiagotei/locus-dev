@@ -22,9 +22,7 @@ class OptTool:
     def __str__(self):
         return "OptTool: "+str(self.name)+" params: "+str(self.params)
 
-class OptStmtAbstract(object):
-
-    __metaclass__ = ABCMeta
+class OptStmtAbstract(object, metaclass=ABCMeta):
 
     def __init__(self):
         pass
@@ -47,9 +45,7 @@ class OptStmtCond(OptStmtAbstract):
         self.trueblock = true
         self.falseblock = false
 
-class OptStmtBlockAbstract(object):
-
-    __metaclass__ = ABCMeta
+class OptStmtBlockAbstract(object, metaclass=ABCMeta):
 
     def __init__(self):
         pass
@@ -152,7 +148,7 @@ class OptUniverse:
             raise TypeError 
     
     def getOptSpaceNames(self):
-        return self.__optspaces.keys()
+        return list(self.__optspaces.keys())
 
     def getKeyword(self, key):
         if key in self.__keywords:
@@ -168,7 +164,7 @@ class OptUniverse:
     
     def __str__(self):
         ret = "#####\t"+"OptUniverse: \n"
-        for space in self.__optspaces.itervalues():
+        for space in self.__optspaces.values():
             ret = ret + str(space) + "\n"
             for opt in space.traverse():
                 ret = ret + str(opt) + "\n"
@@ -180,7 +176,7 @@ class OptUniverse:
     def __iter__(self):
 #        print "OptUniverse __iter__"
         #return iter(self.__optspaces.itervalues())
-        return self.__optspaces.itervalues()
+        return iter(self.__optspaces.values())
 
 
 class Search():

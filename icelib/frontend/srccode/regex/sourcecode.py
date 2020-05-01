@@ -64,9 +64,9 @@ class SourceCode(SourceCodeInterface, Writer):
     # Very often code regions are added to srccode as optimizations occur.
     # Reimplement this by checking only the annotated regions.
     def makeMetadataCoherent(self, other):
-        if self.srcfilename <> other.srcfilename:
+        if self.srcfilename != other.srcfilename:
             self.srcfilename = other.srcfilename
-        if self.filetype <> other.filetype:
+        if self.filetype != other.filetype:
             self.filetype = other.filetype
 
         selfcrannoted = []
@@ -80,14 +80,14 @@ class SourceCode(SourceCodeInterface, Writer):
                 othercrannoted.append(otcr)
 
         # Just check metadata of the code regions
-        for secr, otcr in itertools.izip(selfcrannoted, othercrannoted):
+        for secr, otcr in zip(selfcrannoted, othercrannoted):
             if not secr.check(otcr):
                 log.warning("coderegions are different!")
 #               return False
 
     def dumpAll(self):
         for c in self.__code_seq:
-            print c
+            print(c)
 
     def __iter__(self):
         return self.__code_seq.__iter__()
@@ -103,7 +103,7 @@ class SourceCode(SourceCodeInterface, Writer):
         return self.__code_seq[key]
 
     def annotated(self):
-        return itertools.ifilter(lambda cr: cr.annotated, self.__code_seq)
+        return filter(lambda cr: cr.annotated, self.__code_seq)
 
     def readandparse(self, includeargs=None):
         # reading the file

@@ -9,10 +9,8 @@ from abc import ABCMeta, abstractmethod
 
 log = logging.getLogger("SourceCodeInterface")
 
-class SourceCodeInterface(object):
+class SourceCodeInterface(object, metaclass=ABCMeta):
     ''' This represents source code that can have places for optimizations.'''
-
-    __metaclass__ = ABCMeta
 
     def __init__(self, srcname=None, ft=None):
         self.srcfilename = srcname

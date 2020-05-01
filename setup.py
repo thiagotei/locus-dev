@@ -1,18 +1,22 @@
 '''
 @author: thiago
 '''
-# vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import re, os
+import re, os, sys, platform
 from setuptools import setup, find_packages
 
+#Requires python 3 from now
+if sys.version_info[0] < 3:
+    print("ATTENTION!! Python 3 required, this is Python {}.".format(platform.python_version()))
+    exit(1)
+#endif
 
 PKG = "icelib"
 VERSIONFILE = os.path.join(PKG, "_version.py")
 verstr = "unknown"
 try:
     verstrline = open(VERSIONFILE, "rt").read()
-except EnvironmentError:
+except OSError:
     pass
 else:
     VSRE = r"^__version__ = ['\"]([^'\"]*)['\"]"
@@ -24,10 +28,22 @@ else:
     #endif
 #endif
 
-required = open('requirements-py27.txt').read().splitlines()
-required = [l.strip() for l in required
-            if l.strip() and not l.strip().startswith('#')]
 
+required=[]
+deplinks=[]
+with open('requirements-py3.txt') as inpreq:
+    lines = inpreq.read().splitlines()
+    lines = [l.strip() for l in lines
+                if l.strip() and not 
+                l.strip().startswith('#')]
+    required = [l for l in lines
+                if not l.startswith("git+")]
+    deplinks = [l for l in lines
+                 if l.startswith("git+")]
+#endwith
+
+print(required)
+print(deplinks)
 setup(
     name='ice-locus',
     version=verstr,
@@ -42,7 +58,9 @@ setup(
     package_data={
       '': ['*.g'],
     },
+    #install_requires=['python_version>3']+required,
     install_requires=required,
+    dependency_links=deplinks,
     #dependency_links=[
     #    "git+https://github.com/hyperopt/hyperopt.git@1785e4d5280695b6b1e83b21ccf9c32d6999d3a3"
     #],

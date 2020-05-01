@@ -23,14 +23,14 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
     ## Get all the query information before going to define the space.
     ## this has not been implemented to be use with multiple code regios using the same label.
     ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
-    for spacename, ent in optuni.iteritems():
+    for spacename, ent in optuni.items():
         visitor = GenericVisitorWScope(FuncCall)
         visitor.visit(ent)
         for p,n,s in visitor.values:
             #print "FuncCall \\",n.name,"\\", type(n.name)
             if n.name == ID("Query.LoopNestInfo"):
                 #print "+++Found !!!", n, " in ", spacename
-                for k_psf, v_psf in parsedsrcfiles.iteritems():
+                for k_psf, v_psf in parsedsrcfiles.items():
                     for coreg in v_psf:
                         if coreg.label == spacename:
                             from icelib.tools.opts.query import Query
@@ -41,7 +41,7 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
                             #print "-",p,"-", type(p),"-", n,"-", type(n)
                             #print "ret from LoopNestInfo", ret
             elif n.name == ID("Query.IsPerfectLoopNest"):
-                for k_psf, v_psf in parsedsrcfiles.iteritems():
+                for k_psf, v_psf in parsedsrcfiles.items():
                     for coreg in v_psf:
                         if coreg.label == spacename:
                             from icelib.tools.opts.query import Query
@@ -50,7 +50,7 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
                             #print "-",p,"-", type(p),"-", n,"-", type(n)
                             p.replace(n, Constant(bool, ret.value))
             elif n.name == ID("Query.IsDepAvailable"):
-                for k_psf, v_psf in parsedsrcfiles.iteritems():
+                for k_psf, v_psf in parsedsrcfiles.items():
                     for coreg in v_psf:
                         if coreg.label == spacename:
                             from icelib.tools.opts.query import Query

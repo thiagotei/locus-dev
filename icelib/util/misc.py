@@ -8,7 +8,7 @@ import logging
 
 log = logging.getLogger("Misc")
 
-from cStringIO import StringIO
+from io import StringIO
 import sys
 
 class Capturing(list):

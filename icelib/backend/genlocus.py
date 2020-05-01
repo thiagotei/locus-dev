@@ -21,7 +21,7 @@ class GenLocus(object):
         log.debug("start")
 
         with open(filename, 'w') as fout:
-            for label, altdescpath in dictcoderegs.iteritems():
+            for label, altdescpath in dictcoderegs.items():
                 buf ="CodeReg "+label+" {\n"
                 buf+="\tBuiltins.Altdesc(source=\""+altdescpath+"\");\n"
                 buf+="}\n"
