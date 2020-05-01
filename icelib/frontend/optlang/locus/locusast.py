@@ -296,6 +296,11 @@ class LocusNode(object):
     def unqid(self):
         return self._unqid
 
+    # CAREFUL using this!!!
+    @staticmethod
+    def resetidcounter():
+        LocusNode.__idcounter = 0
+
     @unqid.setter
     def unqid(self, v):
         self._unqid = v
@@ -380,7 +385,7 @@ class Constant(LocusNode):
 
     def __str__(self):
         if self.type == str:
-            return str("\""+str(self.value)+"\"")
+            return "\""+str(self.value)+"\""
         else:
             return str(self.value)
 
@@ -395,13 +400,16 @@ class Constant(LocusNode):
     def __int__(self):
         return int(self.value)
 
+    def __float__(self):
+        return float(self.value)
+
     def __eq__(self, other):
         if not isinstance(other, Constant):
             return False
-        return self.value == other.value
+        return Constant(self.type, self.value == other.value)
 
     def __ne__(self, other):
-        return not self == other
+        return Constant(self.type, not self == other)
 
     def __le__(self, other):
         if not isinstance(other, Constant):
@@ -417,7 +425,7 @@ class Constant(LocusNode):
 
     def __lt__(self, other):
         if not isinstance(other, Constant):
-            raise RuntimeError("Constant lt types. {} {} + "
+            raise RuntimeError("Constant lt types. {} {} > "
                     "{}".format(self, type(self),type(other)))
         return Constant(self.type, self.value < other.value)
 
@@ -433,6 +441,7 @@ class Constant(LocusNode):
         if not isinstance(other, Constant):
             raise RuntimeError("Constant add diff types. {} + "
                     "{}".format(type(self),type(other)))
+        #print("__add__",self.value, type(self.value),other.value, type(self.value))
         return Constant(self.type, self.value + other.value)
 
     def __sub__(self, other):
@@ -494,6 +503,7 @@ class Constant(LocusNode):
 
     def execute(self, scope):
 #        return self.type(self.value)
+        #print("Constant/execute", self, type(self))
         return self
 
     attr_names = ('type', 'value',)
@@ -529,6 +539,7 @@ class StrCall(LocusNode):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
+        #print("StrCall",ret)
         return Constant(str,str(ret))
 
     attr_names = ()
@@ -540,17 +551,23 @@ class LenCall(StrCall):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
+        #print("LenCall",ret)
         return Constant(int, len(ret))
 
 class IntConvCall(StrCall):
     _PRINTNAME = "int"
+    _TYPE = int
 
     def execute(self, scope):
         ret = self.inp.execute(scope)
         if isinstance(ret, ID):
             ret = _lookupID(ret, scope)
-        #print "IntConvCall: before", type(ret), ret
-        return Constant(int, int(ret))
+        #print("IntConvCall: before", type(ret), ret)
+        return Constant(self._TYPE, self._TYPE(ret))
+
+class FloatConvCall(IntConvCall):
+    _PRINTNAME = "float"
+    _TYPE = float
 
 class GetEnvCall(StrCall):
     _PRINTNAME = "getenv"
@@ -721,6 +738,9 @@ class PrintStmt(LocusNode):
     def __str__(self):
         ret = "print "+str(self.inp)
         return ret
+
+    def replace(self, old, new):
+        self.inp = new
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
@@ -959,7 +979,8 @@ class Argument(LocusNode):
 
     def __str__(self):
         if self.id and (self.expr or 
-            self.expr == Constant(int, 0)):
+            self.expr == Constant(int, 0) or
+            self.expr == Constant(str, "")):
             ret = str(self.id)+"="+str(self.expr)
         elif self.id:
             ret = str(self.id)
@@ -974,7 +995,22 @@ class Argument(LocusNode):
             yield self.expr
 
     def replace(self, old, new):
-        self.expr = new
+        # This is very messy. Assuming replacements of 
+        # arguments are for function calls, I complicated
+        # too much when implemented the grammar parsing of this :(
+        if self.id is not None and \
+                self.expr is not None:
+            self.expr = new
+        elif self.id is not None:
+            if isinstance(new, ID):
+                self.id = new
+            else:
+                self.id = None
+                self.expr = new
+        else:
+            self.expr = new
+        #
+    ###
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
@@ -1154,9 +1190,12 @@ class FuncCall(LocusNode):
 
                 optobj = optclass()
 #                print self.iceargs
-#                print self.srccode
+#                print self.srccode 
+                #log.info(f"classtype: {type(optobj)} {optobj.__class__.__name__} {optobj.__class__.__class__.__name__} {optobj.__module__} {type(optobj).__module__} {optobj.__class__.__bases__}")
+                stractparam = ", ".join([str(k)+"="+str(v) for k, v in actualparams.items()])
+                stroptobj= optobj.__module__.rsplit('.',1)[-1]+"."+optobj.__class__.__qualname__ #str(type(optobj))
                 log.info("Calling opt "+str(LocusNode.optid)+
-                        " "+str(type(optobj))+" .")
+                        " "+stroptobj+" ("+stractparam+") .")
                 # 
                 # This is just a workaround to execute queries on the code for arbitrary code
                 # using the optmization tools infra.
@@ -1248,7 +1287,7 @@ def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
                 #print "processCallArgList before",id(newscope),newscope
                 newscope[farg.id.name] = evalarg 
                 #print "processCallArgList after",id(newscope),newscope
-                sys.stdout.flush()
+                #sys.stdout.flush()
                 #print "adding to scope",farg.id.name," = ",newscope[farg.id.name]
             else:
                 raise RuntimeError("Number of arguments "
@@ -1315,7 +1354,8 @@ class BinaryOp(LocusNode):
     ADD = "+"
     SUB = "-"
     MUL = "*"
-    DIV = "/"
+    TRUEDIV = "/"
+    FLOORDIV = "//"
     MOD = "%"
     AND = "&&"
     OR  = "||"
@@ -1373,7 +1413,7 @@ class BinaryOp(LocusNode):
 #        if not isinstance(self.left, Constant) and\
 #            not isinstance(self.left, ID):
         le = self.left.execute(scope)
-        #print "le before lookup", type(le)
+        #log.info("le before lookup {} {} {} {}".format(le, self.op, self.right, type(le)))
         if isinstance(self.left, ID):
             le = _lookupID(self.left, scope)
             #print "le after lookup", type(le)
@@ -1390,28 +1430,41 @@ class BinaryOp(LocusNode):
 #        else:
 #            ri = self.right
 
-        #print "le",type(le), le, self.op, "ri", type(ri), ri
+        #print("le",type(le), le, self.op, "ri", type(ri), ri)
         if self.op == BinaryOp.ADD:
             ret = le + ri
         elif self.op == BinaryOp.SUB:
             ret = le - ri
         elif self.op == BinaryOp.MUL:
             ret = le * ri
-        elif self.op == BinaryOp.DIV:
+        elif self.op == BinaryOp.TRUEDIV:
             ret = le / ri
+        elif self.op == BinaryOp.FLOORDIV:
+            ret = le // ri
         elif self.op == BinaryOp.MOD:
             ret = le % ri
         elif self.op == BinaryOp.AND:
             # And cannot be overloaded in Constant class so i need to do this.
-            cle = le.value if isinstance(le, Constant) else le
-            cri = ri.value if isinstance(ri, Constant) else ri
-            ret = cle and cri
-            #print "ret WTF",ret, type(ret)
+            #cle = le.value if isinstance(le, Constant) else le
+            #cri = ri.value if isinstance(ri, Constant) else ri
+            #ret = cle and cri
+            if isinstance(le, Constant) and isinstance (ri, Constant):
+                rettmp = le.value and ri.value
+                ret = Constant(type(rettmp), rettmp)
+            else:
+                raise RuntimeError(f"{le} {type(le)} BinaryOp.AND {ri} {type(ri)} currently not allowed!")
+            #
         elif self.op == BinaryOp.OR:
-            cle = le.value if isinstance(le, Constant) else le
-            cri = ri.value if isinstance(ri, Constant) else ri
-            ret = cle or cri
-            #print "ret @@@ WTF",ret, type(ret)
+            # OR cannot be overloaded in Constant class so i need to do this.
+            #cle = le.value if isinstance(le, Constant) else le
+            #cri = ri.value if isinstance(ri, Constant) else ri
+            #ret = cle or cri
+            if isinstance(le, Constant) and isinstance (ri, Constant):
+                rettmp = le.value or ri.value
+                ret = Constant(type(rettmp), rettmp)
+            else:
+                raise RuntimeError(f"{le} {type(le)} BinaryOp.OR {ri} {type(ri)} currently not allowed!")
+            #
         elif self.op == BinaryOp.EQ:
             ret = le == ri
         elif self.op == BinaryOp.NE:
@@ -1907,9 +1960,18 @@ class Block(LocusNode):
 
         return ret
 
+    def __len__(self):
+        return len(self.stmts)
+
+    def __getitem__(self, index):
+        return self.blocks[index]
+
     def __iter__(self):
         for child in self.stmts:
             yield child
+
+    def append(self, new):
+        self.stmts.append(new)
 
     def insertBefore(self, mark, new):
         markidx = _myindexmethod(mark, self.stmts)

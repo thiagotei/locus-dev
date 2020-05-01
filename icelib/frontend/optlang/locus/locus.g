@@ -80,7 +80,8 @@ rangeexpr: expr ".." expr [".." expr]
            | arith_expr "-" term -> sub_expr
 ?term: factor 
      | term "*" factor -> mul_expr
-     | term "/" factor -> div_expr
+     | term "/" factor -> truediv_expr
+     | term "//" factor -> floordiv_expr
      | term "%" factor -> mod_expr
 ?factor: "-" factor -> neg_factor
        | "~" factor -> inv_factor
@@ -97,6 +98,7 @@ rangeexpr: expr ".." expr [".." expr]
          | "len" "(" test ")" -> len_call
          | "str" "(" test ")" -> str_call
          | "int" "(" test ")" -> intconv_call
+         | "float" "(" test ")" -> floatconv_call
          | "getenv" "(" test [ "," ["default" "="] test ] ")" -> getenv_call
          | molecule "." NAME -> getattr
          | atom
@@ -121,6 +123,7 @@ initlistmk: "," "init" "=" listmaker
 
 ?number: INT        -> int_number
       | HEX_NUMBER  -> hex_number
+      | FLOAT       -> float_number
 
 true_stmt: "True"
 false_stmt: "False"
@@ -141,7 +144,7 @@ HEX_NUMBER: /0x[\da-f]*l?/i
 COMMENT: /#[^\n]*/
 
 %import common.ESCAPED_STRING
-//%import common.FLOAT -> FLOAT
+%import common.FLOAT -> FLOAT
 %import common.INT
 %import common.WORD
 %import common.CNAME -> NAME

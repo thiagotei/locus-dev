@@ -29,6 +29,7 @@ class LocusParser(AbstractOptLang):
         log.debug("Start")
         self.locusparser = None
         self.locustree = None
+        locusast.LocusNode.resetidcounter()
         try:
             path = os.path.abspath(__file__)
             dir_path = os.path.dirname(path)
@@ -145,7 +146,10 @@ class LocusTreeTransformer(Transformer):
     @inline_args
     def string(self, s):
         #log.debug("%s",s)
-        ret =  s[1:-1].replace('\\"', '"')
+        ret = s[1:-1] #s[1:-1].replace('\\"', '"')
+        #print(s, type(s), ret)
+        # Remove first and last quotes
+
         #print s.value,type(s.value), ret
         #return locusast.Constant(type(ret),ret)
         #return locusast.Constant(type(s.value),str(s.value))
@@ -182,6 +186,9 @@ class LocusTreeTransformer(Transformer):
 
     def intconv_call(self, v):
         return locusast.IntConvCall(v[0])
+
+    def floatconv_call(self, v):
+        return locusast.FloatConvCall(v[0])
 
     def enum_call(self,v):
         return locusast.SearchEnum(v[0])
@@ -235,6 +242,9 @@ class LocusTreeTransformer(Transformer):
     def int_number(self, v):
         #print "int Number", v
         return locusast.Constant(int,int(v[0]))
+
+    def float_number(self, v):
+        return locusast.Constant(float,float(v[0]))
 
     def identifier(self, v):
         #log.debug("%s",v[0].value)
@@ -378,8 +388,11 @@ class LocusTreeTransformer(Transformer):
     def mod_expr(self, v):
         return locusast.BinaryOp(locusast.BinaryOp.MOD,*v)
 
-    def div_expr(self, v):
-        return locusast.BinaryOp(locusast.BinaryOp.DIV,*v)
+    def truediv_expr(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.TRUEDIV,*v)
+
+    def floordiv_expr(self, v):
+        return locusast.BinaryOp(locusast.BinaryOp.FLOORDIV,*v)
 
     def mul_expr(self, v):
         return locusast.BinaryOp(locusast.BinaryOp.MUL,*v)

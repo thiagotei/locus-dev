@@ -12,14 +12,16 @@ ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
-    Scope, Argument, OptSeqDef, _assignID, _lookupID
+    Scope, Argument, OptSeqDef, _assignID, _lookupID, LocusNode
 from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope,\
      GenericVisitorUpdateId, NodePathVisitor
-from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
+from icelib.frontend.optlang.locus.optimizer import findScopeIdNew,\
+    DeadCodeEliminationConsts, ConstantPropagation, ConstantFolding
 from icelib.backend.genlocus import GenLocus
 from icelib.util.misc import getTimingFunc
 from .expandrec import recCheckPrintStack, checkIfs, allArgsEqual,\
      replaceVarsOtherCalls, replaceVars, argsAssignStmts
+from .expandrecIter import createOPTRecursionTree 
 
 log = logging.getLogger(__name__)
 
@@ -526,12 +528,12 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
                 #print ",".join(str(k)+":"+str(v) for k,v in scope.iteritems())
 
                 #print orblk #.show()
-                #print "Interior:"
-                #print orblk
+                #print ("Interior:")
+                #print (orblk)
                 #orblk.show()
-                #print "Leaf:"
+                #print("Leaf:")
                 #orblkleaf.show()
-                #print orblkleaf
+                #print (orblkleaf)
 
                 # Evaluate and expand recursive tree base on the OptSeq structure code.
                 # For each recursive calls on the same block.
@@ -539,8 +541,8 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
                         orblkleaf, ts)
                 ##print "%%%% What:"
                 ##node.show()
-                visitor = GenericVisitorUpdateId()
-                visitor.visit(node)
+                #visitor = GenericVisitorUpdateId()
+                #visitor.visit(node)
 
                 #print "%%%% Eita:"
                 #node.show()
@@ -559,14 +561,18 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
                 # Replace the function call.
                 fcpar.replace(fcnode, node)
 
-                if iceargs.debug or iceargs.saveexprec:
-                    exprecfile = iceargs.rundirpath+"/"+"expandedrec.locus"
-                    log.debug("Generating expanded recursion in {} ...".format(exprecfile))
-                    GenLocus.searchmode(optuni, exprecfile)
-                    log.info("Generated expanded recursion in {} .".format(exprecfile))
-                #endif
             #endif
         #endfor
+    #endfor
+
+    # After so much change reset the node unqid. 
+    # It matters for the optimizations ahead.
+    LocusNode.resetidcounter()
+    splst = [(n, s) for n, s in optuni.allspaces()]
+    for name, sp in sorted(splst, key=lambda tup: tup[0]):
+        visitor = GenericVisitorUpdateId()
+        visitor.visit(sp)
+        log.info("Reset nodes id: {} id: {}".format(name, sp.unqid))
     #endfor
 
     # Recalculate the scope. not sure is the correct place if there are multiple
@@ -574,6 +580,72 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
     log.info("Recreating the scope to account for all the changes...")
     optuni.createscope()
     log.info("Done scope.")
+
+    if iceargs.debug or iceargs.saveexprec:
+        exprecfile = iceargs.rundirpath+"/"+"bef_expandedrec.locus"
+        log.debug("Generating expanded recursion in {} ...".format(exprecfile))
+        GenLocus.searchmode(optuni, exprecfile)
+        log.info("Generated expanded recursion in {} .".format(exprecfile))
+    #endif
+
+    #for sp in optuni.optspaces():
+    #    sp.show()
+
+    optuni.topblk.execute(optuni.topblk.scope, inplace=True)
+    log.info("Compiler optimizations...")
+    #log.info("{}".format(optuni.topblk.scope))
+
+    ttlncprop, ttlncfold, ttldcodel = 0, 0, 0
+
+    applyOpt = True
+    limitExpr = 50
+    limitIf = 50
+
+    if applyOpt:
+        for sp in optuni.optspaces():
+            log.info("  on {}".format(sp.name))
+            npass = 0
+            while True:
+                cprop = ConstantPropagation(sp, optuni.topblk.scope)
+                ncprop, reachlimitExpr, reachlimitIf = cprop.execute(limitExpr,
+                        limitIf)
+
+                cfold = ConstantFolding(sp)
+                ncfold = cfold.execute()
+
+                dcodel = DeadCodeEliminationConsts(sp)
+                ndcodel = dcodel.execute()
+
+                ttlncprop += ncprop
+                ttlncfold += ncfold
+                ttldcodel += ndcodel
+
+                npass += 1
+                if ncprop == 0 and ncfold == 0 and ndcodel == 0 and \
+                        not reachlimitExpr and not reachlimitIf:
+                    break
+
+                if reachlimitExpr and ncprop == 0:
+                    limitExpr += 50
+                if reachlimitIf and ncprop == 0:
+                    limitIf += 50
+            #endwhile
+            log.info("Done cprop: {} cfold: {} dcodel: {} in {} steps.".format(
+                ttlncprop, ttlncfold, ttldcodel, npass))
+        #endfor
+
+        # After deadcode elimination it might be good to do it again.
+        log.info("Recreating (2nd time) the scope to account for all the changes...")
+        optuni.createscope()
+        log.info("Done scope.")
+
+        if iceargs.debug or iceargs.saveexprec:
+            exprecfile = iceargs.rundirpath+"/"+"aft_expandedrec.locus"
+            log.debug("Generating expanded recursion in {} ...".format(exprecfile))
+            GenLocus.searchmode(optuni, exprecfile)
+            log.info("Generated expanded recursion in {} .".format(exprecfile))
+        #endif
+    #endif
 
     log.info("End")
 #enddef
@@ -859,7 +931,8 @@ def expandRecursion(optuni, iceargs):
     recursions = findRecursions(optseqslist)
     if recursions: 
         log.info("recursions len {}".format(len(recursions)))
-        createRecursionTree(optuni, recursions, iceargs)
+        #createRecursionTree(optuni, recursions, iceargs)
+        createOPTRecursionTree(optuni, recursions, iceargs)
         # remove the optseq from the optuni 
         log.info("Removing recursive Optseq from the opt space...")
         for rec in recursions:

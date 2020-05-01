@@ -68,12 +68,18 @@ def recCheckPrintStack(retexpr, reccalls, othercalls, scope, interiorbody,
             inpcheck = []
             # find var
             # Assuming arguments of type <id>
+            #log.info("rcnode arglist: {}".format(rcnode.arglist))
             for i, arg in enumerate(rcnode.arglist):
                 #actargexp = arg.expr
+                #if arg.id is not None:
                 actargexp = arg.id
-                #print "arg ", actargexp,"...", id(tmprcscop), tmprcscop
+                log.info("arg {} ... {} {}".format(actargexp,
+                    id(tmprcscop), tmprcscop))
                 res = findScopeIdNew(actargexp, tmprcscop)
                 #print "arg ", actargexp," = ", res, id(tmprcscop), tmprcscop
+                #else:
+                #    res = arg.expr
+
                 inpcheck.append(res)
             #endfor
 

@@ -522,6 +522,7 @@ class Test_locus_parser(unittest.TestCase):
         topscope = locustree.topblk.scope
         #print "intscope",intscope
         key = "g_res";
+        #print(key,":",topscope[key])
         self.assertEqual(scopecheck[key], topscope[key])
 
     def test_tuple_assign(self):
@@ -654,12 +655,61 @@ class Test_locus_parser(unittest.TestCase):
                       'l_d': modlocusast.Constant(int, 14),
                       'l_e': modlocusast.Constant(int, 17),
                       'l_f': modlocusast.Constant(int, 17),
+                      'l_t': modlocusast.Constant(float, 17.0),
+                      'l_z': modlocusast.Constant(int, float(keyval)),
                       'l_g': modlocusast.Constant(int, str(None))}
-        #print(topscope[key])
+        #print(topscope)
         #self.assertEqual(scopecheck[key], topscope[key])
         self.assertDictEqual(scopecheck, topscope.table)
         os.environ.pop('ICELOCUS_TEST')
     #enddef
+
+    def test_div(self):
+        lp = LocusParser()
+        locustree = lp.parse(locustestdiv, False)
+        locustree.createscope()
+        topblkinterpreter(locustree.topblk)
+        topscope = locustree.topblk.scope
+        scopecheck = {'a': modlocusast.Constant(float, 1.0),
+                    'b': modlocusast.Constant(float, 2.0),
+                    'a2': modlocusast.Constant(int, 1),
+                    'b2': modlocusast.Constant(int, 2),
+                    'c': modlocusast.Constant(float, 0.5),
+                    'c2': modlocusast.Constant(float, 0.5),
+                    'd': modlocusast.Constant(float, 0.0),
+                    'd2': modlocusast.Constant(int, 0)}
+        self.assertDictEqual(scopecheck, topscope.table)
+        #print(topscope)
+    ###
+
+    def test_stringescape(self):
+        lp = LocusParser()
+        locustree = lp.parse(locusescape, False)
+        locustree.createscope()
+        topblkinterpreter(locustree.topblk)
+        #locustree.topblk.showCode()
+        topscope = locustree.topblk.scope
+        key = 'sedchange'
+        answerkey = modlocusast.Constant(str, r"val=2048; sed -e \"s/define M 256/define M ${val}/g\" -e \"s/define N 256/define N ${val}/g\" -e \"s/define K 256/define K ${val}/g\" globals.h > globals.tmp.h;")
+        #print(topscope[key], type(topscope[key]),'\n'+str(answerkey))
+        self.assertEqual(topscope[key], answerkey)
+    ###
+####
+
+locusescape=r'''
+matshapestr="2048";
+sedchange = "val="+matshapestr+"; sed -e \"s/define M 256/define M ${val}/g\" -e \"s/define N 256/define N ${val}/g\" -e \"s/define K 256/define K ${val}/g\" globals.h > globals.tmp.h;";
+'''
+
+locustestdiv=r'''a = 1.0;
+b = 2.0;
+c = a / b;
+d = a // b; 
+a2 = 1;
+b2 = 2;
+c2 = a2 / b2;
+d2 = a2 // b2;
+'''
 
 locusgetenvtest=r'''l_a = 10;
 l_b = 22;
@@ -668,13 +718,17 @@ l_d = 1728;
 l_e = 9999;
 l_f = 8888;
 l_g = "ops";
+l_t = "haha";
+l_z = "eita";
 CodeReg blah {
     l_a = getenv("ICELOCUS_TEST");
+    l_z = float(l_a);
     l_b = int(l_a);
     l_c = getenv("ICELOCUS_VAR_DO_NOT_EXIST", default=14);
     l_d = int(l_c);
     l_e = getenv("ICELOCUS_VAR_DO_NOT_EXIST_2", 17);
     l_f = int(l_e);
+    l_t = float(l_e);
     l_g = getenv("ICELOCUS_VAR_DO_NOT_EXIST_3");
 }
 '''
@@ -882,8 +936,8 @@ CodeReg jungle {
 locussearchable1=r'''
 globalvar = enum(1,2,3,4);
 CodeReg jungle {
-    Pips.Tiling(factor=integer(2..10));
-    a = poweroftwo(2..1024);
+    Pips.Tiling(factor=integer(2 .. 10));
+    a = poweroftwo(2 .. 1024);
     b = enum("O1", "O2", "O3");
     li = [1,2,3];
     p = permutation(li);
@@ -891,7 +945,7 @@ CodeReg jungle {
 
 locusoptional1=r'''
 OptSeq Tile2D () {
-    *Pips.Tiling(loop="0.0.0", factor=integer(2..10));
+    *Pips.Tiling(loop="0.0.0", factor=integer(2 .. 10));
 }
 CodeReg matmul {
     *Tile2D(); i = *t +1;
@@ -966,12 +1020,12 @@ g_tileI_2 = False;
 g_tileK_2 = False;
 g_tileJ_2 = False;
 CodeReg matmol {
-    tileI = poweroftwo(2..512);
-    tileK = integer(4..512);
+    tileI = poweroftwo(2 .. 512);
+    tileK = integer(4 .. 512);
     tileJ = enum(6,128,256,512);
-    tileI_2 = poweroftwo(7..tileI);
-    tileK_2 = poweroftwo(8..tileK);
-    tileJ_2 = poweroftwo(9..tikeJ);
+    tileI_2 = poweroftwo(7 .. tileI);
+    tileK_2 = poweroftwo(8 .. tileK);
+    tileJ_2 = poweroftwo(9 .. tikeJ);
     g_tileI = tileI;
     g_tileK = tileK;
     g_tileJ = tileJ;
@@ -982,32 +1036,32 @@ CodeReg matmol {
 '''
 
 condvarExpr=r'''
-x=14+poweroftwo(12..16);
+x=14+poweroftwo(12 .. 16);
 CodeReg matmol {
     y = x + enum(7,9,x);
-    tileI = poweroftwo(2..512);
-    tileI_2 = poweroftwo(2+4..3+5);
-    tileI_3 = poweroftwo(2+x..3+x);
-    tileK = integer(4..512);
+    tileI = poweroftwo(2 .. 512);
+    tileI_2 = poweroftwo(2+4 .. 3+5);
+    tileI_3 = poweroftwo(2+x .. 3+x);
+    tileK = integer(4 .. 512);
     tileJ = enum(6,128,256,512);
-    tileI_2 = poweroftwo(7+x..tileI);
-    tileK_2 = poweroftwo(tileI..tileK+tileJ);
-    tileJ_2 = poweroftwo(y..tileJ+7);
+    tileI_2 = poweroftwo(7+x .. tileI);
+    tileK_2 = poweroftwo(tileI .. tileK+tileJ);
+    tileJ_2 = poweroftwo(y .. tileJ+7);
 }
 '''
 
 condvarComplex=r'''
 x = 14;
 OptSeq tile (tileK, tileJ) {
-    tileK_2 = poweroftwo(8..tileK);
-    tileJ_2 = poweroftwo(9..tikeJ);
+    tileK_2 = poweroftwo(8 .. tileK);
+    tileJ_2 = poweroftwo(9 .. tikeJ);
     return tileK_2, tikeJ_2
 }
 CodeReg matmal {
-    tileI = poweroftwo(2..512);
-    tileK = integer(4..512);
+    tileI = poweroftwo(2 .. 512);
+    tileK = integer(4 .. 512);
     tileJ = enum(6,128,256,512);
-    tileI_2 = poweroftwo(7..tileI+);
+    tileI_2 = poweroftwo(7 .. tileI+);
     tileK_2, tileJ_2 = tile(tileK, tileJ);
 }
 '''
