@@ -310,3 +310,52 @@ class CallMethod(AbstractOptTool):
             return srccode
        #enddef
 
+    class BaseMtransp(AbstractOptToolOpt):
+        @staticmethod
+        def getParams():
+            return {'buffer': str, 'mS': str, 'mE': str, 
+                    'nS': str, 'nE': str}
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def getToolName(cls):
+            return "CallMethod"
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                mS, mE = params.get('mS'), params.get('mE')
+                nS, nE = params.get('nS'), params.get('nE')
+                inline= params.get('inline', False)
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                line = ""
+                if inline:
+                    line += "#pragma forceinline\n"
+                #
+                line += cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
+                                     ", " + str(nS) + ", " + str(nE) +\
+                                     ", M, N, A, B);\n"
+                buf.write(line)
+
+            return srccode
+        #enddef
+
+    class MtranspNaiveIJ(BaseMtransp):
+        _CALLSTR = "naiveIJ"
+
+    class MtranspNaiveIJRegTileI4(BaseMtransp):
+        _CALLSTR = "naiveIJRegTileI4"
+
+    class MtranspNaiveIJRegTileI8(BaseMtransp):
+        _CALLSTR = "naiveIJRegTileI8"

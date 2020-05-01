@@ -320,7 +320,7 @@ class HyperOptTool(AbstractSearchTool):
 
         logice.info("Total space size: {}".format(totalspace))
 
-        if self.ctx.ntests > totalspace:
+        if self.ctx.ntests > totalspace or self.ctx.ntests == 0:
             self.ctx.ntests = max(totalspace, 1)
             logice.warning("Number of tests updated to {}.".format(self.ctx.ntests))
         #endif
@@ -755,8 +755,12 @@ class GenericHierarchicalVisitor(NodeVisitor):
                 initvalue = choicelst.index(node.initv.value)
                 #print "@@@ SearchPerm",initvalue
             except AttributeError as e:
-                initvalue = choicelst.index(lcmin)
-                #print "@@@ SearchPerm Except",initvalue
+                if lcmin in choicelst:
+                    initvalue = choicelst.index(lcmin)
+                else:
+                    raise ValueError("Could not find default value (min) {} in the options!".format(lcmin))
+                #
+                #print("@@@ SearchPerm Except",initvalue)
             #endtry
 
         elif type(node) is SearchEnum:

@@ -39,6 +39,9 @@ class GenLocus(object):
 
         with open(filename, 'w') as fout:
             optuni.topblk.showBlkStmts(buf=fout)
+            if optuni.search is not None:
+                optuni.search.showCode(buf=fout)
+            #
             for ent in optuni.entities():
                 ent.showCode(buf=fout)
             #endfor

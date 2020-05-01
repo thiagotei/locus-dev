@@ -440,7 +440,7 @@ class ICE(object):
                         if GenLocus.searchmode(self.searchtool.finalresult,
                                 bestfilename):
                             log.info("Generated Locus with the best variant in "
-                                "{}.".format(bestfilename))
+                                "{} .".format(bestfilename))
 
                         if self.args.cache:
                             log.info("Generating cache with the best variant.")

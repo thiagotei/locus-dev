@@ -12,7 +12,7 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, \
 from icelib.frontend.optlang.locus.locusast import LocusNode, OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList, Block,\
-    Scope, Argument, OptSeqDef, CodeRegDef, _assignID, _lookupID
+    Scope, Argument, OptSeqDef, CodeRegDef
 from icelib.backend.genlocus import GenLocus
 #from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
 
@@ -31,7 +31,8 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
         visitor.visit(ent)
         # Remove the recursion calls
         nonselfcalls = [(ent, fcpar, fcnode, fcscop) for fcpar, fcnode, fcscop in visitor.values 
-                if ent.id.name != fcnode.name.name]
+                if ent.id.name != fcnode.name.name and isinstance(ent, CodeRegDef)]
+                #if ent.id.name != fcnode.name.name]
                 #if isinstance(fcnode, FuncCall) and ent.id.name != fcnode.name.name]
         funccalls.extend(nonselfcalls)
     #endfor
@@ -66,6 +67,9 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
     # saves entities were expanded because they called an recursive optseq
     entsexpanded = []
 
+    # saves recursive optset that were actually expanded
+    optseqsexpanded = set()
+
     # loop over recursive optseqs
     for ts in recoptseqs:
         #print ts.args
@@ -78,13 +82,14 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
             # Is this fuction on the recursion list?
             if fcallname == optseqname:
                 #ts.show()
-                log.info("expanding {} at {} args: {}".format(ent.id.name, optseqname, fcnode.arglist))
+                log.info("expanding {} at {} args: {}".format(optseqname, ent.id.name, fcnode.arglist))
                 exp_start = time.time()
                 #fcpar.show()
 
                 entsexpanded.append(callerent)
+                optseqsexpanded.add(ts)
 
-                # get params for the 1st call of the recursive OptSeq in the CodeSeq.
+                # get params for the 1st call of the recursive OptSeq in the CodeReg.
                 # Needs to analyze it first.
                 mainentry = lcfg.LocusCFG.ast2cfg(fcpar)  
 
@@ -377,11 +382,15 @@ def createOPTRecursionTree(optuni, recoptseqs, iceargs):
     optuni.createscope()
     log.info("Done scope.")
 
+    #optuni.showScope()
+
     if iceargs.debug or iceargs.saveexprec:
         exprecfile = iceargs.rundirpath+"/"+"aft_expandedrec.locus"
         log.debug("Generating expanded recursion in {} ...".format(exprecfile))
         GenLocus.searchmode(optuni, exprecfile)
         log.info("Generated expanded recursion in {} .".format(exprecfile))
     #endif
+
+    return optseqsexpanded
 
 #enddef

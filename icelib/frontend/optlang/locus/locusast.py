@@ -103,19 +103,79 @@ class LocusAST(object):
 
     # Create the scope for entitities (CodeRegDef, OptSeqDef)
     def createscope(self):
+        # Zero top-most scope
+        # I was not sure that I could nullify all the scope during the execution of
+        # ScopeCreator. So, I decided to nullify all blocks scopes before, in a separete step.
+        # But, they should be fused.
+        visnoscp = NullifyBlockScope()
+        visnoscp.visit(self.topblk)
+
         # Create top-most scope
         visitor = ScopeCreator(functable=self.functable)
         visitor.visit(self.topblk)
 
+        # The search constructs point to the global scope.
+        # They could have their own scope. but needs change in the parser.
+        if self.search is not None:
+            self.search.scope = self.topblk.scope
+        #
+
         # Create the scope for the entities (CodeReg, OptSeq) with
         # the top-most scope as parent scope.
         for ent in self.entities():
+            visnoscp = NullifyBlockScope()
+            visnoscp.visit(ent)
+
             visitor = ScopeCreator(parentscope=self.topblk.scope,
                     functable=self.functable)
             visitor.visit(ent)
         #endfor
     #enddef
+
+    def showScope(self, buf=sys.stdout, offset=0):
+        log.info("Showing scope...")
+        for entname, ent in self.allspaces():
+            log.info(f"Let's go into {entname}:")
+            vis = PrintBlockScope()
+            vis.visit(ent)
+
+            for node, scop, off in vis.values:
+                lead = " " * off
+                log.info(f"{lead}node: {node.unqid:5d} scop.par {id(scop.parent)} scop {id(scop)}: {scop}")
+            #
+        ##
+        log.info("End Showing scope.")
+    ###
 #endclass LocusAST
+
+class NullifyBlockScope(NodeVisitor):
+    def __init__(self):
+        pass
+
+    def visit_Block(self, node):
+        #log.info(f"@@@!!!$$$ >>>>>>>> Found a block!! id: {node.unqid}")
+        node.scope = None
+
+        for c in node:
+            self.visit(c)
+    ###
+####
+
+class PrintBlockScope(NodeVisitor):
+    def __init__(self):
+        self.values = []
+        self.offset = 0
+        self.ofval = 2
+
+    def visit_Block(self, node):
+        self.values.append((node, node.scope, self.offset))
+        self.offset += self.ofval
+        for c in node:
+            self.visit(c)
+        ##
+        self.offset -= self.ofval
+    ###
+####
 
 # This creates the scopes after parsing the code.
 class ScopeCreator(NodeVisitor):
@@ -141,6 +201,10 @@ class ScopeCreator(NodeVisitor):
             #    oldparentscope = self.parentscope
             #else:
                 # print "parent not flow"
+                # (Thiago Apr 09 2020) Why i need to check if it is none?
+                # Why no always create a new scope? If possible, it would
+                # avoid the extra step of nullify the block scope that I
+                # just added.
                 if node.scope is None:
                     node.scope = Scope()
                 #endif
@@ -225,11 +289,9 @@ def compareLocusASTs(ast1, ast2):
 #end compareLocusASTs
 
 def _assignID(_id, newvalue, topscope):
-    #print "_assignID",_id, newvalue
     #log.info("id: {} newv: {}".format(_id, newvalue))
     while topscope:
-        #print "++",id(topscope),topscope
-        #log.info("scope: {}".format(topscope))
+        #log.info("scope {}: {}".format(id(topscope),topscope))
         if _id.name in topscope:
             topscope[_id.name] = newvalue
             return
@@ -704,7 +766,7 @@ class GetItem(LocusNode):
         return tuple(nodelist)
 
     def __str__(self):
-        ret = str(self.id)+"[]"
+        ret = str(self.id)+"["+str(self.index)+"]"
         return ret
 
     def showCode(self, buf=sys.stdout, offset=0):
@@ -901,6 +963,36 @@ class OptionalStmt(LocusNode):
         raise RuntimeError("OptionalStmt cannot be executed!")
 
     attr_names = ()
+
+class Decorator(LocusNode):
+    """Decorators for the OptSeq."""
+    """Example: to expand recursion before search space creation."""
+
+    def __init__(self, name):
+        super(Decorator, self).__init__()
+        self.name = name
+
+    def __str__(self):
+        return "@"+str(self.name)
+
+    def __iter__(self):
+        return
+        yield
+
+    def __eq__(self, other):
+        if not isinstance(other, Decorator):
+            return False
+        return self.name == other.name
+
+    def __ne__(self, other):
+        return not self == other
+
+    def children(self):
+        nodelist = []
+        return tuple(nodelist)
+
+    attr_names = ('name',)
+####
 
 class ID(LocusNode):
 
@@ -1422,7 +1514,7 @@ class BinaryOp(LocusNode):
         #log.info("le before lookup {} {} {} {}".format(le, self.op, self.right, type(le)))
         if isinstance(self.left, ID):
             le = _lookupID(self.left, scope)
-            #print "le after lookup", type(le)
+            #print("le after lookup", type(le))
             #le = val.execute(scope)
 #        else:
 #            le = self.left
@@ -1666,7 +1758,12 @@ class AssignStmt(LocusNode):
                 right.append(rv.execute(scope))
 #            right = tuple(right)
         else:
-            right = self.rvalue.execute(scope)
+            try:
+                right = self.rvalue.execute(scope)
+            except:
+                log.error(f"AssignStmt: {self.rvalue} {self.rvalue.show()}\n")
+                raise
+
 
         if self.op != AssignStmt.EQUAL:
             raise NotImplementedError("Not implemented the {} op for "
@@ -1698,6 +1795,7 @@ class AssignStmt(LocusNode):
                 right = _lookupID(right, scope)
 
 #            scope[left.name] = right
+            #log.info(f"before _assignID: {left} = {right} scope {id(scope)}: {scope}")
             _assignID(left, right, scope)
         #endif
         #log.debug("AssignStmt End l: {} r: {}".format(left,right))
@@ -2173,11 +2271,12 @@ class CodeRegDef(LocusNode):
 
 class OptSeqDef(LocusNode):
 
-    def __init__(self, _id=None, bl=None, args=None):
+    def __init__(self, _id=None, bl=None, args=None, decor=None):
         super(OptSeqDef, self).__init__()
         self.id = _id
         self.args = args
         self.body = bl
+        self.decor = decor
         #self.scope = bl.scope
 
     @property
@@ -2189,7 +2288,10 @@ class OptSeqDef(LocusNode):
         self.body.scope = v
 
     def __str__(self):
-        ret = str(self.id)
+        ret = ""
+        if self.decor is not None:
+            ret += str(self.decor)
+        ret += str(self.id)
         if self.args is not None:
             ret += " " + str(self.args) 
         if self.body is not None:
@@ -2204,6 +2306,7 @@ class OptSeqDef(LocusNode):
 
     def children(self):
         nodelist = []
+        if self.decor is not None: nodelist.append(("decor", self.decor))
         if self.id is not None: nodelist.append(("id", self.id))
         if self.args is not None: nodelist.append(("args", self.args))
         if self.body is not None: nodelist.append(("body", self.body))
@@ -2211,6 +2314,8 @@ class OptSeqDef(LocusNode):
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
+        if self.decor is not None:
+            buf.write(lead + str(self.decor) + '\n')
         buf.write(lead + 'OptSeq ')
         self.id.showCode(buf)
         buf.write(' (')
@@ -2319,7 +2424,17 @@ class SearchDef(LocusNode):
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
-        buf.write(lead + str(self))
+        buf.write(lead + 'Search')
+        buf.write(lead + '{\n')
+        buf.write(lead + '  ' + "measureorig = "+str(self.measureorig) + ";\n")
+        svars = [(self.prebuildcmd, "prebuildcmd" ), (self.buildcmd, "buildcmd" ), 
+                (self.runcmd, "runcmd"), (self.runorig, "runorig"), 
+                (self.buildorig, "buildorig"), (self.checkcmd, "checkcmd")]
+        for var, desc in svars:
+            if var is not None:
+                buf.write(lead + '  ' + desc + " = " + str(var) + ";\n")
+        ##
+        buf.write(lead + '}\n')
 
     def execute(self, cmd):
         """After the execution it must return a string."""

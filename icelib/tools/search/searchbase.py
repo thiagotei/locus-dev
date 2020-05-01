@@ -932,10 +932,12 @@ def expandRecursion(optuni, iceargs):
     if recursions: 
         log.info("recursions len {}".format(len(recursions)))
         #createRecursionTree(optuni, recursions, iceargs)
-        createOPTRecursionTree(optuni, recursions, iceargs)
+        # only the optseqs expanded should be removed 
+        # to make the optimization space less complicated...
+        optseqsexpanded = createOPTRecursionTree(optuni, recursions, iceargs)
         # remove the optseq from the optuni 
         log.info("Removing recursive Optseq from the opt space...")
-        for rec in recursions:
+        for rec in optseqsexpanded:
             name = rec.id.name
             del optuni[name]
             log.info("... {} removed".format(name))
