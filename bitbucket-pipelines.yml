@@ -47,11 +47,11 @@ pipelines:
       - step:
          deployment: test
          caches:
-           - pip
+           - pip3
          script:
-           - pip install virtualenv
-           - virtualenv ./env --python=/usr/bin/python2.7 
+           - pip3 install virtualenv
+           - virtualenv ./env --python=/usr/bin/python3
            - source ./env/bin/activate
-           - python2.7 setup.py install
-           - python2.7 tests/all_tests.py
+           - python3 setup.py install
+           - python3 tests/all_tests.py
           #- pip install -r requirements.txt
