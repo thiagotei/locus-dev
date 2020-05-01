@@ -182,11 +182,16 @@ class CallMethod(AbstractOptTool):
                 nS, nE = params.get('nS'), params.get('nE')
                 kS, kE = params.get('kS'), params.get('kE')
                 res = params.get('outMat')
+                inline= params.get('inline', False)
             except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                line = cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
+                line = ""
+                if inline:
+                    line += "#pragma forceinline\n"
+                #
+                line += cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
                                      ", " + str(nS) + ", " + str(nE) +\
                                      ", " + str(kS) + ", " + str(kE) +\
                                      ", N, K, A, B, "+str(res)+");\n"
@@ -198,29 +203,35 @@ class CallMethod(AbstractOptTool):
     class GemmNaiveIJK(BaseGemm):
         _CALLSTR = "naiveIJK"
 
-    class GemmNaiveIJKRegTile4(BaseGemm):
-        _CALLSTR = "naiveIJKRegTile4"
+    class GemmNaiveIJKRegTileJ4(BaseGemm):
+        _CALLSTR = "naiveIJKRegTileJ4"
 
-    class GemmNaiveIJKRegTile8(BaseGemm):
-        _CALLSTR = "naiveIJKRegTile8"
+    class GemmNaiveIJKRegTileJ8(BaseGemm):
+        _CALLSTR = "naiveIJKRegTileJ8"
 
     class GemmNaiveIKJ(BaseGemm):
         _CALLSTR = "naiveIKJ"
 
-    class GemmNaiveIKJUnr4(BaseGemm):
-        _CALLSTR = "naiveIKJUnr4"
+    class GemmNaiveIKJRegTileJ4(BaseGemm):
+        _CALLSTR = "naiveIKJRegTileJ4"
 
-    class GemmNaiveIKJRegTile4(BaseGemm):
-        _CALLSTR = "naiveIKJRegTile4"
+    class GemmNaiveIKJRegTileK4(BaseGemm):
+        _CALLSTR = "naiveIKJRegTileK4"
 
-    class GemmNaiveIKJRegTile8(BaseGemm):
-        _CALLSTR = "naiveIKJRegTile8"
+    class GemmNaiveIKJRegTileK8(BaseGemm):
+        _CALLSTR = "naiveIKJRegTileK8"
 
-    class GemmNaiveIKJRegTile4Unr4(BaseGemm):
-        _CALLSTR = "naiveIKJRegTile4Unr4"
+    class GemmNaiveIKJRegTileK4J4(BaseGemm):
+        _CALLSTR = "naiveIKJRegTileK4J4"
 
-    class GemmNaiveIKJRegTile8Unr4(BaseGemm):
-        _CALLSTR = "naiveIKJRegTile8Unr4"
+    class GemmNaiveIKJRegTileK8J4(BaseGemm):
+        _CALLSTR = "naiveIKJRegTileK8J4"
+
+    class GemmNaiveIKJRegTileI4K4(BaseGemm):
+        _CALLSTR = "naiveIKJRegTileI4K4"
+
+    class GemmNaiveIKJRegTileI8K8(BaseGemm):
+        _CALLSTR = "naiveIKJRegTileI8K8"
 
     class CreateTmpArray(BaseGemm):
         _suffix = 1

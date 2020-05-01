@@ -441,8 +441,14 @@ class Constant(LocusNode):
         if not isinstance(other, Constant):
             raise RuntimeError("Constant add diff types. {} + "
                     "{}".format(type(self),type(other)))
-        #print("__add__",self.value, type(self.value),other.value, type(self.value))
-        return Constant(self.type, self.value + other.value)
+        #
+        try:
+            ret = Constant(self.type, self.value + other.value)
+        except:
+            log.error(f"Something is wrong at : {self.value} {type(self.value)} + {other.value} {type(self.value)}")
+            raise
+        #
+        return ret
 
     def __sub__(self, other):
         if not isinstance(other, Constant):
@@ -1508,6 +1514,7 @@ class ListMaker(LocusNode):
         return True
 
     def __getitem__(self, i):
+        #print("i: ",i," len: ",len(self.values))
         return self.values[i]
 
     def __setitem__(self, i, val):
@@ -1521,6 +1528,9 @@ class ListMaker(LocusNode):
 
     def __len__(self):
         return len(self.values)
+
+    def __add__(self, other):
+        return ListMaker(self.values + other.values)
 
     def children(self):
         nodelist = []

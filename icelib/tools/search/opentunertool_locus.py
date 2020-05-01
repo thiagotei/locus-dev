@@ -199,7 +199,11 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 self.__manipulator.add_parameter(PermutationParameter(paramkey, _li))
 
                 # Convert ListMaker type to regular list
-                _lh = [it.value for it in node.initv.values]
+                if node.initv == node.set:
+                    _lh = _li
+                else:
+                    _lh = [it.value for it in node.initv.values]
+                #
                 initvalue = _lh
 
             elif type(node) is SearchPowerOfTwo:

@@ -318,7 +318,7 @@ def checkBounds(searchnodes, cfg):
 # More tests required.
 
 def findScopeIdPerm(expr_id, exprscope):
-    #print "findScopeIdPerm start:", expr_id
+    #print("findScopeIdPerm start:", expr_id)
     scope = exprscope
     varname = expr_id.name
     ressubexpr = None
@@ -348,7 +348,7 @@ def findScopeIdPerm(expr_id, exprscope):
             #print "findScopeIdPerm 1"
             cpvalue = copy.deepcopy(value)
             #print "***",cpvalue
-            cpvalue.show()
+            #cpvalue.show()
             if isinstance(cpvalue, ListMaker):
                 ressubexpr = cpvalue
             elif isinstance(cpvalue, SeqCall):
@@ -369,6 +369,12 @@ def findScopeIdPerm(expr_id, exprscope):
                 ressubexpr = findScopeIdPerm(cpvalue, scope)
             elif isinstance(cpvalue,Constant):
                 ressubexpr = cpvalue
+            elif isinstance(cpvalue, BinaryOp):
+                resleft  = findScopeIdPerm(cpvalue.left, scope)
+                #print "resleft = ",resleft
+                resright = findScopeIdPerm(cpvalue.right, scope)
+                #print "resright = ", resright
+                ressubexpr = cpvalue.execute(scope)
             else:
                 raise RuntimeError("What to do here? node value {}".format(type(cpvalue)))
 
