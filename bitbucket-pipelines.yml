@@ -25,10 +25,11 @@ pipelines:
            - pip
          script:
            - pip install virtualenv
-           - virtualenv ./env --python=/usr/bin/python3
+           #- virtualenv ./env --python=/usr/bin/python3
+           - virtualenv ./env
            - source ./env/bin/activate
-           - python3 setup.py install
-           - python3 tests/all_tests.py
+           - python setup.py install
+           - python tests/all_tests.py
           #- pip install -r requirements.txt
 
     refact3.0:
