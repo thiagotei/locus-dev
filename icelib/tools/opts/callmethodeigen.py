@@ -15,9 +15,7 @@ class CallMethodEigen(AbstractOptTool):
     class BaseEigen(AbstractOptToolOpt):
         @staticmethod
         def getParams():
-            return {'buffer': str, 'mS': str, 'mE': str, 
-                    'nS': str, 'nE': str, 
-                    'kS': str, 'kE': str }
+            return {'buffer': str, 'mS': str, 'mE': str }
 
         @staticmethod
         def getSearchParams():
@@ -36,7 +34,7 @@ class CallMethodEigen(AbstractOptTool):
             try:
                 buffername = params.get('buffer')
                 mS, mE = params.get('mS'), params.get('mE')
-                nS, nE = params.get('nS'), params.get('nE')
+                #nS, nE = params.get('nS'), params.get('nE')
                 ldz = params.get('ldz')
                 #res = params.get('outMat')
                 inline= params.get('inline', False)
@@ -52,8 +50,8 @@ class CallMethodEigen(AbstractOptTool):
                 #                     ", " + str(nS) + ", " + str(nE) +\
                 #                     ", N, K, A, B, "+str(res)+");\n"
                 mlen = mE-mS
-                line += cls._CALLSTR + "(&D["+str(mS)+"], &Z["+str(((mS*ldz)+nS))+"], &E["+str(mS)+"], "+\
-                                     str(mlen)+", "+str(ldz)+");\n";
+                line += cls._CALLSTR + "(&D["+str(mS)+"], &Z["+str(((mS*ldz)+mS))+"], &E["+str(mS)+"], "+\
+                                     str(mlen)+", ldz);\n";
                 buf.write(line)
 
             return srccode
@@ -76,7 +74,7 @@ class CallMethodEigen(AbstractOptTool):
             try:
                 buffername = params.get('buffer')
                 mS, mE = params.get('mS'), params.get('mE')
-                nS, nE = params.get('nS'), params.get('nE')
+                #nS, nE = params.get('nS'), params.get('nE')
                 ldz = params.get('ldz')
                 #res = params.get('outMat')
                 inline= params.get('inline', False)
@@ -97,7 +95,7 @@ class CallMethodEigen(AbstractOptTool):
                                      #mlen+", "+ldzi+");\n";
                 line += "{\n"
                 line += f"  int cutpnt = {cutpnt};\n"
-                line += f"  int rho = E[cutpnt-1];\n"
+                line += f"  TYPE rho = E[cutpnt-1];\n"
                 #line += f"  TYPE * q1;\n"
                 #line += f"  TYPE * q2;\n"
                 line += f"  D[cutpnt-1] = D[cutpnt-1] - fabs(rho);\n"
@@ -116,7 +114,7 @@ class CallMethodEigen(AbstractOptTool):
             try:
                 buffername = params.get('buffer')
                 mS, mE = params.get('mS'), params.get('mE')
-                nS, nE = params.get('nS'), params.get('nE')
+                #nS, nE = params.get('nS'), params.get('nE')
                 ldz = params.get('ldz')
                 #res = params.get('outMat')
                 inline= params.get('inline', False)
@@ -137,7 +135,7 @@ class CallMethodEigen(AbstractOptTool):
                 #line += cls._CALLSTR + "(&D["+mS+"], &Z["+((mS*ldz)+nS)+"], &E["+mS+"], "+
                                      #mlen+", "+ldzi+");\n";
                 line += f"  TYPE * workDC = new TYPE[{mlen*mlen}+4*{mlen}];\n"
-                line += f"  if(int ret = ComputeEig(&D[{mS}], &Z[{(mS*ldz)+nS}], workDC, 0, 0, rho, {n1}, {n2}, ldz)){{\n"
+                line += f"  if(int ret = ComputeEig(&D[{mS}], &Z[{(mS*ldz)+mS}], workDC, 0, 0, rho, {n1}, {n2}, ldz)){{\n"
                 #line += f"  if(int ret = ComputeEig(D, Z, workDC, q1, q2, rho, cutpnt, n-cutpnt, ldz)){{\n"
                 line += f"     cerr << \"[Error] ComputeEig failed! ret error \" << ret << endl;\n"
                 line += f"     return ret;\n"
