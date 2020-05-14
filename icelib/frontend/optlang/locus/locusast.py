@@ -1857,7 +1857,7 @@ class ForStmt(LocusNode):
         if self.cond is not None:
             self.cond.showCode(buf)
         buf.write(';')
-        if self.__next__ is not None:
+        if self.next is not None:
             self.next.showCode(buf)
         buf.write(')\n')
         if self.body is not None:

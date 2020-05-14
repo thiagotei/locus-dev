@@ -50,6 +50,8 @@ class CallMethodEigen(AbstractOptTool):
                 #                     ", " + str(nS) + ", " + str(nE) +\
                 #                     ", N, K, A, B, "+str(res)+");\n"
                 mlen = mE-mS
+                # the leafs need to call this!
+                line += f"fillIndxq(&indxq[{mS}],{mlen});\n"
                 line += cls._CALLSTR + "(&D["+str(mS)+"], &Z["+str(((mS*ldz)+mS))+"], &E["+str(mS)+"], "+\
                                      str(mlen)+", ldz);\n";
                 buf.write(line)
@@ -135,9 +137,9 @@ class CallMethodEigen(AbstractOptTool):
                 #line += cls._CALLSTR + "(&D["+mS+"], &Z["+((mS*ldz)+nS)+"], &E["+mS+"], "+
                                      #mlen+", "+ldzi+");\n";
                 line += f"  TYPE * workDC = new TYPE[{mlen*mlen}+4*{mlen}];\n"
-                line += f"  if(int ret = ComputeEig(&D[{mS}], &Z[{(mS*ldz)+mS}], workDC, 0, 0, rho, {n1}, {n2}, ldz)){{\n"
+                line += f"  if(int ret = ComputeEig(&D[{mS}], &Z[{(mS*ldz)+mS}], workDC, &indxq[{mS}], rho, {n1}, {n2}, ldz)){{\n"
                 #line += f"  if(int ret = ComputeEig(D, Z, workDC, q1, q2, rho, cutpnt, n-cutpnt, ldz)){{\n"
-                line += f"     cerr << \"[Error] ComputeEig failed! ret error \" << ret << endl;\n"
+                line += f"     cerr << \"[Error] ComputeEig {mS}-{mE} failed! ret error \" << ret << endl;\n"
                 line += f"     return ret;\n"
                 line += f"  }}\n"
                 line += f"  delete [] workDC;\n"
