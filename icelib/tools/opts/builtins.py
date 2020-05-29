@@ -10,6 +10,7 @@ from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
 from icelib.util.misc import readBuffer
 from icelib.backend.gencache import GenCache
+from icelib.util.exceptions import OptExecError, NotLegalOptimizationError
 
 log = logging.getLogger("Builtins")
 
@@ -74,3 +75,40 @@ class Builtins(AbstractOptTool):
                 #endif
             #endfor
             return srccode
+
+    class AbortCodeGen(AbstractOptToolOpt):
+        """Used when the code generation should be aborted but does not want to
+        stop the search."""
+
+        def __init__(self):
+            log.debug("Altdesc")
+
+        @staticmethod
+        def getToolName():
+            return "Builtins"
+
+        @staticmethod
+        def getOptName():
+            return "Altdesc"
+
+        @staticmethod
+        def getParams():
+            return {'source' : str}
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            std = ""
+            error = "Code generation aborted, the search continues! "
+            retcode = 1
+            raise NotLegalOptimizationError("Code gen aborted on "
+                    "variant {}!".format(combid),std,error,retcode)
+        ##
+    ####
