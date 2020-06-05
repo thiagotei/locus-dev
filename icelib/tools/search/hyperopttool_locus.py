@@ -37,7 +37,8 @@ from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
-        BuildHandler, EvalHandler, CheckHandler, LocusDBResultHandler
+        BuildHandler, EvalHandler, CheckHandler
+from .handlers.locusdbhandlers import LocusDBResultHandler
 from icelib.tools.search.context.searchctxhy import SearchCtxHY
 
 import icelib.tools.search.searchbase as searchbase
@@ -376,8 +377,10 @@ class HyperOptTool(AbstractSearchTool):
         trialfailmsgdone = False
 
         try:
-
-            with self.ctx.resulthandler(self.ctx) as rh:
+            dbinfo = {'locusfilename': self.ctx.iceargs.optfile,
+                      'searchtool': 'hyperopt',
+                      'searchtech': algodesc}
+            with self.ctx.resulthandler(self.ctx, **dbinfo) as rh:
                 self.ctx.reshandobj = rh
                 best = fmin(self.objective,
                             self.space,
