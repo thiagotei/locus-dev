@@ -286,6 +286,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     ctx.timing[TIME_RUN].append(evalres['time'])
 
     metric = float("inf")
+    metrictfn = None
 
     # timed out? not need to continue
     if evalres['timeout'] == True:
@@ -297,10 +298,13 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     if evalres['stdout'] is not None and\
        evalres['stderr'] is not None and\
        ctx.iceargs.tfunc is not None:
+        # Can return a metric or a dictionary with more info
         metrictfn = getMetricFromResult(evalres['stdout'], 
                                      evalres['stderr'], 
                                      ctx.iceargs.tfunc)
-        if metrictfn is not None:
+        if type(metrictfn) is dict:
+            metric = metrictfn['metric']
+        elif metrictfn is not None:
             metric = metrictfn
         #endif
     #endif
@@ -333,8 +337,15 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
         retstatus = EVAL_ERROR
     #endif
 
+    if type(metrictfn) is dict:
+        log.debug(f"Created metricinfo: {metrictfn} ")
+        metric_kwargs = {'metricinfo': metrictfn}
+    else:
+        metric_kwargs = {}
+    #
     ctx.reshandobj.run(cfg, bldres, evalres, chkres, 
-                       metric, prettyprintcfg, ctx.searchstarttime)
+                       metric, prettyprintcfg, ctx.searchstarttime, 
+                       **metric_kwargs)
 
     return metric, retstatus
 #enddef

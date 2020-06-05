@@ -37,7 +37,7 @@ from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
-        BuildHandler, EvalHandler, CheckHandler, ResultHandler
+        BuildHandler, EvalHandler, CheckHandler, LocusDBResultHandler
 from icelib.tools.search.context.searchctxhy import SearchCtxHY
 
 import icelib.tools.search.searchbase as searchbase
@@ -86,7 +86,7 @@ class HyperOptTool(AbstractSearchTool):
             buildhandler=BuildHandler,
             evalhandler=EvalHandler,
             checkhandler=CheckHandler,
-            resulthandler=ResultHandler):
+            resulthandler=LocusDBResultHandler):
 
         self.ctx = searchctx(iceargs,
                                None,

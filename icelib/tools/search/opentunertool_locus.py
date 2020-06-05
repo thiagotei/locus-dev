@@ -31,7 +31,8 @@ from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 from icelib.util.exceptions import OptimizationError, BoundsException
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
-    BuildHandler, EvalHandler, CheckHandler, ResultHandler
+    BuildHandler, EvalHandler, CheckHandler
+from .handlers.locusdbhandlers import LocusDBResultHandler
 from icelib.tools.search.context.searchctxot import SearchCtxOT 
 
 import icelib.tools.search.searchbase as searchbase
@@ -58,7 +59,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             buildhandler=BuildHandler,
             evalhandler=EvalHandler,
             checkhandler=CheckHandler,
-            resulthandler=ResultHandler):
+            resulthandler=LocusDBResultHandler):
 
         self.ctx = searchctx(iceargs,
                                None,
@@ -344,7 +345,10 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         # Go for search!
         try:
-            with self.ctx.resulthandler(self.ctx) as rh:
+            dbinfo = {'locusfilename': self.ctx.iceargs.optfile,
+                      'searchtool': 'opentuner',
+                      'searchtech': 'default'}
+            with self.ctx.resulthandler(self.ctx, **dbinfo) as rh:
                 self.ctx.reshandobj = rh
                 oh = self._trm.main()
         except KeyboardInterrupt as e:

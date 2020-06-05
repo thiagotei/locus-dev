@@ -169,7 +169,7 @@ class LoredbResultHandler(object):
 
     def run(self, cfg,
             bldres, evalres, chkres, 
-            metric, prettyprintcfg_fn):
+            metric, prettyprintcfg_fn, **kwargs):
         dbmutationdict = {}
         dbmutationlist = []
         if self.loredb_save:

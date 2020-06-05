@@ -3,7 +3,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import argparse, logging, os, sys, platform, shutil
+import argparse, logging, os, sys, platform, shutil, socket
 from os.path import isdir, isfile, join
 
 from ._version import __version__
@@ -99,6 +99,10 @@ argparser.add_argument('--convonly',
 argparser.add_argument('--replgetenv',
                         required=False, default=True, action='store_true',
                         help="Replace getenv calls by their values in the env.")
+argparser.add_argument("--database",
+                        required=False, default=None,
+                        help="Path to database for storing together information of "
+                        "related empirical evaluations. Default database is sqlite.")
 
 log = logging.getLogger(__name__)
 
@@ -180,6 +184,22 @@ def createWorkingDir():
     #endif
     return dirpath
 
+def createDabaseDir(args):
+    """ The database dir is to store data about multiple searches in
+        a single place. Later the results can be used by another searches.
+    """
+    if args.database is None:
+        #args.database = 'sqlite://' #in memory
+        if not os.path.isdir('locus.db'):
+            os.mkdir('locus.db')
+        #
+        args.database = 'sqlite:///' + os.path.join('locus.db',
+              socket.gethostname() + '.db') 
+
+    if '://' not in args.database:
+        args.database = 'sqlite:///' + args.database
+###
+
 class ICE(object):
     '''The whole system is around this class '''
 
@@ -217,6 +237,8 @@ class ICE(object):
                 os.getenv('OMP_NUM_THREADS', None)))
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
                 os.getenv(ICE_TOOL_PATH_CMPOPTS, None)))
+
+        createDabaseDir(self.args)
 
         # print all env vars starting with the pattern
         # As printing when replacing, printing all this is unecessary.

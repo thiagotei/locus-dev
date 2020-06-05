@@ -71,7 +71,7 @@ class ResultHandler(object):
 
     def run(self, cfg,
             bldres, evalres, chkres, 
-            metric, prettyprintcfg_fn, starttime):
+            metric, prettyprintcfg_fn, starttime, **kwargs):
 
         # Time is seconds passed relatively to the search process start.
         elapsed = (datetime.now() - starttime).total_seconds()
