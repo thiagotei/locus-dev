@@ -4,8 +4,9 @@
 '''
 
 import logging
+import sqlalchemy
 from sqlalchemy import Column, Integer, Float, String, DateTime, func, \
-                    ForeignKey
+                    ForeignKey, PickleType, Table
 from sqlalchemy.ext.declarative  import declarative_base
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -76,52 +77,121 @@ class _Meta(Base):
     ###
 ###
 
+# This is required for m-to-m asscoiation between searches and envvars.
+association_table = Table('association', Base.metadata,
+        Column('searchid', Integer, ForeignKey('searches.id')),
+        Column('envvarid', Integer, ForeignKey('envvars.id'))
+)
+
 class Search(Base):
     """Search is based on a Locus file (opt space). 
        Involves multiples variants execution.
     """
     __tablename__ = 'searches'
 
-    #id = Column(Integer, primary_key=True)
+    locusfileid = Column(Integer, ForeignKey('locusfiles.id'))
 
     hostname = Column(String(18), default="N/A")
-    #locusfilename = Column(String, default="N/A")
-    locusfileid = Column(Integer, ForeignKey('locusfiles.id'))
-    #locusfilehash = Column(String)
-    #problem = Column(String(18))
+    # Path in which Locus was invoked
+    invokepath = Column(String(256), default="N/A")
+    # Path in which the search files were saved.
+    runtimepath = Column(String(256), default="N/A") 
     searchtool = Column(String(16), default="N/A")
     searchtech = Column(String(64), default="N/A")
-    #strategyinfo = Column(String(16))
     started_at = Column(DateTime(timezone=True))
     finished_at = Column(DateTime(timezone=True), default=None)
-    #compiler = Column(String(12))
-    #ccflags = Column(String)
-    #searchtoolcfgid = Column(Integer)
-    #searchtech
-    #strategy info
+    #strategyinfo = Column(String(16))
+    #problem = Column(String(18))
     # code regions optimized
     # code regions hashes
+
+    envvars = relationship("EnvVar", secondary=association_table,
+                            back_populates="searches")
+
+    def __str__(self):
+        ret = (f"[Search] {self.hostname} {self.locusfileid} {self.searchtool}"
+               f" {self.searchtech} {self.started_at} {self.finished_at}")
+               #f" nvariants: {len(self.variants)}")
+        return ret
+    ###
+####
+
+class EnvVar(Base):
+    """Save here all the environment variables related to Locus
+    """
+    __tablename__ = 'envvars'
+
+    name = Column(String(32))
+
+    searches = relationship("Search", secondary=association_table,
+            back_populates="envvars")
+
+    @classmethod
+    def get(cls, session, namev):
+        try:
+            session.flush()
+            res = session.query(EnvVar).filter_by(name=namev).one()
+            return res
+        except sqlalchemy.orm.exc.NoResultFound:
+            t = EnvVar(name=namev)
+            session.add(t)
+            return t
+        #
+    ###
+####
+
+class EnvValue(Base):
+    """Save values of environment variables
+    """
+    __tablename__ = 'envvalues'
+
+    envvarid = Column(Integer, ForeignKey('envvars.id'))
+    value = Column(String(128))
+
+    envvar = relationship("EnvVar", back_populates="values")
+
+    @classmethod
+    def get(cls, session, value, envvar):
+        try:
+            session.flush()
+            res = session.query(EnvValue).filter_by(value=value, 
+                                                    envvar=envvar).one()
+                                                    #envvarid=envvar.id).one()
+            return res
+        except sqlalchemy.orm.exc.NoResultFound:
+            t = EnvValue(value=value, envvar=envvar)
+            session.add(t)
+            return t
+        #
+    ###
 ####
 
 class Variant(Base):
     """Variant belongs to a search and involves a configuration"""
     __tablename__ = 'variants'
 
-    #id = Column(Integer, primary_key=True)
+    # Id of the search in which the variant was executed
     searchid = Column(Integer, ForeignKey('searches.id'))
     configurationid= Column(Integer, ForeignKey('configurations.id'))
 
     timestamp = Column(DateTime(timezone=True), default=func.now())
-    cfgid = Column(Integer, default=None)
+    # This the cfg id receive during the search
+    searchcfgid = Column(Integer, default=None)
 
     search = relationship("Search", back_populates = "variants")
+
+    def __str__(self):
+        ret = (f"[Variant] searchid: {self.searchid}"
+            f" cfgid: {self.configurationid} timestamp: {self.timestamp}"
+            f" searchcfgid: {self.searchcfgid}")
+        return ret
+    ###
 ####
 
 class Experiment(Base):
     """Experiment belongs to a variant. A variant can have N experiments."""
     __tablename__ = 'experiments'
 
-    #id = Column(Integer, primary_key=True)
     variantid = Column(Integer, ForeignKey('variants.id'))
 
     metric = Column(Float, default=float('inf'))
@@ -133,7 +203,6 @@ class LocusFile(Base):
     """Represents an optimization space."""
     __tablename__ = 'locusfiles'
 
-    #id = Column(Integer, primary_key=True)
     hash = Column(String(64))
     locusfilename = Column(String(128))
     data = Column(PickleType(pickler=CompressedPickler))
@@ -141,12 +210,14 @@ class LocusFile(Base):
     searches = relationship("Search", back_populates="locusfile")
 
     @classmethod
-    def get(cls, session, fname, datav)
+    def get(cls, session, hashv, fname, datav):
         try:
             session.flush()
             return (session.query(LocusFile).filter_by(hash=hashv).one())
         except sqlalchemy.orm.exc.NoResultFound:
-            t = LocusFile(hash=hashv, data=datav)
+            t = LocusFile(hash=hashv, locusfilename=fname, data=datav)
+            session.add(t)
+            #print("Created new LocusFile!")
             return t
         #
     ###
@@ -164,14 +235,15 @@ class Configuration(Base):
     variants = relationship("Variant", back_populates="configuration")
 
     @classmethod
-    def get(cls, session, hashv, datav):
+    def get(cls, session, hashv, datav, lfile):
         try:
             session.flush()
             return (session.query(Configuration)
-                  .filter_by(hash=hashv).one())
+                  .filter_by(hash=hashv, locusfile=lfile).one())
         except sqlalchemy.orm.exc.NoResultFound:
-            t = Configuration(hash=hashv, data=datav)
+            t = Configuration(hash=hashv, data=datav, locusfile=lfile)
             session.add(t)
+            #print("Created new Configuration!")
             return t
         #
     ###
@@ -188,6 +260,11 @@ Search.variants = relationship("Variant",
 Search.locusfile = relationship("LocusFile",
                                 order_by=LocusFile.id,
                                 back_populates="searches")
+
+#Search.envvars = relationship("EnvVar", order_by=EnvVar.id,
+#                                back_populates="search")
+
+EnvVar.values = relationship("EnvValue", back_populates="envvar")
 
 Variant.experiments = relationship("Experiment",
                                    order_by=Experiment.id,

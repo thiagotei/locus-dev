@@ -10,7 +10,7 @@ from .models import Base
 
 log = logging.getLogger(__name__)
 
-DB_VERSION = "0.1"
+DB_VERSION = "0.01"
 
 def connect(dbstr):
     engine = create_engine(dbstr, echo = False)
@@ -22,8 +22,8 @@ def connect(dbstr):
                                           bind=engine))
         version = _Meta.get_version(Session)
         if not DB_VERSION == version:
-            raise Exception(f'Your Locus database version {version} is ' 
-            'out of date with the current version {DB_VERSION}')
+            raise Exception(f'Your Locus database version {version} is '
+            f'out of date with the current version {DB_VERSION}')
         #
     #
 
