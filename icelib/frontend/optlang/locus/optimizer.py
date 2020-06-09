@@ -21,6 +21,7 @@ log = logging.getLogger("LocusOptimizer")
 # to the environment and replace the getenv nodes.
 def replEnvVars(optuni):
     log.debug("starting replacing env vars...")
+    repls = {}
     #go through all the entities
     for ent in optuni.topblk, optuni.entities():
         # find all the getenv nodes
@@ -37,6 +38,7 @@ def replEnvVars(optuni):
                 if res is not None:
                     # replace
                     genvpar.replace(genv, res)
+                    repls[str(genv.inp)] = res
                     log.info("Replacing getenv({}) by {}".format(genv.inp, res))
                 else:
                     log.warning("Not successful geting env var {}!".format(genv.inp))
@@ -49,6 +51,7 @@ def replEnvVars(optuni):
         #endfor
     #endfor
     log.debug("finished.")
+    return repls
 # enddef
 
 # receives the expression inside the searchable variable, get all possible 

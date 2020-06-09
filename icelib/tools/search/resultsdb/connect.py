@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import scoped_session, sessionmaker
 import logging
 
-from .models import Base
+from .models import Base, _Meta
 
 log = logging.getLogger(__name__)
 

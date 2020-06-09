@@ -345,8 +345,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         # Go for search!
         try:
-            dbinfo = {'locusfilename': self.ctx.iceargs.optfile,
-                      'searchtool': 'opentuner',
+            dbinfo = {'searchtool': 'opentuner',
                       'searchtech': 'default'}
             with self.ctx.resulthandler(self.ctx, **dbinfo) as rh:
                 self.ctx.reshandobj = rh

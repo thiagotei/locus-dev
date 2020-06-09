@@ -3,11 +3,13 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import logging, socket
+import logging, socket, os
 #import ..resultsdb.connect as rdb
 from ..resultsdb.connect import connect
 #import ..resultsdb.models as dbm
-from ..resultsdb.models import Experiment, Search, Variant
+from ..resultsdb.models import (Experiment, Search, Variant, LocusFile, EnvVar,
+        EnvValue, Configuration)
+from ..resultsdb.misc import hashmycfg, hashlocusfile
 from datetime import datetime
 from icelib.util.cmds import Commands
 
@@ -21,8 +23,28 @@ class LocusDBResultHandler(object):
         self.engine, self.session = connect(self.ctx.iceargs.database)
         log.info("Session started!")
         log.info(f"kwargs: {kwargs}")
+        locfilename = self.ctx.iceargs.optfile
+        rdirpath = os.path.abspath(self.ctx.iceargs.rundirpath)
+        #print(f"FULL PATH {os.path.abspath(rdirpath)}")
+
+        lochash, buflocfile = hashlocusfile(locfilename)
+        self.loc = LocusFile.get(self.session, lochash, locfilename, 
+                                buflocfile)
+
+        # Store/Get the envvar from the DB
+        # And add a possibly add new value.
+        dbenvvars = []
+        for var, val in self.ctx.iceargs.getenvsreplaced.items():
+            #print(f"Type envvar {var} {type(var)} value: {val} {type(val)}")
+            dbvar = EnvVar.get(self.session, str(var))
+            EnvValue.get(self.session, str(val), dbvar)
+            dbenvvars.append(dbvar)
+        ##
+
         self.searchdb = Search(hostname=socket.gethostname(),
-                                    locusfilename=kwargs['locusfilename'],
+                                    locusfile=self.loc,
+                                    rundirpath=rdirpath,
+                                    envvars=dbenvvars,
                                     searchtool=kwargs['searchtool'],
                                     searchtech=kwargs['searchtech'],
                                     started_at=datetime.now())
@@ -51,9 +73,11 @@ class LocusDBResultHandler(object):
             "X", prettyprintcfg_fn(self.ctx.searchnodes, cfg)))
 
         ## Save in database
-        newvar = Variant(timestamp=datetime.now(),
-                cfgid=self.ctx.lastcfgid,
-                search=self.searchdb)
+
+        dbcfg = Configuration.get(self.session, hashmycfg(cfg), cfg, self.loc)
+
+        dbvar = Variant(timestamp=datetime.now(), searchcfgid=self.ctx.lastcfgid,
+                        search=self.searchdb, configuration=dbcfg)
 
         exps = []
         #
@@ -66,11 +90,11 @@ class LocusDBResultHandler(object):
             metric_kwargs = kwargs['metricinfo']
             search_metric = metric_kwargs['metric']
             for v in kwargs['metricinfo']['evals']:
-                newexp=Experiment(metric=v, variant=newvar)
+                newexp=Experiment(metric=v, variant=dbvar)
                 exps.append(newexp)
             ##
         else:
-            newexp=Experiment(metric=metric, variant=newvar)
+            newexp=Experiment(metric=metric, variant=dbvar)
             exps.append(newexp)
         #
         #self.session.add(newexp)
@@ -78,6 +102,20 @@ class LocusDBResultHandler(object):
         self.session.commit()
         #
     #enddef
+
+    @staticmethod
+    def hashmycfg(cfg):
+        m = hashlib.sha256()
+        for k, v in sorted(cfg.items()):
+            m.update(str(k).encode())
+            m.update(str(v).encode())
+            #m.update(str().encode())
+            m.update(b"|")
+        ##
+        return m.hexdigest()
+    ###
+###
+
 #endclass
 
 

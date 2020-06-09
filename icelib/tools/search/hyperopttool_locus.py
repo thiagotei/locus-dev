@@ -377,8 +377,7 @@ class HyperOptTool(AbstractSearchTool):
         trialfailmsgdone = False
 
         try:
-            dbinfo = {'locusfilename': self.ctx.iceargs.optfile,
-                      'searchtool': 'hyperopt',
+            dbinfo = {'searchtool': 'hyperopt',
                       'searchtech': algodesc}
             with self.ctx.resulthandler(self.ctx, **dbinfo) as rh:
                 self.ctx.reshandobj = rh

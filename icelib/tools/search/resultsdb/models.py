@@ -93,9 +93,9 @@ class Search(Base):
 
     hostname = Column(String(18), default="N/A")
     # Path in which Locus was invoked
-    invokepath = Column(String(256), default="N/A")
+    #invokepath = Column(String(256), default="N/A")
     # Path in which the search files were saved.
-    runtimepath = Column(String(256), default="N/A") 
+    rundirpath = Column(String(256), default="N/A") 
     searchtool = Column(String(16), default="N/A")
     searchtech = Column(String(64), default="N/A")
     started_at = Column(DateTime(timezone=True))

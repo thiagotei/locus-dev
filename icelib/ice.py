@@ -3,7 +3,7 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-import argparse, logging, os, sys, platform, shutil, socket
+import argparse, logging, os, sys, platform, shutil
 from os.path import isdir, isfile, join
 
 from ._version import __version__
@@ -27,7 +27,7 @@ from icelib.backend.gencache import GenCache
 from icelib.backend.genlocus import GenLocus
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.tools.search.handlers.defaulthandlers import BuildHandler, EvalHandler
-
+from icelib.tools.search.resultsdb.misc import createDBDir 
 import icelib.tools.search.searchbase as searchbase
 
 argparser = argparse.ArgumentParser(add_help=False,
@@ -101,8 +101,9 @@ argparser.add_argument('--replgetenv',
                         help="Replace getenv calls by their values in the env.")
 argparser.add_argument("--database",
                         required=False, default=None,
-                        help="Path to database for storing together information of "
-                        "related empirical evaluations. Default database is sqlite.")
+                        help="Path to database for storing together information of"
+                        " related empirical evaluations."
+                        " Default is sqlite://./locus.db/<hostname>.db.")
 
 log = logging.getLogger(__name__)
 
@@ -184,22 +185,6 @@ def createWorkingDir():
     #endif
     return dirpath
 
-def createDabaseDir(args):
-    """ The database dir is to store data about multiple searches in
-        a single place. Later the results can be used by another searches.
-    """
-    if args.database is None:
-        #args.database = 'sqlite://' #in memory
-        if not os.path.isdir('locus.db'):
-            os.mkdir('locus.db')
-        #
-        args.database = 'sqlite:///' + os.path.join('locus.db',
-              socket.gethostname() + '.db') 
-
-    if '://' not in args.database:
-        args.database = 'sqlite:///' + args.database
-###
-
 class ICE(object):
     '''The whole system is around this class '''
 
@@ -238,7 +223,7 @@ class ICE(object):
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
                 os.getenv(ICE_TOOL_PATH_CMPOPTS, None)))
 
-        createDabaseDir(self.args)
+        createDBDir(self.args)
 
         # print all env vars starting with the pattern
         # As printing when replacing, printing all this is unecessary.
@@ -250,7 +235,7 @@ class ICE(object):
         log.info(self.args)
 
         # Frontend gen a optimization universe object from its input (e.g. yaml file).
-        self.optuni = self.optfrontend.genOptUni(self.args.replgetenv)
+        self.optuni, self.args.getenvsreplaced = self.optfrontend.genOptUni(self.args.replgetenv)
         if self.optuni is None:
             log.info("No optimization universe provided.")
             return ICE_ERROR
