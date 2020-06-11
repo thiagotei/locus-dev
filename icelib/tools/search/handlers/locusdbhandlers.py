@@ -34,17 +34,20 @@ class LocusDBResultHandler(object):
         # Store/Get the envvar from the DB
         # And add a possibly add new value.
         dbenvvars = []
+        dbenvvalues= []
         for var, val in self.ctx.iceargs.getenvsreplaced.items():
             #print(f"Type envvar {var} {type(var)} value: {val} {type(val)}")
             dbvar = EnvVar.get(self.session, str(var))
-            EnvValue.get(self.session, str(val), dbvar)
             dbenvvars.append(dbvar)
+            dbvalue = EnvValue.get(self.session, str(val), dbvar)
+            dbenvvalues.append(dbvalue)
         ##
 
         self.searchdb = Search(hostname=socket.gethostname(),
                                     locusfile=self.loc,
                                     rundirpath=rdirpath,
                                     envvars=dbenvvars,
+                                    envvalues=dbenvvalues,
                                     searchtool=kwargs['searchtool'],
                                     searchtech=kwargs['searchtech'],
                                     started_at=datetime.now())

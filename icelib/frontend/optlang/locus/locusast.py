@@ -451,6 +451,10 @@ class Constant(LocusNode):
         else:
             return str(self.value)
 
+    def rawstr(self):
+        """Always return in str and without quotes."""
+        return str(self.value)
+
     def __iter__(self):
         return
         yield

@@ -7,13 +7,14 @@ from sqlalchemy.orm import scoped_session, sessionmaker
 import logging
 
 from .models import Base, _Meta
+#
 
 log = logging.getLogger(__name__)
 
-DB_VERSION = "0.01"
+DB_VERSION = "0.02"
 
-def connect(dbstr):
-    engine = create_engine(dbstr, echo = False)
+def connect(dbstr, debug=False):
+    engine = create_engine(dbstr, echo=debug)
     connection = engine.connect()
 
     if engine.dialect.has_table(connection, "_meta"):

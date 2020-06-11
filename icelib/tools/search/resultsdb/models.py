@@ -78,9 +78,15 @@ class _Meta(Base):
 ###
 
 # This is required for m-to-m asscoiation between searches and envvars.
-association_table = Table('association', Base.metadata,
+#association_table = Table('association', Base.metadata,
+searchtoenvvars = Table('ass_searchtoenvvars', Base.metadata,
         Column('searchid', Integer, ForeignKey('searches.id')),
-        Column('envvarid', Integer, ForeignKey('envvars.id'))
+        Column('envvarid', Integer, ForeignKey('envvars.id')),
+)
+
+searchstoenvvals = Table('ass_searchtoenvvals', Base.metadata,
+        Column('searchid', Integer, ForeignKey('searches.id')),
+        Column('envvalueid', Integer, ForeignKey('envvalues.id'))
 )
 
 class Search(Base):
@@ -105,11 +111,13 @@ class Search(Base):
     # code regions optimized
     # code regions hashes
 
-    envvars = relationship("EnvVar", secondary=association_table,
+    envvars = relationship("EnvVar", secondary=searchtoenvvars,
+                            back_populates="searches")
+    envvalues = relationship("EnvValue", secondary=searchstoenvvals,
                             back_populates="searches")
 
     def __str__(self):
-        ret = (f"[Search] {self.hostname} {self.locusfileid} {self.searchtool}"
+        ret = (f"[Search] {self.id} {self.hostname} {self.locusfileid} {self.searchtool}"
                f" {self.searchtech} {self.started_at} {self.finished_at}")
                #f" nvariants: {len(self.variants)}")
         return ret
@@ -123,7 +131,7 @@ class EnvVar(Base):
 
     name = Column(String(32))
 
-    searches = relationship("Search", secondary=association_table,
+    searches = relationship("Search", secondary=searchtoenvvars,
             back_populates="envvars")
 
     @classmethod
@@ -138,6 +146,11 @@ class EnvVar(Base):
             return t
         #
     ###
+
+    def __str__(self):
+        ret = f"{self.name}"
+        return ret
+    ###
 ####
 
 class EnvValue(Base):
@@ -149,6 +162,8 @@ class EnvValue(Base):
     value = Column(String(128))
 
     envvar = relationship("EnvVar", back_populates="values")
+    searches = relationship("Search", secondary=searchstoenvvals,
+                            back_populates="envvalues")
 
     @classmethod
     def get(cls, session, value, envvar):
@@ -163,6 +178,11 @@ class EnvValue(Base):
             session.add(t)
             return t
         #
+    ###
+
+    def __str__(self):
+        ret = f"{self.value}"
+        return ret
     ###
 ####
 
@@ -181,7 +201,7 @@ class Variant(Base):
     search = relationship("Search", back_populates = "variants")
 
     def __str__(self):
-        ret = (f"[Variant] searchid: {self.searchid}"
+        ret = (f"[Variant] {self.id} searchid: {self.searchid}"
             f" cfgid: {self.configurationid} timestamp: {self.timestamp}"
             f" searchcfgid: {self.searchcfgid}")
         return ret
@@ -220,6 +240,11 @@ class LocusFile(Base):
             #print("Created new LocusFile!")
             return t
         #
+    ###
+
+    def __str__(self):
+        ret = f"{self.locusfilename}"
+        return ret
     ###
 ####
 

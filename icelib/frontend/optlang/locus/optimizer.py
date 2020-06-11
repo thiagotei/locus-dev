@@ -38,7 +38,9 @@ def replEnvVars(optuni):
                 if res is not None:
                     # replace
                     genvpar.replace(genv, res)
-                    repls[str(genv.inp)] = res
+                    # Creating a dict with strings with no quotes.
+                    # Key is the envvar and value the envvalue
+                    repls[genv.inp.rawstr()] = res.rawstr()
                     log.info("Replacing getenv({}) by {}".format(genv.inp, res))
                 else:
                     log.warning("Not successful geting env var {}!".format(genv.inp))
