@@ -10,18 +10,12 @@ from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
 from icelib.tools.search.opentunertool_locus import OpenTunerTool, \
                     argparser as tunerargparser
+from icelib.util.misc import customargparser
 
-#log = logging.getLogger('Ice-Locus-Opentuner')
 log = logging.getLogger(__name__)
 
-argparser = argparse.ArgumentParser(add_help=True,
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-        parents=[iceargparser,
-        optlangargparser,
-        tunerargparser])
-
 if __name__ == '__main__':
-    args = argparser.parse_args() 
+    args = customargparser([iceargparser, optlangargparser, tunerargparser]) #argparser.parse_args() 
     args.rundirpath = iceinit_logging()
     if args.debug:
         logging.root.setLevel(logging.DEBUG)

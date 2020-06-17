@@ -3,13 +3,13 @@
 @author: thiago
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
-import sys, os
+import sys, os, yaml, argparse, sys
 import logging
+from io import StringIO
+
+from icelib.util.constants import ICE_CONFIG_FILENAME
 
 log = logging.getLogger("Misc")
-
-from io import StringIO
-import sys
 
 class Capturing(list):
     def __enter__(self):
@@ -144,3 +144,25 @@ def getBasenameFile(path):
     name = os.path.basename(path)
     namenoext = os.path.splitext(name)[0]
     return namenoext
+###
+
+def customargparser(parents):
+
+    argparser = argparse.ArgumentParser(add_help=True,
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        parents=parents)
+
+    cfgfilename = ICE_CONFIG_FILENAME
+    if os.path.isfile(cfgfilename):
+        with open(cfgfilename, 'r') as f:
+            inpcfg = yaml.load(f, Loader=yaml.SafeLoader)
+            #print(f'{cfgfilename}: {inpcfg}')
+            argparser.set_defaults(**inpcfg)
+        #
+        print(f'Loaded arguments form {cfgfilename}!')
+    #
+    args = argparser.parse_args()
+    return args
+###
+
+

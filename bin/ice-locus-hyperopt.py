@@ -9,17 +9,12 @@ from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_l
 from icelib.frontend.optlang.locus.locusparser import LocusParser
 from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
 from icelib.tools.search.hyperopttool_locus import HyperOptTool, argparser as hyopargparser
+from icelib.util.misc import customargparser
 
 log = logging.getLogger(__name__)
 
-argparser = argparse.ArgumentParser(add_help=True,
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-        parents=[iceargparser,
-        optlangargparser,
-        hyopargparser])
-
 if __name__ == '__main__':
-    args = argparser.parse_args() 
+    args = customargparser([iceargparser, optlangargparser, hyopargparser]) #argparser.parse_args() 
     args.rundirpath = iceinit_logging()
     #print "debug",args.debug
     if args.debug:

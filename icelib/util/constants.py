@@ -35,6 +35,8 @@ ICE_TOOL_PATH_CMPOPTS = 'ICE_CMPOPTS_PATH'
 # Basename for env variables that are printed in the beginning of execution
 ICE_ENV_BASENAME = 'ICELOCUS_'
 
+ICE_CONFIG_FILENAME = '.locus.yaml'
+
 def stringCodeType(typefile):
     if typefile == ICE_CODEFILE_C:
         strres = "ICE_CODEFILE_C"
