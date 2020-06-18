@@ -19,6 +19,14 @@ argparser.add_argument('--initseed',
                        'the 1st value of the enum lists, '+
                        'optional stmts are assumed as true.')
 
+argparser.add_argument('--dbseeds', required=False, default=0, nargs='?',
+                        const=10, type=int, metavar='n',
+                        help='Use [n] fastest configurations as seeds for the search.'
+                        ' They are taken from "similar" searches at the locus.db in current' 
+                        ' directory. To control similiraty among searches use ' 
+                        ' disregardenvvar=<> in .locus.yaml to tell which'
+                        ' env vars to disconsider. ')
+
 argparser.add_argument('--equery',
                         required=False, default=False, action='store_true',
                         help="[Experimental] Replace the queries information before the search starts.")

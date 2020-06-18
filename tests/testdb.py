@@ -25,7 +25,7 @@ def dbnameparse(dbname):
 
 def getBestConfBySpace():
     dbname = dbnameparse(args.i)
-    engine, session = connect(dbname, False)
+    engine, session = connect(dbname, True)
 
 #    locs = session.query(m.LocusFile)
 
@@ -87,35 +87,36 @@ def getBestConfBySpace():
         #print(f"Opa X: {e}")
     #
 
-    confsbest = {}
-    for ms in matchedsearches:
-        print(f"{ms.id}...")
-        for v in ms.variants:
-            emetrics = [e.metric for e in v.experiments]
-            metric = stat.median(emetrics)
+#    confsbest = {}
+#    for ms in matchedsearches:
+#        print(f"{ms.id}...")
+#        for v in ms.variants:
+#            emetrics = [e.metric for e in v.experiments]
+#            metric = stat.median(emetrics)
+#
+#            if v.configurationid not in confsbest:
+#                print(f"Adding confid {v.configurationid} to confsbest.")
+#                confsbest[v.configurationid] = metric
+#            else:
+#                if metric < confsbest[v.configurationid]:
+#                    print(f"Found better metric for conf:  {v.configurationid}"
+#                            f" search: {ms.id} variant: {v.id} metric: {metric}")
+#                    confsbest[v.configurationid] = metric
+#                else:
+#                    print(f"Found worse metric for conf:  {v.configurationid}"
+#                            f" search: {ms.id} variant: {v.id} metric: {metric}")
+#                #
+#            #
+#        #
+#    #
+#
+#    for confid in confsbest:
+#        print(f"Looking for conf: {confid}")
+#        conf = session.query(m.Configuration).filter(confid == m.Configuration.id).one()
+#        data = conf.data
+#        print(f"Conf {conf.id} data: {data}")
+#    #
 
-            if v.configurationid not in confsbest:
-                print(f"Adding confid {v.configurationid} to confsbest.")
-                confsbest[v.configurationid] = metric
-            else:
-                if metric < confsbest[v.configurationid]:
-                    print(f"Found better metric for conf:  {v.configurationid}"
-                            f" search: {ms.id} variant: {v.id} metric: {metric}")
-                    confsbest[v.configurationid] = metric
-                else:
-                    print(f"Found worse metric for conf:  {v.configurationid}"
-                            f" search: {ms.id} variant: {v.id} metric: {metric}")
-                #
-            #
-        #
-    #
-
-    for confid in confsbest:
-        print(f"Looking for conf: {confid}")
-        conf = session.query(m.Configuration).filter(confid == m.Configuration.id).one()
-        data = conf.data
-        print(f"Conf {conf.id} data: {data}")
-    #
     print("######################\n################\n\n")
     bestsofar = float('inf')
     confobj = None

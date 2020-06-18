@@ -19,6 +19,9 @@ class LocusDBResultHandler(object):
 
     def __init__(self, ctx=None, **kwargs):
         self.ctx = ctx
+        self.locusdbhandlerinit(**kwargs)
+
+    def locusdbhandlerinit(self, **kwargs):
         log.info(f"Connecting to database {self.ctx.iceargs.database}...")
         self.engine, self.session = connect(self.ctx.iceargs.database)
         log.info("Session started!")
@@ -51,14 +54,17 @@ class LocusDBResultHandler(object):
                                     searchtool=kwargs['searchtool'],
                                     searchtech=kwargs['searchtech'],
                                     started_at=datetime.now())
+    ###
 
     def __enter__(self):
         return self
+    ###
 
     def __exit__(self, type, value, traceback):
         self.searchdb.finished_at = datetime.now()
         self.session.commit()
         self.session.close()
+    ###
 
     def run(self, cfg,
             bldres, evalres, chkres, 

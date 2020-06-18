@@ -34,6 +34,7 @@ from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
     BuildHandler, EvalHandler, CheckHandler
 from .handlers.locusdbhandlers import LocusDBResultHandler
 from icelib.tools.search.context.searchctxot import SearchCtxOT 
+from .resultsdb.misc import getDBseeds
 
 import icelib.tools.search.searchbase as searchbase
 import icelib.tools.search.misc.loreprj as loreprj
@@ -272,10 +273,43 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             self.__seedcfg.append(initseedcfg)
             strseed = [str(k)+": "+str(initseedcfg[k]) for k in
                     sorted(initseedcfg, key=lambda x: int(x))]
-            logice.info("{}Initial seed for the search:{}{}".format(
+            logice.debug("{}Initial seed for the search:{}{}".format(
                 ICE_CLR_INITSEED, "\n"+", ".join(strseed) if strseed else " None",
                 bcolors.ENDC))
         #endif
+
+        #
+        # Get seeds from database.
+        #
+        if self.ctx.iceargs.dbseeds:
+            dbseeds = getDBseeds(self.ctx)
+            t_dbseeds = []
+            # make the search var keys as strings instead of integers
+            for d in dbseeds:
+                newd = {}
+                for k in d:
+                    newd[str(k)] = d[k]
+                #
+                t_dbseeds.append(newd)
+            #
+            self.__seedcfg += t_dbseeds 
+            nl = '\n'
+            logice.debug(f'{ICE_CLR_INITSEED}Initial seeds from DB are:{bcolors.ENDC}'
+                        f' {nl+"-" if t_dbseeds else None}'
+                        f' {(nl+"- ").join([str(k) for k in t_dbseeds]) if t_dbseeds else "None"}'
+                        #f' {[nl+"- "+str(k) for k in t_dbseeds] if t_dbseeds else "None"}'
+                        f'')
+        #
+
+        if self.__seedcfg:
+            #logice.info(f"Final {self.__seedcfg}")
+            nl = '\n'
+            logice.info(f'{ICE_CLR_INITSEED}All initial seeds for the search:{bcolors.ENDC}'
+                        f' {nl+"-" if self.__seedcfg else None}'
+                        f' {(nl+"- ").join([str(k) for k in self.__seedcfg]) if self.__seedcfg else "None"}'
+                        #f' {[nl+"- "+str(k) for k in t_dbseeds] if t_dbseeds else "None"}'
+                        f'')
+        #
 
         # Check if there is anything to search!
         if not self.__manipulator.params:

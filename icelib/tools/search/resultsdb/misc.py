@@ -2,7 +2,10 @@
 @author: thiago
 '''
 
-import hashlib, os, logging, socket
+import hashlib, os, logging, socket, statistics as stat
+
+from ..resultsdb.connect import connect
+import icelib.tools.search.resultsdb.models as m
 
 log = logging.getLogger(__name__)
 
@@ -48,5 +51,79 @@ def hashlocusfile(locfilename):
         lochash = hashlib.sha256(outlocbuf.encode('utf-8')).hexdigest()
     ##
     return lochash, outlocwspace
+###
+
+def getDBseeds(ctx=None, **kwargs):
+
+    engine, session = connect(ctx.iceargs.database)
+
+    locfilename = ctx.iceargs.optfile
+    lochash, buflocfile = hashlocusfile(locfilename)
+
+    if 'disregardenvvar' in ctx.iceargs:
+        disenvvar = ctx.iceargs.disregardenvvar
+    else:
+        disenvvar = {}
+    #
+
+    #
+    # Remove from the env vars replace don the Locus program the ones
+    # passed to be ignored.
+    #
+    tgtenvvalues = {k : v for k, v in ctx.iceargs.getenvsreplaced.items() 
+                        if k not in disenvvar}
+
+    log.debug(f'Envvars to selected search: {tgtenvvalues}')
+    matchedsearchs = []
+
+    # Get all the searches for the same locus file
+    x = session.query(m.Search).join(m.LocusFile).filter(m.LocusFile.hash == 
+                                                                    lochash)
+    for e in x:
+        searchmatched = True
+        for evalue in e.envvalues:
+            envvar = evalue.envvar
+
+            if envvar.name in tgtenvvalues and \
+                evalue.value != tgtenvvalues[envvar.name]:
+                searchmatched = False
+                break
+            #
+        ##
+        if searchmatched:
+            matchedsearchs.append(e)
+        #
+    ##
+
+    bestconfs = {}
+    for ms in matchedsearchs:
+        for v in ms.variants:
+            emetrics = [e.metric for e in v.experiments]
+            metric = stat.median(emetrics)
+            confid = v.configurationid
+
+            #allconfs.append((v.id, v.configurationid, metric))
+            if confid not in bestconfs or \
+               metric < bestconfs[confid][1]:
+                bestconfs[confid] = (v.id, metric)
+                log.debug(f"Appending faster experiment varid: {v.id}"
+                          f" confid: {v.configurationid} metric: {metric}")
+            #
+        ##
+    ##
+    sortedconfs = sorted([(vid, confid, metric) for confid, (vid, metric) in 
+                        bestconfs.items()], key=lambda x: x[2])
+
+    retcfgs = []
+    maxcfgs = ctx.iceargs.dbseeds
+    for vid, confid, metric in sortedconfs[:maxcfgs]:
+        conf = session.query(m.Configuration).filter(confid == m.Configuration.id).one()
+        data = conf.data
+        log.info(f"Conf {conf.id} selected! varid: {vid} metric: {metric} data: {data}")
+        retcfgs.append(data)
+    ##
+
+    session.close()
+    return retcfgs
 ###
 
