@@ -1332,7 +1332,7 @@ class FuncCall(LocusNode):
             #endif func is None
         else:
             raise RuntimeError("FuncCall has no name!")
-        log.debug("FuncCall ret: %s", ret)
+        #log.debug("FuncCall ret: %s", ret)
         return ret
     #enddef execute
 
@@ -1370,9 +1370,9 @@ def processCallArgList(arglist, callscope, funcscope, newscope, funcargsargs):
             if i < len(funcargsargs):
                 farg = funcargsargs[i]
 
-                log.debug("actual arg (pos: %s, type: %s, expr: %s) "
-                        "formal arg (name: %s)",
-                        i, str(type(actargexp))[-15:-2], actargexp, farg.id.name)
+                #log.debug("actual arg (pos: %s, type: %s, expr: %s) "
+                #        "formal arg (name: %s)",
+                #        i, str(type(actargexp))[-15:-2], actargexp, farg.id.name)
 
                 if actargexp is None:
                     evalarg = actargid.execute(callscope)
@@ -1744,10 +1744,8 @@ class AssignStmt(LocusNode):
     #enddef
 
     def execute(self, scope):
-        #log.debug("AssignStmt Start")
-        #print "AssignStmt: lvalue",type(self.lvalue),"rvalue",type(self.rvalue), self.lvalue, " - " , self.rvalue
-        log.debug("AssignStmt: {} - {} lvalue: {} rvalue: {}".format(self.lvalue,
-                    self.rvalue, type(self.lvalue), type(self.rvalue)))
+        #log.debug("AssignStmt: {} - {} lvalue: {} rvalue: {}".format(self.lvalue,
+        #            self.rvalue, type(self.lvalue), type(self.rvalue)))
         if isinstance(self.lvalue, list):
             left = []
             for lv in self.lvalue:
@@ -2442,7 +2440,7 @@ class SearchDef(LocusNode):
 
     def execute(self, cmd):
         """After the execution it must return a string."""
-        log.info("Interpreting: {} type: {}".format(cmd, type(cmd)))
+        log.debug("Interpreting: {} type: {}".format(cmd, type(cmd)))
         ret = None
         if cmd is not None:
             tmp = cmd.execute(self.scope)

@@ -271,11 +271,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         if self.ctx.iceargs.initseed:
             self.__seedcfg.append(initseedcfg)
-            strseed = [str(k)+": "+str(initseedcfg[k]) for k in
-                    sorted(initseedcfg, key=lambda x: int(x))]
-            logice.debug("{}Initial seed for the search:{}{}".format(
-                ICE_CLR_INITSEED, "\n"+", ".join(strseed) if strseed else " None",
-                bcolors.ENDC))
+            logice.debug(searchbase.seedcfgsstr([initseedcfg], 
+                                        "Initial seed for the search:"))
         #endif
 
         #
@@ -283,32 +280,15 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #
         if self.ctx.iceargs.dbseeds:
             dbseeds = getDBseeds(self.ctx)
-            t_dbseeds = []
-            # make the search var keys as strings instead of integers
-            for d in dbseeds:
-                newd = {}
-                for k in d:
-                    newd[str(k)] = d[k]
-                #
-                t_dbseeds.append(newd)
-            #
+            t_dbseeds = self.encodeInitCfgSeeds(dbseeds)
             self.__seedcfg += t_dbseeds 
-            nl = '\n'
-            logice.debug(f'{ICE_CLR_INITSEED}Initial seeds from DB are:{bcolors.ENDC}'
-                        f' {nl+"-" if t_dbseeds else None}'
-                        f' {(nl+"- ").join([str(k) for k in t_dbseeds]) if t_dbseeds else "None"}'
-                        #f' {[nl+"- "+str(k) for k in t_dbseeds] if t_dbseeds else "None"}'
-                        f'')
+            logice.debug(searchbase.seedcfgsstr(t_dbseeds, 
+                                            "Initial seeds from DB are:"))
         #
 
         if self.__seedcfg:
-            #logice.info(f"Final {self.__seedcfg}")
-            nl = '\n'
-            logice.info(f'{ICE_CLR_INITSEED}All initial seeds for the search:{bcolors.ENDC}'
-                        f' {nl+"-" if self.__seedcfg else None}'
-                        f' {(nl+"- ").join([str(k) for k in self.__seedcfg]) if self.__seedcfg else "None"}'
-                        #f' {[nl+"- "+str(k) for k in t_dbseeds] if t_dbseeds else "None"}'
-                        f'')
+            logice.info(searchbase.seedcfgsstr(self.__seedcfg, 
+                                    "All initial seeds for the search:"))
         #
 
         # Check if there is anything to search!
@@ -551,4 +531,23 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #endif
 
         return resobj
-   #enddef 
+    ###
+
+    @staticmethod
+    def encodeInitCfgSeeds(seeds):
+        """ Expect a list of seeds. Each seeds is a dictionary.
+        """
+        ret = []
+        # make the search var keys as strings instead of integers
+        for d in seeds:
+            newd = {}
+            for k in d:
+                newd[str(k)] = d[k]
+            #
+            ret.append(newd)
+        #
+
+        return ret
+    ###
+####
+

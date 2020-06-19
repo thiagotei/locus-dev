@@ -148,12 +148,22 @@ def getBasenameFile(path):
 
 def customargparser(parents):
 
+    confparser = argparse.ArgumentParser(add_help=False,
+                    formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+
+    confparser.add_argument("--config-file", required=False, nargs = '?',
+                        default='.locus.yaml', const='.locus.yaml', type=str,
+                        help="Config file that may include all the commandline"
+                        " arguments. Yaml format.")
+
+    confargs, remaining_argv = confparser.parse_known_args()
+
     argparser = argparse.ArgumentParser(add_help=True,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-        parents=parents)
+        parents=parents+[confparser])
 
-    cfgfilename = ICE_CONFIG_FILENAME
-    if os.path.isfile(cfgfilename):
+    cfgfilename = confargs.config_file  #ICE_CONFIG_FILENAME
+    if cfgfilename and os.path.isfile(cfgfilename):
         with open(cfgfilename, 'r') as f:
             inpcfg = yaml.load(f, Loader=yaml.SafeLoader)
             #print(f'{cfgfilename}: {inpcfg}')
@@ -161,6 +171,7 @@ def customargparser(parents):
         #
         print(f'Loaded arguments form {cfgfilename}!')
     #
+
     args = argparser.parse_args()
     return args
 ###

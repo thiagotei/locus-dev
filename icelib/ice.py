@@ -104,10 +104,6 @@ argparser.add_argument("--database",
                         help="Path to database for storing together information of"
                         " related empirical evaluations."
                         " Default is sqlite://./locus.db/<hostname>.db.")
-#argparser.add_argument("--config-file", required=False, default='.locus.yaml', 
-#                        const='.locus.cfg', nargs = '?',
-#                        help="Config file that may include all the commandline"
-#                        "arguments. Yaml format.")
 
 log = logging.getLogger(__name__)
 

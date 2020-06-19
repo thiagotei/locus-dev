@@ -8,7 +8,7 @@ import logging, sys, os, time, math, copy
 from datetime import datetime
 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
-ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
+ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX, ICE_CLR_INITSEED, bcolors
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
@@ -956,3 +956,24 @@ def expandRecursion(optuni, iceargs):
     #endif
 #endif
 
+#
+# Expect a list of configuration seeds. 
+# Each cfg seed is represented as a dictionary.
+#
+def seedcfgsstr(seeds, preamble=None, prcolor=ICE_CLR_INITSEED):
+    nl = '\n'
+    ret = f'{prcolor}{preamble}{bcolors.ENDC}'
+          #f' {nl+"-" if seeds else "None"}'
+    if seeds:
+        #ret += f' {nl+"-"}'
+        for cfg in seeds:
+            strseed = ", ".join([str(k)+": "+str(cfg[k]) for k in
+                    sorted(cfg, key=lambda x: int(x))])
+            ret += f'{nl+"-"} {{{strseed}}}'
+        ##
+    else:
+        ret += " None"
+    #
+
+    return ret
+#

@@ -40,6 +40,7 @@ from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
         BuildHandler, EvalHandler, CheckHandler
 from .handlers.locusdbhandlers import LocusDBResultHandler
 from icelib.tools.search.context.searchctxhy import SearchCtxHY
+from icelib.tools.search.resultsdb.misc import getDBseeds
 
 import icelib.tools.search.searchbase as searchbase
 import icelib.tools.search.misc.loreprj as loreprj
@@ -108,7 +109,7 @@ class HyperOptTool(AbstractSearchTool):
         # metric saved by successful hashes, indexed by cfgid
         self.trialsloss = {}
         # Initial configuration
-        self.__seedcfg = {}
+        self.__seedcfg = []
         self.finalresult = None
 
         def gethypalgo(algo):
@@ -277,6 +278,7 @@ class HyperOptTool(AbstractSearchTool):
 
         totalspace = 0
         topblkspacesize = 0
+        fullinitseed = {}
 
         # Add each CodeReg to the search space.
         for name, ent in self.ctx.optuni.allspaces():
@@ -299,7 +301,7 @@ class HyperOptTool(AbstractSearchTool):
 
             # Aggregate the seed from all ent
             if self.ctx.iceargs.initseed:
-                self.__seedcfg[name] = initseed
+                fullinitseed[name] = initseed 
             #endif
         #endfor
 
@@ -309,15 +311,26 @@ class HyperOptTool(AbstractSearchTool):
             # used with an empty list.
             newseedcfg     = {}
 
-            convtoinitcfgHyopt(self.__seedcfg, newseedcfg)
-
-            self.__seedcfg = newseedcfg
-            strseed = [str(k)+": "+str(self.__seedcfg[k]) for k in
-                       sorted(self.__seedcfg, key=lambda x: int(x))]
-            #logice.info("Initial seed for the search:\n{}".format(", ".join(strseed)))
-            logice.info("{}Initial seed for the search:\n{}{}".format(
-                ICE_CLR_INITSEED, strseed, bcolors.ENDC))
+            convtoinitcfgHyopt(fullinitseed, newseedcfg)
+            logice.info(f'Initseed: {fullinitseed} -> {newseedcfg}')
+            self.__seedcfg.append(newseedcfg)
+            logice.debug(searchbase.seedcfgsstr([newseedcfg],
+                                            "Initial seed for the search:"))
         #endif
+
+        if self.ctx.iceargs.dbseeds:
+            dbseeds = getDBseeds(self.ctx)
+            t_dbseeds = encodeInitCfgSeeds(dbseeds)
+            #convtoinitcfgHyopt(dbseeds, t_dbseeds)
+            self.__seedcfg += t_dbseeds
+            logice.debug(searchbase.seedcfgsstr(t_dbseeds,
+                                            "Initial seeds from DB are:"))
+        #
+
+        if self.__seedcfg:
+            logice.info(searchbase.seedcfgsstr(self.__seedcfg,
+                                "All initial seeds for the search:"))
+        #
 
         logice.info("Total space size: {}".format(totalspace))
 
@@ -354,9 +367,9 @@ class HyperOptTool(AbstractSearchTool):
         srch_start = time.time()
 
         if self.ctx.iceargs.initseed:
-            pnts_to_eval = [self.__seedcfg]
+            pnts_to_eval = self.__seedcfg
             #trials = None
-            trials = generate_trials_to_calculate([self.__seedcfg])
+            trials = generate_trials_to_calculate(self.__seedcfg)
         else:
             pnts_to_eval = None
             trials = Trials()
@@ -635,6 +648,22 @@ class HyperOptTool(AbstractSearchTool):
         return {'loss': metric, 'status': STATUS_OK}
     #enddef
 #endclass
+
+def encodeInitCfgSeeds(seeds):
+    """ Expect a list of seeds. Each seeds is a dictionary.
+    """
+    ret = []
+    # make the search var keys as strings instead of integers
+    for d in seeds:
+        newd = {}
+        for k in d:
+            newd[str(k)] = d[k]
+        #
+        ret.append(newd)
+    #
+
+    return ret
+###
 
 # The initial cfg accepted by Hyperopt needs to be formatted as
 # a dict of strings with no hierarquical levels in which the keys are the labels
