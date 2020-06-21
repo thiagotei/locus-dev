@@ -54,6 +54,7 @@ def hashlocusfile(locfilename):
 ###
 
 def getDBseeds(ctx=None, **kwargs):
+    log.info(f"Starting...")
 
     engine, session = connect(ctx.iceargs.database)
 
@@ -73,7 +74,7 @@ def getDBseeds(ctx=None, **kwargs):
     tgtenvvalues = {k : v for k, v in ctx.iceargs.getenvsreplaced.items() 
                         if k not in disenvvar}
 
-    log.debug(f'Envvars to selected search: {tgtenvvalues}')
+    log.debug(f'  Envvars to selected search: {tgtenvvalues}')
     matchedsearchs = []
 
     # Get all the searches for the same locus file
@@ -95,6 +96,8 @@ def getDBseeds(ctx=None, **kwargs):
         #
     ##
 
+    log.info(f"  {len(matchedsearchs)} matching searches!")
+
     bestconfs = {}
     for ms in matchedsearchs:
         for v in ms.variants:
@@ -106,7 +109,7 @@ def getDBseeds(ctx=None, **kwargs):
             if confid not in bestconfs or \
                metric < bestconfs[confid][1]:
                 bestconfs[confid] = (v.id, metric)
-                log.debug(f"Appending faster experiment varid: {v.id}"
+                log.debug(f"  Appending faster experiment varid: {v.id}"
                           f" confid: {v.configurationid} metric: {metric}")
             #
         ##
@@ -116,14 +119,20 @@ def getDBseeds(ctx=None, **kwargs):
 
     retcfgs = []
     maxcfgs = ctx.iceargs.dbseeds
+    #maxdatakeys = 14
     for vid, confid, metric in sortedconfs[:maxcfgs]:
         conf = session.query(m.Configuration).filter(confid == m.Configuration.id).one()
         data = conf.data
-        log.info(f"Conf {conf.id} selected! varid: {vid} metric: {metric} data: {data}")
+        cfghash = conf.hash
+        #sortdata = dict(sorted(data.items())[:maxdatakeys])
+        log.info(f"  Conf {conf.id} selected! varid: {vid} metric: {metric}"
+                 f" hash: {cfghash} ")
+        log.debug(f"   data: {dict(sorted(data.items()))}")
         retcfgs.append(data)
     ##
 
     session.close()
+    log.info(f"Ended (returning {len(retcfgs)} cfgs)")
     return retcfgs
 ###
 

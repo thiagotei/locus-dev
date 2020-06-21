@@ -81,6 +81,8 @@ class LocusDBResultHandler(object):
             None if self.ctx.origmetric is None else "{:7.2f}".format(self.ctx.origmetric/metric),
             "X", prettyprintcfg_fn(self.ctx.searchnodes, cfg)))
 
+        #log.info(f"searchnodes: {self.ctx.searchnodes}")
+        #log.info(f"cfg: {cfg}")
         ## Save in database
 
         dbcfg = Configuration.get(self.session, hashmycfg(cfg), cfg, self.loc)

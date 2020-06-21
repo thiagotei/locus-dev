@@ -414,7 +414,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.idsmap[cfg_idot] = varcfgid
 
         # change back the key of the cfg to integer
-        cfgint = {int(key):val for key, val in cfg.items()}
+        noScfgint = {int(key):val for key, val in cfg.items()}
+        cfgint = dict(sorted(noScfgint.items()))
 
         searchobj = self.ctx.optuni.search
 

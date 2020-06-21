@@ -148,7 +148,7 @@ the_logging_config = {
                 },
   'handlers': {'console': {'class': 'logging.StreamHandler',
                            'formatter': 'console',
-                           'level': 'DEBUG'},
+                           'level': 'INFO'},
                'file': {'class': 'logging.FileHandler',
                         'filename': 'ice.log',
                         'formatter': 'file',
