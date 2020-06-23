@@ -215,6 +215,7 @@ class Experiment(Base):
     variantid = Column(Integer, ForeignKey('variants.id'))
 
     metric = Column(Float, default=float('inf'))
+    unit = Column(String(16), default='N/A')
 
     variant = relationship("Variant", back_populates="experiments")
 ####

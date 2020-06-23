@@ -100,8 +100,13 @@ class LocusDBResultHandler(object):
             log.info(f"metricinfo: {kwargs}")
             metric_kwargs = kwargs['metricinfo']
             search_metric = metric_kwargs['metric']
+            unitv = 'N/A'
+            if 'unit' in kwargs['metricinfo']:
+                unitv = kwargs['metricinfo']['unit']
+            #
+
             for v in kwargs['metricinfo']['evals']:
-                newexp=Experiment(metric=v, variant=dbvar)
+                newexp=Experiment(metric=v, variant=dbvar, unit=unitv)
                 exps.append(newexp)
             ##
         else:
