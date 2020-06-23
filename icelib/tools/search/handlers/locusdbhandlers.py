@@ -110,6 +110,7 @@ class LocusDBResultHandler(object):
         #
         #self.session.add(newexp)
         self.session.add_all(exps)
+        log.info(f"Saved in DB {len(exps)} experiments.")
         self.session.commit()
         #
     #enddef

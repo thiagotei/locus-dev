@@ -127,7 +127,7 @@ def getDBseeds(ctx=None, **kwargs):
         #sortdata = dict(sorted(data.items())[:maxdatakeys])
         log.info(f"  Conf {conf.id} selected! varid: {vid} metric: {metric}"
                  f" hash: {cfghash} ")
-        log.debug(f"   data: {dict(sorted(data.items()))}")
+        log.info(f"   data: {dict(sorted(data.items()))}")
         retcfgs.append(data)
     ##
 

@@ -280,7 +280,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #
         if self.ctx.iceargs.dbseeds:
             dbseeds = getDBseeds(self.ctx)
-            t_dbseeds = self.encodeInitCfgSeeds(dbseeds)
+            t_dbseeds = self.encodeInitCfgSeeds(dbseeds, initseedcfg)
             self.__seedcfg += t_dbseeds 
             logice.debug(searchbase.seedcfgsstr(t_dbseeds, 
                                             "Initial seeds from DB are:"))
@@ -535,8 +535,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     ###
 
     @staticmethod
-    def encodeInitCfgSeeds(seeds):
+    def encodeInitCfgSeeds(seeds, fileinitseed):
         """ Expect a list of seeds. Each seeds is a dictionary.
+            In some hierarchical tools the cfg are saved in DB
+            using only a few varibles. The initseed from locus file
+            is used to fill the gaps. I think opentuner wants all
+            the searchvariables not matter what.
         """
         ret = []
         # make the search var keys as strings instead of integers
@@ -544,9 +548,14 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             newd = {}
             for k in d:
                 newd[str(k)] = d[k]
-            #
+            ##
+            for k in fileinitseed:
+                if k not in newd:
+                    newd[k] = fileinitseed[k]
+                #
+            ##
             ret.append(newd)
-        #
+        ##
 
         return ret
     ###

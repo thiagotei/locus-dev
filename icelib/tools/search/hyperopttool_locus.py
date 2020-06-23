@@ -300,12 +300,12 @@ class HyperOptTool(AbstractSearchTool):
             totalspace = totalspace * spacesize if totalspace > 0 else spacesize
 
             # Aggregate the seed from all ent
-            if self.ctx.iceargs.initseed:
+            if self.ctx.iceargs.initseed or self.ctx.iceargs.dbseeds:
                 fullinitseed[name] = initseed 
             #endif
         #endfor
 
-        if self.ctx.iceargs.initseed:
+        if self.ctx.iceargs.initseed or self.ctx.iceargs.dbseeds:
             # All keys must be strings to pass a point to hyperopt.
             # Besides, the list must have all the search nodes, and the ones not
             # used with an empty list.
@@ -313,18 +313,21 @@ class HyperOptTool(AbstractSearchTool):
 
             convtoinitcfgHyopt(fullinitseed, newseedcfg)
             logice.info(f'Initseed: {fullinitseed} -> {newseedcfg}')
-            self.__seedcfg.append(newseedcfg)
-            logice.debug(searchbase.seedcfgsstr([newseedcfg],
-                                            "Initial seed for the search:"))
-        #endif
 
-        if self.ctx.iceargs.dbseeds:
-            dbseeds = getDBseeds(self.ctx)
-            t_dbseeds = encodeInitCfgSeeds(dbseeds)
-            #convtoinitcfgHyopt(dbseeds, t_dbseeds)
-            self.__seedcfg += t_dbseeds
-            logice.debug(searchbase.seedcfgsstr(t_dbseeds,
-                                            "Initial seeds from DB are:"))
+            if self.ctx.iceargs.initseed:
+                self.__seedcfg.append(newseedcfg)
+                logice.debug(searchbase.seedcfgsstr([newseedcfg],
+                                                "Initial seed for the search:"))
+            #endif
+
+            if self.ctx.iceargs.dbseeds:
+                dbseeds = getDBseeds(self.ctx)
+                t_dbseeds = encodeInitCfgSeeds(dbseeds, newseedcfg)
+                #convtoinitcfgHyopt(dbseeds, t_dbseeds)
+                self.__seedcfg += t_dbseeds
+                logice.debug(searchbase.seedcfgsstr(t_dbseeds,
+                                                "Initial seeds from DB are:"))
+            #
         #
 
         if self.__seedcfg:
@@ -649,8 +652,14 @@ class HyperOptTool(AbstractSearchTool):
     #enddef
 #endclass
 
-def encodeInitCfgSeeds(seeds):
+def encodeInitCfgSeeds(seeds, fileinitseed):
     """ Expect a list of seeds. Each seeds is a dictionary.
+        In some hierarchical spaces the seed contains only the
+        necessary searchvars in the database. i
+        However, hyperopt requires all the
+        seeds for an initial cfgs evens the ones not used.
+        I use the initseed from the Locus file to replace 
+        the ones missing.
     """
     ret = []
     # make the search var keys as strings instead of integers
@@ -658,9 +667,14 @@ def encodeInitCfgSeeds(seeds):
         newd = {}
         for k in d:
             newd[str(k)] = d[k]
-        #
+        ##
+        for k in fileinitseed:
+            if k not in newd:
+                newd[k] = fileinitseed[k]
+            #
+        ##
         ret.append(newd)
-    #
+    ##
 
     return ret
 ###
