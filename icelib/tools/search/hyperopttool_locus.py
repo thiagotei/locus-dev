@@ -312,7 +312,7 @@ class HyperOptTool(AbstractSearchTool):
             newseedcfg     = {}
 
             convtoinitcfgHyopt(fullinitseed, newseedcfg)
-            logice.info(f'Initseed: {fullinitseed} -> {newseedcfg}')
+            logice.info(f'Initseed: {fullinitseed} \n--------> {newseedcfg}')
 
             if self.ctx.iceargs.initseed:
                 self.__seedcfg.append(newseedcfg)
@@ -333,6 +333,8 @@ class HyperOptTool(AbstractSearchTool):
         if self.__seedcfg:
             logice.info(searchbase.seedcfgsstr(self.__seedcfg,
                                 "All initial seeds for the search:"))
+        else:
+            logice.info(f"{ICE_CLR_INITSEED}No initial seeds!{bcolors.ENDC}")
         #
 
         logice.info("Total space size: {}".format(totalspace))
