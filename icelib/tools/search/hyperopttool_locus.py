@@ -941,3 +941,8 @@ class GenericHierarchicalVisitor(NodeVisitor):
         #print "END B gen_vis", node.unqid," : ", type(node), self.spacesizetmp #" = "#, node
     #enddef
 #endclass
+
+def main(args=None):
+    from icelib.main import main as smain
+    smain(HyperOptTool, argparser, args)
+###

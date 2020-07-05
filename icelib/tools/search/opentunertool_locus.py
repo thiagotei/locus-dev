@@ -561,3 +561,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
     ###
 ####
 
+def main(args=None):
+    from icelib.main import main as smain
+    smain(OpenTunerTool, argparser, args)
+###

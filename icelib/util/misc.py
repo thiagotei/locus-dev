@@ -146,7 +146,7 @@ def getBasenameFile(path):
     return namenoext
 ###
 
-def customargparser(parents):
+def customargparser(parents, args=None):
 
     confparser = argparse.ArgumentParser(add_help=False,
                     formatter_class=argparse.ArgumentDefaultsHelpFormatter)
@@ -156,7 +156,7 @@ def customargparser(parents):
                         help="Config file that may include all the commandline"
                         " arguments. Yaml format.")
 
-    confargs, remaining_argv = confparser.parse_known_args()
+    confargs, remaining_argv = confparser.parse_known_args(args)
 
     argparser = argparse.ArgumentParser(add_help=True,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -172,7 +172,7 @@ def customargparser(parents):
         print(f'Loaded arguments form {cfgfilename}!')
     #
 
-    args = argparser.parse_args()
+    args = argparser.parse_args(args)
     return args
 ###
 
