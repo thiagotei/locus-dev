@@ -289,6 +289,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         if self.__seedcfg:
             logice.info(searchbase.seedcfgsstr(self.__seedcfg, 
                                     "All initial seeds for the search:"))
+        else:
+            logice.info(f"{ICE_CLR_INITSEED}No initial seeds!{bcolors.ENDC}")
         #
 
         # Check if there is anything to search!
