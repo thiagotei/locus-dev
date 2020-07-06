@@ -169,7 +169,8 @@ def customargparser(parents, args=None):
             #print(f'{cfgfilename}: {inpcfg}')
             argparser.set_defaults(**inpcfg)
         #
-        print(f'Loaded arguments form {cfgfilename}!')
+        #print(f'Loaded arguments form {cfgfilename}!')
+        log.info(f'Loaded arguments form {cfgfilename}!')
     #
 
     args = argparser.parse_args(args)
