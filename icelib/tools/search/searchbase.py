@@ -177,6 +177,7 @@ def prettyprintcfg(searchnodes, cfgint=None, sep=", ", printempty=False):
             rescfg = localcfg[_id]
             foundval = str(rescfg)
             if isinstance(n, SearchEnum):
+                #log.debug(f"{n.unqid}: {n.values}")
                 foundval = str(n.values[rescfg])
 
         if isinstance(p, AssignStmt):
