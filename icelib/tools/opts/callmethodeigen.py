@@ -59,8 +59,16 @@ class CallMethodEigen(AbstractOptTool):
                 if inline:
                     line += "#pragma forceinline\n"
                 #
+                #if omp:
+                #    line += f"{sp}#pragma omp task firstprivate(rho,cutpnt)\n"
+                ##
                 if omp:
-                    line += f"{sp}#pragma omp task firstprivate(rho,cutpnt)\n"
+                    line += f"{sp}#pragma omp task"
+                    if CallMethodEigen._lvl > 0:
+                        line += f" firstprivate(rho,cutpnt)\n"
+                    else:
+                        line += f"\n"
+                    #
                 #
                 # the leafs need to call this!
                 line += f"{sp}{{\n"
