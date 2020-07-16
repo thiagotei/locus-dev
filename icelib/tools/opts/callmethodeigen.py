@@ -94,6 +94,40 @@ class CallMethodEigen(AbstractOptTool):
         _CALLSTR = "Bisection"
     ####
 
+    class QRTDBase(BaseEigen):
+        _CALLSTR = "QRTD"
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                mS, mE = params.get('mS'), params.get('mE')
+                #nS, nE = params.get('nS'), params.get('nE')
+                ldz = params.get('ldz')
+                #res = params.get('outMat')
+                inline= params.get('inline', False)
+                omp = params.get('omp', False)
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+            ##
+
+            with open(buffername, 'a') as buf:
+                line = cls._CALLSTR+f"(D, Z, E, n, ldz);\n"
+                buf.write(line)
+            ##
+
+            return srccode
+        ###
+    ####
+
+    class BisectionBase(QRTDBase):
+        _CALLSTR = "Bisection"
+    ####
+
+    class LapackDCBase(QRTDBase):
+        _CALLSTR = "LapackDC"
+    ####
+
     class DCProlog(BaseEigen):
         _CALLSTR = "DCProlog"
 
