@@ -8,7 +8,7 @@ import logging, socket, os
 from ..resultsdb.connect import connect
 #import ..resultsdb.models as dbm
 from ..resultsdb.models import (Experiment, Search, Variant, LocusFile, EnvVar,
-        EnvValue, Configuration)
+        EnvValue, Configuration, ExpValue)
 from ..resultsdb.misc import hashmycfg, hashlocusfile
 from datetime import datetime
 from icelib.util.cmds import Commands
@@ -96,7 +96,7 @@ class LocusDBResultHandler(object):
         # add them to the database.
         # Otherwise just the chosen metric (e.g., median).
         #
-        if 'metricinfo' in kwargs and 'evals' in kwargs['metricinfo']:
+        if 'metricinfo' in kwargs and 'exps' in kwargs['metricinfo']:
             log.info(f"metricinfo: {kwargs}")
             metric_kwargs = kwargs['metricinfo']
             search_metric = metric_kwargs['metric']
@@ -111,26 +111,63 @@ class LocusDBResultHandler(object):
             #    exps.append(newexp)
             ###
 
-            #res: {'metric': 406.17589, 'exps': {'Core': 
+            # DEPRECATED
+            # res: {'metric': 406.17589, 'exps': {'Core': 
             #                                        {'evals': [406.41994, 406.17589, 406.1505, 405.99375, 408.83176], 
             #                                         'unit': 'milisec'}
             #                                    'Total' :
             #                                        {'evals': [406.41994, 406.17589, 406.1505, 405.99375, 408.83176], 
             #                                         'unit': 'milisec'}
-            #                                    }}
+            #                                   }}
+#            # loop over each exp
+#            for kexps, vexps in metric_kwargs['exps'].items():
+#                unitv = 'N/A...'
+#                if 'unit' in vexps:
+#                    unitv = vexps['unit']
+#                #
+#
+#                newexp = Experiment(variant=dbvar)
+#
+#                # loop over each expval
+#                for v in vexps['evals']:
+#                    newexpval = ExpValue(metric=v, unit=unitv, experiment=newexp, desc=kexps)
+#                    exps.append(newexpval)
+#                ##
+#            ##
+
+            # VALID
+            # res: {'metric': 7.21292, 
+            #       'exps': [(12.41161, 7.48545), (10.53209, 7.21292), 
+            #                (10.50103, 7.21561), (10.49045, 7.20725), 
+            #                (10.55268, 7.19714)], 
+            #       'unit': ('milisec', 'milisec'), 
+            #       'desc': ('Total', 'Core')}
+
+            if 'unit' not in metric_kwargs:
+                raise ValueError('Could not find unit in metric args!')
+            #
+
+            if 'desc' not in metric_kwargs:
+                raise ValueError('Could not find desc in metric args!')
+            #
+
+            unitv = metric_kwargs['unit']
+            desc = metric_kwargs['desc']
 
             # loop over each exp
-            for kexps, vexps in metric_kwargs['exps']:
-                unitv = 'N/A'
-                if 'unit' in vexps:
-                    unitv = vepxs['unit']
-                #
-
+            for exp in metric_kwargs['exps']:
                 newexp = Experiment(variant=dbvar)
 
-                # loop over each expval
-                for v in vexps['evals']:
-                    newexpval = ExpValue(metric=v, experiment=newexp, desc=kexps)
+                if len(exp) != len(unitv) or len(exp) != len(desc):
+                    raise ValueError('Metric args exps, unit, and desc must have '
+                                     ' the same length.')
+                #
+
+                for v, u, d in zip(exp, unitv, desc):
+                    newexpval = ExpValue(metric=v,
+                                         unit=u,
+                                         desc=d,
+                                         experiment=newexp)
                     exps.append(newexpval)
                 ##
             ##
