@@ -214,10 +214,22 @@ class Experiment(Base):
 
     variantid = Column(Integer, ForeignKey('variants.id'))
 
+    variant = relationship("Variant", back_populates="experiments")
+####
+
+class ExpValue(Base):
+    """ ExpValue belongs to experiment. An experiment can have N
+        expvalues (different timings of the same experiment program).
+    """
+    __tablename__ = 'expvalues'
+
+    expid = Column(Integer, ForeignKey('experiments.id'))
+
     metric = Column(Float, default=float('inf'))
     unit = Column(String(16), default='N/A')
+    desc = Column(String(16), default='N/A')
 
-    variant = relationship("Variant", back_populates="experiments")
+    experiment = relationship("Experiment", back_populates="expvalues")
 ####
 
 class LocusFile(Base):
@@ -299,4 +311,7 @@ Variant.experiments = relationship("Experiment",
 Variant.configuration = relationship("Configuration",
                                     order_by=Configuration.id,
                                     back_populates="variants")
+
+Experiment.expvalues = relationship("ExpValue",
+                                    back_populates="experiment")
 

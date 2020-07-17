@@ -11,7 +11,7 @@ from .models import Base, _Meta
 
 log = logging.getLogger(__name__)
 
-DB_VERSION = "0.03"
+DB_VERSION = "0.04"
 
 def connect(dbstr, debug=False):
     engine = create_engine(dbstr, echo=debug)

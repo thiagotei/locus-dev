@@ -100,18 +100,45 @@ class LocusDBResultHandler(object):
             log.info(f"metricinfo: {kwargs}")
             metric_kwargs = kwargs['metricinfo']
             search_metric = metric_kwargs['metric']
-            unitv = 'N/A'
-            if 'unit' in kwargs['metricinfo']:
-                unitv = kwargs['metricinfo']['unit']
-            #
 
-            for v in kwargs['metricinfo']['evals']:
-                newexp=Experiment(metric=v, variant=dbvar, unit=unitv)
-                exps.append(newexp)
+            #unitv = 'N/A'
+            #if 'unit' in kwargs['metricinfo']:
+            #    unitv = kwargs['metricinfo']['unit']
+            ##
+
+            #for v in kwargs['metricinfo']['evals']:
+            #    newexp=Experiment(metric=v, variant=dbvar, unit=unitv)
+            #    exps.append(newexp)
+            ###
+
+            #res: {'metric': 406.17589, 'exps': {'Core': 
+            #                                        {'evals': [406.41994, 406.17589, 406.1505, 405.99375, 408.83176], 
+            #                                         'unit': 'milisec'}
+            #                                    'Total' :
+            #                                        {'evals': [406.41994, 406.17589, 406.1505, 405.99375, 408.83176], 
+            #                                         'unit': 'milisec'}
+            #                                    }}
+
+            # loop over each exp
+            for kexps, vexps in metric_kwargs['exps']:
+                unitv = 'N/A'
+                if 'unit' in vexps:
+                    unitv = vepxs['unit']
+                #
+
+                newexp = Experiment(variant=dbvar)
+
+                # loop over each expval
+                for v in vexps['evals']:
+                    newexpval = ExpValue(metric=v, experiment=newexp, desc=kexps)
+                    exps.append(newexpval)
+                ##
             ##
         else:
-            newexp=Experiment(metric=metric, variant=dbvar)
-            exps.append(newexp)
+            #newexp=Experiment(metric=metric, variant=dbvar)
+            newexp = Experiment(variant=dbvar)
+            newexpval = ExpValue(metric=metric, experiment=newexp)
+            exps.append(newexpval)
         #
         #self.session.add(newexp)
         self.session.add_all(exps)
