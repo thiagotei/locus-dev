@@ -101,16 +101,32 @@ def getDBseeds(ctx=None, **kwargs):
     bestconfs = {}
     for ms in matchedsearchs:
         for v in ms.variants:
-            emetrics = [e.metric for e in v.experiments]
-            metric = stat.median(emetrics)
-            confid = v.configurationid
+            #emetrics = [e.metric for e in v.experiments]
+            # It uses the first Timer/metric from the expvalue table
+            emetrics = [e.expvalues[0].metric for e in v.experiments]
+            #emetrics = []
+            #for e in v.experiments:
+            #    log.info(f"found exp {e}")
+            #    for ev in e.expvalues:
+            #        log.info(f"adding {ev.metric}")
+            #        emetrics.append(ev.metric)
+            #        break # It uses the first one!
+            #    ##
+            ##
+            log.info(f"Emetrics {emetrics} ")
+            if emetrics:
+                metric = stat.median(emetrics)
+                confid = v.configurationid
 
-            #allconfs.append((v.id, v.configurationid, metric))
-            if confid not in bestconfs or \
-               metric < bestconfs[confid][1]:
-                bestconfs[confid] = (v.id, metric)
-                log.debug(f"  Appending faster experiment varid: {v.id}"
-                          f" confid: {v.configurationid} metric: {metric}")
+                #allconfs.append((v.id, v.configurationid, metric))
+                if confid not in bestconfs or \
+                   metric < bestconfs[confid][1]:
+                    bestconfs[confid] = (v.id, metric)
+                    log.debug(f"  Appending faster experiment varid: {v.id}"
+                              f" confid: {v.configurationid} metric: {metric}")
+                #
+            else:
+                log.warning("Found search with no experiments! That should not have happened!")
             #
         ##
     ##

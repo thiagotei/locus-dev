@@ -152,11 +152,22 @@ class LocusDBResultHandler(object):
             #
 
             unitv = metric_kwargs['unit']
+            if type(unitv) != tuple:
+                raise ValueError('unit must be of tuple type!')
+            #
+
             desc = metric_kwargs['desc']
+            if type(desc) != tuple:
+                raise ValueError('desc must be of tuple type!')
+            #
 
             # loop over each exp
             for exp in metric_kwargs['exps']:
                 newexp = Experiment(variant=dbvar)
+
+                if type(exp) != tuple:
+                    raise ValueError('Each value of exps must be of tuple type!')
+                #
 
                 if len(exp) != len(unitv) or len(exp) != len(desc):
                     raise ValueError('Metric args exps, unit, and desc must have '

@@ -371,7 +371,7 @@ class HyperOptTool(AbstractSearchTool):
 
         srch_start = time.time()
 
-        if self.ctx.iceargs.initseed:
+        if self.ctx.iceargs.initseed or self.ctx.iceargs.dbseeds:
             pnts_to_eval = self.__seedcfg
             #trials = None
             trials = generate_trials_to_calculate(self.__seedcfg)
