@@ -113,7 +113,7 @@ def getDBseeds(ctx=None, **kwargs):
             #        break # It uses the first one!
             #    ##
             ##
-            log.info(f"Emetrics {emetrics} ")
+            log.debug(f"Emetrics {emetrics} ")
             if emetrics:
                 metric = stat.median(emetrics)
                 confid = v.configurationid
