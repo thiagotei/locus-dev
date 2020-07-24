@@ -16,6 +16,9 @@ from icelib.backend.gencache import GenCache
 log = logging.getLogger("callmethod")
 
 class CallMethod(AbstractOptTool):
+    _leadsp = 0
+    _incsp  = 2
+    _lvl = 0
 
     def __init__(self):
         pass
@@ -311,6 +314,7 @@ class CallMethod(AbstractOptTool):
        #enddef
 
     class BaseMtransp(AbstractOptToolOpt):
+
         @staticmethod
         def getParams():
             return {'buffer': str, 'mS': str, 'mE': str, 
@@ -335,6 +339,7 @@ class CallMethod(AbstractOptTool):
                 mS, mE = params.get('mS'), params.get('mE')
                 nS, nE = params.get('nS'), params.get('nE')
                 inline= params.get('inline', False)
+                omp = params.get('omp', False)
             except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
@@ -343,13 +348,68 @@ class CallMethod(AbstractOptTool):
                 if inline:
                     line += "#pragma forceinline\n"
                 #
-                line += cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
+
+                if omp:
+                    sp = ' '*CallMethod._leadsp
+                    line += f"{sp}#pragma omp task mergeable\n"
+                #
+
+                line += ' '*CallMethod._leadsp + cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
                                      ", " + str(nS) + ", " + str(nE) +\
                                      ", M, N, A, B);\n"
                 buf.write(line)
 
             return srccode
         #enddef
+
+    class OMPprolog(BaseMtransp):
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+            ##
+
+            with open(buffername, 'a') as buf:
+                sp = " "*CallMethod._leadsp
+                line = ""
+                line += f"{sp}#pragma omp parallel\n"
+                line += f"{sp}{{\n"  
+                #line += f"{sp}  #pragma omp single nowait\n"
+                line += f"{sp}  #pragma omp single\n"
+                line += f"{sp}  {{\n"
+
+                buf.write(line)
+                CallMethod._leadsp += 2*CallMethod._incsp
+            ##
+            return srccode
+        ###
+    ####
+
+    class OMPepilog(BaseMtransp):
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+            ##
+
+            with open(buffername, 'a') as buf:
+                CallMethod._leadsp -= 2*CallMethod._incsp
+                sp = " "*CallMethod._leadsp
+                line = ""
+                line += f"{sp}  }}\n"
+                line += f"{sp}}}\n"  
+
+                buf.write(line)
+            ##
+            return srccode
+        ###
+    ####
 
     class MtranspNaiveIJ(BaseMtransp):
         _CALLSTR = "naiveIJ"
