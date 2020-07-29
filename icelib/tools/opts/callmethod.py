@@ -110,7 +110,7 @@ class CallMethod(AbstractOptTool):
 
             with open(buffername, 'a') as buf:
                 #pivot = str(((endv-beginv)/2)+beginv)
-                line = cls._CALLSTR + "(" + str(beginv) + ", " + str(endv) + "-1, " +\
+                line =' '*CallMethod._leadsp + cls._CALLSTR + "(" + str(beginv) + ", " + str(endv) + "-1, " +\
                         str(pivot) + ", &inp[0]);\n"
                 buf.write(line)
 
@@ -185,6 +185,7 @@ class CallMethod(AbstractOptTool):
                 nS, nE = params.get('nS'), params.get('nE')
                 kS, kE = params.get('kS'), params.get('kE')
                 res = params.get('outMat')
+                omp = params.get('omp', False)
                 inline= params.get('inline', False)
             except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
@@ -194,7 +195,11 @@ class CallMethod(AbstractOptTool):
                 if inline:
                     line += "#pragma forceinline\n"
                 #
-                line += cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
+                sp = ' '*CallMethod._leadsp
+                if omp:
+                    line += f"{sp}#pragma omp task\n"
+                #
+                line += sp + cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
                                      ", " + str(nS) + ", " + str(nE) +\
                                      ", " + str(kS) + ", " + str(kE) +\
                                      ", N, K, A, B, "+str(res)+");\n"
@@ -256,11 +261,8 @@ class CallMethod(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                #tmpname = "tmpC"+csl._suffix
-                #csl._suffix += 1
-                #line = "double * "+tmpname+" = (double *) malloc (("+ str(mE) +" - "+ str(mS) +\
-                #                     ") * ("+ str(nE) +" - "+ str(nS) +") * sizeof(double));")
-                line = "MATTYPE "+tmpname+" = allocaTmp("+\
+                sp = ' '*CallMethod._leadsp
+                line = sp + "MATTYPE "+tmpname+" = allocaTmp("+\
                         str(mS)+","+str(mE)+","+str(nS)+","+str(nE)+");\n"
 
                 buf.write(line)
@@ -279,16 +281,15 @@ class CallMethod(AbstractOptTool):
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                #tmpname = "tmpC"+csl._suffix
-                #csl._suffix += 1
-                line = "free("+tmpname+");\n"
+                sp = ' '*CallMethod._leadsp
+                line = sp + "free("+tmpname+");\n"
 
                 buf.write(line)
 
             return srccode
        #enddef
 
-    class MatrixAdd(BaseGemm):
+    class MatrixAddandFree(BaseGemm):
         @classmethod
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             try:
@@ -297,21 +298,92 @@ class CallMethod(AbstractOptTool):
                 nS, nE = params.get('nS'), params.get('nE')
                 tmpname = params.get('tmpname')
                 res = params.get('outMat')
+                omp = params.get('omp', False)
 
             except KeyError as e:
                 log.error("Could not find the info required. {}".format(e))
 
             with open(buffername, 'a') as buf:
-                #tmpname = "tmpC"+csl._suffix
-                #csl._suffix += 1
-                line = "MatrixAdd" + "(" + str(mS) + ", " + str(mE) +\
+                sp = ' '*CallMethod._leadsp
+                line = ""
+                if omp:
+                    line += f"{sp}#pragma omp taskwait\n"
+                    line += f"{sp}{{\n"
+                    CallMethod._leadsp += CallMethod._incsp
+                #
+                sp = ' '*CallMethod._leadsp
+                line += sp + "MatrixAdd" + "(" + str(mS) + ", " + str(mE) +\
                                      ", " + str(nS) + ", " + str(nE) +\
                                      ", N, "+res+", "+str(tmpname)+");\n"
-
+                line += sp + "free("+tmpname+");\n"
+                if omp:
+                    CallMethod._leadsp -= CallMethod._incsp
+                    sp = ' '*CallMethod._leadsp
+                    line += f"{sp}}}\n"
+                #
                 buf.write(line)
 
             return srccode
        #enddef
+
+    class DCProlog(BaseGemm):
+        """ Gemm to create a new block of code """
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                comment = params.get('comment',"")
+                omp = params.get('omp', False)
+
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                sp = ' '*CallMethod._leadsp
+                line = ""
+                if comment:
+                    line += f"{sp}{comment}\n"
+                #
+                if omp:
+                    line += f"{sp}#pragma omp task\n"
+                #
+            #
+                line += f"{sp}{{\n"
+                buf.write(line)
+                CallMethod._leadsp += CallMethod._incsp
+                CallMethod._lvl += 1
+
+            return srccode
+       #enddef
+    ####
+
+    class DCEpilog(BaseGemm):
+        """ Gemm to create a new block of code """
+
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                comment = params.get('comment',"")
+
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                CallMethod._leadsp -= CallMethod._incsp
+                CallMethod._lvl -= 1
+                sp = ' '*CallMethod._leadsp
+                line = ""
+                if comment:
+                    line += f"{sp}{comment}\n"
+                #
+                line += f"{sp}}}\n"
+                buf.write(line)
+
+            return srccode
+       #enddef
+    ####
 
     class BaseMtransp(AbstractOptToolOpt):
 
@@ -351,7 +423,8 @@ class CallMethod(AbstractOptTool):
 
                 if omp:
                     sp = ' '*CallMethod._leadsp
-                    line += f"{sp}#pragma omp task mergeable\n"
+                    #line += f"{sp}#pragma omp task mergeable\n"
+                    line += f"{sp}#pragma omp task\n"
                 #
 
                 line += ' '*CallMethod._leadsp + cls._CALLSTR + "(" + str(mS) + ", " + str(mE) +\
