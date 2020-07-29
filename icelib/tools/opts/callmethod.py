@@ -238,6 +238,43 @@ class CallMethod(AbstractOptTool):
     class GemmNaiveIKJRegTileI4K4(BaseGemm):
         _CALLSTR = "naiveIKJRegTileI4K4"
 
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                mlen = params.get('M')
+                nlen = params.get('N')
+                klen = params.get('K')
+                lda = params.get('lda')
+                ldb = params.get('ldb')
+                ldc = params.get('ldc')
+                matA = params.get('matA')
+                matB = params.get('matB')
+                res = params.get('outMat')
+                omp = params.get('omp', False)
+                inline= params.get('inline', False)
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                line = ""
+                if inline:
+                    line += "#pragma forceinline\n"
+                #
+                sp = ' '*CallMethod._leadsp
+                if omp:
+                    line += f"{sp}#pragma omp task\n"
+                #
+                line += sp + cls._CALLSTR + "(" + str(mlen) + ", " + str(nlen) +\
+                                     ", " + str(klen) + ", " + str(matA) + ", " + str(lda) +\
+                                     ", " + str(matB) +", " + str(ldb) + ", " + str(res) +\
+                                     ", " + str(ldc)+");\n"
+                buf.write(line)
+
+            return srccode
+        #enddef
+    ####
+
     class GemmNaiveIKJRegTileI8K8(BaseGemm):
         _CALLSTR = "naiveIKJRegTileI8K8"
 
@@ -294,8 +331,10 @@ class CallMethod(AbstractOptTool):
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             try:
                 buffername = params.get('buffer')
-                mS, mE = params.get('mS'), params.get('mE')
-                nS, nE = params.get('nS'), params.get('nE')
+                #mS, mE = params.get('mS'), params.get('mE')
+                #nS, nE = params.get('nS'), params.get('nE')
+                mlen, nlen = params.get('M'), params.get('N')
+                ldc, ldt = params.get('ldc'), params.get('ldt')
                 tmpname = params.get('tmpname')
                 res = params.get('outMat')
                 omp = params.get('omp', False)
@@ -312,9 +351,12 @@ class CallMethod(AbstractOptTool):
                     CallMethod._leadsp += CallMethod._incsp
                 #
                 sp = ' '*CallMethod._leadsp
-                line += sp + "MatrixAdd" + "(" + str(mS) + ", " + str(mE) +\
-                                     ", " + str(nS) + ", " + str(nE) +\
-                                     ", N, "+res+", "+str(tmpname)+");\n"
+                #line += sp + "MatrixAdd" + "(" + str(mS) + ", " + str(mE) +\
+                #                     ", " + str(nS) + ", " + str(nE) +\
+                #                     ", N, "+res+", "+str(tmpname)+");\n"
+                line += sp + "MatrixAdd" + "(" + str(mlen) + ", " + str(nlen) +\
+                                     ", " + str(res) + ", " + str(ldc) +\
+                                     ", " + str(tmpname) + ", " + str(ldt) + ");\n"
                 line += sp + "free("+tmpname+");\n"
                 if omp:
                     CallMethod._leadsp -= CallMethod._incsp
