@@ -208,36 +208,7 @@ class CallMethod(AbstractOptTool):
             return srccode
         #enddef
 
-    class GemmNaiveIJK(BaseGemm):
-        _CALLSTR = "naiveIJK"
-
-    class GemmNaiveIJKRegTileJ4(BaseGemm):
-        _CALLSTR = "naiveIJKRegTileJ4"
-
-    class GemmNaiveIJKRegTileJ8(BaseGemm):
-        _CALLSTR = "naiveIJKRegTileJ8"
-
-    class GemmNaiveIKJ(BaseGemm):
-        _CALLSTR = "naiveIKJ"
-
-    class GemmNaiveIKJRegTileJ4(BaseGemm):
-        _CALLSTR = "naiveIKJRegTileJ4"
-
-    class GemmNaiveIKJRegTileK4(BaseGemm):
-        _CALLSTR = "naiveIKJRegTileK4"
-
-    class GemmNaiveIKJRegTileK8(BaseGemm):
-        _CALLSTR = "naiveIKJRegTileK8"
-
-    class GemmNaiveIKJRegTileK4J4(BaseGemm):
-        _CALLSTR = "naiveIKJRegTileK4J4"
-
-    class GemmNaiveIKJRegTileK8J4(BaseGemm):
-        _CALLSTR = "naiveIKJRegTileK8J4"
-
-    class GemmNaiveIKJRegTileI4K4(BaseGemm):
-        _CALLSTR = "naiveIKJRegTileI4K4"
-
+    class BaseGemmNew(BaseGemm):
         @classmethod
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             try:
@@ -275,7 +246,74 @@ class CallMethod(AbstractOptTool):
         #enddef
     ####
 
-    class GemmNaiveIKJRegTileI8K8(BaseGemm):
+    class GemmNaiveIJK(BaseGemmNew):
+        _CALLSTR = "naiveIJK"
+
+    class GemmNaiveIJKRegTileJ4(BaseGemmNew):
+        _CALLSTR = "naiveIJKRegTileJ4"
+
+    class GemmNaiveIJKRegTileJ8(BaseGemmNew):
+        _CALLSTR = "naiveIJKRegTileJ8"
+
+    class GemmNaiveIKJ(BaseGemmNew):
+        _CALLSTR = "naiveIKJ"
+
+    class GemmNaiveIKJRegTileJ4(BaseGemmNew):
+        _CALLSTR = "naiveIKJRegTileJ4"
+
+    class GemmNaiveIKJRegTileK4(BaseGemmNew):
+        _CALLSTR = "naiveIKJRegTileK4"
+
+    class GemmNaiveIKJRegTileK8(BaseGemmNew):
+        _CALLSTR = "naiveIKJRegTileK8"
+
+    class GemmNaiveIKJRegTileK4J4(BaseGemmNew):
+        _CALLSTR = "naiveIKJRegTileK4J4"
+
+    class GemmNaiveIKJRegTileK8J4(BaseGemmNew):
+        _CALLSTR = "naiveIKJRegTileK8J4"
+
+    class GemmNaiveIKJRegTileI4K4(BaseGemmNew):
+        _CALLSTR = "naiveIKJRegTileI4K4"
+
+#        @classmethod
+#        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+#            try:
+#                buffername = params.get('buffer')
+#                mlen = params.get('M')
+#                nlen = params.get('N')
+#                klen = params.get('K')
+#                lda = params.get('lda')
+#                ldb = params.get('ldb')
+#                ldc = params.get('ldc')
+#                matA = params.get('matA')
+#                matB = params.get('matB')
+#                res = params.get('outMat')
+#                omp = params.get('omp', False)
+#                inline= params.get('inline', False)
+#            except KeyError as e:
+#                log.error("Could not find the info required. {}".format(e))
+#
+#            with open(buffername, 'a') as buf:
+#                line = ""
+#                if inline:
+#                    line += "#pragma forceinline\n"
+#                #
+#                sp = ' '*CallMethod._leadsp
+#                if omp:
+#                    line += f"{sp}#pragma omp task\n"
+#                #
+#                line += sp + cls._CALLSTR + "(" + str(mlen) + ", " + str(nlen) +\
+#                                     ", " + str(klen) + ", " + str(matA) + ", " + str(lda) +\
+#                                     ", " + str(matB) +", " + str(ldb) + ", " + str(res) +\
+#                                     ", " + str(ldc)+");\n"
+#                buf.write(line)
+#
+#            return srccode
+#        #enddef
+    ####
+
+    class GemmNaiveIKJRegTileI8K8(BaseGemmNew):
         _CALLSTR = "naiveIKJRegTileI8K8"
 
     class CreateTmpArray(BaseGemm):
