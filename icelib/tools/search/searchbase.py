@@ -310,6 +310,8 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
         #endif
     #endif
 
+    #log.info(f"metric returned: {type(metric)} {metric}")
+
     # calculation to update the max time of a an experiment(timeout)
     # the elapsedmin is taken from the fastest valid experiment
     if metric < ctx.metricmin:
