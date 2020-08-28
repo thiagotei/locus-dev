@@ -17,7 +17,7 @@ class DefaultHandler(object):
 
     @classmethod
     def run(cls, cmd, timeout=None, limstd=600, limerr=600, _raise_=True):
-        log.info("Command... {} timeout: {}". format(cmd, timeout))
+        log.info("Command... {} timeout: {} raise: {}". format(cmd, timeout, _raise_))
 
         retdic = Commands.callCmdDic(cmd, timeout)
         retcode = retdic['returncode']

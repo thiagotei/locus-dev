@@ -515,6 +515,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
                 if evalstat == searchbase.EVAL_TIMEOUT:
                     self.ctx.cfgstimeout += 1
+                elif evalstat == searchbase.EVAL_ERROR:
+                    self.ctx.cfgserror += 1
+                #
             #endif
 
         finally:
@@ -529,6 +532,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         if evalstat == searchbase.EVAL_TIMEOUT:
             resobj = Result(time=float('inf'), state='TIMEOUT')
+        elif evalstat == searchbase.EVAL_ERROR:
+            resobj = Result(time=float('inf'), state='ERROR')
         else:
             resobj = Result(time=metric)
         #endif

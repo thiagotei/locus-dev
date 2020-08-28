@@ -48,6 +48,11 @@ argparser.add_argument('--saveexprec',
                         help='[Experimental] Save the expanded recursion in '
                         'Locus format. Requires use of --exprec.')
 
+argparser.add_argument('--evalfail',
+                        required=False, default=False, action='store_true',
+                       help="Interrupt search upon the execution of a variant not "
+                       "returning 0.")
+
 log = logging.getLogger("AbstractSearchTool")
 
 class AbstractSearchTool(AbstractTool, metaclass=ABCMeta):

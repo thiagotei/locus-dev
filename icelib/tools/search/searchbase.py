@@ -283,7 +283,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
                           ctx.iceargs.timeoutfactor)
 
     # run
-    evalres = ctx.evalhand.run(evalcmd, timeout)
+    evalres = ctx.evalhand.run(evalcmd, timeout, _raise_=ctx.iceargs.evalfail)
     ctx.timing[TIME_RUN].append(evalres['time'])
 
     metric = float("inf")
@@ -298,6 +298,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     # get metric
     if evalres['stdout'] is not None and\
        evalres['stderr'] is not None and\
+       evalres['returncode'] == 0 and\
        ctx.iceargs.tfunc is not None:
         # Can return a metric or a dictionary with more info
         metrictfn = getMetricFromResult(evalres['stdout'], 

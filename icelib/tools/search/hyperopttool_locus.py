@@ -635,6 +635,9 @@ class HyperOptTool(AbstractSearchTool):
 
                 if evalstat == searchbase.EVAL_TIMEOUT:
                     self.ctx.cfgstimeout += 1
+                elif evalstat == searchbase.EVAL_ERROR:
+                    self.ctx.cfgserror += 1
+                #
             #endif
 
         finally:
@@ -648,9 +651,15 @@ class HyperOptTool(AbstractSearchTool):
 
         searchbase.variantEpilog(undoList, self.ctx.iceargs.output)
 
+        if evalstat == searchbase.EVAL_ERROR:
+            resobj = {'loss':float("inf"), 'status': STATUS_FAIL}
+        else:
+            resobj = {'loss': metric, 'status': STATUS_OK}
+        #
+
         self.trialsloss[varcfgid] = metric
         logice.info("end")
-        return {'loss': metric, 'status': STATUS_OK}
+        return resobj
     #enddef
 #endclass
 
