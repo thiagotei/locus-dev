@@ -108,5 +108,25 @@ class CallMethodSpMV(AbstractOptTool):
             return srccode
         ###
     ####
+
+    class Block(BaseSpMV):
+        @classmethod
+        def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            try:
+                buffername = params.get('buffer')
+                block = params.get('blocksize', 2);
+                #beginv = params.get('begin')
+                #endv = params.get('end')
+            except KeyError as e:
+                log.error("Could not find the info required. {}".format(e))
+
+            with open(buffername, 'a') as buf:
+                sp = ' '*CallMethodSpMV._leadsp
+                line = ""
+                line += f"{sp}  sparse_layout_t blay = SPARSE_LAYOUT_ROW_MAJOR;\n"
+                buf.write(line)
+            #
+            return srccode
+    ####
 ####
 

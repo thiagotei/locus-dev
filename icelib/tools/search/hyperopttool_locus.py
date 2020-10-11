@@ -257,8 +257,9 @@ class HyperOptTool(AbstractSearchTool):
         self.ctx.orighashes = orighashes
 
         if self.ctx.iceargs.equery:
+            topblkinterpreter(self.ctx.optuni.topblk)
             loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
-            log.info("Queries information collected and replaced.")
+            logice.info("Queries information collected and replaced.")
         #endif
 
         if self.ctx.iceargs.exprec:
@@ -581,6 +582,8 @@ class HyperOptTool(AbstractSearchTool):
         #end except
 
         searchobj = self.ctx.optuni.search
+        evalstat = searchbase.EVAL_ERROR
+        metric = float("inf")
 
         try:
             logice.debug("cfgint:\n{}".format(cfgint))

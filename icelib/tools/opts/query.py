@@ -11,7 +11,7 @@ from icelib.frontend.srccode.cparser.sourcecode import ForLoopDepthVisitor,ListI
         IsPerfectLoopNest
 from icelib.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
-from icelib.frontend.optlang.locus.locusast import Constant
+from icelib.frontend.optlang.locus.locusast import Constant, TupleMaker
 from icelib.tools.opts.roseuiuc import RoseUiuc
 from icelib.tools.opts.roselore import RoseLore
 from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
@@ -246,4 +246,48 @@ class Query(AbstractOptTool):
                     #print "type apply",type(lv.innerloops)
                     #retlist = [(cr,lp)  for lp in lv.innerloops]
                     return cr, lv.innerloops 
+                #
+            ##
+        ###
+    ####
 
+    class SpMatInfo(AbstractOptToolOpt):
+        @staticmethod
+        def getParams():
+            return {}
+
+        @staticmethod
+        def getSearchParams():
+            return {}
+
+        @staticmethod
+        def getSearchTypes():
+            return {}
+
+        @classmethod
+        def getToolName(cls):
+            return "Query"
+
+        @staticmethod
+        def getOptName():
+            return "SpMatInfo"
+
+        # Look for the 1st code region!
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            import scipy.io as sio
+            try:
+                matname = params.get('mat')
+                log.debug("matname: {}".format(matname))
+            except KeyError as e:
+                log.error("Could not find the mat name required. {}".format(e))
+            #
+            #m = sio.mmread(matname)
+            m = sio.mminfo(matname)
+            #print(m)
+            info = (Constant(int, m[0]), Constant(int,m[1]),Constant(bool,m[5]=='symmetric'))
+            #print(info)
+            s = TupleMaker(info)
+            print(s)
+            return s
+        ###
+    ####

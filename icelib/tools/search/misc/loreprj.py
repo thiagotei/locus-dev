@@ -23,11 +23,12 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
     ## Get all the query information before going to define the space.
     ## this has not been implemented to be use with multiple code regios using the same label.
     ## FIXME: this needs to be generalized to check for variables on the scope and other query functions.
-    for spacename, ent in optuni.items():
+    #for spacename, ent in optuni.items():
+    for spacename, ent in optuni.allspaces():
         visitor = GenericVisitorWScope(FuncCall)
         visitor.visit(ent)
         for p,n,s in visitor.values:
-            #print "FuncCall \\",n.name,"\\", type(n.name)
+            #print ("FuncCall \\",n.name,"\\", type(n.name))
             if n.name == ID("Query.LoopNestInfo"):
                 #print "+++Found !!!", n, " in ", spacename
                 for k_psf, v_psf in parsedsrcfiles.items():
@@ -58,7 +59,11 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
                             ret = optobj.apply(v_psf, None, None, spacename, iceargs, -1, -1)
                             #print "-",p,"-", type(p),"-", n,"-", type(n)
                             p.replace(n, Constant(bool, ret.value))
-
+            elif n.name == ID("Query.SpMatInfo"):
+                from icelib.tools.opts.query import Query
+                ret = n.execute(s)
+                #print("SpMatInfo", type(ret),ret)
+                p.replace(n, ret)
             #else:
             #    print "---Not Found"
 

@@ -131,6 +131,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.ctx.searchnodes = {}
 
         if self.ctx.iceargs.equery:
+            topblkinterpreter(self.ctx.optuni.topblk)
             loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
             logice.info("Queries information collected and replaced.")
         #endif

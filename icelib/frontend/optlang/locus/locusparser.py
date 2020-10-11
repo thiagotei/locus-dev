@@ -178,7 +178,7 @@ class LocusTreeTransformer(Transformer):
         return locusast.TupleMaker(v)
 
     def print_stmt(self, v):
-        #print "print_stmt %%%",v
+        #print ("print_stmt %%%",v)
         return locusast.PrintStmt(*v)
 
     def getitem(self, v):

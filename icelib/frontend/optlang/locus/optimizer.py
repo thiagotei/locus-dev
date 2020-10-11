@@ -694,10 +694,16 @@ class DeadCodeElimination(object):
                 #endfor
 
                 # Test cond and see if can be resolved. If yes and cond means false, remove it!
-                #print "Cond"
-                #n_if.cond.show()
+                #print("Cond")
+                #cond.show()
                 #ret = n_if.cond.execute(n_if_scope)
-                ret = cond.execute(n_if_scope)
+                # (10 Oct 2020 - Added this to postpone changing to the CFG optimizer.
+                #  But this DeadCodeElimination should not be used anymore.)
+                try:
+                    ret = cond.execute(n_if_scope)
+                except Exception as e:
+                    ret = True # just to not take any action.
+                #
                 #print "# UOW $$$", ret, type(ret)
                 if ret == Constant(bool, False) or not ret:
                     #n_pa_if.replace(n_if, Constant(NoneType, None))

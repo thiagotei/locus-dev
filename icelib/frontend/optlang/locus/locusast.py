@@ -1671,7 +1671,7 @@ class TupleMaker(ListMaker):
         buf.write(lead + str(self))
 
     def execute(self, scope):
-        return tuple(ListMaker.execute(self, scope))
+        return TupleMaker(tuple(ListMaker.execute(self, scope)))
 
 class AssignStmt(LocusNode):
 
@@ -1771,20 +1771,20 @@ class AssignStmt(LocusNode):
             raise NotImplementedError("Not implemented the {} op for "
                     "now".format(self.op))
 
-        if (isinstance(left,list) and\
-                not isinstance(right, list)): # or\
+        if (isinstance(left,(list, TupleMaker)) and\
+                not isinstance(right, (list, TupleMaker))): # or\
         #    (not isinstance(left,list) and\
         #    isinstance(right, list)):
                 raise RuntimeError("Assignment types incompatible! types: l {} r {}".format(type(left),type(right)))
 
-        elif isinstance(left, list) and\
-                isinstance(right, list):
+        elif isinstance(left, (list, TupleMaker)) and\
+                isinstance(right, (list, TupleMaker)):
             if len(left) != len(right):
                 raise RuntimeError("Tuple's lenght in assignment incompatible! >>> {} = {} <<<".format(",".join(map(str,left)),
                     ",".join(map(str,right))))
             else:
                 for l, r in zip(left, right):
-                    #print "assign tuple",l,r
+                    #print ("assign tuple",l,r)
                     if isinstance(r, ID):
                         r = _lookupID(r, scope)
 
