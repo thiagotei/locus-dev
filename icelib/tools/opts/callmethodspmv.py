@@ -114,7 +114,10 @@ class CallMethodSpMV(AbstractOptTool):
         def apply(cls, srccode, orighashes, params, regiongoalname, args, combid, optid):
             try:
                 buffername = params.get('buffer')
-                block = params.get('blocksize', 2);
+                fmt = params.get('fmt')
+                fmtblk = params.get('fmtblk', 0);
+                mS, mE = params.get('mS'), params.get('mE')
+                nS, nE = params.get('nS'), params.get('nE')
                 #beginv = params.get('begin')
                 #endv = params.get('end')
             except KeyError as e:
@@ -123,7 +126,7 @@ class CallMethodSpMV(AbstractOptTool):
             with open(buffername, 'a') as buf:
                 sp = ' '*CallMethodSpMV._leadsp
                 line = ""
-                line += f"{sp}  sparse_layout_t blay = SPARSE_LAYOUT_ROW_MAJOR;\n"
+                line += f"{sp} convA({mS}, {mE}, {nS}, {nE}, nz, I, J, val, x, y, {fmt}, {fmtblk}, isSymmetric, t_it, niter, argv[n]);\n"
                 buf.write(line)
             #
             return srccode
