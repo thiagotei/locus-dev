@@ -543,10 +543,17 @@ def executeHandler(runcmd, tfunc, handler):
     # get metric
     metric = float("inf")
     if evalres['stdout'] is not None and\
-       evalres['stderr'] is not None:
-        metric = searchbase.getMetricFromResult(evalres['stdout'], 
+       evalres['stderr'] is not None and\
+       evalres['returncode'] == 0 and\
+       tfunc is not None:
+        metrictfn = searchbase.getMetricFromResult(evalres['stdout'], 
                                      evalres['stderr'], 
                                      tfunc)
+        if type(metrictfn) is dict:
+            metric = metrictfn['metric']
+        elif metrictfn is not None:
+            metric = metrictfn
+        #endif
     #endif
 
     return metric, evalres

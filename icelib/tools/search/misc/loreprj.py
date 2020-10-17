@@ -59,7 +59,8 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
                             ret = optobj.apply(v_psf, None, None, spacename, iceargs, -1, -1)
                             #print "-",p,"-", type(p),"-", n,"-", type(n)
                             p.replace(n, Constant(bool, ret.value))
-            elif n.name == ID("Query.SpMatInfo"):
+            elif n.name == ID("Query.SpMatInfo") or \
+                    n.name == ID("Query.SpMatDim"):
                 from icelib.tools.opts.query import Query
                 ret = n.execute(s)
                 #print("SpMatInfo", type(ret),ret)

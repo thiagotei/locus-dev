@@ -287,7 +287,36 @@ class Query(AbstractOptTool):
             info = (Constant(int, m[0]), Constant(int,m[1]),Constant(bool,m[5]=='symmetric'))
             #print(info)
             s = TupleMaker(info)
-            print(s)
+            #print(s)
             return s
         ###
     ####
+
+    class SpMatDim(SpMatInfo):
+        # Look for the 1st code region!
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            import scipy.io as sio
+            try:
+                matname = params.get('mat')
+                dim = params.get('dim')
+                patch = params.get('patch', 1)
+                log.debug("matname: {}".format(matname))
+            except KeyError as e:
+                log.error("Could not find the mat name required. {}".format(e))
+            #
+            #m = sio.mmread(matname)
+            m = sio.mminfo(matname)
+            if dim == 'row':
+                v = m[0]
+            elif dim == 'col':
+                v = m[1]
+            else:
+                raise ValueError
+            #
+            if (v % patch):
+                v += (patch - (v % patch))
+            #
+
+            return Constant(int, v)
+        ###
+
