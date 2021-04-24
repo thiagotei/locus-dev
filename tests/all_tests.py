@@ -25,7 +25,7 @@ suite = unittest.TestLoader().loadTestsFromNames(
         'test_opt_openmp',
         'test_locus_parser',
         'test_locus_cfg',
-        'test_search_choco'
+#        'test_search_choco'
         ]
 )
 

@@ -47,7 +47,7 @@ print(deplinks)
 setup(
     name='ice-locus',
     version=verstr,
-    url='https://bitbucket.org/xpacc-dev/ice/wiki/Home',
+    url='https://bitbucket.org/thiagotei/ice-locus-dev',
     license='MIT',
     author='Thiago S F X Teixeira',
     author_email='tteixei2@illinois.edu',
