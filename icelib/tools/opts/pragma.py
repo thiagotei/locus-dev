@@ -82,3 +82,10 @@ class Pragma(AbstractOptTool):
         def getOptName():
             return "Vector"
 
+    class VectorAligned(Base):
+        _PRTYPE = "vector aligned"
+
+        @staticmethod
+        def getOptName():
+            return "Vector"
+
