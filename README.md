@@ -10,7 +10,7 @@ More information [on the wiki](https://bitbucket.org/thiagotei/ice-locus-dev/wik
 Installation
 -------
 
-1. Download the source code: `git clone https://thiagotei@bitbucket.org/thiagotei/ice-locus-dev.git <ice path>`
+1. Download the source code: `git clone https://bitbucket.org/thiagotei/ice-locus-dev.git <ice path>`
 2. Install the virtual environment tool: `pip install virtualenv`
 3. Create a Virtual Environment (Locus versions >=1.4 are Python3): `virtualenv /home/<user>/python-envs/env --python=python3`
 4. Activate the Virtual Environment:  `source /home/<user>/python-envs/env/bin/activate`
