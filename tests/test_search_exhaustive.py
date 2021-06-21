@@ -15,7 +15,7 @@ if '..' not in sys.path:
 from icelib.ice import ICE, argparser as iceargparser
 from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
 from icelib.frontend.optlang.locus.locusparser import LocusParser
-from icelib.tools.search.exhaustive_locus import ExhaustiveTool
+from icelib.tools.search.exhaustivetool_locus import ExhaustiveTool
 from icelib.tools.search.searchtoolinterface import argparser as absstparser
 import basetest_search as baseS
 
@@ -39,25 +39,21 @@ class Test_search_exhaustive(unittest.TestCase):
     ###
 
     def test_convonly(self):
-        args = self.basecall(lvl=logging.CRITICAL)#(lvl=logging.INFO)
+        args = self.basecall(lvl=logging.INFO)#(lvl=logging.CRITICAL)
         lp = LocusParser()
         locustree = lp.parse(baseS.locuscode1, False)
         optuner = ExhaustiveTool(args)
         parsedsrcfiles = None
         coregorighashes = None
         optuner.convertOptUni(locustree, parsedsrcfiles, coregorighashes)
-        #print(optuner.space)
-        conn = choco.SQLiteConnection("sqlite:///choco.db")
-        sampler = choco.Random(conn, optuner.space, clear_db=True)
-        try:
-            for i in range(3):
-                token, params = sampler.next()
-                #print(token, sorted(params.items()))
+        print(optuner.space)
+        for x in optuner.space:
+            print(x)
 
-                sampler.update(token, 10)
-            ##
-        except StopIteration as e:
-            log.info("All space traversed!")
+        import itertools
+        mytest = optuner.space #[:0]
+        for y in itertools.product(*mytest):
+            print(y)
 
         log.info("Finished")
     ###

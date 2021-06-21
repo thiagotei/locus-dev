@@ -5,6 +5,8 @@
 
 import logging, argparse
 
+from icelib.tools.search.searchtoolinterface import AbstractSearchTool, argparser as absstparser
+
 argparser = argparse.ArgumentParser(add_help=False,
                                     parents=[absstparser])
 

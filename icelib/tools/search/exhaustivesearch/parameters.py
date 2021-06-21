@@ -3,7 +3,7 @@
 @author: thiago
 '''
 
-import logging
+import logging, itertools
 
 log = logging.getLogger(__name__)
 
@@ -11,10 +11,14 @@ class Parameter():
 
     def __init__(self, paramkey):
         self.paramkey = paramkey
+    ##
 
     def __iter__(self):
         return self
     ##
+
+    def __str__(self):
+        return str(self.__class__)+" key: "+self.paramkey
 ##
 
 class PowerOfTwoParameter(Parameter):
@@ -32,7 +36,7 @@ class PowerOfTwoParameter(Parameter):
 
         self.min = _min
         self.max = _max
-        self.__cur = self.b
+        self.__cur = self.min
     ##
 
     def __next__(self):
@@ -72,16 +76,18 @@ class BooleanParameter(Parameter):
 
     def __init__(self, key):
         super().__init__(key)
-        self.__next = True 
+        self.__next = 2 
     ##
 
-    def __next__():
-        if self.__next:
-            self.__next = False
+    def __next__(self):
+        if self.__next == 2:
+            self.__next = 1
             return True
-        else:
-            self.__next = True
+        elif self.__next == 1:
+            self.__next = 0
             return False
+        else:
+            raise StopIteration
         #
     ##
 ##
@@ -110,10 +116,15 @@ class PermutationParameter(Parameter):
     def __init__(self, key, vallist):
         super().__init__(key)
         self.vallist = vallist
+        log.info("list: {} {}".format(type(self.vallist), self.vallist))
     ##
 
+    def __iter__(self):
+        self.myiter = iter(itertools.permutations(self.vallist))
+        return self
+
     def __next__(self):
-        return itertools.permutations(self.vallist)
+        return next(self.myiter)
     ##
 ##
 

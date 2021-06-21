@@ -4,11 +4,12 @@
 '''
 
 import logging, sys, os
-import argparse
+import argparse, copy, time, math
 from datetime import datetime
 
 from .exhaustivesearch.driver import ExhaustiveSearch 
-from .exhaustivesearch.parameters import 
+from .exhaustivesearch.parameters import BooleanParameter, \
+    PowerOfTwoParameter, EnumParameter, IntegerParameter, PermutationParameter
 
 from icelib.backend.codegen import CodeGen
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
@@ -27,7 +28,7 @@ from icelib.backend.interpreter import topblkinterpreter
 from .handlers.defaulthandlers import PrebuildHandler,\
     BuildHandler, EvalHandler, CheckHandler
 from .handlers.locusdbhandlers import LocusDBResultHandler
-from .context.searchctxot import SearchCtxES 
+from .context.searchctxes import SearchCtxES 
 from .resultsdb.misc import getDBseeds
 
 import icelib.tools.search.searchbase as searchbase
@@ -46,7 +47,7 @@ class ExhaustiveTool(AbstractSearchTool):
 
     def __init__(self, 
             iceargs,
-            searchctx=SearchCtxOT,
+            searchctx=SearchCtxES,
             prebuildhandler=PrebuildHandler,
             buildhandler=BuildHandler,
             evalhandler=EvalHandler,
@@ -76,11 +77,6 @@ class ExhaustiveTool(AbstractSearchTool):
             logice.info("No time limit for the search.".format())
         #endif
 
-        if self.ctx.ntests > totalspace or self.ctx.ntests == 0:
-            self.ctx.ntests = max(totalspace, 1)
-            logice.warning("Number of tests updated to {}.".format(self.ctx.ntests))
-        #endif
-
     #enddef
 
     @staticmethod
@@ -102,7 +98,7 @@ class ExhaustiveTool(AbstractSearchTool):
         self.ctx.optuni = copy.deepcopy(inpoptuni)
         self.ctx.parsedsrcfiles = parsedsrcfiles
         self.ctx.orighashes = orighashes
-
+        self.space = []
         self.ctx.revertsearch = {}
         self.ctx.searchnodes = {}
 
@@ -125,6 +121,9 @@ class ExhaustiveTool(AbstractSearchTool):
             ExhaustiveTool._buildSearchNodes(ent, self.ctx.searchnodes)
         #endfor optuni
 
+        # nodes that do not have a range valid will be removed from the search dict.
+        self.__removenodes = []
+
         initseedcfg = {}
 
         for key, value in self.ctx.searchnodes.items():
@@ -133,22 +132,22 @@ class ExhaustiveTool(AbstractSearchTool):
             logice.debug("search vars: {} {}".format(paramkey, type(node)))
 
             if type(node) is OrBlock:
-                self.__manipulator.add_parameter(EnumParameter(paramkey,
+                self.space.append(EnumParameter(paramkey,
                     list(range(len(node.blocks)))))
                 initvalue = node.initv
 
             elif type(node) is OptionalStmt:
-                self.__manipulator.add_parameter(BooleanParameter(paramkey))
+                self.space.append(BooleanParameter(paramkey))
                 initvalue = node.initv
 
             elif type(node) is OrStmt:
-                self.__manipulator.add_parameter(EnumParameter(paramkey,
+                self.space.append(EnumParameter(paramkey,
                     list(range(len(node.stmts)))))
                 initvalue = node.initv
 
             elif type(node) is SearchEnum:
                 #print "###Param###",node.values, type(node.values)
-                self.__manipulator.add_parameter(EnumParameter(paramkey,
+                self.space.append(EnumParameter(paramkey,
                     list(range(len(node.values)))))
                 initvalue = node.initv
 
@@ -164,7 +163,7 @@ class ExhaustiveTool(AbstractSearchTool):
                 # Convert ListMaker type to regular list
                 _li = [it.value for it in currlist.values]
                 #print "SearchPerm",_li, type(_li)
-                self.__manipulator.add_parameter(PermutationParameter(paramkey, _li))
+                self.space.append(PermutationParameter(paramkey, _li))
 
                 # Convert ListMaker type to regular list
                 if node.initv == node.set:
@@ -181,7 +180,7 @@ class ExhaustiveTool(AbstractSearchTool):
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
 
                 if _min.value < _max.value:
-                    self.__manipulator.add_parameter(PowerOfTwoParameter(paramkey,
+                    self.space.append(PowerOfTwoParameter(paramkey,
                         _min.value, _max.value))
                 else:
                     t = Constant(int, _min.value)
@@ -202,7 +201,7 @@ class ExhaustiveTool(AbstractSearchTool):
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
 
                 if _min.value < _max.value:
-                    self.__manipulator.add_parameter(IntegerParameter(paramkey,
+                    self.space.append(IntegerParameter(paramkey,
                         _min.value, _max.value))
                 else:
                     t = Constant(int, _min.value)
@@ -286,6 +285,8 @@ class ExhaustiveTool(AbstractSearchTool):
 
         self.ctx.lastcfgid += 1
         varcfgid = self.ctx.lastcfgid
+
+        #cfgint = dict(sorted(noScfgint.items()))
 
         # Create and prune a temporary search nodes 
         self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}

@@ -2,7 +2,7 @@
 
 import logging
 
-from icelib.tools.search.exhaustivetoll_locus import main
+from icelib.tools.search.exhaustivetool_locus import main
 
 log = logging.getLogger(__name__)
 
