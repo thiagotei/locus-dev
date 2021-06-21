@@ -7,6 +7,35 @@ import logging, sys, os
 import argparse
 from datetime import datetime
 
+from .exhaustivesearch.driver import ExhaustiveSearch 
+from .exhaustivesearch.parameters import 
+
+from icelib.backend.codegen import CodeGen
+from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
+    OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
+    Constant, AssignStmt, ID, Constant, ListMaker, FuncCall
+from icelib.tools.toolinterface import AbstractTool
+from icelib.tools.opts.opttoolinterface import AbstractOptTool
+from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
+from .searchtoolinterface import AbstractSearchTool, argparser as absstparser 
+from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
+    ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
+    ICE_CLR_INITSEED, bcolors
+
+from icelib.util.exceptions import OptimizationError, BoundsException
+from icelib.backend.interpreter import topblkinterpreter
+from .handlers.defaulthandlers import PrebuildHandler,\
+    BuildHandler, EvalHandler, CheckHandler
+from .handlers.locusdbhandlers import LocusDBResultHandler
+from .context.searchctxot import SearchCtxES 
+from .resultsdb.misc import getDBseeds
+
+import icelib.tools.search.searchbase as searchbase
+import icelib.tools.search.misc.loreprj as loreprj
+import icelib.frontend.optlang.locus.optimizer as optimizer
+
+from icelib.backend.genlocus import GenLocus
+
 argparser = argparse.ArgumentParser(add_help=False,
                                     parents=[absstparser])
 
@@ -208,3 +237,167 @@ class ExhaustiveTool(AbstractSearchTool):
 
     #enddef
 
+    def search(self, origmetric=None, origres=None):
+        self.ctx.searchstarttime = datetime.now()
+        srch_start = time.time()
+
+        self.ctx.origmetric = origmetric
+        self.ctx.origres = origres
+        logice.info("Orig metric {}.".format(self.ctx.origmetric))
+
+        # prebuild handler
+        searchobj = self.ctx.optuni.search
+        prebuildcmd = searchobj.execute(searchobj.prebuildcmd)
+        if prebuildcmd is not None and \
+           prebuildcmd and \
+           self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+            self.ctx.prebldhand.run(prebuildcmd)
+        #endif
+        
+        exhobj = ExhaustiveSearch() 
+        try:
+            dbinfo = {'searchtool': 'exhaustive',
+                      'searchtech': 'default'}
+            with self.ctx.resulthandler(self.ctx, **dbinfo) as rh:
+                self.ctx.reshandobj = rh
+                oh = self.exhtool.exec(self.objective, 
+                                    self.space,
+                                    max_evals=self.ctx.ntests)
+            #endwith
+        except KeyboardInterrupt as e:
+            logice.info("Shutdown requested...exiting")
+        finally:
+            srch_end = time.time()
+            self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
+
+            searchbase.printTimingReport(self.ctx.timing)
+        #end try
+    #enddef
+
+    def objective(self, inp):
+        logice.info("### start (search time {} (sec))".format(
+            (datetime.now() - self.ctx.searchstarttime).total_seconds()))
+
+        if self.ctx.iceargs.stop_after and \
+            searchbase.convergenceCriteria(self.ctx.searchstarttime,
+                    self.ctx.iceargs.stop_after):
+            raise StopAfterInterruption()
+        #endif
+
+        self.ctx.lastcfgid += 1
+        varcfgid = self.ctx.lastcfgid
+
+        # Create and prune a temporary search nodes 
+        self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
+
+        #print "Current searchnodes",len(searchnodes_obj), searchnodes_obj
+
+        # check bounds
+        logice.info("@@@ cfg_id: {} -> {}".format(varcfgid,
+            searchbase.prettyprintcfg(self.ctx.searchnodesPr, cfgint)))
+
+        try:
+            # Check searchable variable found is between the range.
+            # It is important if searchable variables depends on another
+            # searchable variables the values will only be known at this time,
+            # at "runtime".
+            optimizer.checkBounds(self.ctx.searchnodesPr, cfgint)
+
+        except BoundsException as e:
+            # Code generation failed, go to next!
+            self.ctx.incCfgsInv()
+            #logice.exception(e)
+            logice.warning(e)
+            # Fixed What to return when experiment fail?
+            return {'loss':float("inf"), 'status': STATUS_FAIL}
+            #return {'loss':float("inf"), 'status': STATUS_OK}
+        #end except
+
+        searchobj = self.ctx.optuni.search
+        evalstat = searchbase.EVAL_ERROR
+        metric = float("inf")
+
+        try:
+            logice.debug("cfgint:\n{}".format(cfgint))
+
+            searchbase.convertDesiredResult(self.ctx.searchnodesPr, cfgint,
+                    self.ctx.revertsearch)
+
+            ###
+            # Evaluate the global scope.
+            # before interpreting global scope need to add the global scope
+            # search variables need to be added to global scope.
+            topblkinterpreter(self.ctx.optuni.topblk)
+
+            ###
+            # Evaluate the search def block statements that may depend on the
+            # global scope.
+            localbuildcmd = searchobj.execute(searchobj.buildcmd)
+            localruncmd = searchobj.execute(searchobj.runcmd)
+            localcheckcmd = searchobj.execute(searchobj.checkcmd)
+            #endfor
+
+            #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
+            gencode_start = time.time()
+            undoList = CodeGen.genCode(self.ctx.parsedsrcfiles, self.ctx.orighashes, 
+                    self.ctx.optuni, self.ctx.iceargs, varcfgid)
+            gencode_end = time.time()
+
+            self.ctx.timing[searchbase.TIME_GEN].append(gencode_end - gencode_start)
+
+        except OptimizationError as e:
+            self.ctx.cfgserror += 1
+            #return {'status': STATUS_FAIL}
+            return {'loss':float("inf"), 'status': STATUS_FAIL}
+            #return {'loss':float("inf"), 'status': STATUS_OK}
+
+        except Exception as e:
+            self.ctx.cfgserror += 1
+            # Code generation failed, go to next!
+            logice.exception(e)
+            #logice.error(e)
+
+            # Fixed What to return to when experiment fail?
+            #return {'status': STATUS_FAIL}
+            return {'loss':float("inf"), 'status': STATUS_FAIL}
+            #return {'loss':float("inf"), 'status': STATUS_OK}
+
+        else:
+            if self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
+                metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
+                                                                  localbuildcmd, localruncmd,
+                                                                  localcheckcmd, cfgint)
+
+                if evalstat == searchbase.EVAL_TIMEOUT:
+                    self.ctx.cfgstimeout += 1
+                elif evalstat == searchbase.EVAL_ERROR:
+                    self.ctx.cfgserror += 1
+                #
+            #endif
+
+        finally:
+            searchbase.revert2origsearchnodes(self.ctx.searchnodesPr,
+                    self.ctx.revertsearch)
+            logice.debug("Returned the optuni to original state.")
+        #end try
+
+        # Number of configurations executed
+        self.ctx.incCfgsExec()
+
+        searchbase.variantEpilog(undoList, self.ctx.iceargs.output)
+
+        if evalstat == searchbase.EVAL_ERROR:
+            resobj = {'loss':float("inf"), 'status': STATUS_FAIL}
+        else:
+            resobj = {'loss': metric, 'status': STATUS_OK}
+        #
+
+        self.trialsloss[varcfgid] = metric
+        logice.info("end")
+        return resobj
+    #enddef
+
+def main(args=None):
+    from icelib.main import main as smain
+    smain(ExhaustiveTool, argparser, args)
+###
