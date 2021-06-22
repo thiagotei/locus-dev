@@ -3,7 +3,7 @@
 @author: thiago
 '''
 
-import logging, itertools
+import logging, itertools, math
 
 log = logging.getLogger(__name__)
 
@@ -19,57 +19,76 @@ class Parameter():
 
     def __str__(self):
         return str(self.__class__)+" key: "+self.paramkey
+    ##
 ##
 
-class PowerOfTwoParameter(Parameter):
+class NumericParameter(Parameter):
 
     def __init__(self, key, _min, _max):
         super().__init__(key)
-        if (_min & _min-1) != 0:
+        if _min < 0:
+            raise ValueError('min should be >= 0 : {} < 0'.format(_min))
+
+        if _max <= 0:
+            raise ValueError('max should be > 0 : {} <= 0'.format(_max))
+
+        if _min >= _max:
+            raise ValueError('min is bigger than max: {} >= {} '.format(_min, _max))
+
+        self.min = int(_min)
+        self.max = int(_max)
+        self._cur = self.min
+    ##
+##
+
+class PowerOfTwoParameter(NumericParameter):
+
+    def __init__(self, key, _min, _max):
+        super().__init__(key, _min, _max)
+
+        if (_min & _min-1) > 0:
             raise ValueError("{} is not power of two.".format(_min))
 
-        if (_max & _max-1) != 0:
+        if (_max & _max-1) > 0:
             raise ValueError("{} is not power of two.".format(_max))
-
-        if _min >= _max:
-            raise ValueError('{} >= {}'.format(_min, _max))
-
-        self.min = _min
-        self.max = _max
-        self.__cur = self.min
     ##
 
     def __next__(self):
-        if self.__cur > self.max:
+        if self._cur > self.max:
             raise StopIteration
         else:
-            ret = self.__cur
-            self.__cur *= 2
+            ret = self._cur
+            self._cur *= 2
             return ret
+    ##
+
+    def search_space_size(self):
+        return int(math.log(self.max,2)) - int(math.log(self.min, 2)) + 1
     ##
 ##
 
-class IntegerParameter(Parameter):
+class IntegerParameter(NumericParameter):
 
-    def __init__(self, key, _min, _max):
-        super().__init__(key)
-        if _min >= _max:
-            raise ValueError('{} >= {}'.format(being,_max))
-
-        self.min = _min
-        self.max = _max
-        self.__cur = self.min
+    def __init__(self, key, _min, _max, _step=1):
+        super().__init__(key, _min, _max)
+        if _step < 1:
+            raise ValueError('Step should be at lest 1: {} < 1'.format(_step))
+        
+        self.step = _step
     ##
 
     def __next__(self):
-        if self.__cur > self.max:
+        if self._cur > self.max:
             raise StopIteration
         else:
-            ret = self.__cur
-            self.__cur += 1
+            ret = self._cur
+            self._cur += self.step
             return ret
         #
     ##
+
+    def search_space_size(self):
+        return int((self.max - self.min)/self.step) + 1
 ##
 
 class BooleanParameter(Parameter):
@@ -90,24 +109,32 @@ class BooleanParameter(Parameter):
             raise StopIteration
         #
     ##
+
+    def search_space_size(self):
+        return 2
+    ##
 ##
 
 class EnumParameter(Parameter):
 
     def __init__(self, key, vallist):
         super().__init__(key)
-        self.vallist = vallist
+        self._vallist = vallist
         self.__idx = 0
     ##
 
 
     def __next__(self):
         try:
-            item = self.vallist[self.__idx]
+            item = self._vallist[self.__idx]
         except IndexError:
             raise StopIteration()
         self.__idx += 1
         return item
+    ##
+
+    def search_space_size(self):
+        return max(1, len(self._vallist))
     ##
 ##
 
@@ -115,16 +142,20 @@ class PermutationParameter(Parameter):
     
     def __init__(self, key, vallist):
         super().__init__(key)
-        self.vallist = vallist
-        log.info("list: {} {}".format(type(self.vallist), self.vallist))
+        self._vallist = vallist
+        log.info("list: {} {}".format(type(self._vallist), self._vallist))
     ##
 
     def __iter__(self):
-        self.myiter = iter(itertools.permutations(self.vallist))
+        self.__myiter = iter(itertools.permutations(self._vallist))
         return self
 
     def __next__(self):
-        return next(self.myiter)
+        return next(self.__myiter)
+    ##
+
+    def search_space_size(self):
+        return math.factorial(max(1, len(self._vallist))) 
     ##
 ##
 

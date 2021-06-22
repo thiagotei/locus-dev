@@ -77,6 +77,8 @@ class ExhaustiveTool(AbstractSearchTool):
             logice.info("No time limit for the search.".format())
         #endif
 
+        # Holds the space parameters
+        self.space = []
     #enddef
 
     @staticmethod
@@ -98,7 +100,7 @@ class ExhaustiveTool(AbstractSearchTool):
         self.ctx.optuni = copy.deepcopy(inpoptuni)
         self.ctx.parsedsrcfiles = parsedsrcfiles
         self.ctx.orighashes = orighashes
-        self.space = []
+
         self.ctx.revertsearch = {}
         self.ctx.searchnodes = {}
 
@@ -174,6 +176,8 @@ class ExhaustiveTool(AbstractSearchTool):
                 initvalue = _lh
 
             elif type(node) is SearchPowerOfTwo:
+                #TODO needs to dataflow here. It is implemented. Needs to change and test.
+                #TODO needs to think about the semantics of the step here.
                 # traverse AST get the max of all paths and put that value
                 # during execution it will be curbed.
                 _min = optimizer.calcFuncExprVal(node, nscope, min)
@@ -197,6 +201,8 @@ class ExhaustiveTool(AbstractSearchTool):
                 #endtry
 
             elif type(node) is SearchInteger:
+                #TODO needs to dataflow here is implemented. It is implemented. Needs to change and test.
+                #TODO add the step field here.
                 _min = optimizer.calcFuncExprVal(node, nscope, min)
                 _max = optimizer.calcFuncExprVal(node, nscope, max)
 
@@ -233,7 +239,20 @@ class ExhaustiveTool(AbstractSearchTool):
                 ##
             ##
         ##
+    #enddef
 
+    def search_space_size(self):
+        space_size = 0
+        logice.info(len(self.space))
+        if self.space:
+            space_size = 1
+            for v in self.space:
+                logice.info(str(type(v))+str(v.search_space_size()))
+                space_size *= v.search_space_size() 
+            #
+        #
+        logice.info(str(space_size))
+        return space_size
     #enddef
 
     def search(self, origmetric=None, origres=None):
