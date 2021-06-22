@@ -1041,6 +1041,8 @@ class RangeExpr(LocusNode):
         self.min = _min
         self.max = _max
         self.step = step
+        if self.step.value != 1:
+            raise NotImplementedError("Step values different than 1 have not been fully implemented yet! Open an issue if you need it.")
 
     def __str__(self):
         return str(self.min)+".."+str(self.max)+".."+str(self.step)

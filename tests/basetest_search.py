@@ -12,7 +12,7 @@ class BaseTestSearch(BaseTest):
 locuscode1=r'''
 CodeReg test {
     b = 100 // 4;
-    f1 = integer(2 .. 10 .. 2);
+    f1 = integer(2 .. 10 .. 1);
     {
         f2 = poweroftwo(2 .. 16);
         perm = permutation([20,21,22]);
