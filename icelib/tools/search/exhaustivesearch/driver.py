@@ -21,7 +21,14 @@ class ExhaustiveSearch():
         logice.debug("Start")
 
         for count, x in enumerate(itertools.product(*space)):
-            objfn(x)
+            # Assumes that ther order of the search parameters in point space x is the same as 
+            # the one in the input space list
+            inp = {}
+            for k,v in zip(space, x):
+               inp[k.paramkey] = v 
+            #
+
+            objfn(inp)
             if max_evals is not None and count > max_evals:
                 logice.info("Reached the max_evals {}".format(count))
                 break
