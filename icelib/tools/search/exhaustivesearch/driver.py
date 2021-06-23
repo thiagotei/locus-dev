@@ -4,6 +4,7 @@
 '''
 
 import logging, argparse
+import itertools
 
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool, argparser as absstparser
 
@@ -17,7 +18,7 @@ class ExhaustiveSearch():
     def __init__(self):
         pass
 
-    def exec(objfn, space, max_evals=None): 
+    def exec(self, objfn, space, max_evals=None): 
         logice.debug("Start")
 
         for count, x in enumerate(itertools.product(*space)):
@@ -36,5 +37,4 @@ class ExhaustiveSearch():
         #
         logice.debug("End")
     ##
-        
 ###

@@ -465,6 +465,7 @@ class ICE(object):
                         log.warning("Search tool final result is None!")
                     #endif
                 else:
+                    log.warning("Optimization Space Convertion returned False! So, no search!")
                     self.genCodeNoSearch(parsedsrcfiles, coregorighashes, 0)
                 #endif
             #endif

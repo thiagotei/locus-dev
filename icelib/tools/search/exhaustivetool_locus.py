@@ -79,6 +79,8 @@ class ExhaustiveTool(AbstractSearchTool):
 
         # Holds the space parameters
         self.space = []
+
+        self.__seedcfg = []
     #enddef
 
     @staticmethod
@@ -239,19 +241,53 @@ class ExhaustiveTool(AbstractSearchTool):
                 ##
             ##
         ##
+
+        if self.ctx.iceargs.initseed:
+            raise NotImplementedError("--initseed not implemented for exhaustive search. Open an issue if you need it.") 
+            self.__seedcfg.append(initseedcfg)
+            logice.debug(searchbase.seedcfgsstr([initseedcfg], 
+                                        "Initial seed for the search:"))
+        #endif
+
+        #
+        # Get seeds from database.
+        #
+        if self.ctx.iceargs.dbseeds:
+            raise NotImplementedError("--dbseeds not implemented for exhaustive search. Open an issue if you need it.") 
+            dbseeds = getDBseeds(self.ctx)
+            t_dbseeds = self.encodeInitCfgSeeds(dbseeds, initseedcfg)
+            self.__seedcfg += t_dbseeds 
+            logice.debug(searchbase.seedcfgsstr(t_dbseeds, 
+                                            "Initial seeds from DB are:"))
+        #
+
+        if self.__seedcfg:
+            logice.info(searchbase.seedcfgsstr(self.__seedcfg, 
+                                    "All initial seeds for the search:"))
+        else:
+            logice.info(f"{ICE_CLR_INITSEED}No initial seeds!{bcolors.ENDC}")
+        #
+
+        # Check if there is anything to search!
+        if not self.space:
+            return False
+        else:
+            logice.info("Search space size: {}".format(self.search_space_size()))
+            return True
+
     #enddef
 
     def search_space_size(self):
         space_size = 0
-        logice.info(len(self.space))
+        logice.debug(len(self.space))
         if self.space:
             space_size = 1
             for v in self.space:
-                logice.info(str(type(v))+str(v.search_space_size()))
+                logice.debug(str(type(v))+str(v.search_space_size()))
                 space_size *= v.search_space_size() 
             #
         #
-        logice.info(str(space_size))
+        logice.debug(str(space_size))
         return space_size
     #enddef
 
@@ -271,16 +307,16 @@ class ExhaustiveTool(AbstractSearchTool):
            self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
             self.ctx.prebldhand.run(prebuildcmd)
         #endif
-        
+
         exhobj = ExhaustiveSearch() 
         try:
             dbinfo = {'searchtool': 'exhaustive',
                       'searchtech': 'default'}
             with self.ctx.resulthandler(self.ctx, **dbinfo) as rh:
                 self.ctx.reshandobj = rh
-                oh = self.exhtool.exec(self.objective, 
+                oh = exhobj.exec(self.objective, 
                                     self.space,
-                                    max_evals=self.ctx.ntests)
+                                    max_evals=self.ctx.iceargs.ntests)
             #endwith
         except KeyboardInterrupt as e:
             logice.info("Shutdown requested...exiting")
@@ -292,7 +328,7 @@ class ExhaustiveTool(AbstractSearchTool):
         #end try
     #enddef
 
-    def objective(self, inp):
+    def objective(self, cfg):
         logice.info("### start (search time {} (sec))".format(
             (datetime.now() - self.ctx.searchstarttime).total_seconds()))
 
@@ -305,7 +341,9 @@ class ExhaustiveTool(AbstractSearchTool):
         self.ctx.lastcfgid += 1
         varcfgid = self.ctx.lastcfgid
 
-        #cfgint = dict(sorted(noScfgint.items()))
+        logice.info(cfg)
+        noScfgint = {int(key):val for key, val in cfg.items()}
+        cfgint = dict(sorted(noScfgint.items()))
 
         # Create and prune a temporary search nodes 
         self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
