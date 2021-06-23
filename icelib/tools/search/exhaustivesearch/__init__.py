@@ -1,0 +1,3 @@
+
+EXH_STATUS_OK = 'ok'
+EXH_STATUS_FAIL = 'fail'

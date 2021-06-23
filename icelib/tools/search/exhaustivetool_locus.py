@@ -7,6 +7,7 @@ import logging, sys, os
 import argparse, copy, time, math
 from datetime import datetime
 
+from .exhaustivesearch import EXH_STATUS_OK as STATUS_OK, EXH_STATUS_FAIL as STATUS_FAIL
 from .exhaustivesearch.driver import ExhaustiveSearch 
 from .exhaustivesearch.parameters import BooleanParameter, \
     PowerOfTwoParameter, EnumParameter, IntegerParameter, PermutationParameter
@@ -80,7 +81,14 @@ class ExhaustiveTool(AbstractSearchTool):
         # Holds the space parameters
         self.space = []
 
+        # metric saved by successful hashes, indexed by cfgid
+        self.trialsloss = {}
+
+        # saving cfgint for each variant, indexed by cfgid
+        self.mytrials = {}
+
         self.__seedcfg = []
+        self.finalresult = None
     #enddef
 
     @staticmethod
@@ -318,12 +326,17 @@ class ExhaustiveTool(AbstractSearchTool):
                                     self.space,
                                     max_evals=self.ctx.iceargs.ntests)
             #endwith
+        except StopAfterInterruption as e:
+            logice.info("Search interrupted using stop-after value!")
+
         except KeyboardInterrupt as e:
             logice.info("Shutdown requested...exiting")
         finally:
             srch_end = time.time()
             self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
 
+            #TODO print the best configuration?
+            #TODO assign to finalresult
             searchbase.printTimingReport(self.ctx.timing)
         #end try
     #enddef
@@ -344,6 +357,10 @@ class ExhaustiveTool(AbstractSearchTool):
         logice.info(cfg)
         noScfgint = {int(key):val for key, val in cfg.items()}
         cfgint = dict(sorted(noScfgint.items()))
+
+        # Saving the cfgint, but could extract from trials using space_eval and
+        # calling _createcfgint
+        self.mytrials[varcfgid] = cfgint
 
         # Create and prune a temporary search nodes 
         self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] for j in cfgint if j in self.ctx.searchnodes}
