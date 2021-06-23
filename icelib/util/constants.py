@@ -61,3 +61,4 @@ class bcolors:
 
 # Definition for message colors
 ICE_CLR_INITSEED = bcolors.YELLOW
+ICE_CLR_NEWBEST = bcolors.YELLOW

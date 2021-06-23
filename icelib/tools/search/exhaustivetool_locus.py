@@ -22,9 +22,10 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
     ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
-    ICE_CLR_INITSEED, bcolors
+    ICE_CLR_INITSEED, ICE_CLR_NEWBEST, bcolors
 
-from icelib.util.exceptions import OptimizationError, BoundsException
+from icelib.util.exceptions import OptimizationError, StopAfterInterruption,\
+    BoundsException
 from icelib.backend.interpreter import topblkinterpreter
 from .handlers.defaulthandlers import PrebuildHandler,\
     BuildHandler, EvalHandler, CheckHandler
@@ -497,10 +498,12 @@ class ExhaustiveTool(AbstractSearchTool):
         else:
             resobj = {'loss': metric, 'status': STATUS_OK}
             if metric < self.best_metric:
+                improv = 100*(1 - (metric/self.best_metric))
                 self.best_tid = varcfgid
                 self.best_metric = metric
-                logice.info("New best configuration found! "\
-                            "{}: {}".format(self.best_tid, self.best_metric))
+                logice.info(f"{ICE_CLR_NEWBEST}New best configuration found! "\
+                        f"{self.best_tid}: {self.best_metric} "\
+                        f"+{improv:.2f}%{bcolors.ENDC}")
             #
         #
 
