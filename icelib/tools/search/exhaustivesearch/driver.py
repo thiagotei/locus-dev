@@ -22,6 +22,11 @@ class ExhaustiveSearch():
         logice.debug("Start")
 
         for count, x in enumerate(itertools.product(*space)):
+            if max_evals is not None and count > max_evals:
+                logice.info("Reached the max_evals {}".format(count))
+                break
+            #
+
             # Assumes that ther order of the search parameters in point space x is the same as 
             # the one in the input space list
             inp = {}
@@ -30,10 +35,6 @@ class ExhaustiveSearch():
             #
 
             objfn(inp)
-            if max_evals is not None and count > max_evals:
-                logice.info("Reached the max_evals {}".format(count))
-                break
-            #
         #
         logice.debug("End")
     ##

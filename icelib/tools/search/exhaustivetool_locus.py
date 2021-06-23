@@ -89,6 +89,9 @@ class ExhaustiveTool(AbstractSearchTool):
 
         self.__seedcfg = []
         self.finalresult = None
+
+        self.best_tid = None
+        self.best_metric = float('inf')
     #enddef
 
     @staticmethod
@@ -332,11 +335,39 @@ class ExhaustiveTool(AbstractSearchTool):
         except KeyboardInterrupt as e:
             logice.info("Shutdown requested...exiting")
         finally:
+            cfgint = None
+
+            if self.best_tid is not None:
+                cfgint = self.mytrials[self.best_tid]
+
+                self.ctx.searchnodesPr = {j: self.ctx.searchnodes[j] 
+                        for j in cfgint if j in self.ctx.searchnodes}
+
+                # Converts the final best result into self.optuni to be used later.
+                # For instance, on saving the best_<something>.locus file.
+                searchbase.convertDesiredResult(self.ctx.searchnodesPr, 
+                                                cfgint, self.ctx.revertsearch)
+                self.finalresult = self.ctx.optuni
+            #
+
+            logice.info("Final Summary algo: exhaustive None bestid: {} "
+                    "bestmetric: {} origmetric: {} "
+                    "speedup: {} cfgexec: {} cfgstimeout: {} "
+                    "cfgerror: {} cfgsinvalid: {} config: "
+                    "{}".format(
+                        self.best_tid, self.best_metric,
+                        self.ctx.origmetric,
+                        None if self.ctx.origmetric is None or metric is None 
+                            else self.ctx.origmetric/metric,
+                        self.ctx.cfgsexecuted, self.ctx.cfgstimeout,
+                        self.ctx.cfgserror, self.ctx.cfgsinvalid,
+                        None if cfgint is None 
+                            else searchbase.prettyprintcfg(self.ctx.searchnodes, 
+                                                            cfgint)))
+
             srch_end = time.time()
             self.ctx.timing[searchbase.TIME_SRCH].append(srch_end - srch_start)
 
-            #TODO print the best configuration?
-            #TODO assign to finalresult
             searchbase.printTimingReport(self.ctx.timing)
         #end try
     #enddef
@@ -465,6 +496,12 @@ class ExhaustiveTool(AbstractSearchTool):
             resobj = {'loss':float("inf"), 'status': STATUS_FAIL}
         else:
             resobj = {'loss': metric, 'status': STATUS_OK}
+            if metric < self.best_metric:
+                self.best_tid = varcfgid
+                self.best_metric = metric
+                logice.info("New best configuration found! "\
+                            "{}: {}".format(self.best_tid, self.best_metric))
+            #
         #
 
         self.trialsloss[varcfgid] = metric
