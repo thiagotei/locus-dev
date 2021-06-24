@@ -103,7 +103,7 @@ argparser.add_argument("--database",
                         required=False, default=None,
                         help="Path to database for storing together information of"
                         " related empirical evaluations."
-                        " Default is sqlite://./locus.db/<hostname>.db.")
+                        " If None, path used is ./locus.db/<hostname>.db.")
 
 log = logging.getLogger(__name__)
 
