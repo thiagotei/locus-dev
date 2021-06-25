@@ -4,7 +4,8 @@ SQLAlchemy==1.3.13
 # temporary until 0.8.3 
 #git+https://github.com/jansel/opentuner.git@0a2a0166880be54841acfc313fdf445147f9f050#egg=opentuner-0.8.2 
 # version 0.8.2 with bug fix is not in pypi yet
-opentuner==0.8.3
+opentuner
+#==0.8.3
 pycparser
 #==2.19
 hyperopt
