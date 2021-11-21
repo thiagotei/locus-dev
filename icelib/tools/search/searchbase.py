@@ -328,7 +328,13 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
        evalretcode == 0:
         chkres = ctx.chkhand.run(chkcmd, _raise_=False)
         ctx.timing[TIME_CHK].append(chkres['time'])
-        retstatus = EVAL_OK
+
+        # If check failed, return error
+        if chkres['returncode'] != 0:
+            retstatus = EVAL_ERROR
+        else:
+            retstatus = EVAL_OK
+        #
 
     elif chkcmd is None and \
          evalretcode is not None and \

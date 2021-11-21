@@ -22,7 +22,7 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
     ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
-    ICE_CLR_INITSEED, ICE_CLR_NEWBEST, bcolors
+    ICE_CLR_INITSEED, ICE_CLR_FAIL, ICE_CLR_NEWBEST, bcolors
 
 from icelib.util.exceptions import OptimizationError, StopAfterInterruption,\
     BoundsException
@@ -494,6 +494,9 @@ class ExhaustiveTool(AbstractSearchTool):
         searchbase.variantEpilog(undoList, self.ctx.iceargs.output)
 
         if evalstat == searchbase.EVAL_ERROR:
+            if self.ctx.iceargs.evalfail:
+                raise RuntimeError(f"{ICE_CLR_FAIL}Search interrupted by error!{bcolors.ENDC}")
+            #
             resobj = {'loss':float("inf"), 'status': STATUS_FAIL}
         else:
             resobj = {'loss': metric, 'status': STATUS_OK}

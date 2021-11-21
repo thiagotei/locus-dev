@@ -49,7 +49,7 @@ argparser.add_argument('--saveexprec',
                         'Locus format. Requires use of --exprec.')
 
 argparser.add_argument('--evalfail',
-                        required=False, default=False, action='store_true',
+                        required=False, default=True, action='store_true',
                        help="Interrupt search upon the execution of a variant not "
                        "returning 0.")
 

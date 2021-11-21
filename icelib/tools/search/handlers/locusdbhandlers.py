@@ -12,6 +12,7 @@ from ..resultsdb.models import (Experiment, Search, Variant, LocusFile, EnvVar,
 from ..resultsdb.misc import hashmycfg, hashlocusfile
 from datetime import datetime
 from icelib.util.cmds import Commands
+from icelib.util.constants import ICE_CLR_FAIL, bcolors
 
 log = logging.getLogger(__name__) 
 
@@ -80,6 +81,12 @@ class LocusDBResultHandler(object):
             "{:7.2f}".format(metric),
             None if self.ctx.origmetric is None else "{:7.2f}".format(self.ctx.origmetric/metric),
             "X", prettyprintcfg_fn(self.ctx.searchnodes, cfg)))
+
+        # If check command return is not ok, do not save in the database.
+        if chkres is not None and chkres['returncode'] != 0:
+            log.warning(f"{ICE_CLR_FAIL}Not saving on the DB, check did not return ok.{bcolors.ENDC}")
+            return
+        #
 
         #log.info(f"searchnodes: {self.ctx.searchnodes}")
         #log.info(f"cfg: {cfg}")
@@ -166,7 +173,7 @@ class LocusDBResultHandler(object):
                 newexp = Experiment(variant=dbvar)
 
                 if type(exp) != tuple:
-                    raise ValueError('Each value of exps must be of tuple type!')
+                    raise ValueError('Each value of exps must be of tuple type! '+str(type(exp)))
                 #
 
                 if len(exp) != len(unitv) or len(exp) != len(desc):

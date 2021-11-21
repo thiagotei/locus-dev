@@ -27,7 +27,7 @@ from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser 
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
     ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
-    ICE_CLR_INITSEED, bcolors
+    ICE_CLR_INITSEED, ICE_CLR_FAIL, bcolors
 from icelib.util.exceptions import OptimizationError, BoundsException
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
@@ -534,6 +534,9 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         if evalstat == searchbase.EVAL_TIMEOUT:
             resobj = Result(time=float('inf'), state='TIMEOUT')
         elif evalstat == searchbase.EVAL_ERROR:
+            if self.ctx.iceargs.evalfail:
+                raise RuntimeError(f"{ICE_CLR_FAIL}Search interrupted by error!{bcolors.ENDC}")
+            #
             resobj = Result(time=float('inf'), state='ERROR')
         else:
             resobj = Result(time=metric)

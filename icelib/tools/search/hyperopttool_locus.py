@@ -32,7 +32,7 @@ from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block, OptSeqDef
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors,\
-    ICE_TOP_BLK_STR, ICE_CLR_INITSEED
+    ICE_TOP_BLK_STR, ICE_CLR_INITSEED, ICE_CLR_FAIL
 from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
 from icelib.backend.interpreter import topblkinterpreter
 from icelib.backend.codegen import CodeGen
@@ -655,6 +655,9 @@ class HyperOptTool(AbstractSearchTool):
         searchbase.variantEpilog(undoList, self.ctx.iceargs.output)
 
         if evalstat == searchbase.EVAL_ERROR:
+            if self.ctx.iceargs.evalfail:
+                raise RuntimeError(f"{ICE_CLR_FAIL}Search interrupted by error!{bcolors.ENDC}")
+            #
             resobj = {'loss':float("inf"), 'status': STATUS_FAIL}
         else:
             resobj = {'loss': metric, 'status': STATUS_OK}
