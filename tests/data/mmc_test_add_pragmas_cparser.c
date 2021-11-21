@@ -49,7 +49,6 @@ int main(int argc, char *argv[])
     dummy(matA, matB, matC);
     if (t < tLoop)
       tLoop = t;
-
   }
 
   return 0;

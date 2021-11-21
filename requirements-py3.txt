@@ -6,8 +6,7 @@ SQLAlchemy==1.3.13
 # version 0.8.2 with bug fix is not in pypi yet
 opentuner
 #==0.8.3
-pycparser
-#==2.19
+pycparser=2.21
 hyperopt
 #==0.2.2
 lark-parser

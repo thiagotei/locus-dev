@@ -50,12 +50,10 @@ int main(int argc, char *argv[])
     dummy(matA, matB, matC);
     if (t < tLoop)
       tLoop = t;
-
     if (matC[(0 * 100) + 0] < 0)
     {
       fprintf(stderr, "Failed matC sign test\n");
     }
-
   }
 
   int i2;
@@ -84,12 +82,10 @@ int main(int argc, char *argv[])
     dummy(matA, matB, matC);
     if (t < tLoop)
       tLoop = t;
-
     if (matC[(0 * 100) + 0] < 0)
     {
       fprintf(stderr, "Failed matC sign test\n");
     }
-
   }
 
   printf("Matrix size = %d\n", 100);
