@@ -916,11 +916,11 @@ class SearchEnum(LocusNode):
     def children(self):
         nodelist = []
         for i, child in enumerate(self.values):
-            nodelist.append(("valus[{}]".format(i), child))
+            nodelist.append(("value[{}]".format(i), child))
         return tuple(nodelist)
 
     def __str__(self):
-        ret = "enum("+str(self.children())+")"
+        ret = "enum("+str(','.join([str(x) for x in self.values]))+")"
         return ret
 
     def showCode(self, buf=sys.stdout, offset=0):
@@ -1045,7 +1045,7 @@ class RangeExpr(LocusNode):
             raise NotImplementedError("Step values different than 1 have not been fully implemented yet! Open an issue if you need it.")
 
     def __str__(self):
-        return str(self.min)+".."+str(self.max)+".."+str(self.step)
+        return str(self.min)+" .. "+str(self.max)+" .. "+str(self.step)
 
     def __iter__(self):
         if self.min is not None:
