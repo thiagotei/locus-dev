@@ -12,7 +12,7 @@ ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
 ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
 ICE_CACHE_DIR_NAME, ICE_TOOL_PATH_CMPOPTS, stringCodeType, \
 ICE_WORK_DIR_NAME, ICE_WORK_DIR_PLACE, ICE_RUN_DIR_NAME, ICE_ERROR, ICE_OK,\
-ICE_ENV_BASENAME
+ICE_ENV_BASENAME, LOCUS_RUNDIRPATH
 from icelib.frontend.optlang.optlanginterface import AbstractOptLang
 from icelib.backend.codegen import CodeGen
 from icelib.tools.search.searchtoolinterface import AbstractSearchTool
@@ -160,7 +160,8 @@ the_logging_config = {
 
 
 def init_logging():
-    dirpath = createWorkingDir()
+    dirpathenv = os.getenv(LOCUS_RUNDIRPATH, None)
+    dirpath = createWorkingDir(dirpathenv)
     the_logging_config['handlers']['file']['filename']=dirpath+"/ice.log"
     dictConfig(the_logging_config)
 
@@ -169,10 +170,12 @@ def init_logging():
 
     return dirpath
 
-def createWorkingDir():
+def createWorkingDir(dirpath=None):
     import hashlib, time
-    hashrun = hashlib.sha256(str(time.time()).encode('utf-8')).hexdigest()[:10]
-    dirpath = ICE_WORK_DIR_PLACE+'/'+ICE_WORK_DIR_NAME+'/'+ICE_RUN_DIR_NAME+hashrun
+    if dirpath is None:
+        hashrun = hashlib.sha256(str(time.time()).encode('utf-8')).hexdigest()[:10]
+        dirpath = ICE_WORK_DIR_PLACE+'/'+ICE_WORK_DIR_NAME+'/'+ICE_RUN_DIR_NAME+hashrun
+    #
     if not os.path.isdir(dirpath):
         #os.mkdir(dirpath)
         os.makedirs(dirpath)

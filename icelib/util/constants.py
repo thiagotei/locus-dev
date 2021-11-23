@@ -18,11 +18,11 @@ ICE_OUTPUT_MODE_STDOUT = 'stdout'
 ICE_OUTPUT_MODE_INPLACE = 'inplace'
 ICE_OUTPUT_MODE_SUFFIX = 'suffix'
 
-ICE_WORK_DIR_NAME = '.ice'
+ICE_WORK_DIR_NAME = '.locus'
 ICE_WORK_DIR_PLACE = "."
-ICE_RUN_DIR_NAME = 'ice-run-'
+ICE_RUN_DIR_NAME = 'run-'
 
-ICE_CACHE_DIR_NAME = '.ice-cache'
+ICE_CACHE_DIR_NAME = '.locus-cache'
 
 ICE_ROSE_END_MARK = 'endlooptransformation'
 
@@ -34,6 +34,9 @@ ICE_TOOL_PATH_CMPOPTS = 'ICE_CMPOPTS_PATH'
 
 # Basename for env variables that are printed in the beginning of execution
 ICE_ENV_BASENAME = 'ICELOCUS_'
+
+# Run dir path where Locus saves all the information about the running.
+LOCUS_RUNDIRPATH = ICE_ENV_BASENAME+'RUNDIRPATH'
 
 ICE_CONFIG_FILENAME = '.locus.yaml'
 

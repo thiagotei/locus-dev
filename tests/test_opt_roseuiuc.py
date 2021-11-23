@@ -31,8 +31,8 @@ class Test_opt_roseuiuc(unittest.TestCase):
     def basecall(self, srccodepath, locuspath):
         tool_dir = os.getenv(ICE_TOOL_PATH_CMPOPTS, None)
         if tool_dir is None:
-            #raise OptExecError("ICE_CMPOPTS_PATH not defined!")
-            raise RuntimeError("ICE_CMPOPTS_PATH not defined!")
+            #raise OptExecError(f"{ICE_TOOL_PATH_CMPOPTS} not defined!")
+            raise RuntimeError(f"{ICE_TOOL_PATH_CMPOPTS} not defined!")
 
         args = argparser.parse_args(
                 ['-t',locuspath,'-f',srccodepath,'-o','suffix','-u','.ice'])

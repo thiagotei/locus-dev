@@ -358,7 +358,7 @@ class RoseUiuc(AbstractOptTool):
         tool_dir = os.getenv(ICE_TOOL_PATH_CMPOPTS, None)
         #reltoolspath = os.path.dirname(__file__)+"/"+RoseUiuc.__tool_dir+"/"+name+"/"+name
         if tool_dir is None:
-            raise OptExecError("ICE_CMPOPTS_PATH not defined!")
+            raise OptExecError(f"{ICE_TOOL_PATH_CMPOPTS} not defined!")
         reltoolspath = tool_dir+"/bin/"+name
         abstoolpath = os.path.abspath(reltoolspath)
         return abstoolpath
