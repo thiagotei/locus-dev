@@ -67,6 +67,8 @@ class ExhaustiveTool(AbstractSearchTool):
 
         AbstractSearchTool.__init__(self, "Exhaustive")
 
+        logice.info(f"Search carried out by {bcolors.OKBLUE} Exhaustive {bcolors.ENDC}!")
+
         exlistargs = []
 
         if self.ctx.iceargs.ntests:
@@ -118,10 +120,18 @@ class ExhaustiveTool(AbstractSearchTool):
         self.ctx.revertsearch = {}
         self.ctx.searchnodes = {}
 
-        if self.ctx.iceargs.equery:
+        if self.ctx.iceargs.equery or self.ctx.iceargs.applyDFAOpt:
             topblkinterpreter(self.ctx.optuni.topblk)
-            loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
-            logice.info("Queries information collected and replaced.")
+
+            if self.ctx.iceargs.equery:
+                loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
+                logice.info("Queries information collected and replaced.")
+            #
+
+            if self.ctx.iceargs.applyDFAOpt:
+                searchbase.applyDFAOpts(self.ctx.optuni, self.ctx.iceargs)
+                logice.info("DFA Compiler optimizations applied.")
+            #
         #endif
 
         if self.ctx.iceargs.exprec:
@@ -460,6 +470,11 @@ class ExhaustiveTool(AbstractSearchTool):
 
         except Exception as e:
             self.ctx.cfgserror += 1
+
+            if self.ctx.iceargs.evalfail:
+                raise e
+            #
+
             # Code generation failed, go to next!
             logice.exception(e)
             #logice.error(e)

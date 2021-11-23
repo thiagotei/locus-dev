@@ -99,7 +99,7 @@ class HyperOptTool(AbstractSearchTool):
                                checkhandler,
                                resulthandler) 
 
-
+        logice.info(f"Search carried out by {bcolors.OKBLUE} Hyperopt {bcolors.ENDC}!")
         self.space = None
         # saving cfgint for each variant, indexed by cfgid
         self.mytrials = {}
@@ -256,10 +256,18 @@ class HyperOptTool(AbstractSearchTool):
         self.ctx.parsedsrcfiles = parsedsrcfiles
         self.ctx.orighashes = orighashes
 
-        if self.ctx.iceargs.equery:
+        if self.ctx.iceargs.equery or self.ctx.iceargs.applyDFAOpt:
             topblkinterpreter(self.ctx.optuni.topblk)
-            loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
-            logice.info("Queries information collected and replaced.")
+
+            if self.ctx.iceargs.equery:
+                loreprj.queryOpt(self.ctx.optuni, self.ctx.parsedsrcfiles, self.ctx.iceargs)
+                logice.info("Queries information collected and replaced.")
+            #
+
+            if self.ctx.iceargs.applyDFAOpt:
+                searchbase.applyDFAOpts(self.ctx.optuni, self.ctx.iceargs)
+                logice.info("DFA Compiler optimizations applied.")
+            #
         #endif
 
         if self.ctx.iceargs.exprec:
@@ -621,6 +629,11 @@ class HyperOptTool(AbstractSearchTool):
 
         except Exception as e:
             self.ctx.cfgserror += 1
+
+            if self.ctx.iceargs.evalfail:
+                raise e
+            #
+
             # Code generation failed, go to next!
             logice.exception(e)
             #logice.error(e)

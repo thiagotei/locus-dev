@@ -50,8 +50,15 @@ argparser.add_argument('--saveexprec',
 
 argparser.add_argument('--evalfail',
                         required=False, default=True, action='store_true',
-                       help="Interrupt search upon the execution of a variant not "
-                       "returning 0.")
+                        help="Interrupt search upon any problem "
+                        "(e.g., transformation tool, code generation).")
+
+argparser.add_argument('--applyDFAOpt',
+                       required=False, default=True, action='store_true',
+                       help="Apply compiler optimizations based on "
+                       "data-flow analysis to the Locus program before "
+                       "the search starts. It applies deadcode elimination, constant "
+                       "folding and constant propagation.")
 
 log = logging.getLogger("AbstractSearchTool")
 

@@ -671,6 +671,66 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
     log.info("End")
 #enddef
 
+def applyDFAOpts(optuni, iceargs):
+    import icelib.frontend.optlang.locus.locuscfg as lcfg
+    import icelib.frontend.optlang.locus.dataflowopts as dfw
+
+    log.info("Apply DFA Compiler optimizations...")
+    #log.info("{}".format(optuni.topblk.scope))
+
+    if iceargs.debug:
+        optfile = iceargs.rundirpath+"/"+"bef_dfaopt.locus"
+        log.debug("Generating Locus before DFA in {} ...".format(optfile))
+        GenLocus.searchmode(optuni, optfile)
+        log.info("Generated Locus before DFA in {} .".format(optfile))
+    #endif
+
+    #
+    # optimize the topblk before anything else
+    #
+    dfw.combinedCfgAstOpts(optuni.topblk)
+
+    # get reachdef of exit node
+    topentry = lcfg.LocusCFG.ast2cfg(optuni.topblk)
+    dfw.ReachingDefs.exec(topentry)
+    bbdict = lcfg.LocusCFG.dictfycfg(topentry)
+    exitnd = None
+    for nd in bbdict.values():
+        if nd.isexit():
+            exitnd = nd
+            break
+    ##
+
+    topblkOUT = set()
+    if nd is not None:
+        #print(len(exitnd.stmtsIN))
+        log.debug("Exit nd OUT: "+"; ".join([str(a) for a in nd.OUT]))
+        topblkOUT = nd.OUT
+    #print("Exit nd IN: ", exitnd.stmtsIN[0]) 
+
+    for sp in optuni.optspaces():
+        log.info("  on {}".format(sp.name))
+
+        tmpnextbody = sp.body
+        props, folds, deaths = dfw.combinedCfgAstOpts(tmpnextbody, entryout=topblkOUT)
+
+        log.info("Done cprop: {} cfold: {} dcodel: {}.".format(
+            props, folds, deaths))
+    #endfor
+
+    # After deadcode elimination it might be good to do it again.
+    log.info("Recreating (2nd time) the scope to account for all the changes...")
+    optuni.createscope()
+    log.info("Done scope.")
+
+    if iceargs.debug:
+        optfile = iceargs.rundirpath+"/"+"aft_dfaopt.locus"
+        log.debug("Generating optimized Locus in {} ...".format(optfile))
+        GenLocus.searchmode(optuni, optfile)
+        log.info("Generated optimized Locus in {} .".format(optfile))
+    #endif
+#enddefine
+
 
 #DEPRECATED!!!! Used the one in expandrec.py
 space = 0
