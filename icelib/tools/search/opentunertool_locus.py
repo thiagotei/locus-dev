@@ -109,20 +109,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.__seedcfg = []
     #enddef
 
-    @staticmethod
-    def _buildSearchNodes(ent, searchnodes):
-         for ty in OrBlock, OptionalStmt,\
-                OrStmt, SearchEnum,\
-                SearchPerm, \
-                SearchPowerOfTwo:
-
-            visitor = GenericVisitorWScope(ty)
-            visitor.visit(ent)
-            dictid = {n.unqid:(p,n,s) for p,n,s in visitor.values}
-            searchnodes.update(dictid)
-        #endfor ty
-    #enddef
-
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
         logice.debug("start")
         self.ctx.optuni = copy.deepcopy(inpoptuni)
@@ -151,12 +137,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         #endif
 
         # Global scope added to the search space.
-        OpenTunerTool._buildSearchNodes(self.ctx.optuni.topblk, self.ctx.searchnodes)
+        searchbase.buildSearchNodes(self.ctx.optuni.topblk, self.ctx.searchnodes)
 
         # Add each CodeReg to the search space.
         for name, ent in self.ctx.optuni.items():
             logice.debug("name: %s",name)
-            OpenTunerTool._buildSearchNodes(ent, self.ctx.searchnodes)
+            searchbase.buildSearchNodes(ent, self.ctx.searchnodes)
         #endfor optuni
 
         #info = "\n".join([str(val[1].id)+" "+repr(val[1]) for key,val in
@@ -448,12 +434,12 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
                 searchnodes_aux = {}
 
                 # Global scope added to the search space.
-                OpenTunerTool._buildSearchNodes(self.ctx.optuni.topblk, searchnodes_aux)
+                searchbase.buildSearchNodes(self.ctx.optuni.topblk, searchnodes_aux)
 
                 # Add each CodeReg to the search space.
                 for name, ent in self.ctx.optuni.items():
                     logice.debug("name: %s",name)
-                    OpenTunerTool._buildSearchNodes(ent, searchnodes_aux)
+                    searchbase.buildSearchNodes(ent, searchnodes_aux)
                     #ent.show()
                 #endfor optuni
             else:

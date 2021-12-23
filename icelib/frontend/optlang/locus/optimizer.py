@@ -19,7 +19,7 @@ log = logging.getLogger("LocusOptimizer")
 # this is useful to some optimizations that require the variable valuable
 # before interpreting time. So, before the everything starts it goes
 # to the environment and replace the getenv nodes.
-def replEnvVars(optuni):
+def replEnvVars(optuni, envdict=None):
     log.debug("starting replacing env vars...")
     repls = {}
     #go through all the entities
@@ -33,8 +33,20 @@ def replEnvVars(optuni):
             #log.debug("{} - {}".format(type(genv.inp),genv))
             # get  their value
             if isinstance(genv.inp, Constant):
-                res = genv.execute(None) #os.getenv(genv.inp, None)
-                #log.debug("{} {}".format(type(res), res))
+
+                # If no dict with environment variables, then get them
+                # from environment.
+                if envdict is None:
+                    res = genv.execute(None) #os.getenv(genv.inp, None)
+                    #log.debug("{} {}".format(type(res), res))
+                else:
+                    #print(f"[replEnvVars] {genv.inp.rawstr()} {genv.inp.value}",envdict)
+                    if genv.inp.rawstr() in envdict:
+                        res = Constant(str, envdict[genv.inp.rawstr()])
+                    else:
+                        res = None
+                    #
+                #
                 if res is not None:
                     # replace
                     genvpar.replace(genv, res)

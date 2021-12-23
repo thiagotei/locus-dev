@@ -1047,3 +1047,17 @@ def seedcfgsstr(seeds, preamble=None, prcolor=ICE_CLR_INITSEED):
 
     return ret
 #
+
+def buildSearchNodes(ent, searchnodes):
+     for ty in OrBlock, OptionalStmt,\
+            OrStmt, SearchEnum,\
+            SearchPerm, \
+            SearchPowerOfTwo:
+
+        visitor = GenericVisitorWScope(ty)
+        visitor.visit(ent)
+        dictid = {n.unqid:(p,n,s) for p,n,s in visitor.values}
+        searchnodes.update(dictid)
+    #endfor ty
+#enddef
+

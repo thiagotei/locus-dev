@@ -97,20 +97,6 @@ class ExhaustiveTool(AbstractSearchTool):
         self.best_metric = float('inf')
     #enddef
 
-    @staticmethod
-    def _buildSearchNodes(ent, searchnodes):
-         for ty in OrBlock, OptionalStmt,\
-                OrStmt, SearchEnum,\
-                SearchPerm, \
-                SearchPowerOfTwo:
-
-            visitor = GenericVisitorWScope(ty)
-            visitor.visit(ent)
-            dictid = {n.unqid:(p,n,s) for p,n,s in visitor.values}
-            searchnodes.update(dictid)
-        #endfor ty
-    #enddef
-
     def convertOptUni(self, inpoptuni, parsedsrcfiles, orighashes):
         logice.debug("start")
         self.ctx.optuni = copy.deepcopy(inpoptuni)
@@ -139,12 +125,12 @@ class ExhaustiveTool(AbstractSearchTool):
         #endif
 
         # Global scope added to the search space.
-        ExhaustiveTool._buildSearchNodes(self.ctx.optuni.topblk, self.ctx.searchnodes)
+        searchbase.buildSearchNodes(self.ctx.optuni.topblk, self.ctx.searchnodes)
 
         # Add each CodeReg to the search space.
         for name, ent in self.ctx.optuni.items():
             logice.debug("name: %s",name)
-            ExhaustiveTool._buildSearchNodes(ent, self.ctx.searchnodes)
+            searchbase.buildSearchNodes(ent, self.ctx.searchnodes)
         #endfor optuni
 
         # nodes that do not have a range valid will be removed from the search dict.
