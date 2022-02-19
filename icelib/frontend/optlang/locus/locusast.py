@@ -1296,7 +1296,10 @@ class FuncCall(LocusNode):
 #                print self.iceargs
 #                print self.srccode 
                 #log.info(f"classtype: {type(optobj)} {optobj.__class__.__name__} {optobj.__class__.__class__.__name__} {optobj.__module__} {type(optobj).__module__} {optobj.__class__.__bases__}")
-                stractparam = ", ".join([str(k)+"="+str(v) for k, v in actualparams.items()])
+                # (Thiago Feb 19 2022) The actual arguments of Query.ListInnerLoops prints a lot of code. It is a tuple. 
+                # So, I just dont print the arg here if is tuple. Needs a better fix though. Not sure how it affects all the actual argument types.
+                stractparam = ", ".join([str(k)+"="+str(v) if type(v) != tuple else str(k)+"="+str(type(v)) for k, v in actualparams.items()])
+                #stractparam = ", ".join([str(k)+"="+str(v) for k, v in actualparams.items()])
                 stroptobj= optobj.__module__.rsplit('.',1)[-1]+"."+optobj.__class__.__qualname__ #str(type(optobj))
                 log.info("Calling opt "+str(LocusNode.optid)+
                         " "+stroptobj+" ("+stractparam+") .")
