@@ -7,6 +7,7 @@
 import logging, argparse
 from abc import ABCMeta, abstractmethod
 
+from icelib.util.misc import addBoolArg
 from ..toolinterface import AbstractTool
 
 argparser = argparse.ArgumentParser(add_help=False)
@@ -48,17 +49,15 @@ argparser.add_argument('--saveexprec',
                         help='[Experimental] Save the expanded recursion in '
                         'Locus format. Requires use of --exprec.')
 
-argparser.add_argument('--evalfail',
-                        required=False, default=True, action='store_true',
-                        help="Interrupt search upon any problem "
-                        "(e.g., transformation tool, code generation).")
+addBoolArg(argparser, 'evalfail', default=True,
+           help="Interrupt search upon any problem "
+                "(e.g., transformation tool, code generation).")
 
-argparser.add_argument('--applyDFAOpt',
-                       required=False, default=True, action='store_true',
-                       help="Apply compiler optimizations based on "
-                       "data-flow analysis to the Locus program before "
-                       "the search starts. It applies deadcode elimination, constant "
-                       "folding and constant propagation.")
+addBoolArg(argparser, 'applyDFAOpt', default=True, 
+           help="Apply compiler optimizations based on "
+                "data-flow analysis to the Locus program before "
+                "the search starts. It applies deadcode elimination, constant "
+                "folding and constant propagation.")
 
 log = logging.getLogger("AbstractSearchTool")
 
