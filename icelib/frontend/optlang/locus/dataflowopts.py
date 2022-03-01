@@ -237,7 +237,7 @@ class ConstantProp():
 
                 # go throught the ids of current stmt
                 for n_pa_id, n_id in reversed(idlist):
-                    #log.debug(f"{n_pa_id} {n_id} - {type(n_pa_id)} {type(n_id)}")
+                    log.debug(f"{n_pa_id} {n_id} - {type(n_pa_id)} {type(n_id)}")
 
                     # get the reaching defs for the id
                     if n_id.name in IN:
@@ -268,7 +268,7 @@ class ConstantProp():
                         # do they have same value? 
                         # yes, replace! no, forget it
                         if replace:
-                            #print("Replace! ", n_id," -> " ,  rval)
+                            log.debug(f"Replace! {n_id} -> {rval}")
                             #
                             # In the logic here when parent node is None,
                             # I assume the replacement is the whole rhs of the
@@ -430,7 +430,7 @@ def combinedCfgAstOpts(astbody, entryout=None):
     it = 0
 
     while True:
-        #log.info(f"[combinedCfgAstOpts] {it} Before code:\n{astbody}")
+        log.info(f"[combinedCfgAstOpts] {it} Before code:\n{astbody}")
         entry = LocusCFG.ast2cfg(astbody)
         ReachingDefs.exec(entry, entryout=entryout)
         props = ConstantProp.exec(entry)
@@ -438,7 +438,7 @@ def combinedCfgAstOpts(astbody, entryout=None):
         #LocusCFG.drawcfg(entry, str(it)+"_combinedCfgAstOpts cp_cf_dce")  
         dcec = DeadCodeEliminationConsts(astbody)
         deaths = dcec.execute()
-        #log.info(f"[combinedCfgAstOpts] {it} After code:\n{astbody}")
+        log.info(f"[combinedCfgAstOpts] {it} After code:\n{astbody}")
         log.debug("it: "+str(it)+" props: "+str(props)+" folds: "+str(folds)+" deaths: "+str(deaths))
 
         totprops += props

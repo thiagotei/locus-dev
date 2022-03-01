@@ -436,6 +436,11 @@ class LocusNode(object):
         lead = ' ' * offset
         buf.write(lead + str(self))
 
+    def replace(self, old, new):
+        raise NotImplementedError(f"Oops! Class {self.__class__.__name__} "
+        "has not implemented replace(old, new)! " 
+        "Contact Thiago to fix this!")
+
 #endclass 
 
 class Constant(LocusNode):
@@ -715,6 +720,25 @@ class SeqCall(LocusNode):
         ret +=")"
         return ret
 
+    def replace(self, old, new):
+        log.debug(f"[SeqCall] old: {old} new: {new}")
+        if self.min is not None and \
+           self.min == old:
+            log.debug(f"[SeqCall] replacing min: {self.min}")
+            self.min = new
+        #
+        if self.max is not None and \
+           self.max == old:
+            log.debug(f"[SeqCall] replacing max: {self.max}")
+            self.max = new
+        #
+        if self.step is not None and \
+           self.step == old:
+            log.debug(f"[SeqCall] replacing step: {self.step}")
+            self.step = new
+        #
+    ###
+
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
         buf.write(lead + str(self))
@@ -945,8 +969,7 @@ class OptionalStmt(LocusNode):
         self.initv = True
 
     def __str__(self):
-        ret = "OptionalStmt:"
-        ret += "\n" + str(self.stmt)
+        ret = "* " + str(self.stmt)
         return ret
 
     def __iter__(self):
@@ -1061,6 +1084,25 @@ class RangeExpr(LocusNode):
         if self.max is not None: nodelist.append(("max", self.max))
         if self.step is not None: nodelist.append(("step", self.step))
         return tuple(nodelist)
+
+    def replace(self, old, new):
+        log.debug(f"[RangeExpr] old: {old} new: {new}")
+        if self.min is not None and \
+           self.min == old:
+            log.debug(f"[RangeExpr] replacing min: {self.min}")
+            self.min = new
+        #
+        if self.max is not None and \
+           self.max == old:
+            log.debug(f"[RangeExpr] replacing max: {self.max}")
+            self.max = new
+        #
+        if self.step is not None and \
+           self.step == old:
+            log.debug(f"[RangeExpr] replacing step: {self.step}")
+            self.step = new
+        #
+    ###
 
     def showCode(self, buf=sys.stdout, offset=0):
         lead = ' ' * offset
