@@ -354,8 +354,8 @@ class ExhaustiveTool(AbstractSearchTool):
                     "{}".format(
                         self.best_tid, self.best_metric,
                         self.ctx.origmetric,
-                        None if self.ctx.origmetric is None or metric is None 
-                            else self.ctx.origmetric/metric,
+                        None if self.ctx.origmetric is None or self.best_metric is None 
+                            else self.ctx.origmetric/self.best_metric,
                         self.ctx.cfgsexecuted, self.ctx.cfgstimeout,
                         self.ctx.cfgserror, self.ctx.cfgsinvalid,
                         None if cfgint is None 
