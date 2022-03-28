@@ -1303,6 +1303,9 @@ class FuncCall(LocusNode):
                 stroptobj= optobj.__module__.rsplit('.',1)[-1]+"."+optobj.__class__.__qualname__ #str(type(optobj))
                 log.info("Calling opt "+str(LocusNode.optid)+
                         " "+stroptobj+" ("+stractparam+") .")
+                if classname in ['RoseLoreRef', 'RoseUiuc', 'RoseLore', 'Pips', 'OpenMP']:
+                    # Save the transformation name to transformation list
+                    scope.topScope().transformation_list.append(optobj.__class__.__qualname__ +"("+stractparam+")")
                 # 
                 # This is just a workaround to execute queries on the code for arbitrary code
                 # using the optmization tools infra.
@@ -2387,6 +2390,9 @@ class Scope(object):
     def iteritems(self):
         for name, obj in self.table.items():
             yield name, obj
+
+    def topScope(self):
+        return self if self.parent is None else self.parent.topScope()
 
     def customCopy(self):
         """Duplicate only the table. Preserves the others."""

@@ -79,6 +79,7 @@ class CodeGen(object):
             # same time.
             # Sorted items in dict so we can have determinism while generating
             # code.
+            transformation_dict={}
             for annotname, space in sorted(allannots.items(), key=lambda x: x[0]):
                 optid = 0
                 log.info("=== optimizing space {} in {}.".format(
@@ -91,6 +92,7 @@ class CodeGen(object):
                 try:
                     newsrccode = interpreter(space, newsrccode,
                             orighashes[filename], args, combid)
+                    transformation_dict[space.name]=space.scope.topScope().transformation_list
 
                 except Exception as e:
                     if isinstance(e, OptimizationError):
@@ -127,4 +129,4 @@ class CodeGen(object):
         #endfor parsedsrcfiles
 
         log.info("end")
-        return undoBackup
+        return undoBackup, transformation_dict

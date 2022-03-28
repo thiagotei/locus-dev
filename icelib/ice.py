@@ -488,7 +488,7 @@ class ICE(object):
 
         # Call codegen
         try:
-            CodeGen.genCode(parsedsrcfiles, orighashes, seqoptuni, self.args, combid,
+            _, self.transformation_dict = CodeGen.genCode(parsedsrcfiles, orighashes, seqoptuni, self.args, combid,
                     fillcache)
         except Exception as e:
             if self.args.debug:

@@ -21,6 +21,8 @@ def interpreter(optspace, srccode=None, orighashes=None, args=None, combid=0):
     lcast.LocusNode.codeseqname = optspace.id.name
     lcast.LocusNode.srccode = srccode
     lcast.LocusNode.orighashes = orighashes
+    # initialize transformation list to be filled
+    optspace.scope.topScope().transformation_list = []
     optspace.execute(optspace.scope)
 
     #print the resulting values for scope
