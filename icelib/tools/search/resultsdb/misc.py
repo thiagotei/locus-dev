@@ -36,8 +36,29 @@ def createDBDir(args):
         args.database = 'sqlite:///' + args.database
 ###
 
+# Hash input file
+# content_filter is a lambda takes in a line and filter out things 
+# not interesting to content (e.g. comments)
+# has_filter further filter out more content not interesting to hashing
+def hashfile(filename, content_filter=lambda l: l, hash_filter=lambda l: l):
+    hashdata = None
+    outwspace = ""
+    with open(filename,'r') as locinp:
+        outbuf = ""
+        for line in locinp:
+            #new_line = line.split("#")[0].replace(" ","").rstrip()
+            new_line = content_filter(line)
+            outwspace += new_line
+            outbuf += hash_filter(new_line)
+        ##
+        hashdata = hashlib.sha256(outbuf.encode('utf-8')).hexdigest()
+    ##
+    return hashdata, outwspace
+###
 
 def hashlocusfile(locfilename):
+    return hashfile(locfilename, content_filter=lambda line: line.split("#")[0], 
+        hash_filter=lambda new_line: new_line.replace(" ","").rstrip())
     lochash = None
     outlocwspace = ""
     with open(locfilename,'r') as locinp:
@@ -51,6 +72,10 @@ def hashlocusfile(locfilename):
         lochash = hashlib.sha256(outlocbuf.encode('utf-8')).hexdigest()
     ##
     return lochash, outlocwspace
+###
+
+def hashsrcfile(srcfilename):
+    return hashfile(srcfilename)
 ###
 
 def getDBseeds(ctx=None, **kwargs):

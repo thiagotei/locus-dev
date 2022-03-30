@@ -89,6 +89,11 @@ searchstoenvvals = Table('ass_searchtoenvvals', Base.metadata,
         Column('envvalueid', Integer, ForeignKey('envvalues.id'))
 )
 
+searchstosrcfiles = Table('ass_searchtosrcfiles', Base.metadata,
+        Column('searchid', Integer, ForeignKey('searches.id')),
+        Column('srcfileid', Integer, ForeignKey('sourcefiles.id'))
+)
+
 class Search(Base):
     """Search is based on a Locus file (opt space). 
        Involves multiples variants execution.
@@ -114,6 +119,8 @@ class Search(Base):
     envvars = relationship("EnvVar", secondary=searchtoenvvars,
                             back_populates="searches")
     envvalues = relationship("EnvValue", secondary=searchstoenvvals,
+                            back_populates="searches")
+    srcfiles = relationship("SrcFile", secondary=searchstosrcfiles,
                             back_populates="searches")
 
     def __str__(self):
@@ -230,6 +237,35 @@ class ExpValue(Base):
     desc = Column(String(16), default='N/A')
 
     experiment = relationship("Experiment", back_populates="expvalues")
+####
+
+class SrcFile(Base):
+    """Represents source files to be transformed. It is m:n related to Search"""
+    __tablename__ = 'sourcefiles'
+
+    hash = Column(String(64))
+    srcfilename = Column(String(128))
+    data = Column(PickleType(pickler=CompressedPickler))
+    searches = relationship("Search", secondary=searchstosrcfiles,
+            back_populates="srcfiles")
+
+    @classmethod
+    def get(cls, session, hashv, fname, datav):
+        try:
+            session.flush()
+            return (session.query(SrcFile).filter_by(hash=hashv).one())
+        except sqlalchemy.orm.exc.NoResultFound:
+            t = SrcFile(hash=hashv, srcfilename=fname, data=datav)
+            session.add(t)
+            #print("Created new SourceFile!")
+            return t
+        #
+    ###
+
+    def __str__(self):
+        ret = f"{self.srcfilename}"
+        return ret
+    ###
 ####
 
 class LocusFile(Base):

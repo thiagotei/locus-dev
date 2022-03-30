@@ -7,9 +7,9 @@ import logging, socket, os
 #import ..resultsdb.connect as rdb
 from ..resultsdb.connect import connect
 #import ..resultsdb.models as dbm
-from ..resultsdb.models import (Experiment, Search, Variant, LocusFile, EnvVar,
+from ..resultsdb.models import (Experiment, Search, Variant, LocusFile, SrcFile, EnvVar,
         EnvValue, Configuration, ExpValue)
-from ..resultsdb.misc import hashmycfg, hashlocusfile
+from ..resultsdb.misc import hashmycfg, hashlocusfile, hashsrcfile
 from datetime import datetime
 from icelib.util.cmds import Commands
 from icelib.util.constants import ICE_CLR_FAIL, bcolors
@@ -34,6 +34,12 @@ class LocusDBResultHandler(object):
         lochash, buflocfile = hashlocusfile(locfilename)
         self.loc = LocusFile.get(self.session, lochash, locfilename, 
                                 buflocfile)
+        srcfiles=[]
+        for srcfilename in self.ctx.iceargs.srcfiles:
+            srchash, bufsrcfile = hashsrcfile(srcfilename)
+            src = SrcFile.get(self.session, srchash, srcfilename, bufsrcfile)
+            srcfiles.append(src)
+
 
         # Store/Get the envvar from the DB
         # And add a possibly add new value.
@@ -49,6 +55,7 @@ class LocusDBResultHandler(object):
 
         self.searchdb = Search(hostname=socket.gethostname(),
                                     locusfile=self.loc,
+                                    srcfiles=srcfiles,
                                     rundirpath=rdirpath,
                                     envvars=dbenvvars,
                                     envvalues=dbenvvalues,
