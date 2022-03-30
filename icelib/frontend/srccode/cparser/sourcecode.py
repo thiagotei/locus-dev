@@ -671,6 +671,38 @@ class SourceCode(SourceCodeInterface, Writer):
 
         return tgtloop, tgtloopparent
 
+    # Find the loop hierarchical index given loop, recursively
+    # Implementation based on reverse engineering of _findloop()
+    # node_pos refers to the position of currently visiting node
+    # Normally, 
+    #   pos == cls._getloopPos(parent, node, loop)
+    # implies
+    #   loop == cls._findloop(..., node, pos)
+    @classmethod
+    def _getloopPos(cls, parent, node, loop, node_pos=[0]):
+        if isinstance(node, c_ast.Compound):
+            first_node_pos=node_pos[:-1]
+            last_pos=node_pos[-1]
+            for idx, bkn in enumerate(node.block_items):
+                pos = cls._getloopPos(node, bkn, loop, [*first_node_pos, last_pos+idx])
+                if pos is not None:
+                    return pos
+            return None  # Found no match
+        elif isinstance(node, c_ast.Label):
+            child = node.stmt
+            return cls._findloop(node, child, loop, node_pos)
+        elif isinstance(node, c_ast.For):
+            if node == loop:
+                # Found the loop
+                return node_pos
+            else:
+                child = node.stmt
+                return cls._getloopPos(node, child, loop, [*node_pos, 0])
+        else:
+            # Just return not found for other cases
+            return None  # Found no match
+        #endif isinstance
+
     # Find a loop recursively
     @classmethod
     def _findloop(cls, parent, node, listpos, relativepos=0):

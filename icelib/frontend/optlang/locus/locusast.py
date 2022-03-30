@@ -1247,6 +1247,25 @@ class FuncCall(LocusNode):
         buf.write(')');
 
 
+    def paramStr(self, k, v):
+        if type(v) != tuple: 
+            return str(k)+"="+str(v) 
+        else:
+            try: 
+                if (len(v) == 2): 
+                    # Get loop info here
+                    crref, tgtref = v
+                    posStrLst=[]
+                    for refs in tgtref:
+                        tgtloopparent, tgtloop = refs
+                        pos=self.srccode._getloopPos(crref.parent, crref.startnode, tgtloop)
+                        posStrLst.append(".".join(str(x) for x in pos))
+                    return str(k)+"=["+", ".join(posStrLst)+"]"
+            except:
+                pass
+        # Fall through to returning tuple type
+        return str(k)+"="+str(type(v))
+
     def execute(self, scope):
         ret = None
         # Lookup in the scope, if not found assume it is OptTool
@@ -1298,7 +1317,8 @@ class FuncCall(LocusNode):
                 #log.info(f"classtype: {type(optobj)} {optobj.__class__.__name__} {optobj.__class__.__class__.__name__} {optobj.__module__} {type(optobj).__module__} {optobj.__class__.__bases__}")
                 # (Thiago Feb 19 2022) The actual arguments of Query.ListInnerLoops prints a lot of code. It is a tuple. 
                 # So, I just dont print the arg here if is tuple. Needs a better fix though. Not sure how it affects all the actual argument types.
-                stractparam = ", ".join([str(k)+"="+str(v) if type(v) != tuple else str(k)+"="+str(type(v)) for k, v in actualparams.items()])
+                #stractparam = ", ".join([str(k)+"="+str(v) if type(v) != tuple else str(k)+"="+str(type(v)) for k, v in actualparams.items()])
+                stractparam = ", ".join([self.paramStr(k,v) for k, v in actualparams.items()])
                 #stractparam = ", ".join([str(k)+"="+str(v) for k, v in actualparams.items()])
                 stroptobj= optobj.__module__.rsplit('.',1)[-1]+"."+optobj.__class__.__qualname__ #str(type(optobj))
                 log.info("Calling opt "+str(LocusNode.optid)+
