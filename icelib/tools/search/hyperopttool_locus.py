@@ -615,7 +615,7 @@ class HyperOptTool(AbstractSearchTool):
 
             #self.convertdebug.write("%%% End Cfg {}.\n".format(cfg_id))
             gencode_start = time.time()
-            undoList = CodeGen.genCode(self.ctx.parsedsrcfiles, self.ctx.orighashes, 
+            undoList, transformationDict = CodeGen.genCode(self.ctx.parsedsrcfiles, self.ctx.orighashes, 
                     self.ctx.optuni, self.ctx.iceargs, varcfgid)
             gencode_end = time.time()
 
@@ -647,7 +647,7 @@ class HyperOptTool(AbstractSearchTool):
             if self.ctx.iceargs.output != ICE_OUTPUT_MODE_STDOUT:
                 metric, evalstat = searchbase.empiricalEvaluation(self.ctx,
                                                                   localbuildcmd, localruncmd,
-                                                                  localcheckcmd, cfgint)
+                                                                  localcheckcmd, cfgint, transformationDict)
 
                 if evalstat == searchbase.EVAL_TIMEOUT:
                     self.ctx.cfgstimeout += 1

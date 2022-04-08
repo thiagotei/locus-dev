@@ -20,6 +20,11 @@ def hashmycfg(cfg):
     return m.hexdigest()
 ###
 
+def hashmytransform(transform):
+    # reuse hashmycfg()
+    return hashmycfg(transform)
+###
+
 def createDBDir(args):
     """ The database dir is to store data about multiple searches in
         a single place. Later the results can be used by another searches.

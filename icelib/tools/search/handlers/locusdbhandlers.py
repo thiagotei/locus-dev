@@ -8,8 +8,8 @@ import logging, socket, os
 from ..resultsdb.connect import connect
 #import ..resultsdb.models as dbm
 from ..resultsdb.models import (Experiment, Search, Variant, LocusFile, SrcFile, EnvVar,
-        EnvValue, Configuration, ExpValue)
-from ..resultsdb.misc import hashmycfg, hashlocusfile, hashsrcfile
+        EnvValue, Configuration, Transformation, ExpValue)
+from ..resultsdb.misc import hashmycfg, hashlocusfile, hashsrcfile, hashmytransform
 from datetime import datetime
 from icelib.util.cmds import Commands
 from icelib.util.constants import ICE_CLR_FAIL, bcolors
@@ -74,7 +74,7 @@ class LocusDBResultHandler(object):
         self.session.close()
     ###
 
-    def run(self, cfg,
+    def run(self, cfg, transform_dict,
             bldres, evalres, chkres, 
             metric, prettyprintcfg_fn, starttime, **kwargs):
 
@@ -100,6 +100,9 @@ class LocusDBResultHandler(object):
         ## Save in database
 
         dbcfg = Configuration.get(self.session, hashmycfg(cfg), cfg, self.loc)
+        dbxform = Transformation.get(self.session, hashmytransform(transform_dict), transform_dict, dbcfg)
+        assert dbxform.configuration == dbcfg
+        assert dbcfg.transformation == dbxform
 
         dbvar = Variant(timestamp=datetime.now(), searchcfgid=self.ctx.lastcfgid,
                         search=self.searchdb, configuration=dbcfg)

@@ -270,7 +270,7 @@ def printTimingReport(timedict):
     #endfor
 #enddef
 
-def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
+def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg, transform_dict):
 
     # build, compile
     bldres = ctx.bldhand.run(bldcmd)
@@ -353,7 +353,7 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg):
     else:
         metric_kwargs = {}
     #
-    ctx.reshandobj.run(cfg, bldres, evalres, chkres, 
+    ctx.reshandobj.run(cfg, transform_dict, bldres, evalres, chkres, 
                        metric, prettyprintcfg, ctx.searchstarttime, 
                        **metric_kwargs)
 

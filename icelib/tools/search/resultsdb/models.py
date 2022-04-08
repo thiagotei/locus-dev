@@ -307,6 +307,8 @@ class Configuration(Base):
 
     locusfile = relationship("LocusFile", back_populates="configurations")
     variants = relationship("Variant", back_populates="configuration")
+    # Setup 1:1 Transformation.configuration
+    transformation = relationship("Transformation", back_populates="configuration", uselist=False)
 
     @classmethod
     def get(cls, session, hashv, datav, lfile):
@@ -318,6 +320,32 @@ class Configuration(Base):
             t = Configuration(hash=hashv, data=datav, locusfile=lfile)
             session.add(t)
             #print("Created new Configuration!")
+            return t
+        #
+    ###
+####
+
+class Transformation(Base):
+    """TransformSequence has 1:1 relationship to Configuration """
+    __tablename__ = 'transformations'
+
+    configurationid = Column(Integer, ForeignKey('configurations.id'))
+    hash = Column(String(64))
+    data = Column(PickleType(pickler=CompressedPickler))
+
+    # like many-to-one scalar side
+    configuration = relationship("Configuration", back_populates="transformation")
+
+    @classmethod
+    def get(cls, session, hashv, datav, config):
+        try:
+            session.flush()
+            return (session.query(Transformation)
+                  .filter_by(hash=hashv, configuration=config).one())
+        except sqlalchemy.orm.exc.NoResultFound:
+            t = Transformation(hash=hashv, data=datav, configuration=config)
+            session.add(t)
+            #print("Created new Transformation!")
             return t
         #
     ###
