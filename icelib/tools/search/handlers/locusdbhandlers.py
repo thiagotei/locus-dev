@@ -13,6 +13,7 @@ from ..resultsdb.misc import hashmycfg, hashlocusfile, hashsrcfile, hashmytransf
 from datetime import datetime
 from icelib.util.cmds import Commands
 from icelib.util.constants import ICE_CLR_FAIL, bcolors
+import icelib.tools.search.searchbase as searchbase
 
 log = logging.getLogger(__name__) 
 
@@ -62,6 +63,12 @@ class LocusDBResultHandler(object):
                                     searchtool=kwargs['searchtool'],
                                     searchtech=kwargs['searchtech'],
                                     started_at=datetime.now())
+        # Add the original run results
+        self.run({},{}, None, self.ctx.origres, None, self.ctx.origmetric, searchbase.prettyprintcfg, self.ctx.searchstarttime, **self.ctx.origmetric_kwargs)
+        assert len(self.searchdb.variants) == 1
+        assert len(self.searchdb.variants[0].configuration.data) == 0
+        self.searchdb.original_variant = self.searchdb.variants[0]
+        pass
     ###
 
     def __enter__(self):

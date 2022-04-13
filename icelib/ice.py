@@ -411,12 +411,12 @@ class ICE(object):
                     localrunorig = searchobj.execute(searchobj.runorig)
                     log.info("Running the original... {} | Omp threads {}".format(localrunorig, ompth))
                     if localrunorig is not None:
-                        origmetric, origres = executeHandler(localrunorig, self.args.tfunc, self.evalhandler)
+                        origmetric, origres, origmetric_kwargs = executeHandler(localrunorig, self.args.tfunc, self.evalhandler)
                 elif searchobj.runcmd is not None:
                     localruncmd = searchobj.execute(searchobj.runcmd)
                     log.info("Running the original... {} | Omp threads {}".format(localruncmd, ompth))
                     if localruncmd is not None:
-                        origmetric, origres = executeHandler(localruncmd, self.args.tfunc, self.evalhandler)
+                        origmetric, origres, origmetric_kwargs = executeHandler(localruncmd, self.args.tfunc, self.evalhandler)
                 #endif
 
                 log.info("Result metric for original {} .".format(origmetric if
@@ -432,7 +432,7 @@ class ICE(object):
                 if convres:
                     # Performs the search and return results.
                     try:
-                        self.searchtool.search(origmetric, origres)
+                        self.searchtool.search(origmetric, origres, origmetric_kwargs)
                     except Exception as e:
                         if self.args.debug:
                             log.exception("Search failed\n{}".format(e))
@@ -540,12 +540,14 @@ class ICE(object):
         log.debug("srcfilenames %s ", [str(i.name)+" "+stringCodeType(i.srctype) for i in srcfilenames])
         return srcfilenames
 
-def executeHandler(runcmd, tfunc, handler):
+# Default values of timeout and _raise_ the same as those in run() in defaulthandlers.py
+def executeHandler(runcmd, tfunc, handler, timeout=None, _raise_=True):
     # run
-    evalres = handler.run(runcmd)
+    evalres = handler.run(runcmd, timeout=timeout, _raise_=_raise_)
 
     # get metric
     metric = float("inf")
+    metrictfn = None
     if evalres['stdout'] is not None and\
        evalres['stderr'] is not None and\
        evalres['returncode'] == 0 and\
@@ -553,14 +555,16 @@ def executeHandler(runcmd, tfunc, handler):
         metrictfn = searchbase.getMetricFromResult(evalres['stdout'], 
                                      evalres['stderr'], 
                                      tfunc)
+        metric_kwargs = {}
         if type(metrictfn) is dict:
             metric = metrictfn['metric']
+            log.debug(f"Created metricinfo: {metrictfn} ")
+            metric_kwargs = {'metricinfo': metrictfn}
         elif metrictfn is not None:
             metric = metrictfn
         #endif
-    #endif
 
-    return metric, evalres
+    return metric, evalres, metric_kwargs
 #enddef
 
 def executeTest(runcmd, tfunc):

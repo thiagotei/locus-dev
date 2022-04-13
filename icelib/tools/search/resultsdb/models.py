@@ -111,6 +111,13 @@ class Search(Base):
     searchtech = Column(String(64), default="N/A")
     started_at = Column(DateTime(timezone=True))
     finished_at = Column(DateTime(timezone=True), default=None)
+
+    # Creating another relationship to Variant to track original variant
+    # See youngest child example at: https://stackoverflow.com/questions/54703652/sqlalchemy-multiple-relationships-between-tables
+    original_variant_id = Column(Integer, ForeignKey('variants.id'))
+    original_variant = relationship("Variant", uselist=False, post_update=True, foreign_keys=[original_variant_id])
+    #variants = relationship("Variant", order_by='Variant.id', back_populates="search", foreign_keys='Variant.searchid')
+
     #strategyinfo = Column(String(16))
     #problem = Column(String(18))
     # code regions optimized
@@ -205,7 +212,7 @@ class Variant(Base):
     # This the cfg id receive during the search
     searchcfgid = Column(Integer, default=None)
 
-    search = relationship("Search", back_populates = "variants")
+    search = relationship("Search", back_populates = "variants", foreign_keys=[searchid])
 
     def __str__(self):
         ret = (f"[Variant] {self.id} searchid: {self.searchid}"
@@ -357,7 +364,7 @@ LocusFile.configurations = relationship("Configuration",
 
 Search.variants = relationship("Variant",
                                order_by=Variant.id,
-                               back_populates="search")
+                               back_populates="search", foreign_keys='Variant.searchid')
 
 Search.locusfile = relationship("LocusFile",
                                 order_by=LocusFile.id,

@@ -309,7 +309,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         return self.__seedcfg
 
-    def search(self, origmetric=None, origres=None):
+    def search(self, origmetric=None, origres=None, origmetric_kwargs=None):
         self.ctx.searchstarttime = datetime.now()
         srch_start = time.time()
 
@@ -317,6 +317,7 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 
         self.ctx.origmetric = origmetric
         self.ctx.origres = origres
+        self.ctx.origmetric_kwargs = origmetric_kwargs
         logice.info("Orig metric {}.".format(self.ctx.origmetric))
 
         # prebuild handler

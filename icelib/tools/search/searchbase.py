@@ -7,6 +7,7 @@
 import logging, sys, os, time, math, copy
 from datetime import datetime
 
+from icelib.ice import executeHandler
 from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX, ICE_CLR_INITSEED, bcolors
 from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
@@ -283,32 +284,15 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg, transform_dict):
                           ctx.iceargs.timeoutfactor)
 
     # run
-    evalres = ctx.evalhand.run(evalcmd, timeout, _raise_=ctx.iceargs.evalfail)
-    ctx.timing[TIME_RUN].append(evalres['time'])
+    #evalres = ctx.evalhand.run(evalcmd, timeout, _raise_=ctx.iceargs.evalfail)
+    metric, evalres, metric_kwargs = executeHandler(evalcmd, ctx.iceargs.tfunc, ctx.evalhand, timeout, _raise_=ctx.iceargs.evalfail)
 
-    metric = float("inf")
-    metrictfn = None
+    ctx.timing[TIME_RUN].append(evalres['time'])
 
     # timed out? not need to continue
     if evalres['timeout'] == True:
         retstatus = EVAL_TIMEOUT
         return metric, retstatus
-    #endif
-
-    # get metric
-    if evalres['stdout'] is not None and\
-       evalres['stderr'] is not None and\
-       evalres['returncode'] == 0 and\
-       ctx.iceargs.tfunc is not None:
-        # Can return a metric or a dictionary with more info
-        metrictfn = getMetricFromResult(evalres['stdout'], 
-                                     evalres['stderr'], 
-                                     ctx.iceargs.tfunc)
-        if type(metrictfn) is dict:
-            metric = metrictfn['metric']
-        elif metrictfn is not None:
-            metric = metrictfn
-        #endif
     #endif
 
     #log.info(f"metric returned: {type(metric)} {metric}")
@@ -347,12 +331,6 @@ def empiricalEvaluation(ctx, bldcmd, evalcmd, chkcmd, cfg, transform_dict):
         retstatus = EVAL_ERROR
     #endif
 
-    if type(metrictfn) is dict:
-        log.debug(f"Created metricinfo: {metrictfn} ")
-        metric_kwargs = {'metricinfo': metrictfn}
-    else:
-        metric_kwargs = {}
-    #
     ctx.reshandobj.run(cfg, transform_dict, bldres, evalres, chkres, 
                        metric, prettyprintcfg, ctx.searchstarttime, 
                        **metric_kwargs)
