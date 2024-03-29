@@ -7,12 +7,12 @@
 import yaml, string, logging
 import sys, copy
 
-from icelib.optspace.parameters import Integer, PowerOfTwo, Parameter,\
+from locus.optspace.parameters import Integer, PowerOfTwo, Parameter,\
 Primitive, Boolean, Enum
-from icelib.optspace.optspaceinterface import OptSpace, OptUniverse,\
+from locus.optspace.optspaceinterface import OptSpace, OptUniverse,\
 OptNodeCond, OptNode, Search, OptTool
-from icelib.frontend.optlang.optlanginterface import AbstractOptLang
-from icelib.util.misc import getDynClass, getOptClass, getToolClass
+from locus.frontend.optlang.optlanginterface import AbstractOptLang
+from locus.util.misc import getDynClass, getOptClass, getToolClass
 
 #  _                                    _
 # |  matmul:                             | 
@@ -92,7 +92,7 @@ class YamlParser(AbstractOptLang):
                     # Loading the tool module (eg. RoseUiuc, Pips)$
                     try:
                         classname = str(currkey).split('.')[0]
-                        toolclass = getToolClass('icelib.tools.opts.', classname)
+                        toolclass = getToolClass('locus.tools.opts.', classname)
                         # Loading the nested class that represents the optimization.
                         optclass = getOptClass(toolclass, str(currkey).split('.')[1])
                     except Exception as e:

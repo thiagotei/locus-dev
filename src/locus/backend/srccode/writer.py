@@ -8,7 +8,7 @@ import logging, sys, os
 import string
 
 from abc import ABCMeta, abstractmethod
-from icelib.util.constants import stringCodeType, ICE_OUTPUT_MODE_STDOUT,\
+from locus.util.constants import stringCodeType, ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 
 log = logging.getLogger('Writer')

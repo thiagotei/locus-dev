@@ -5,7 +5,7 @@
 import hashlib, os, logging, socket, statistics as stat
 
 from ..resultsdb.connect import connect
-import icelib.tools.search.resultsdb.models as m
+import locus.tools.search.resultsdb.models as m
 
 log = logging.getLogger(__name__)
 

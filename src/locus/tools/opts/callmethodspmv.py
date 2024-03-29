@@ -3,8 +3,8 @@
 '''
 import logging, sys, copy
 
-from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.backend.gencache import GenCache 
+from locus.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from locus.backend.gencache import GenCache 
 
 log = logging.getLogger("callmethod")
 

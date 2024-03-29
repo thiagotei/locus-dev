@@ -7,13 +7,13 @@ import argparse
 import re, unittest, sys, logging, itertools, os, shutil
 import glob
 
-from icelib.ice import ICE, argparser as iceargparser, \
+from locus.ice import ICE, argparser as iceargparser, \
 init_logging as iceinit_logging, createWorkingDir
 
 
-from icelib.frontend.optlang.locus.locusparser import LocusParser
-from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.util.constants import ICE_TOOL_PATH_CMPOPTS, ICE_OK
+from locus.frontend.optlang.locus.locusparser import LocusParser
+from locus.frontend.optlang.optlanginterface import argparser as optlangargparser
+from locus.util.constants import ICE_TOOL_PATH_CMPOPTS, ICE_OK
 
 if '.' not in sys.path:
     sys.path.insert(0,'.')

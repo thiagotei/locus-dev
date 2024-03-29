@@ -6,9 +6,9 @@ This module is based on the pycparser by Eli Bendersky.
 
 import itertools, logging, sys, copy, os
 
-from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
-from icelib.util.misc import getOptClass, getToolClass
-from icelib.util.constants import ICE_TOP_BLK_STR
+from locus.frontend.optlang.locus.nodevisitor import NodeVisitor
+from locus.util.misc import getOptClass, getToolClass
+from locus.util.constants import ICE_TOP_BLK_STR
 
 log = logging.getLogger("LocusAST")
 
@@ -1262,7 +1262,7 @@ class FuncCall(LocusNode):
                 # Loading the tool module (eg. RoseUiuc, Pips)$
                 try:
                     classname = str(self.name).split('.')[0]
-                    toolclass = getToolClass('icelib.tools.opts.', classname)
+                    toolclass = getToolClass('locus.tools.opts.', classname)
                     # Loading the nested class that represents the optimization.
                     optclass = getOptClass(toolclass, str(self.name).split('.')[1])
                 except Exception as e:

@@ -2,7 +2,7 @@
 
 import logging
 
-from icelib.tools.search.opentunertool_locus import main as omain
+from locus.tools.search.opentunertool_locus import main as omain
 
 log = logging.getLogger(__name__)
 

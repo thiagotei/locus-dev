@@ -12,15 +12,15 @@ if '.' not in sys.path:
 if '..' not in sys.path:
     sys.path.insert(0, '..')
 
-from icelib.frontend.optlang.locus.locusparser import LocusParser
-from icelib.frontend.optlang.locus.locuscfg import LocusCFG
-from icelib.frontend.optlang.locus.dataflowopts import ReachingDefs,\
+from locus.frontend.optlang.locus.locusparser import LocusParser
+from locus.frontend.optlang.locus.locuscfg import LocusCFG
+from locus.frontend.optlang.locus.dataflowopts import ReachingDefs,\
         ConstantProp, ConstantFold, DeadCodeElim, combinedCfgAstOpts
-from icelib.backend.interpreter import interpreter, topblkinterpreter
-#from icelib.util.misc import Capturing
-#import icelib.frontend.optlang.locus.locusast as modlocusast
-import icelib.frontend.optlang.locus.optimizer as optimizer
-from icelib.backend.genlocus import GenLocus
+from locus.backend.interpreter import interpreter, topblkinterpreter
+#from locus.util.misc import Capturing
+#import locus.frontend.optlang.locus.locusast as modlocusast
+import locus.frontend.optlang.locus.optimizer as optimizer
+from locus.backend.genlocus import GenLocus
 
 log = logging.getLogger(__name__)
 

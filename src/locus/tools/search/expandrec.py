@@ -8,12 +8,12 @@ import logging, sys, os, time, math, copy
 from datetime import datetime
 
 
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
-from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
+from locus.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
+from locus.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
     Scope, Argument, OptSeqDef, CodeRegDef, _assignID, _lookupID
-from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
+from locus.frontend.optlang.locus.optimizer import findScopeIdNew
 
 log = logging.getLogger(__name__)
 

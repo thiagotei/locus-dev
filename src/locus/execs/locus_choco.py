@@ -3,10 +3,10 @@
 import argparse
 import logging
 
-from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
-from icelib.frontend.optlang.locus.locusparser import LocusParser
-from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.tools.search.chocoopttool_locus import ChocoOptTool, argparser as chopargparser
+from locus.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
+from locus.frontend.optlang.locus.locusparser import LocusParser
+from locus.frontend.optlang.optlanginterface import argparser as optlangargparser
+from locus.tools.search.chocoopttool_locus import ChocoOptTool, argparser as chopargparser
 
 log = logging.getLogger(__name__)
 

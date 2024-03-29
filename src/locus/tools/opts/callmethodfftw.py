@@ -5,9 +5,9 @@
 
 import logging, sys, copy
 
-from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.util.exceptions import OptExecError, NotLegalOptimizationError
-from icelib.backend.gencache import GenCache
+from locus.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from locus.util.exceptions import OptExecError, NotLegalOptimizationError
+from locus.backend.gencache import GenCache
 
 log = logging.getLogger("callmethodfftw")
 

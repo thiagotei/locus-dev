@@ -11,13 +11,13 @@ if '.' not in sys.path:
 if '..' not in sys.path:
     sys.path.insert(0, '..')
 
-from icelib.frontend.optlang.locus.locusparser import LocusParser
-from icelib.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
+from locus.frontend.optlang.locus.locusparser import LocusParser
+from locus.frontend.optlang.locus.locusvisitor import OptionalStmtVisitor,\
         OrBlockVisitor, OrStmtVisitor, OrStmtAndParentVisitor, GenericVisitor, GenericVisitorWScope
-from icelib.backend.interpreter import interpreter,topblkinterpreter
-from icelib.util.misc import Capturing
-import icelib.frontend.optlang.locus.locusast as modlocusast
-import icelib.frontend.optlang.locus.optimizer as optimizer
+from locus.backend.interpreter import interpreter,topblkinterpreter
+from locus.util.misc import Capturing
+import locus.frontend.optlang.locus.locusast as modlocusast
+import locus.frontend.optlang.locus.optimizer as optimizer
 
 log = logging.getLogger(__name__)
 

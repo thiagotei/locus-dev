@@ -5,16 +5,16 @@
 import logging, sys, os, time, math, copy, random
 from datetime import datetime
 
-import icelib.frontend.optlang.locus.locuscfg as lcfg
-import icelib.frontend.optlang.locus.dataflowopts as dfw
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, \
+import locus.frontend.optlang.locus.locuscfg as lcfg
+import locus.frontend.optlang.locus.dataflowopts as dfw
+from locus.frontend.optlang.locus.locusvisitor import GenericVisitorWScope, \
         GenericVisitorUpdateId, GenericVisitorCond, NodePathVisitorCond
-from icelib.frontend.optlang.locus.locusast import LocusNode, OrStmt, OptionalStmt, IfStmt,\
+from locus.frontend.optlang.locus.locusast import LocusNode, OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList, Block,\
     Scope, Argument, OptSeqDef, CodeRegDef
-from icelib.backend.genlocus import GenLocus
-#from icelib.frontend.optlang.locus.optimizer import findScopeIdNew
+from locus.backend.genlocus import GenLocus
+#from locus.frontend.optlang.locus.optimizer import findScopeIdNew
 
 log = logging.getLogger(__name__)
 

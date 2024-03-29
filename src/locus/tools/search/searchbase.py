@@ -7,18 +7,18 @@
 import logging, sys, os, time, math, copy
 from datetime import datetime
 
-from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
+from locus.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX, ICE_CLR_INITSEED, bcolors
-from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
+from locus.frontend.optlang.locus.locusast import OrStmt, OptionalStmt, IfStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, ListMaker, FuncCall, processCallArgList,\
     Scope, Argument, OptSeqDef, _assignID, _lookupID, LocusNode
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope,\
+from locus.frontend.optlang.locus.locusvisitor import GenericVisitorWScope,\
      GenericVisitorUpdateId, NodePathVisitor
-from icelib.frontend.optlang.locus.optimizer import findScopeIdNew,\
+from locus.frontend.optlang.locus.optimizer import findScopeIdNew,\
     DeadCodeEliminationConsts, ConstantPropagation, ConstantFolding
-from icelib.backend.genlocus import GenLocus
-from icelib.util.misc import getTimingFunc
+from locus.backend.genlocus import GenLocus
+from locus.util.misc import getTimingFunc
 from .expandrec import recCheckPrintStack, checkIfs, allArgsEqual,\
      replaceVarsOtherCalls, replaceVars, argsAssignStmts
 from .expandrecIter import createOPTRecursionTree 
@@ -672,8 +672,8 @@ def createRecursionTree(optuni, recoptseqs, iceargs):
 #enddef
 
 def applyDFAOpts(optuni, iceargs):
-    import icelib.frontend.optlang.locus.locuscfg as lcfg
-    import icelib.frontend.optlang.locus.dataflowopts as dfw
+    import locus.frontend.optlang.locus.locuscfg as lcfg
+    import locus.frontend.optlang.locus.dataflowopts as dfw
 
     log.info("Apply DFA Compiler optimizations...")
     #log.info("{}".format(optuni.topblk.scope))

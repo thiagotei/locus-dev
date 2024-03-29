@@ -6,8 +6,8 @@
 import logging
 from abc import ABCMeta, abstractmethod
 
-from icelib.tools.opts.opttoolinterface import AbstractOptToolOpt
-from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean
+from locus.tools.opts.opttoolinterface import AbstractOptToolOpt
+from locus.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean
 
 log = logging.getLogger("OptSpaceInterface")
 

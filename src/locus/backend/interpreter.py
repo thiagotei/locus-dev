@@ -5,8 +5,8 @@
 
 import logging
 
-import icelib.frontend.optlang.locus.locusast as lcast
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor
+import locus.frontend.optlang.locus.locusast as lcast
+from locus.frontend.optlang.locus.locusvisitor import GenericVisitor
 
 log = logging.getLogger("Interpreter")
 

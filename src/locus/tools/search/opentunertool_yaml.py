@@ -15,14 +15,14 @@ BooleanParameter, PowerOfTwoParameter, EnumParameter
 from opentuner import IntegerParameter, PermutationParameter
 from opentuner import Result
 
-from icelib.backend.codegen import CodeGen
-from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
-from icelib.tools.toolinterface import AbstractTool
-from icelib.tools.opts.opttoolinterface import AbstractOptTool
-from icelib.util.misc import getDynClass, getOptClass, getToolClass,\
+from locus.backend.codegen import CodeGen
+from locus.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
+from locus.tools.toolinterface import AbstractTool
+from locus.tools.opts.opttoolinterface import AbstractOptTool
+from locus.util.misc import getDynClass, getOptClass, getToolClass,\
 unwindBackup, getTimingFunc
 from .searchtoolinterface import AbstractSearchTool
-from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
+from locus.util.constants import ICE_OUTPUT_MODE_STDOUT,\
 ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX
 
 argparser = argparse.ArgumentParser(add_help=False)

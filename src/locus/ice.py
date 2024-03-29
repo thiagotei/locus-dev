@@ -7,28 +7,28 @@ import argparse, logging, os, sys, platform, shutil
 from os.path import isdir, isfile, join
 
 from ._version import __version__
-from icelib.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
+from locus.util.constants import ICE_C_SUFFIX, ICE_CXX_SUFFIX,\
 ICE_FORTRAN_SUFFIX, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F,\
 ICE_OUTPUT_MODE_STDOUT, ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
 ICE_CACHE_DIR_NAME, ICE_TOOL_PATH_CMPOPTS, stringCodeType, \
 ICE_WORK_DIR_NAME, ICE_WORK_DIR_PLACE, ICE_RUN_DIR_NAME, ICE_ERROR, ICE_OK,\
 ICE_ENV_BASENAME, LOCUS_RUNDIRPATH
-from icelib.frontend.optlang.optlanginterface import AbstractOptLang
-from icelib.backend.codegen import CodeGen
-from icelib.tools.search.searchtoolinterface import AbstractSearchTool
-from icelib.tools.search.nosearchtool_locus import NoSearchTool
-from icelib.frontend.srccode.regex.sourcecode \
+from locus.frontend.optlang.optlanginterface import AbstractOptLang
+from locus.backend.codegen import CodeGen
+from locus.tools.search.searchtoolinterface import AbstractSearchTool
+from locus.tools.search.nosearchtool_locus import NoSearchTool
+from locus.frontend.srccode.regex.sourcecode \
         import SourceCode as SourceCodeRegex
-from icelib.frontend.srccode.cparser.sourcecode \
+from locus.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
-from icelib.util.cmds import Commands
-from icelib.util.misc import getTimingFunc
-from icelib.backend.gencache import GenCache
-from icelib.backend.genlocus import GenLocus
-from icelib.backend.interpreter import topblkinterpreter
-from icelib.tools.search.handlers.defaulthandlers import BuildHandler, EvalHandler
-from icelib.tools.search.resultsdb.misc import createDBDir 
-import icelib.tools.search.searchbase as searchbase
+from locus.util.cmds import Commands
+from locus.util.misc import getTimingFunc
+from locus.backend.gencache import GenCache
+from locus.backend.genlocus import GenLocus
+from locus.backend.interpreter import topblkinterpreter
+from locus.tools.search.handlers.defaulthandlers import BuildHandler, EvalHandler
+from locus.tools.search.resultsdb.misc import createDBDir 
+import locus.tools.search.searchbase as searchbase
 
 argparser = argparse.ArgumentParser(add_help=False,
                         formatter_class=argparse.ArgumentDefaultsHelpFormatter)

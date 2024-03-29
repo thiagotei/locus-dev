@@ -12,11 +12,11 @@ if '.' not in sys.path:
 if '..' not in sys.path:
     sys.path.insert(0, '..')
 
-from icelib.ice import ICE, argparser as iceargparser
-from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.frontend.optlang.locus.locusparser import LocusParser
-from icelib.tools.search.exhaustivetool_locus import ExhaustiveTool
-from icelib.tools.search.searchtoolinterface import argparser as absstparser
+from locus.ice import ICE, argparser as iceargparser
+from locus.frontend.optlang.optlanginterface import argparser as optlangargparser
+from locus.frontend.optlang.locus.locusparser import LocusParser
+from locus.tools.search.exhaustivetool_locus import ExhaustiveTool
+from locus.tools.search.searchtoolinterface import argparser as absstparser
 import basetest_search as baseS
 
 log = logging.getLogger(__name__)

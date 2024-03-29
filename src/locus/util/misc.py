@@ -7,7 +7,7 @@ import sys, os, yaml, argparse, sys
 import logging
 from io import StringIO
 
-from icelib.util.constants import ICE_CONFIG_FILENAME
+from locus.util.constants import ICE_CONFIG_FILENAME
 
 log = logging.getLogger("Misc")
 

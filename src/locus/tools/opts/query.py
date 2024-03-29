@@ -6,17 +6,17 @@
 import logging, sys, copy
 
 
-from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.frontend.srccode.cparser.sourcecode import ForLoopDepthVisitor,ListInnerLoopsVisitor,\
+from locus.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from locus.frontend.srccode.cparser.sourcecode import ForLoopDepthVisitor,ListInnerLoopsVisitor,\
         IsPerfectLoopNest
-from icelib.frontend.srccode.cparser.sourcecode \
+from locus.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
-from icelib.frontend.optlang.locus.locusast import Constant, TupleMaker
-from icelib.tools.opts.roseuiuc import RoseUiuc
-from icelib.tools.opts.roselore import RoseLore
-from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
-from icelib.util.cmds import Commands
-from icelib.util.misc import getBasenameFile
+from locus.frontend.optlang.locus.locusast import Constant, TupleMaker
+from locus.tools.opts.roseuiuc import RoseUiuc
+from locus.tools.opts.roselore import RoseLore
+from locus.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
+from locus.util.cmds import Commands
+from locus.util.misc import getBasenameFile
 
 log = logging.getLogger("Query")
 

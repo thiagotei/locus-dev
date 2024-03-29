@@ -7,7 +7,7 @@
 import logging, argparse
 from abc import ABCMeta, abstractmethod
 
-from icelib.util.misc import addBoolArg
+from locus.util.misc import addBoolArg
 from ..toolinterface import AbstractTool
 
 argparser = argparse.ArgumentParser(add_help=False)

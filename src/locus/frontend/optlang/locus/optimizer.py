@@ -6,12 +6,12 @@
 
 import logging, copy, os
 
-from icelib.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
+from locus.frontend.optlang.locus.locusast import ID, Constant, AssignStmt, \
 SearchEnum, SearchPowerOfTwo, Scope, ListMaker, SeqCall, BinaryOp, IfStmt, \
 GetEnvCall, _assignID
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitor, \
+from locus.frontend.optlang.locus.locusvisitor import GenericVisitor, \
 GenericVisitorCond, GenericVisitorWScope, NodePathVisitor
-from icelib.util.exceptions import BoundsException
+from locus.util.exceptions import BoundsException
 
 log = logging.getLogger("LocusOptimizer")
 

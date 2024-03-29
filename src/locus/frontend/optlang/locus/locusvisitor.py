@@ -5,8 +5,8 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:smarttab:autoindent:
 import itertools, logging
 
-import icelib.frontend.optlang.locus.locusast as modlocusast
-from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
+import locus.frontend.optlang.locus.locusast as modlocusast
+from locus.frontend.optlang.locus.nodevisitor import NodeVisitor
 
 log = logging.getLogger("LocusVisitor")
 

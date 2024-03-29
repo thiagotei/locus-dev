@@ -16,31 +16,31 @@ BooleanParameter, PowerOfTwoParameter, EnumParameter
 from opentuner import IntegerParameter, PermutationParameter
 from opentuner import Result
 
-from icelib.backend.codegen import CodeGen
-#from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
-from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
+from locus.backend.codegen import CodeGen
+#from locus.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, Enum
+from locus.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall
-from icelib.tools.toolinterface import AbstractTool
-from icelib.tools.opts.opttoolinterface import AbstractOptTool
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
+from locus.tools.toolinterface import AbstractTool
+from locus.tools.opts.opttoolinterface import AbstractOptTool
+from locus.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser 
-from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
+from locus.util.constants import ICE_OUTPUT_MODE_STDOUT,\
     ICE_OUTPUT_MODE_INPLACE, ICE_OUTPUT_MODE_SUFFIX,\
     ICE_CLR_INITSEED, ICE_CLR_FAIL, bcolors
-from icelib.util.exceptions import OptimizationError, BoundsException
-from icelib.backend.interpreter import topblkinterpreter
-from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
+from locus.util.exceptions import OptimizationError, BoundsException
+from locus.backend.interpreter import topblkinterpreter
+from locus.tools.search.handlers.defaulthandlers import PrebuildHandler,\
     BuildHandler, EvalHandler, CheckHandler
 from .handlers.locusdbhandlers import LocusDBResultHandler
-from icelib.tools.search.context.searchctxot import SearchCtxOT 
+from locus.tools.search.context.searchctxot import SearchCtxOT 
 from .resultsdb.misc import getDBseeds
 
-import icelib.tools.search.searchbase as searchbase
-import icelib.tools.search.misc.loreprj as loreprj
-import icelib.frontend.optlang.locus.optimizer as optimizer
+import locus.tools.search.searchbase as searchbase
+import locus.tools.search.misc.loreprj as loreprj
+import locus.frontend.optlang.locus.optimizer as optimizer
 
-from icelib.backend.genlocus import GenLocus
+from locus.backend.genlocus import GenLocus
 
 argparser = argparse.ArgumentParser(add_help=False,
                                     parents=[absstparser])
@@ -574,6 +574,6 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
 ####
 
 def main(args=None):
-    from icelib.main import main as smain
+    from locus.main import main as smain
     smain(OpenTunerTool, argparser, args)
 ###

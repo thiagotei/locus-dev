@@ -6,11 +6,11 @@
 
 import logging, sys, itertools
 
-from icelib.frontend.srccode.srcinterface import SourceCodeInterface
-from icelib.frontend.srccode.regex.annotparser import AnnotParser, LabelParser
-from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
-from icelib.backend.srccode.writer import Writer
-from icelib.util.constants import stringCodeType, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK
+from locus.frontend.srccode.srcinterface import SourceCodeInterface
+from locus.frontend.srccode.regex.annotparser import AnnotParser, LabelParser
+from locus.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
+from locus.backend.srccode.writer import Writer
+from locus.util.constants import stringCodeType, ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK
 
 log = logging.getLogger("SourceCode")
 

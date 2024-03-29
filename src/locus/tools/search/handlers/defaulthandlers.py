@@ -5,7 +5,7 @@
 
 import logging
 from datetime import datetime
-from icelib.util.cmds import Commands
+from locus.util.cmds import Commands
 
 log = logging.getLogger(__name__) 
 

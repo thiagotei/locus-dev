@@ -7,7 +7,7 @@
 import logging, sys
 from abc import ABCMeta, abstractmethod
 
-from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
+from locus.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
 ICE_CODEFILE_F, stringCodeType
 
 log = logging.getLogger("CodeRegionInterface")

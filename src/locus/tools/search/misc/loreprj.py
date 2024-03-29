@@ -6,10 +6,10 @@
 
 import logging
 
-from icelib.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
-from icelib.frontend.optlang.locus.locusast import ID, FuncCall, Constant, Argument
+from locus.frontend.optlang.locus.locusvisitor import GenericVisitorWScope
+from locus.frontend.optlang.locus.locusast import ID, FuncCall, Constant, Argument
 
-import icelib.frontend.optlang.locus.optimizer as optimizer
+import locus.frontend.optlang.locus.optimizer as optimizer
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
                 for k_psf, v_psf in parsedsrcfiles.items():
                     for coreg in v_psf:
                         if coreg.label == spacename:
-                            from icelib.tools.opts.query import Query
+                            from locus.tools.opts.query import Query
                             optobj = Query.LoopNestInfo()
                             ret = optobj.apply(v_psf, None, None, spacename, None, -1, -1)
                             #print "-",p,"-", type(p),"-", n,"-", type(n)
@@ -45,7 +45,7 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
                 for k_psf, v_psf in parsedsrcfiles.items():
                     for coreg in v_psf:
                         if coreg.label == spacename:
-                            from icelib.tools.opts.query import Query
+                            from locus.tools.opts.query import Query
                             optobj = Query.IsPerfectLoopNest()
                             ret = optobj.apply(v_psf, None, None, spacename, None, -1, -1)
                             #print "-",p,"-", type(p),"-", n,"-", type(n)
@@ -54,14 +54,14 @@ def queryOpt(optuni, parsedsrcfiles, iceargs):
                 for k_psf, v_psf in parsedsrcfiles.items():
                     for coreg in v_psf:
                         if coreg.label == spacename:
-                            from icelib.tools.opts.query import Query
+                            from locus.tools.opts.query import Query
                             optobj = Query.IsDepAvailable()
                             ret = optobj.apply(v_psf, None, None, spacename, iceargs, -1, -1)
                             #print "-",p,"-", type(p),"-", n,"-", type(n)
                             p.replace(n, Constant(bool, ret.value))
             elif n.name == ID("Query.SpMatInfo") or \
                     n.name == ID("Query.SpMatDim"):
-                from icelib.tools.opts.query import Query
+                from locus.tools.opts.query import Query
                 ret = n.execute(s)
                 #print("SpMatInfo", type(ret),ret)
                 p.replace(n, ret)

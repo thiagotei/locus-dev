@@ -15,10 +15,10 @@ except ImportError as e:
     print("pip install --user pydot to use pydot__tree_to_png .")
     raise
 
-import icelib.frontend.optlang.locus.locusast as locusast
-from icelib.frontend.optlang.locus.optimizer import replEnvVars
-from icelib.frontend.optlang.optlanginterface import AbstractOptLang
-from icelib.util.misc import getDynClass, getOptClass, getToolClass
+import locus.frontend.optlang.locus.locusast as locusast
+from locus.frontend.optlang.locus.optimizer import replEnvVars
+from locus.frontend.optlang.optlanginterface import AbstractOptLang
+from locus.util.misc import getDynClass, getOptClass, getToolClass
 
 log = logging.getLogger("LocusParser")
 

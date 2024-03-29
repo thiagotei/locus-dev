@@ -5,12 +5,12 @@
 
 import logging, sys, copy
 
-from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
+from locus.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from locus.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
-from icelib.util.misc import readBuffer
-from icelib.backend.gencache import GenCache
-from icelib.util.exceptions import OptExecError, NotLegalOptimizationError
+from locus.util.misc import readBuffer
+from locus.backend.gencache import GenCache
+from locus.util.exceptions import OptExecError, NotLegalOptimizationError
 
 log = logging.getLogger("Builtins")
 

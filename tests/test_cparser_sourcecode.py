@@ -11,9 +11,9 @@ if '.' not in sys.path:
 if '..' not in sys.path:
     sys.path.insert(0, '..')
 
-from icelib.frontend.srccode.cparser.coderegion import CodeRegion
-import icelib.frontend.srccode.cparser.sourcecode as icecparser
-from icelib.util.constants import ICE_CODEFILE_C
+from locus.frontend.srccode.cparser.coderegion import CodeRegion
+import locus.frontend.srccode.cparser.sourcecode as icecparser
+from locus.util.constants import ICE_CODEFILE_C
 from pycparser import c_ast
 
 log = logging.getLogger(__name__)

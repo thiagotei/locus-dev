@@ -5,10 +5,10 @@
 
 import logging, argparse, re
 
-from icelib.util.cmds import Commands
+from locus.util.cmds import Commands
 from .defaulthandlers import DefaultHandler
-import icelib.tools.search.misc.loreprj as loreprj
-import icelib.tools.search.misc.loredb as loredb
+import locus.tools.search.misc.loreprj as loreprj
+import locus.tools.search.misc.loredb as loredb
 
 argparser = argparse.ArgumentParser(add_help=False)
 argparser.add_argument('--loredb_save',

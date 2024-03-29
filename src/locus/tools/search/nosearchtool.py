@@ -6,7 +6,7 @@
 
 import logging, sys, copy
 
-from icelib.optspace.parameters import Integer, PowerOfTwo, Boolean, Enum
+from locus.optspace.parameters import Integer, PowerOfTwo, Boolean, Enum
 
 log = logging.getLogger("NoSearchTool")
 

@@ -6,18 +6,18 @@
 import logging, sys, copy, os
 
 from .opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
-from icelib.frontend.srccode.regex.sourcecode \
+from locus.frontend.srccode.regex.coderegionannot import CodeRegionAnnot, Annot
+from locus.frontend.srccode.regex.sourcecode \
         import SourceCode as SourceCodeRegex
-from icelib.frontend.srccode.cparser.sourcecode \
+from locus.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
-from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
+from locus.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean
-from icelib.util.exceptions import NotLegalOptimizationError, OptExecError
-from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK,\
+from locus.util.exceptions import NotLegalOptimizationError, OptExecError
+from locus.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F, ICE_ROSE_END_MARK,\
         ICE_C_SUFFIX, ICE_CXX_SUFFIX, ICE_FORTRAN_SUFFIX, ICE_TOOL_PATH_CMPOPTS
-from icelib.util.cmds import Commands
-from icelib.util.misc import getBasenameFile
+from locus.util.cmds import Commands
+from locus.util.misc import getBasenameFile
 
 log = logging.getLogger("RoseUiuc")
 

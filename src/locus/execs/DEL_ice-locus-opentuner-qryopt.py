@@ -5,10 +5,10 @@
 import argparse
 import logging
 
-from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
-from icelib.frontend.optlang.locus.locusparser import LocusParser
-from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.tools.search.opentunertool_locus_queryopt import OpenTunerTool, \
+from locus.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
+from locus.frontend.optlang.locus.locusparser import LocusParser
+from locus.frontend.optlang.optlanginterface import argparser as optlangargparser
+from locus.tools.search.opentunertool_locus_queryopt import OpenTunerTool, \
                     argparser as tunerargparser
 
 #log = logging.getLogger('Ice-Locus-Opentuner')

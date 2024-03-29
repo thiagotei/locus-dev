@@ -11,9 +11,9 @@ if '.' not in sys.path:
 if '..' not in sys.path:
     sys.path.insert(0, '..')
 
-from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
-import icelib.frontend.srccode.regex.sourcecode as icecparser
-from icelib.util.constants import ICE_CODEFILE_C
+from locus.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
+import locus.frontend.srccode.regex.sourcecode as icecparser
+from locus.util.constants import ICE_CODEFILE_C
 
 log = logging.getLogger(__name__)
 

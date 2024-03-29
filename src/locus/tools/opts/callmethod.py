@@ -5,13 +5,13 @@
 
 import logging, sys, copy
 
-from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.backend.gencache import GenCache 
-#from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
+from locus.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from locus.backend.gencache import GenCache 
+#from locus.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 #Permutation, Boolean, Enum
-#from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
-#from icelib.util.misc import readBuffer
-#from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
+#from locus.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
+#from locus.util.misc import readBuffer
+#from locus.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
 
 log = logging.getLogger("callmethod")
 

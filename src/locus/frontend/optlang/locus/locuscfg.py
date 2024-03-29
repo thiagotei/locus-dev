@@ -4,7 +4,7 @@
 '''
 import logging, sys
 
-import icelib.frontend.optlang.locus.optimizer as optimizer
+import locus.frontend.optlang.locus.optimizer as optimizer
 from .locusast import Block, IfStmt, AssignStmt, PrintStmt,\
         OrBlock, FuncCall
 from .nodevisitor import NodeVisitor

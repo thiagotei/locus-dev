@@ -11,11 +11,11 @@ if '.' not in sys.path:
 if '..' not in sys.path:
     sys.path.insert(0, '..')
 
-from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
-from icelib.frontend.srccode.regex.sourcecode import SourceCode as SourceCodeRegex
-from icelib.frontend.srccode.cparser.sourcecode import SourceCode as SourceCodeCparser
-from icelib.util.constants import ICE_CODEFILE_C
-from icelib.tools.opts.moya import Moya
+from locus.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
+from locus.frontend.srccode.regex.sourcecode import SourceCode as SourceCodeRegex
+from locus.frontend.srccode.cparser.sourcecode import SourceCode as SourceCodeCparser
+from locus.util.constants import ICE_CODEFILE_C
+from locus.tools.opts.moya import Moya
 
 log = logging.getLogger(__name__)
 

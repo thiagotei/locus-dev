@@ -6,7 +6,7 @@
 
 import logging, sys
 
-from icelib.frontend.srccode.coderegioninterface import CodeRegionInterface
+from locus.frontend.srccode.coderegioninterface import CodeRegionInterface
 
 log = logging.getLogger("CodeRegionInterface")
 

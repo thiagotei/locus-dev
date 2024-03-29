@@ -11,8 +11,8 @@ from ..resultsdb.models import (Experiment, Search, Variant, LocusFile, EnvVar,
         EnvValue, Configuration, ExpValue)
 from ..resultsdb.misc import hashmycfg, hashlocusfile
 from datetime import datetime
-from icelib.util.cmds import Commands
-from icelib.util.constants import ICE_CLR_FAIL, bcolors
+from locus.util.cmds import Commands
+from locus.util.constants import ICE_CLR_FAIL, bcolors
 
 log = logging.getLogger(__name__) 
 

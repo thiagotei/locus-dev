@@ -10,22 +10,22 @@ from datetime import datetime
 import chocolate as choco
 
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser
-from icelib.util.exceptions import OptimizationError, StopAfterInterruption,\
+from locus.util.exceptions import OptimizationError, StopAfterInterruption,\
     BoundsException
-from icelib.backend.interpreter import topblkinterpreter
-from icelib.backend.codegen import CodeGen
-from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
+from locus.backend.interpreter import topblkinterpreter
+from locus.backend.codegen import CodeGen
+from locus.tools.search.handlers.defaulthandlers import PrebuildHandler,\
         BuildHandler, EvalHandler, CheckHandler, ResultHandler
-from icelib.tools.search.context.searchctxhy import SearchCtxHY
-from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors,\
+from locus.tools.search.context.searchctxhy import SearchCtxHY
+from locus.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors,\
     ICE_TOP_BLK_STR, ICE_CLR_INITSEED
-from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
-from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
+from locus.frontend.optlang.locus.nodevisitor import NodeVisitor
+from locus.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block, OptSeqDef
 
-import icelib.frontend.optlang.locus.optimizer as optimizer
-import icelib.tools.search.searchbase as searchbase
+import locus.frontend.optlang.locus.optimizer as optimizer
+import locus.tools.search.searchbase as searchbase
 
 
 argparser = argparse.ArgumentParser(add_help=False,

@@ -6,11 +6,11 @@
 
 import logging, sys, copy
 
-from icelib.util.misc import unwindBackup
-from icelib.backend.interpreter import interpreter, topblkinterpreter
-from icelib.backend.gencache import GenCache
-from icelib.util.exceptions import OptimizationError
-from icelib.backend.genlocus import GenLocus
+from locus.util.misc import unwindBackup
+from locus.backend.interpreter import interpreter, topblkinterpreter
+from locus.backend.gencache import GenCache
+from locus.util.exceptions import OptimizationError
+from locus.backend.genlocus import GenLocus
 
 log = logging.getLogger("CodeGen")
 

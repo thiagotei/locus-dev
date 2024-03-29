@@ -3,10 +3,10 @@
 @author: thiago
 '''
 
-from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
+from locus.tools.search.handlers.defaulthandlers import PrebuildHandler,\
         BuildHandler, EvalHandler, CheckHandler, ResultHandler
 
-from icelib.tools.search.context.searchctx import SearchCTX 
+from locus.tools.search.context.searchctx import SearchCTX 
 
 class SearchCtxES(SearchCTX):
 

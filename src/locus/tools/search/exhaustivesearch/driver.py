@@ -6,7 +6,7 @@
 import logging, argparse
 import itertools
 
-from icelib.tools.search.searchtoolinterface import AbstractSearchTool, argparser as absstparser
+from locus.tools.search.searchtoolinterface import AbstractSearchTool, argparser as absstparser
 
 argparser = argparse.ArgumentParser(add_help=False,
                                     parents=[absstparser])

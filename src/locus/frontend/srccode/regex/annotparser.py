@@ -7,9 +7,9 @@
 import re, sys, copy
 import logging
 
-from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
+from locus.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX, ICE_CODEFILE_F
 from .coderegionannot import CodeRegionAnnot, Annot
-from icelib.backend.gencache import GenCache
+from locus.backend.gencache import GenCache
 
 log = logging.getLogger('AnnotParser')
 

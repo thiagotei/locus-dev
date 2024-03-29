@@ -3,10 +3,10 @@
 '''
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
-from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
+from locus.tools.search.handlers.defaulthandlers import PrebuildHandler,\
         BuildHandler, EvalHandler, CheckHandler, ResultHandler
 
-import icelib.tools.search.searchbase as searchbase
+import locus.tools.search.searchbase as searchbase
 
 class SearchCTX(object):
     

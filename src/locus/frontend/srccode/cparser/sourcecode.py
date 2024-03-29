@@ -17,10 +17,10 @@ except ImportError as e:
     print("You need to install pycparser (I've used pip for it)!")
     raise
 
-from icelib.frontend.srccode.srcinterface import SourceCodeInterface
-from icelib.frontend.srccode.cparser.coderegion import CodeRegion
-from icelib.backend.srccode.writer import Writer
-from icelib.util.constants import stringCodeType, ICE_CODEFILE_C
+from locus.frontend.srccode.srcinterface import SourceCodeInterface
+from locus.frontend.srccode.cparser.coderegion import CodeRegion
+from locus.backend.srccode.writer import Writer
+from locus.util.constants import stringCodeType, ICE_CODEFILE_C
 
 log = logging.getLogger("SourceCodeCParser")
 

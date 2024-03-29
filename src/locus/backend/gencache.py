@@ -6,9 +6,9 @@
 
 import logging, os
 
-from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
+from locus.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
 ICE_CODEFILE_F, ICE_CACHE_DIR_NAME
-from icelib.backend.genlocus import GenLocus
+from locus.backend.genlocus import GenLocus
 
 log = logging.getLogger("GenCache")
 

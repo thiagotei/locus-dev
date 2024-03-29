@@ -5,9 +5,9 @@
 
 import logging, sys, copy, os
 
-from icelib.optspace.parameters import Integer, PowerOfTwo
+from locus.optspace.parameters import Integer, PowerOfTwo
 from .opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.frontend.optlang.locus.locusast import ListMaker
+from locus.frontend.optlang.locus.locusast import ListMaker
 from .roseuiuc import RoseUiuc
 
 log = logging.getLogger("RoseLore")

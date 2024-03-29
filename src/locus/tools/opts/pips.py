@@ -13,18 +13,18 @@ except ImportError as e:
     print("You need to run Pips script (I've done . ~/MYPIPS/pipsrc.sh for it)!")
     raise
 
-from icelib.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
-from icelib.tools.opts.roseuiuc import RoseUiuc
-from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo,\
+from locus.tools.opts.opttoolinterface import AbstractOptTool, AbstractOptToolOpt
+from locus.tools.opts.roseuiuc import RoseUiuc
+from locus.optspace.parameters import Parameter, Integer, PowerOfTwo,\
 Permutation, Boolean, Enum
-from icelib.frontend.srccode.regex.sourcecode \
+from locus.frontend.srccode.regex.sourcecode \
         import SourceCode as SourceCodeRegex
-from icelib.frontend.srccode.cparser.sourcecode \
+from locus.frontend.srccode.cparser.sourcecode \
         import SourceCode as SourceCodeCparser
-from icelib.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
-from icelib.util.misc import readBuffer
-from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
-from icelib.util.misc import getBasenameFile
+from locus.frontend.srccode.regex.coderegionannot import CodeRegionAnnot
+from locus.util.misc import readBuffer
+from locus.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_F, ICE_CODEFILE_CXX
+from locus.util.misc import getBasenameFile
 
 
 class Pips(AbstractOptTool):

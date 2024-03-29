@@ -5,9 +5,9 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 import logging, sys
 
-from icelib.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
+from locus.util.constants import ICE_CODEFILE_C, ICE_CODEFILE_CXX,\
                                     ICE_CODEFILE_F, stringCodeType
-from icelib.frontend.srccode.coderegioninterface import CodeRegionInterface as CRI
+from locus.frontend.srccode.coderegioninterface import CodeRegionInterface as CRI
 
 log = logging.getLogger("CodeRegionAnnot")
 

@@ -14,14 +14,14 @@ except ImportError as e:
     print("You need to install hyperopt (I've used pip for it)!")
     raise
 
-from icelib.backend.codegen import CodeGen
+from locus.backend.codegen import CodeGen
 from .searchtoolinterface import AbstractSearchTool
-from icelib.util.cmds import Commands
-from icelib.util.misc import getDefaultTiming, unwindBackup, getTimingFunc
-from icelib.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, \
+from locus.util.cmds import Commands
+from locus.util.misc import getDefaultTiming, unwindBackup, getTimingFunc
+from locus.optspace.parameters import Parameter, Integer, PowerOfTwo, Boolean, \
                     Enum
-from icelib.tools.search.opentunertool import ToolSpec
-from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT,\
+from locus.tools.search.opentunertool import ToolSpec
+from locus.util.constants import ICE_OUTPUT_MODE_STDOUT,\
                                 ICE_OUTPUT_MODE_INPLACE
 
 argparser = argparse.ArgumentParser(add_help=False)

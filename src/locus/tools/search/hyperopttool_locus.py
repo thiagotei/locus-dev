@@ -25,26 +25,26 @@ from hyperopt.exceptions import AllTrialsFailed
 import hyperopt.pyll.stochastic
 
 from .searchtoolinterface import AbstractSearchTool, argparser as absstparser
-from icelib.util.exceptions import OptimizationError, StopAfterInterruption,\
+from locus.util.exceptions import OptimizationError, StopAfterInterruption,\
     BoundsException
-from icelib.util.cmds import Commands
-from icelib.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
+from locus.util.cmds import Commands
+from locus.frontend.optlang.locus.locusast import OrStmt, OptionalStmt,\
     OrBlock, SearchEnum, SearchPowerOfTwo, SearchInteger, SearchPerm, RangeExpr,\
     Constant, AssignStmt, ID, Constant, ListMaker, FuncCall, Block, OptSeqDef
-from icelib.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors,\
+from locus.util.constants import ICE_OUTPUT_MODE_STDOUT, bcolors,\
     ICE_TOP_BLK_STR, ICE_CLR_INITSEED, ICE_CLR_FAIL
-from icelib.frontend.optlang.locus.nodevisitor import NodeVisitor
-from icelib.backend.interpreter import topblkinterpreter
-from icelib.backend.codegen import CodeGen
-from icelib.tools.search.handlers.defaulthandlers import PrebuildHandler,\
+from locus.frontend.optlang.locus.nodevisitor import NodeVisitor
+from locus.backend.interpreter import topblkinterpreter
+from locus.backend.codegen import CodeGen
+from locus.tools.search.handlers.defaulthandlers import PrebuildHandler,\
         BuildHandler, EvalHandler, CheckHandler
 from .handlers.locusdbhandlers import LocusDBResultHandler
-from icelib.tools.search.context.searchctxhy import SearchCtxHY
-from icelib.tools.search.resultsdb.misc import getDBseeds
+from locus.tools.search.context.searchctxhy import SearchCtxHY
+from locus.tools.search.resultsdb.misc import getDBseeds
 
-import icelib.tools.search.searchbase as searchbase
-import icelib.tools.search.misc.loreprj as loreprj
-import icelib.frontend.optlang.locus.optimizer as optimizer
+import locus.tools.search.searchbase as searchbase
+import locus.tools.search.misc.loreprj as loreprj
+import locus.frontend.optlang.locus.optimizer as optimizer
 
 ICE_HYPALGO_TPE = "tpe" #tpe
 ICE_HYPALGO_ATPE = "atpe" #atpe
@@ -973,6 +973,6 @@ class GenericHierarchicalVisitor(NodeVisitor):
 #endclass
 
 def main(args=None):
-    from icelib.main import main as smain
+    from locus.main import main as smain
     smain(HyperOptTool, argparser, args)
 ###

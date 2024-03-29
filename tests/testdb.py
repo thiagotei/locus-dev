@@ -8,8 +8,8 @@ if '.' not in sys.path:
 if '..' not in sys.path:
     sys.path.insert(0,'..')
 
-import icelib.tools.search.resultsdb.models as m
-from icelib.tools.search.resultsdb.connect import connect
+import locus.tools.search.resultsdb.models as m
+from locus.tools.search.resultsdb.connect import connect
 
 parser = argparse.ArgumentParser()
 parser.add_argument('-i', type=str, required=True, help="Path to the db")

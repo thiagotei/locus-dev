@@ -5,7 +5,7 @@
 
 import logging
 
-from icelib.tools.toolinterface import AbstractTool
+from locus.tools.toolinterface import AbstractTool
 from abc import ABCMeta, abstractmethod
 
 log = logging.getLogger("AbstractOptTool")

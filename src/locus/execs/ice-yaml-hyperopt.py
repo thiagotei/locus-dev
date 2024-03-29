@@ -5,10 +5,10 @@
 import argparse
 import logging
 
-from icelib.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
-from icelib.frontend.optlang.synyaml.yamlparser import YamlParser
-from icelib.frontend.optlang.optlanginterface import argparser as optlangargparser
-from icelib.tools.search.hyperopttool_yaml import HyperOptTool, argparser as hyopargparser
+from locus.ice import ICE, argparser as iceargparser, init_logging as iceinit_logging
+from locus.frontend.optlang.synyaml.yamlparser import YamlParser
+from locus.frontend.optlang.optlanginterface import argparser as optlangargparser
+from locus.tools.search.hyperopttool_yaml import HyperOptTool, argparser as hyopargparser
 
 log = logging.getLogger('Ice-Yaml-Hyperopt')
 
