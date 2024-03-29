@@ -15,7 +15,7 @@ Installation
 3. Create a Virtual Environment (Locus versions >=1.4 are Python3): `virtualenv /home/<user>/python-envs/env --python=python3`
 4. Activate the Virtual Environment:  `source /home/<user>/python-envs/env/bin/activate`
 5. Go to ice source: `cd <ice path>`
-7. Install ice in the environment: `python setup.py install`
+7. Install ice in the environment: `pip install .` (or for develop `pip install -e .`)
 8. Check if you see Locus/ICE binaries in the environment: `ice-locus.py --help`
 
 Do not forget to activate the environment when using the system!  

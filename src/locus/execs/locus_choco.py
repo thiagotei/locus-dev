@@ -16,7 +16,7 @@ argparser = argparse.ArgumentParser(add_help=True,
         optlangargparser,
         chopargparser])
 
-if __name__ == '__main__':
+def main():
     args = argparser.parse_args() 
     args.rundirpath = iceinit_logging()
     #print "debug",args.debug
@@ -29,3 +29,6 @@ if __name__ == '__main__':
     optuner = ChocoOptTool(args)
     ice_inst = ICE(lp, optuner, args)
     ice_inst.run()
+
+if __name__ == '__main__':
+    main()

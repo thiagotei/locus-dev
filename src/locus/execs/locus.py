@@ -16,7 +16,7 @@ argparser = argparse.ArgumentParser(add_help=True,
         parents=[iceargparser,
         optlangargparser])
 
-if __name__ == '__main__':
+def main():
     args = argparser.parse_args() 
     args.rundirpath = iceinit_logging()
     if args.debug:
@@ -27,3 +27,7 @@ if __name__ == '__main__':
     lp = LocusParser(args.optfile, args.debug)
     ice_inst = ICE(lp, None, args)
     ice_inst.run()
+
+
+if __name__ == '__main__':
+    main()

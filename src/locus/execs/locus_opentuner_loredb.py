@@ -24,7 +24,7 @@ argparser = argparse.ArgumentParser(add_help=True,
         tunerargparser,
         loreargparser])
 
-if __name__ == '__main__':
+def main():
     args = argparser.parse_args() 
     args.rundirpath = iceinit_logging()
     if args.debug:
@@ -41,3 +41,6 @@ if __name__ == '__main__':
     ice_inst = ICE(lp, optuner, args, buildhandler=LoredbBuildHandler, 
                                       evalhandler=LoredbEvalHandlerOrig)
     ice_inst.run()
+
+if __name__ == '__main__':
+    main()

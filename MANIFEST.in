@@ -1,1 +1,1 @@
-recursive-include icelib/frontend/srccode/cparser/fake_libc_include *
+recursive-include src/icelib/frontend/srccode/cparser/fake_libc_include *
