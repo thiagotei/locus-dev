@@ -54,6 +54,6 @@ pipelines:
            #- virtualenv ./env --python=/usr/bin/python3
            - virtualenv ./env
            - source ./env/bin/activate
-           - python setup.py install
+           - pip install .
            - python tests/all_tests.py
           #- pip install -r requirements.txt
