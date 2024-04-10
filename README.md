@@ -1,7 +1,7 @@
-Locus/ICE
+Locus
 =========
 
-Locus (aka ICE) is a system for program optimization that is able to 
+Locus is a system for program optimization that is able to 
 use multiple code optimization tools and search techniques.
 It also includes a language for optimization spaces.
 
@@ -10,20 +10,20 @@ More information [on the wiki](https://bitbucket.org/thiagotei/ice-locus-dev/wik
 Installation
 -------
 
-1. Download the source code: `git clone https://bitbucket.org/thiagotei/ice-locus-dev.git <ice path>`
+1. Download the source code: `git clone https://bitbucket.org/thiagotei/ice-locus-dev.git <locus path>`
 2. Install the virtual environment tool: `pip install virtualenv`
-3. Create a Virtual Environment (Locus versions >=1.4 are Python3): `virtualenv /home/<user>/python-envs/env --python=python3`
-4. Activate the Virtual Environment:  `source /home/<user>/python-envs/env/bin/activate`
-5. Go to ice source: `cd <ice path>`
-7. Install ice in the environment: `pip install .` (or for develop `pip install -e .`)
-8. Check if you see Locus/ICE binaries in the environment: `ice-locus.py --help`
+3. Create a Virtual Environment (Locus versions >=1.4 are Python3): `virtualenv <env path> --python=python3`
+4. Activate the Virtual Environment:  `source <env path>/bin/activate`
+5. Go to the Locus source directory: `cd <locus path>`
+7. Install Locus in the environment: `pip install .` (or for develop `pip install -e .`)
+8. Check if you see Locus binaries in the environment: `locus --help`
 
 Do not forget to activate the environment when using the system!  
 
 Checking Installation
 -------
 
-1. `cd <ice-locus dir>/tests`
+1. `cd <locus path>/tests`
 2. `python all_tests.py`
 
 
@@ -63,7 +63,7 @@ def getTiming(std, error):
 ```
 Command line example using the function implemented:
 ```
-ice-locus.py -t ${OPT} -f ${SRCFILE} --tfunc mytiming.py:getTiming 
+locus -t ${OPT} -f ${SRCFILE} --tfunc mytiming.py:getTiming 
 ```
 
 Annotations on the Code
