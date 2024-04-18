@@ -119,3 +119,24 @@ class OpenMP(AbstractOptTool):
         def getOptName():
             return "OMPParallel"
 
+    class OMPTarget(OMPBase):
+        _OMPTYPE = "target teams distribute parallel for"
+
+        @staticmethod
+        def apply(srccode, params, orighashes, regiongoalname, args, combid, optid):
+            log.debug("start {}".format(params))
+
+            paramlist = []
+            if 'clauses' in params:
+                paramlist.append(params['clauses'])
+
+            paramsstr = " ".join(paramlist)
+
+            srccode.replaceCoregWithPragma(regiongoalname, 
+                    OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr))
+
+            return srccode
+
+        @staticmethod
+        def getOptName():
+            return "OMPTarget"
