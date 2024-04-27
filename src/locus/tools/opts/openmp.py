@@ -83,7 +83,8 @@ class OpenMP(AbstractOptTool):
                 paramlist.append("schedule("+params['schedule']+\
                         ","+str(params['chunk'])+")")
             elif 'schedule' in params:
-                paramslist.append("schedule("+params['schedule']+")")
+                paramlist.append("schedule("+params['schedule']+")")
+
             if 'clauses' in params:
                 paramlist.append(params['clauses'])
 
@@ -106,7 +107,7 @@ class OpenMP(AbstractOptTool):
     class OMPParallel(OMPBase):
         _OMPTYPE = "parallel"
 
-        def apply(self, srccode, params, orighashes, regiongoalname, args, combid, optid):
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             srccode.replaceCoregWithPragma(regiongoalname, 
@@ -121,8 +122,8 @@ class OpenMP(AbstractOptTool):
     class OMPTarget(OMPBase):
         _OMPTYPE = "target teams distribute parallel for"
 
-        def apply(self, srccode, params, orighashes, regiongoalname, args, combid, optid):
-            log.debug("start {}".format(params))
+        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
+            log.info("start {}".format(params))
 
             paramlist = []
             if 'clauses' in params:
