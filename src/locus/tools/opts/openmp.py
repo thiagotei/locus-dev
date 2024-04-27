@@ -106,8 +106,7 @@ class OpenMP(AbstractOptTool):
     class OMPParallel(OMPBase):
         _OMPTYPE = "parallel"
 
-        @staticmethod
-        def apply(srccode, params, orighashes, regiongoalname, args, combid, optid):
+        def apply(self, srccode, params, orighashes, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             srccode.replaceCoregWithPragma(regiongoalname, 
@@ -122,8 +121,7 @@ class OpenMP(AbstractOptTool):
     class OMPTarget(OMPBase):
         _OMPTYPE = "target teams distribute parallel for"
 
-        @staticmethod
-        def apply(srccode, params, orighashes, regiongoalname, args, combid, optid):
+        def apply(self, srccode, params, orighashes, regiongoalname, args, combid, optid):
             log.debug("start {}".format(params))
 
             paramlist = []
