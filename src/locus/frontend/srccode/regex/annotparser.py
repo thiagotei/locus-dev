@@ -18,11 +18,11 @@ class AnnotParser(object):
     
     #get the XPP annotation until the end of the line
 
-    __annot_mod_block = 'block=\w+'
-    __annot_mod_endblock = 'endblock'
-    __annot_mod_loop = 'loop=\w+'
-    __annot_mod_endloop = 'endloop'
-    __annot_mod_keys = '\w+=[\w./*]+'
+    __annot_mod_block = r'block=\w+'
+    __annot_mod_endblock = r'endblock'
+    __annot_mod_loop = r'loop=\w+'
+    __annot_mod_endloop = r'endloop'
+    __annot_mod_keys = r'\w+=[\w./*]+'
     __annot_begin_f = r'^[ \t]*![ \t]*@ICE[ \t]*('\
     +__annot_mod_block+'|'\
     +__annot_mod_endblock+'|'\
@@ -219,15 +219,15 @@ class LabelParser(object):
         srccode is already in the ICE srccode data structure."""
 
         # loop_marks + id number + :
-        __annot_transf = base_label_mark + initial + '[\d]*:'
-        __annot_transf_end = base_label_mark + final + '[\d]*:[ \t]*;'
+        __annot_transf = base_label_mark + initial + r'[\d]*:'
+        __annot_transf_end = base_label_mark + final + r'[\d]*:[ \t]*;'
 
-        __annot_transf_begin_c = r'^[ \t]*'+__annot_transf+'[ \t]*\n'
-        __annot_transf_end_c = r'^[ \t]*'+__annot_transf_end+'[ \t]*\n'
+        __annot_transf_begin_c = r'^[ \t]*'+__annot_transf+r'[ \t]*\n'
+        __annot_transf_end_c = r'^[ \t]*'+__annot_transf_end+r'[ \t]*\n'
 
         # Not tested with Fortran
-        __annot_transf_begin_f = r'^\$[ \t]+'+__annot_transf+'[ \t]*'
-        __annot_transf_end_f = r'^\$[ \t]+'+__annot_transf_end+'[ \t]*'
+        __annot_transf_begin_f = r'^\$[ \t]+'+__annot_transf+r'[ \t]*'
+        __annot_transf_end_f = r'^\$[ \t]+'+__annot_transf_end+r'[ \t]*'
 
         __annot_begin_f = r'('\
         +__annot_transf_begin_f+'|'\

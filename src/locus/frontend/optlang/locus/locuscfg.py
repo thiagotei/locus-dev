@@ -280,7 +280,7 @@ class LocusCFG():
         g.set_node_defaults(shape="box", nojustify="true")
         dictnodes = {}
 
-        def inst2str(node, mlinejust="\l"):
+        def inst2str(node, mlinejust=r"\l"):
             ret = ""
             if node.isentry() or node.isexit():
                 return CFGBB.strType(node.type)

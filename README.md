@@ -11,12 +11,11 @@ Installation
 -------
 
 1. Download the source code: `git clone https://bitbucket.org/thiagotei/ice-locus-dev.git <locus path>`
-2. Install the virtual environment tool: `pip install virtualenv`
-3. Create a Virtual Environment (Locus versions >=1.4 are Python3): `virtualenv <env path> --python=python3`
-4. Activate the Virtual Environment:  `source <env path>/bin/activate`
-5. Go to the Locus source directory: `cd <locus path>`
-7. Install Locus in the environment: `pip install .` (or for develop `pip install -e .`)
-8. Check if you see Locus binaries in the environment: `locus --help`
+2. Create a Virtual Environment: `python3 -m venv <env path>`
+3. Activate the Virtual Environment:  `source <env path>/bin/activate`
+4. Go to the Locus source directory: `cd <locus path>`
+5. Install Locus in the environment: `pip install .` (or for develop `pip install -e .`)
+6. Check if you see Locus binaries in the environment: `locus --help`
 
 Do not forget to activate the environment when using the system!  
 

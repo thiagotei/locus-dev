@@ -125,7 +125,7 @@ class GenCache(object):
 
         # This might be different accoring to the 
         # filetype.
-        newbuf = re.sub('\s+', '', buf)
+        newbuf = re.sub(r'\s+', '', buf)
         hash_object = hashlib.sha1(newbuf.encode('utf-8'))
 #        print "buf",buf,hashlib.sha1(buf).hexdigest()
 #        print "newbuf",newbuf,hashlib.sha1(newbuf).hexdigest()

@@ -129,7 +129,7 @@ def getTimingFunc(tfunc):
 #
 def getDefaultTiming(std, error):
     try:
-        m = re.split('\s*', error)
+        m = re.split(r'\s*', error)
         result = 'N/A' 
         if m and len(m) >= 3:
            result = float(m[2]) 

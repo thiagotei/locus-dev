@@ -591,10 +591,10 @@ def parserUnixTimeComm(std, error):
     result = None
     try:
         log.debug("std: {} error: {}".format(std, error))
-        r = re.search('.*real.*', std)
+        r = re.search(r'.*real.*', std)
         m = []
         if r:
-            m = re.split('\s*', error)
+            m = re.split(r'\s*', error)
             if m and len(m) >= 2:
                 result = float(m[1]) 
     except Exception as e:

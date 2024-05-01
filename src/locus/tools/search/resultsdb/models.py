@@ -7,7 +7,11 @@ import logging
 import sqlalchemy
 from sqlalchemy import Column, Integer, Float, String, DateTime, func, \
                     ForeignKey, PickleType, Table
-from sqlalchemy.ext.declarative  import declarative_base
+try:
+    from sqlalchemy.orm import declarative_base
+except ImportError:
+   from sqlalchemy.ext.declarative  import declarative_base
+
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from pickle import dumps, loads

@@ -103,7 +103,7 @@ class SourceCode(SourceCodeInterface, Writer):
     def saveincludes(cls, srcfilename, outputfilename, includes):
         #log.debug("start")
 
-        incl = '^[ \t]*(#\w+[ \t]*(?:<.*>|\".*\"))[ \t]*\n'
+        incl = r'^[ \t]*(#\w+[ \t]*(?:<.*>|\".*\"))[ \t]*\n'
         include_re = re.compile(incl, flags=re.MULTILINE)
         # return the file to use
         retname = srcfilename
@@ -1046,9 +1046,9 @@ class PragmaVisitor(c_ast.NodeVisitor):
 
 def parsePragma(string):
     import re
-    __annot_mod_block = '(block)[ \t]*=[ \t]*(\w+)'
-    __annot_mod_endblock = '(endblock)'
-    __annot_mod_loop = '(loop)[ \t]*=[ \t]*(\w+)'
+    __annot_mod_block = r'(block)[ \t]*=[ \t]*(\w+)'
+    __annot_mod_endblock = r'(endblock)'
+    __annot_mod_loop = r'(loop)[ \t]*=[ \t]*(\w+)'
     #__annot_begin_c = r'^[ \t]*#pragma[ \t]+@ICE[ \t]*('\
     __annot_begin_c = r'^[ \t]*@ICE[ \t]*('\
     +__annot_mod_block+'|'\
