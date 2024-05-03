@@ -80,8 +80,10 @@ def unwindBackup(nameorig, nametarget):
 
 def moduleExists(pathname):
     try:
-        import imp
-        imp.load_source("", pathname)
+        import importlib.machinery, types
+        loader = importlib.machinery.SourceFileLoader("", pathname)
+        mod = types.ModuleType(loader.name)
+        loader.exec_module(mod)
     except ImportError as e:
         log.exception("{}".format(e))
         return False
@@ -93,8 +95,10 @@ def moduleExists(pathname):
 
 def functionExists(pathname, func_name):
     try:
-        import imp
-        mod = imp.load_source("", pathname)
+        import importlib.machinery, types
+        loader = importlib.machinery.SourceFileLoader("", pathname)
+        mod = types.ModuleType(loader.name)
+        loader.exec_module(mod)
         func = getattr(mod, func_name)
     except AttributeError as e:
         log.exception("{}".format(e))
@@ -128,6 +132,7 @@ def getTimingFunc(tfunc):
 # General function to get time from time command  on linux.
 #
 def getDefaultTiming(std, error):
+    import re
     try:
         m = re.split(r'\s*', error)
         result = 'N/A' 
