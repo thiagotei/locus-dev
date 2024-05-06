@@ -55,6 +55,7 @@ class LocusDBResultHandler(object):
                                     searchtool=kwargs['searchtool'],
                                     searchtech=kwargs['searchtech'],
                                     started_at=datetime.now())
+        self.session.add(self.searchdb)
     ###
 
     def __enter__(self):
