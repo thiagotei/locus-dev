@@ -119,23 +119,16 @@ class OpenMP(AbstractOptTool):
         def getOptName():
             return "OMPParallel"
 
-    class OMPTarget(OMPBase):
+    class OMPTarget(OMPFor):
         _OMPTYPE = "target teams distribute parallel for"
-
-        def apply(self, srccode, orighashes, params, regiongoalname, args, combid, optid):
-            log.info("start {}".format(params))
-
-            paramlist = []
-            if 'clauses' in params:
-                paramlist.append(params['clauses'])
-
-            paramsstr = " ".join(paramlist)
-
-            srccode.replaceCoregWithPragma(regiongoalname, 
-                    OpenMP.genPragma(srccode.filetype, self._OMPTYPE, paramsstr))
-
-            return srccode
 
         @staticmethod
         def getOptName():
             return "OMPTarget"
+
+    class OMPLoopCollapse(OMPFor):
+        _OMPTYPE = "loop collapse"
+
+        @staticmethod
+        def getOptName():
+            return "OMPLoopCollapse"
