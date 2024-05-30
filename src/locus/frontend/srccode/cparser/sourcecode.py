@@ -162,8 +162,13 @@ class SourceCode(SourceCodeInterface, Writer):
         # remove funcmark and add back the includes
         pos = buf.find(self._funcinitmark)
         if pos >= 0:
-            buf = "\n".join(self.includes) + "\n" + \
-                    buf[pos+len(self._funcinitmark):]
+            # Wed May 29 17:54:26 PDT 2024 Thiago Teixeira - 
+            # pycparse does not recognize compiler extensions 
+            # (e.g., __attribute__ on GCC), so I included this empty define so 
+            # header files (e.g., omp.h) that use it can be parsed.
+            buf = "#define __attribute__(x)\n" + \
+                  "\n".join(self.includes) + "\n" + \
+                  buf[pos+len(self._funcinitmark):]
         else:
             log.debug("could not find the func mark!")
 
