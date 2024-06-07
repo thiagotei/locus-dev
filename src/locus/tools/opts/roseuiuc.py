@@ -210,6 +210,17 @@ class RoseUiuc(AbstractOptTool):
         def getOptName():
             return "StripMine"
 
+    class FullBlocking(RoseClassBaseFactor):
+        _PRAGMA = "uiuc_fullblocking"
+
+        def __init__(self):
+            log.debug("{}".format(self.__class__.__name__))
+            super(RoseUiuc.FullBlocking, self).__init__()
+
+        @staticmethod
+        def getOptName():
+            return "FullBlocking"
+
     class UnrollAndJam(RoseClassBaseFactor):
         _PRAGMA = "uiuc_unrollandjam"
 
