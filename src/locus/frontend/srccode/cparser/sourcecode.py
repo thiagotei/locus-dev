@@ -122,7 +122,12 @@ class SourceCode(SourceCodeInterface, Writer):
                     posslashn = buf[pos:].find('\n')
                     if posslashn >= 0:
                         placetoput = pos+posslashn+1
-                        newbuf = buf[:placetoput] \
+                        # Fri Jun 7 12:26:30 PM PDT 2024 Thiago Teixeira - 
+                        # pycparse does not recognize compiler extensions 
+                        # (e.g., __attribute__ on GCC), so I included this empty define so 
+                        # header files (e.g., omp.h) that use it can be parsed.
+                        newbuf = "#define __attribute__(x)\n" \
+                                + buf[:placetoput] \
                                 + cls._funcinitmark \
                                 + buf[placetoput:]
                         with open(outputfilename, 'w') as f:

@@ -109,8 +109,10 @@ int main(int argc, char *argv[])
 
 '''
 
-code3=r'''#include <stdio.h>
+code3=r'''#define __attribute__(x)
+#include <stdio.h>
 #include <stdlib.h>
+#include <omp.h>
 double matA[100 * 100];
 double matB[100 * 100];
 double matC[100 * 100];
@@ -299,7 +301,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
         dir_path = os.path.dirname(path)
         fileinput = dir_path+'/data/mmc.c'
         fileoutput = dir_path+"/data/ice_mmc.c"
-        checkincludes = ["#include <stdio.h>","#include <stdlib.h>"]
+        checkincludes = ["#include <stdio.h>","#include <stdlib.h>","#include <omp.h>"]
 
         sr =  icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
         filetouse = sr.saveincludes(fileinput, fileoutput, sr.includes)
@@ -356,7 +358,10 @@ class Test_cparser_sourcecode(unittest.TestCase):
         target = 'matmul'
         sr.replaceCoregWithLabel(target, 'coreglabel', pos="0")
         result = sr.unparseandwrite(lambda x: x)
-#        log.info(result)
+        #log.info(result)
+        #with open(dir_path+'/tmp_result_replace_pragma_with_label.c', 'w') as f:
+        #  f.write(result)
+
         with open(dir_path+'/data/mmc_test_replace_pragma_with_label_cparser.c' , 'r') as f:
             codeAnswer = f.read()
 

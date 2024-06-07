@@ -1,5 +1,7 @@
+#define __attribute__(x)
 #include <stdio.h>
 #include <stdlib.h>
+#include <omp.h>
 double matA[100 * 100];
 double matB[100 * 100];
 double matC[100 * 100];
