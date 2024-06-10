@@ -25,8 +25,8 @@ Checking Installation
 1. `cd <locus path>/tests`
 2. `python all_tests.py`
 
-
 Locus Language
+
 -------
 Please look at the [wiki](https://bitbucket.org/thiagotei/ice-locus-dev/wiki/Home) or the following paper for more information about the syntax of the language :
 
@@ -41,14 +41,16 @@ float type number. An output example and a function to parse it are shown below.
 This is necessary only when empirical search is used.
 
 This is the output of the program in the stdout:
-```
+
+```shell
 Matrix size = 10
 Time        = 1.91e-06 secs
 Rate        = 1.05e+03 MFLOP/s
 ```
-The code in the mytiming.py file returns the value `1.91e-06` from the output above. The function code is:
-```
-#!python
+
+The code in the `mytiming.py` file returns the value `1.91e-06` from the output above. The function code is:
+
+```python
 # This is mytiming.py
 import re
 
@@ -60,30 +62,33 @@ def getTiming(std, error):
 
     return result
 ```
+
 Command line example using the function implemented:
-```
+
+```shell
 locus -t ${OPT} -f ${SRCFILE} --tfunc mytiming.py:getTiming 
 ```
 
 Annotations on the Code
 -------
 
-The loops blocks of code are marked differently depending on the language (and parser). 
+The loops blocks of code are marked differently depending on the language (and parser).
 We recommend the use on C codes (C++ and Fortran have limited support).
 
 Blocks:
 
 * C:  
-    `#pragma @ICE block=<id>` and `#pragma @ICE endblock` 
+    `#pragma @ICE block=<id>` and `#pragma @ICE endblock`
 
 Loops:  
 
 * C:  
-    `#pragma @ICE loop=<id>` 
+    `#pragma @ICE loop=<id>`
 
-#### C Code Example
-```
-#!c
+Code Example
+-------
+
+```C
 void example(int n, int * prefix) {
 
 #pragma @ICE block=example1
@@ -119,6 +124,4 @@ Plase cite the following paper:
  publisher = {IEEE Press},
  address = {Piscataway, NJ, USA},
  keywords = {code generation, compilers, domain-specific language, optimization},
-} 
-
-
+}
