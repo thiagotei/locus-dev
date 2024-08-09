@@ -97,6 +97,8 @@ class SourceCode(SourceCodeInterface, Writer):
     def gethashes(self):
         hashes = []
         log.warning("ATTENTION!!! Hashes are not supported for SourceCodeCParser instances.")
+        for coreg in self.annotated():
+            hashes.append((coreg.label, coreg.hashkey))
         return hashes
 
     @classmethod
@@ -590,8 +592,11 @@ class SourceCode(SourceCodeInterface, Writer):
         #endfor self
         return True
 
-    def printouthash(self):
-        raise NotImplementedError()
+    def printouthash(self, writefunc=sys.stdout.write):
+        for coreg in self.annotated():
+            hashkey = "None" if coreg.hashkey is None else coreg.hashkey
+            writefunc(coreg.label+": "+hashkey+"\n")
+        #raise NotImplementedError()
 
     # Add label to a specific position relative to the target pragma.
     # The pos is specified by number with dots. each . specifies a level and the

@@ -64,8 +64,8 @@ class Builtins(AbstractOptTool):
                         raise RuntimeError("Labels of the orighash and coreg are "
                                 " different. {} != {}.".format(label_orig, coreg.label))
                     #endif
-
-                    if hash_orig == file_hashkey:
+                    
+                    if hash_orig == file_hashkey or hash_orig is None:
                         srccode.replaceCodeRegion(coreg, stripebuf)
                     else:
                         raise RuntimeError("Hash keys do not match label: {}\nsourcecode: "

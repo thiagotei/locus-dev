@@ -161,6 +161,10 @@ class GenCache(object):
             raise RuntimeError("Could not find hash in the file.")
 
         # get the hash
-        key = hashline.split(":", 1)
-        return stripedbuf, key[1]
+        hashline_parts = hashline.split(":", 1)
+        if len(hashline_parts) != 2:
+            raise RuntimeError("Hashline does not have the correct format!")
+        #endif
+        key = hashline_parts[1].strip()
+        return stripedbuf, key
 
