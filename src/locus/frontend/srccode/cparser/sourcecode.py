@@ -440,8 +440,111 @@ class SourceCode(SourceCodeInterface, Writer):
             #endif cr.label
         #endfor self
 
-    def replaceCodeRegion(self, tgtpragmalbl, newcoreg):
-        raise NotImplementedError
+    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, pos="0"):
+        # Add dummy function to pass the c parser
+        newcoreg += "void __f() {\n" + newcoreg + "\n}\n"
+
+        # Run gcc -E to preprocess the buffer
+        preprocess_file = False
+        if preprocess_file:
+            with open("tmp.c",'w') as f:
+                f.write(newcoreg)
+                dir_path = os.path.dirname(path)
+                cpp_args = [r'-E',r'-std=c99',r'-I'+dir_path+'/fake_libc_include',r'-I.']+self.preprocargs+extraincs
+                log.debug("cpp args: {}".format(cpp_args))
+
+                preprocres = preprocess_file(filetouse,
+                    cpp_path='cpp',
+                    cpp_args=cpp_args)
+            #
+        else:
+            preprocres = newcoreg
+        #
+        
+        # Parse the file
+        log.info("start")
+        new_ast = c_parser.CParser().parse(preprocres, self.srcfilename)
+        log.debug(new_ast)
+
+        # Remove the funcion definition __f from the parsed buffer
+        found_body_f = False
+        for child in new_ast:
+            if isinstance(child, c_ast.FuncDef) and child.decl.name == "__f":
+                #print(f"Body: {child.body}")
+                body_f = child.body
+                found_body_f = True
+                break
+            #
+        #
+        
+        if not found_body_f:
+            raise RuntimeError("Could not find the code to replace in the parsed one!")
+        #
+        
+        # Find the pragma block
+        for cr in self:
+            if cr.label == tgtpragmalbl:
+                #print(f"Found pragma! {cr.label}")
+                if cr.type == CodeRegion.BLOCK:
+                    #print(f"CR: {cr.startnode} - {cr.endnode}")
+                    #if cr.startnode == cr.endnode:
+                        #print(f"Found block with single stmt.")
+                    #
+
+                    if isinstance(cr.parent, c_ast.Compound):
+                        posindex = _findingCompoundChild(cr.parent, cr.startnode)
+                        if posindex:
+                            if len(posindex) > 1: log.warning("Found multiple objects on"
+                                    "the list! Using the 1st one.")
+                            index = posindex[0]
+                            cr.parent.block_items.pop(index)
+                            # Remove the stmts until the endnode
+                            if cr.endnode is not None:
+                                while cr.parent.block_items[index] != cr.endnode:
+                                    cr.parent.block_items.pop(index)
+                                    index += 1
+                                #
+                                # Remove the endnode
+                                cr.parent.block_items.pop(index)
+                            #
+                        else:
+                            log.error("Could not find node on parent's children.")
+                        #
+
+                        # Insert the new code in the same code region
+                        posindex = _findingCompoundChild(cr.parent, cr.pragmabegin)
+                        if posindex:
+                            if len(posindex) > 1: log.warning("Found multiple objects on"
+                                    "the list! Using the 1st one.")
+                            # Index to insert is one after the pragmabegin
+                            index = posindex[0]+1
+                            for stmt_n in body_f:
+                                #print(f"Adding {stmt_n} ...")
+                                cr.parent.block_items.insert(index, stmt_n)
+                                index += 1
+                            #
+                            cr.startnode = body_f.block_items[0]
+                            if len(body_f.block_items) > 1:
+                                cr.endnode = body_f.block_items[-1]
+                            else:
+                                cr.endnode = None
+                            #
+                        else:
+                            log.error(f"Could not find node on parent's for pragma {cr.pragmabegin}.")
+                        #
+                    else:
+                        #TODO implement for other type when the block is around
+                        #a function.
+                        raise NotImplementedError("need to implement for kind "
+                                "of parent node %s.",cr.parent)
+                       #endif isinstance
+                elif cr.type == CodeRegion.LOOP:
+                    raise NotImplementedError("need to implement for kind "
+                                "of node %s.",cr.type)
+                #endif cr.type
+            #endif cr.label
+        #raise NotImplementedError
+        return True
 
     # Replace the labels found by Loop CodeRegion.
     def replaceLabelWithCoreg(self, oldlabel, tgtpragmalbl):
@@ -1039,7 +1142,10 @@ class PragmaVisitor(c_ast.NodeVisitor):
                             if index > 0:
                                 endstmt= self.current_parent.block_items[index-1]
                                 cr = self.blockstack.pop()
-                                cr.endnode = endstmt
+                                # If the block region contain only one statement avoid
+                                # inserting again as the endnode (thiago Oct 2 2024).
+                                if cr.startnode != endstmt:
+                                    cr.endnode = endstmt
                                 cr.pragmaend = node
 
                         #endif ptype

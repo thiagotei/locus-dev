@@ -382,6 +382,26 @@ class Test_cparser_sourcecode(unittest.TestCase):
             codeAnswer = f.read()
 
         self.assertEqual(codeAnswer, result)
+      
+    def test_replace_code_region(self):
+        path = os.path.abspath(__file__)
+        dir_path = os.path.dirname(path)
+        fileinput = dir_path+'/data/mmc.c'
+
+        sr = icecparser.SourceCode(fileinput, ICE_CODEFILE_C)
+        sr.readandparse()
+
+        #sr.replaceCodeRegion('rep', 'printf(\"Added this stmt with replaceCodeRegion!\");')
+        sr.replaceCodeRegion('rep', 'int jjj = 10 + 1; int iii = 20 + 2;')
+        result = sr.unparseandwrite(lambda x: x)
+        #print(result)
+        #with open(dir_path+'/tmp_result_replace_coderegion_cparser.c', 'w') as f:
+        #    f.write(result)
+        with open(dir_path+'/data/mmc_test_replace_coderegion_cparser.c' , 'r') as f:
+            codeAnswer = f.read()
+
+        self.assertEqual(codeAnswer, result)
+
 
 if __name__ == '__main__':
     unittest.main()

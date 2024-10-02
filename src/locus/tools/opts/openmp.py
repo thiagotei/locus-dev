@@ -57,7 +57,7 @@ class OpenMP(AbstractOptTool):
         def getToolName(cls):
             return "OpenMP"
 
-    class OMPFor(OMPBase):
+    class OMPParFor(OMPBase):
         _OMPTYPE = "parallel for"
 
         @staticmethod
@@ -118,29 +118,44 @@ class OpenMP(AbstractOptTool):
         @staticmethod
         def getOptName():
             return "OMPParallel"
-    
-    class OMPUnroll(OMPFor):
+
+     
+    class OMPFor(OMPParFor):
+        _OMPTYPE = "for"
+
+        @staticmethod
+        def getOptName():
+            return "OMPFor"
+
+    class OMPSimd(OMPParFor):
+        _OMPTYPE = "simd"
+
+        @staticmethod
+        def getOptName():
+            return "OMPSimd"
+
+    class OMPUnroll(OMPParFor):
         _OMPTYPE = "unroll"
 
         @staticmethod
         def getOptName():
             return "OMPUnroll"
 
-    class OMPFullUnroll(OMPFor):
+    class OMPFullUnroll(OMPParFor):
         _OMPTYPE = "unroll full"
 
         @staticmethod
         def getOptName():
             return "OMPFullUnroll"
 
-    class OMPTarget(OMPFor):
+    class OMPTarget(OMPParFor):
         _OMPTYPE = "target teams distribute parallel for"
 
         @staticmethod
         def getOptName():
             return "OMPTarget"
 
-    class OMPLoopCollapse(OMPFor):
+    class OMPLoopCollapse(OMPParFor):
         _OMPTYPE = "loop collapse"
 
         @staticmethod

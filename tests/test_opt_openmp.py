@@ -28,7 +28,7 @@ class Test_opt_openmp(unittest.TestCase):
         sr = SourceCodeRegex(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        openmp_sp = OpenMP.OMPFor()
+        openmp_sp = OpenMP.OMPParFor()
         openmp_sp.apply(sr, [], {'loop':'0','schedule':'static', 'chunk':16}, 'matmul', None, 0, 0)
 
         buf = sr.unparseandwrite(lambda x: x)
@@ -47,7 +47,7 @@ class Test_opt_openmp(unittest.TestCase):
         sr = SourceCodeCparser(fileinput, ICE_CODEFILE_C)
         sr.readandparse()
 
-        openmp_sp = OpenMP.OMPFor()
+        openmp_sp = OpenMP.OMPParFor()
         openmp_sp.apply(sr, [], {'loop':'0','schedule':'static', 'chunk':16}, 'matmul', None, 0, 0)
         openmp_sp.apply(sr, [], {'loop':'0.0','schedule':'dynamic', 'chunk':32}, 'matmul', None, 0, 0)
 
