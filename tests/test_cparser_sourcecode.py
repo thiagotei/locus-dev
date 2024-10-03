@@ -227,7 +227,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
         srcheck.append(CodeRegion('rep', c_ast.Pragma('none'),
                                     c_ast.Pragma('none'),
                                     c_ast.For(None, None, None, None), 
-                                    c_ast.For(None, None, None, None),
+                                    None,
                                     c_ast.Compound([]), CodeRegion.BLOCK))
         srcheck.append(CodeRegion('matmul', c_ast.Pragma('none'), None,
                                     c_ast.For(None, None, None, None), None,
