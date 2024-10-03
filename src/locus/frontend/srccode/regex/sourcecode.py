@@ -223,7 +223,7 @@ class SourceCode(SourceCodeInterface, Writer):
             hashes.append((coreg.label, coreg.hashkey))
         return hashes
 
-    def replaceCodeRegion(self, codereg, newcoreg):
+    def replaceCodeRegion(self, codereg, newcoreg, sourcefile):
         codereg.buffer = newcoreg
         return self
 

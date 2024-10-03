@@ -392,7 +392,7 @@ class Test_cparser_sourcecode(unittest.TestCase):
         sr.readandparse()
 
         #sr.replaceCodeRegion('rep', 'printf(\"Added this stmt with replaceCodeRegion!\");')
-        sr.replaceCodeRegion('rep', 'int jjj = 10 + 1; int iii = 20 + 2;')
+        sr.replaceCodeRegion('rep', 'int jjj = 10 + 1; int iii = 20 + 2;', 'buffer')
         result = sr.unparseandwrite(lambda x: x)
         #print(result)
         #with open(dir_path+'/tmp_result_replace_coderegion_cparser.c', 'w') as f:

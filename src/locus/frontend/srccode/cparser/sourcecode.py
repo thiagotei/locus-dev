@@ -440,9 +440,9 @@ class SourceCode(SourceCodeInterface, Writer):
             #endif cr.label
         #endfor self
 
-    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, pos="0"):
+    def replaceCodeRegion(self, tgtpragmalbl, newcoreg, sourcefile, pos="0"):
         # Add dummy function to pass the c parser
-        newcoreg += "void __f() {\n" + newcoreg + "\n}\n"
+        newcoreg = "void __f() {\n" + newcoreg + "\n}\n"
 
         # Run gcc -E to preprocess the buffer
         preprocess_file = False
@@ -460,10 +460,10 @@ class SourceCode(SourceCodeInterface, Writer):
         else:
             preprocres = newcoreg
         #
-        
+        #print(preprocres)   
         # Parse the file
         log.info("start")
-        new_ast = c_parser.CParser().parse(preprocres, self.srcfilename)
+        new_ast = c_parser.CParser().parse(preprocres, sourcefile)
         log.debug(new_ast)
 
         # Remove the funcion definition __f from the parsed buffer

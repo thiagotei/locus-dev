@@ -66,7 +66,7 @@ class Builtins(AbstractOptTool):
                     #endif
                     
                     if hash_orig == file_hashkey or hash_orig is None:
-                        srccode.replaceCodeRegion(coreg, stripebuf)
+                        srccode.replaceCodeRegion(coreg, stripebuf, params['source'])
                     else:
                         raise RuntimeError("Hash keys do not match label: {}\nsourcecode: "
                                         "{}\naltdesc: {}\n".format(label_orig,
