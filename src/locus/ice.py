@@ -226,7 +226,8 @@ class ICE(object):
         log.info("{} = {}".format(ICE_TOOL_PATH_CMPOPTS,
                 os.getenv(ICE_TOOL_PATH_CMPOPTS, None)))
 
-        createDBDir(self.args)
+        if not createDBDir(self.args):
+            return ICE_ERROR
 
         # print all env vars starting with the pattern
         # As printing when replacing, printing all this is unecessary.
