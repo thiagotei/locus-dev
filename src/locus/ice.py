@@ -162,7 +162,7 @@ the_logging_config = {
 def init_logging():
     dirpathenv = os.getenv(LOCUS_RUNDIRPATH, None)
     dirpath = createWorkingDir(dirpathenv)
-    the_logging_config['handlers']['file']['filename']=dirpath+"/ice.log"
+    the_logging_config['handlers']['file']['filename']=dirpath+"/locus.log"
     dictConfig(the_logging_config)
 
     global init_logging

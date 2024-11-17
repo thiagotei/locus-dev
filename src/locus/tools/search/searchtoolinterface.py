@@ -28,6 +28,9 @@ argparser.add_argument('--dbseeds', required=False, default=0, nargs='?',
                         ' disregardenvvar=<> in .locus.yaml to tell which'
                         ' env vars to disconsider. ')
 
+argparser.add_argument('--fileseeds', required=False, type=str, metavar='path', default=None,
+                        help='Path to Json file with seeds for the search.')
+
 argparser.add_argument('--equery',
                         required=False, default=False, action='store_true',
                         help="[Experimental] Replace the queries information before the search starts.")

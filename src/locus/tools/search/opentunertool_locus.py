@@ -5,7 +5,7 @@
 # vim: set expandtab:tabstop=4:softtabstop=4:shiftwidth=4:textwidth=80:smarttab:autoindent:
 
 import logging, sys, os
-import argparse, copy, time, math
+import argparse, copy, time, math, json
 #import adddeps
 import opentuner
 from datetime import datetime
@@ -271,6 +271,18 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
             logice.debug(searchbase.seedcfgsstr([initseedcfg], 
                                         "Initial seed for the search:"))
         #endif
+
+        fileseeds = self.ctx.iceargs.fileseeds
+        if fileseeds is not None:
+            # read json file with seeds
+            with open(fileseeds, 'r') as f:
+                fseeds = json.load(f)
+                self.__seedcfg += fseeds
+                logice.debug(searchbase.seedcfgsstr(fseeds, 
+                            f"Initial seeds from Json file {fileseeds} are:"))
+                ##
+            ##
+        ##
 
         #
         # Get seeds from database.

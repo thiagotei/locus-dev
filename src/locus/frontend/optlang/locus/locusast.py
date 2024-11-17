@@ -1072,6 +1072,16 @@ class RangeExpr(LocusNode):
         return self.min.execute(scope)
         #raise RuntimeError("RangeExpr cannot be executed!")
 
+    def replace(self, old, new):
+        if self.min == old:
+            self.min = new
+        elif self.max == old:
+            self.max = new
+        elif self.step == old:
+            self.step = new
+        else:
+            raise RuntimeError("Replace gone wronge!")
+
     attr_names = ()
 
 class Argument(LocusNode):

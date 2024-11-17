@@ -35,6 +35,7 @@ def createDBDir(args):
         if not os.path.isdir(os.path.dirname(args.database)):
             log.error(f"The database directory {os.path.dirname(args.database)} does not exist! Create it and run again.")
             return False
+    #
 
     if '://' not in args.database:
         args.database = 'sqlite:///' + args.database
