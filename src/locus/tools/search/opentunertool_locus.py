@@ -306,7 +306,8 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         if not self.__manipulator.params:
             return False
         else:
-            logice.info("Search space size: {}".format(self.__manipulator.search_space_size()))
+            self.search_space_size = self.__manipulator.search_space_size()
+            logice.info("Search space size: {}".format(self.search_space_size))
             return True
 
     def manipulator(self):
@@ -412,16 +413,39 @@ class OpenTunerTool(AbstractSearchTool, MeasurementInterface):
         self.finalresult = self.ctx.optuni
     #enddef
 
+    def extra_convergence_criteria(self, results):
+        if self.ctx.cfgsexecuted >= self.search_space_size:
+            logice.info("Search space exhausted {} vs {} !".format(self.ctx.cfgsexecuted, 
+                                                                   self.search_space_size))
+            return True
+        #
+        logice.debug("Convergence criteria not met yet {} vs {} !".format(self.ctx.cfgsexecuted, 
+                                                                          self.search_space_size))
+        return False
+    #enddef
+
     def compile_and_run(self, desired_result, input, limit):
         logice.info("###")
         logice.info("### start (search time {} (sec))".format(
             (datetime.now() - self.ctx.searchstarttime).total_seconds()))
         logice.info("###")
 
-        cfg = desired_result.configuration.data
+        cfg_obj = desired_result.configuration
+        cfg = cfg_obj.data
+        cfg_idot = desired_result.configuration_id
+
+        # Check if the configuration has been evaluated!
+        if cfg_idot in self.idsmap and self._trm.search_driver.has_results(cfg_obj):
+            results = self._trm.search_driver.results_query(config=cfg_obj).all()
+            logice.info("@@@ cfg_id: {} ot_id: {} already __evaluated__ with {} results[0] ({}, {}) !!".format(self.idsmap[cfg_idot], 
+                                                                                        cfg_idot,
+                                                                                        len(results), 
+                                                                                        results[0].time, results[0].state))
+            return results[0]
+        #
+
         self.ctx.lastcfgid += 1
         varcfgid = self.ctx.lastcfgid
-        cfg_idot = desired_result.configuration_id
         self.idsmap[cfg_idot] = varcfgid
 
         # change back the key of the cfg to integer
