@@ -43,9 +43,12 @@ class SourceCode(SourceCodeInterface, Writer):
         self.ast = None
         self.includes = []
         self.preprocargs = []
+        # Fri Jan 10 04:02:23 PM PST 2025
+        # Thiago Teixeira - The preprocargs will have to come with their
+        # complete format (e.g., I./blah_lib/include DUSE_SPECIAL_TIMER)
         if preprocargs:
             for pr in preprocargs:
-                self.preprocargs.append(r'-I'+pr)
+                self.preprocargs.append(r'-'+pr)
             #endfor
         #endfor
         log.debug("Preprocargs: {}".format(self.preprocargs))
@@ -73,7 +76,7 @@ class SourceCode(SourceCodeInterface, Writer):
         extraincs = []
         if includeargs is not None:
             for inc in includeargs:
-                extraincs.append(r'-I'+inc)
+                extraincs.append(r'-'+inc)
             #endfor
         #endif
 
@@ -129,6 +132,7 @@ class SourceCode(SourceCodeInterface, Writer):
                         # (e.g., __attribute__ on GCC), so I included this empty define so 
                         # header files (e.g., omp.h) that use it can be parsed.
                         newbuf = "#define __attribute__(x)\n" \
+                                "#define __inline inline\n" \
                                 + buf[:placetoput] \
                                 + cls._funcinitmark \
                                 + buf[placetoput:]

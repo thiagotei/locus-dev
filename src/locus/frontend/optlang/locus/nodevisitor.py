@@ -56,7 +56,7 @@ class NodeVisitor(object):
         """ Called if no explicit visitor function exists for a
             node. Implements preorder visiting of the node.
         """
-        #print "generic_visit", type(node)
+        #print("generic_visit", type(node))
         for c in node:
             self.visit(c)
 

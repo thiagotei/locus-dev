@@ -240,7 +240,7 @@ class LocusFile(Base):
     """Represents an optimization space."""
     __tablename__ = 'locusfiles'
 
-    hash = Column(String(64))
+    hash = Column(String(64), unique=True)
     locusfilename = Column(String(128))
     data = Column(PickleType(pickler=CompressedPickler))
 
@@ -270,7 +270,7 @@ class Configuration(Base):
     __tablename__ = 'configurations'
 
     locusfileid = Column(Integer, ForeignKey('locusfiles.id'))
-    hash = Column(String(64))
+    hash = Column(String(64), unique=True)
     data = Column(PickleType(pickler=CompressedPickler))
 
     locusfile = relationship("LocusFile", back_populates="configurations")

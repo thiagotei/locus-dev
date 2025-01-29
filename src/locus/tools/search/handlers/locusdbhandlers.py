@@ -34,6 +34,8 @@ class LocusDBResultHandler(object):
         lochash, buflocfile = hashlocusfile(locfilename)
         self.loc = LocusFile.get(self.session, lochash, locfilename, 
                                 buflocfile)
+        # Trying to make the locusfile is unique.
+        self.session.commit()
 
         # Store/Get the envvar from the DB
         # And add a possibly add new value.

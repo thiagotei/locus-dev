@@ -41,11 +41,11 @@ class GenericVisitorCond(NodeVisitor):
         self.cond = cond
 
     def generic_visit(self, node):
-#        print "GVC/generic_visit", type(node)
+        #print("GVC/generic_visit", type(node))
         if isinstance(node, self.astnode) and self.cond(node):
-#           print type(self.parent), type(node)
-#           print "gen",node.lvalue.name
-            self.values.append((self.parent, node))
+           #print(type(self.parent), type(node))
+           #print("gen",node.lvalue.name)
+           self.values.append((self.parent, node))
 
         oldparent = self.parent
         self.parent = node

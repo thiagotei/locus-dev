@@ -69,9 +69,9 @@ argparser.add_argument('--tfunc', default=None, type=str,
                         help="accepts user-made function to parse the output of the "
                             "execution in order to sort the best combinations "
                             "for the chosen metric. Example: --tfunc <file>.py:<funcname>")
-argparser.add_argument('--preproc', default=None, nargs='*',
+argparser.add_argument('--preproc', default=None, type=str, nargs='+',
                         required=False,
-                        help="include paths to be passed to the C parser. ex: \"/path/to/incl\" \"/another/path\" ")
+                        help="include paths to be passed to the C parser. ex: \"I/path/to/incl\" \"DUSE_LIBX\"")
 argparser.add_argument('--cache',
                         required=False, default=False, action='store_true',
                        help="cache the optimizations in dir "+ICE_CACHE_DIR_NAME+" for the "
